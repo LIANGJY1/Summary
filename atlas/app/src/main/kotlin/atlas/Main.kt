@@ -43,6 +43,7 @@ import atlas.ui.LocalMarkdownContentStyle
 import atlas.ui.MarkdownContentStyle
 import atlas.ui.LearningView
 import atlas.ui.NavBadge
+import atlas.ui.PlanView
 import atlas.ui.PreviewDialog
 import atlas.ui.QuestionSection
 import atlas.ui.SettingsView
@@ -343,6 +344,7 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
             when (tab) {
                 "学习" -> LearningView(store, learnSection) { learnSection = it }
                 "题库" -> QuestionSection(store, rootFocus)
+                "计划" -> PlanView(store)
                 "工具" -> ToolsView(store, toolsDestination) { toolsDestination = it }
                 "设置" -> when (settingsSection) {
                     "配色" -> ColorSettingsPage(store) { settingsSection = "root" }

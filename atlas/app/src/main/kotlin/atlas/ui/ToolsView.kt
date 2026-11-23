@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +69,8 @@ import atlas.core.FeishuCheckin
 import atlas.core.Log
 import atlas.core.PetDebugTools
 import atlas.core.Prompts
+import atlas.core.QuestionStatus
+import atlas.core.QuizExport
 import atlas.core.Tools
 import atlas.core.WmsParser
 import androidx.compose.ui.draganddrop.DragAndDropEvent
@@ -93,6 +97,7 @@ enum class ToolsDestination(val title: String, val description: String) {
     IME_FIX("输入法修复", "搜狗输入法崩溃秒修：状态检测 · 一键拉起引擎 · 重启 fcitx"),
     CODEX_PROXY("Codex 登录修复", "登录转圈 / Token exchange failed 一键修复：探测代理 · 同步启动器 · 重启应用"),
     PROMPTS("提示词库", "常用提示词集中管理，一键复制给任意 AI"),
+    QUIZ_EXPORT("题库导出", "done/learning/全部题目 → Atlas 题卡样式 PDF，完整答案·版式跟随主题"),
 }
 
 @Composable
@@ -141,6 +146,7 @@ fun ToolsView(store: AppStore, destination: ToolsDestination, onDestinationChang
                     ToolsDestination.IME_FIX -> SogouImeCard(store)
                     ToolsDestination.CODEX_PROXY -> CodexProxyCard(store)
                     ToolsDestination.PROMPTS -> PromptsCard(store, Modifier.weight(1f))
+                    ToolsDestination.QUIZ_EXPORT -> QuizExportCard(store)
                 }
             }
         }
@@ -1879,4 +1885,131 @@ private fun choosePath(directory: Boolean, title: String): String? {
     chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
     chooser.dialogTitle = title
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
+}
+
+/** 当前主题 → 导出 palette：直接取 Theme/MaterialTheme 已暴露的色值，导出跟随当前深浅色。 */
+@Composable
+private fun exportPalette(): QuizExport.ExportPalette {
+    fun hex(c: Color): String = "#%06X".format(0xFFFFFF and c.toArgb())
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    return QuizExport.ExportPalette(
+        background = hex(scheme.background),
+        surface = hex(scheme.surface),
+        text = hex(scheme.onSurface),
+        title = hex(Theme.MdH1),
+        muted = hex(Theme.Muted),
+        ok = hex(Theme.OkGreen),
+        codeBg = hex(Theme.MdInlineCodeBg),
+        codeText = hex(Theme.MdInlineCode),
+        preBg = hex(Theme.CodeBlock),
+        preBorder = hex(scheme.outlineVariant),
+        figBg = if (dark) "#F5F6F7" else "#FFFFFF",
+        figCaption = if (dark) "#6B7075" else "#57606A",
+        link = hex(Theme.MdLink),
+        tableBorder = hex(scheme.outline),
+        quoteBorder = hex(scheme.outline),
+        quoteText = hex(Theme.MdQuote),
+        strong = hex(Theme.MdBold),
+    )
+}
+
+/** 题库导出卡片：状态筛选 + 计数预览 + 保存导出 + 运行态回显（模式同日志解密）。 */
+@Composable
+private fun QuizExportCard(store: AppStore) {
+    val ui = atlasUiTokens()
+    val run = store.quizExportRun.value
+    var status by remember { mutableStateOf<QuestionStatus?>(QuestionStatus.DONE) }
+    var saveDir by remember { mutableStateOf(System.getProperty("user.home") + "/Documents/book/atlas") }
+    val palette = exportPalette()
+    val entries = store.allKnowledgeQuestions.let { all ->
+        if (status == null) all else all.filter { it.status == status }
+    }
+    val bookletCount = entries.groupBy { it.sourcePath }.size
+
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = Theme.Panel,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("题库导出", style = ui.typography.itemTitle)
+            Text(
+                "把知识库题目按 Atlas 题卡样式导出为 PDF：完整答案、列表、代码块与插图，版式跟随当前主题。",
+                style = ui.typography.secondary, color = Theme.Muted,
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(QuestionStatus.DONE to "done", QuestionStatus.LEARNING to "learning", null to "全部").forEach { (s, label) ->
+                    FilterChip(
+                        selected = status == s,
+                        onClick = { status = s },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(),
+                    )
+                }
+            }
+            Text(
+                "当前筛选：${entries.size} 道题目 · $bookletCount 册（Q 编号保留源库原号）",
+                style = ui.typography.caption, color = Theme.Muted,
+            )
+
+            // 保存位置单独显示，导出直接落盘到此目录，不再每次弹窗；「更改」可换目录
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("保存位置", style = ui.typography.caption, color = Theme.Muted)
+                Text(
+                    saveDir, style = ui.typography.caption, color = Theme.MdLink,
+                    fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false),
+                )
+                TextButton(onClick = { choosePath(directory = true, title = "选择保存目录")?.let { saveDir = it } }) {
+                    Text("更改")
+                }
+            }
+
+            Button(
+                onClick = {
+                    val statusKey = when (status) {
+                        QuestionStatus.DONE -> "done"
+                        QuestionStatus.LEARNING -> "learning"
+                        else -> "全部"
+                    }
+                    // 文件名带导出时间与题目状态，直接保存到上方显示的目录
+                    val stamp = java.time.LocalDateTime.now()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                    val dir = saveDir.trimEnd('/')
+                    runCatching { File(dir).mkdirs() }
+                    val path = "$dir/Atlas题库_${statusKey}_$stamp.pdf"
+                    Log.i("工具页：题库导出保存位置 $path")
+                    store.runQuizExport(status, path, palette)
+                },
+                enabled = run?.running != true && entries.isNotEmpty(),
+            ) {
+                Text(if (run?.running == true) "正在导出…" else "导出 PDF")
+            }
+
+            run?.let { r ->
+                if (r.running) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                        Text("正在处理（${r.stage}）…", style = ui.typography.body, color = Theme.Accent)
+                    }
+                } else {
+                    val ok = r.exitCode == 0 && r.outputPath != null
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (ok) Theme.OkGreen else Theme.BadRed))
+                        Text(r.message.ifEmpty { if (ok) "完成" else "未成功" }, style = ui.typography.secondary, fontWeight = FontWeight.SemiBold)
+                        if (ok) {
+                            TextButton(onClick = { runCatching { atlas.platform.Platform.openFile(File(r.outputPath!!)) } }) {
+                                Text("打开文件")
+                            }
+                        }
+                    }
+                }
+                r.tail.forEach { line ->
+                    Text(line, style = ui.typography.caption, color = Theme.Muted, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
 }

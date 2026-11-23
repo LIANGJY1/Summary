@@ -71,6 +71,9 @@ object Platform {
         throw UnsupportedOperationException("手机端暂不支持外部编辑器打开文件")
     }
 
+    /** 题库导出 PDF 垫底依赖桌面 PDFBox；手机端降级返回 false，由调用方提示不支持 */
+    fun applyPdfBackground(srcPdf: File, dstPdf: File, hexBackground: String): Boolean = false
+
     /** 触屏无悬停光标语义 */
     fun resizePointerIcon(): PointerIcon = PointerIcon.Default
 

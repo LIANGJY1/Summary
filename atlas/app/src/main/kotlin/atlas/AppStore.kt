@@ -20,8 +20,11 @@ import atlas.core.MdStores.QuestionEntry
 import atlas.core.NoteFile
 import atlas.core.OutboxTasks
 import atlas.core.PetDebugTools
+import atlas.core.PlanBoard
+import atlas.core.PlanStore
 import atlas.core.Prompts
 import atlas.core.QuestionStatus
+import atlas.core.QuizExport
 import atlas.core.WmsParser
 import atlas.core.SettingsStore
 import atlas.core.SogouIme
@@ -90,6 +93,8 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     val notes = mutableStateListOf<NoteFile>()
     val cards = mutableStateListOf<CardEntry>()
     val questions = mutableStateListOf<QuestionEntry>()
+    /** 计划 Todo 页看板（plan.md，PRD FR-H1）；不可变快照，变更经 updatePlan 整体换入。 */
+    var plan by mutableStateOf(PlanBoard())
     /** 当前同源题目文档中的题目；首期只开放 SourceQuestions.TARGET_PATH。 */
     val sourceQuestions = mutableStateListOf<SourceQuestions.Entry>()
     /** 整棵知识库目录树中的 Q 题目，用于题库全局搜索。 */
@@ -184,6 +189,71 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 hcToolRun.value = Tools.ToolRun(false, inputPath, exitCode = -1, tail = listOf("运行失败：${e.message}"))
                 showToast("解密运行失败：${e.message}")
             }
+        }
+    }
+
+    /** 工具页：题库导出运行状态（跨页签保留；Chrome 渲染在 scope 的 IO 协程里跑） */
+    val quizExportRun = mutableStateOf<QuizExport.ExportRun?>(null)
+
+    /** 工具页：题库导出。status=null 表示全部状态；单并发，模式同日志解密。 */
+    fun runQuizExport(status: QuestionStatus?, savePath: String, palette: QuizExport.ExportPalette) {
+        if (quizExportRun.value?.running == true) return
+        val entries = allKnowledgeQuestions.toList().let { all ->
+            if (status == null) all else all.filter { it.status == status }
+        }
+        if (entries.isEmpty()) {
+            quizExportRun.value = QuizExport.ExportRun(false, message = "没有可导出的题目", tail = listOf("当前状态筛选下题目为空"))
+            showToast("没有可导出的题目")
+            return
+        }
+        val chrome = QuizExport.findChrome()
+        if (chrome == null) {
+            quizExportRun.value = QuizExport.ExportRun(false, message = "未找到 Chrome/Chromium", tail = listOf("导出 PDF 需要本机 Chrome 或 Chromium，请先安装"))
+            showToast("未找到 Chrome/Chromium，无法导出 PDF")
+            return
+        }
+        Log.i("工具页：题库导出 status=${status?.key ?: "all"} count=${entries.size} -> $savePath")
+        quizExportRun.value = QuizExport.ExportRun(true, stage = "收集题目", tail = listOf("题目 ${entries.size} 道"))
+        scope.launch {
+            val tempDir = java.nio.file.Files.createTempDirectory("atlas-quiz-export").toFile()
+            runCatching {
+                val booklets = QuizExport.groupBooklets(entries)
+                quizExportRun.value = QuizExport.ExportRun(true, stage = "生成 HTML", tail = listOf("题目 ${entries.size} 道 · ${booklets.size} 册", "按 Atlas 题卡样式渲染完整答案"))
+                val htmlFile = File(tempDir, "quiz-export.html")
+                htmlFile.writeText(QuizExport.buildDocumentHtml(booklets, palette) { sourceDocumentFile(it).parentFile }, Charsets.UTF_8)
+                val rawPdf = File(tempDir, "quiz-export-raw.pdf")
+                quizExportRun.value = QuizExport.ExportRun(true, stage = "Chrome 渲染", tail = listOf("题目 ${entries.size} 道 · ${booklets.size} 册", "HTML 生成完成，调用 Chrome headless"))
+                val proc = ProcessBuilder(QuizExport.chromeCommand(chrome, htmlFile.absolutePath, rawPdf.absolutePath))
+                    .redirectErrorStream(true)
+                    .start()
+                val chromeOut = proc.inputStream.bufferedReader().readText()
+                if (!proc.waitFor(180, TimeUnit.SECONDS)) {
+                    proc.destroyForcibly()
+                    error("Chrome 渲染超时（180s）")
+                }
+                if (proc.exitValue() != 0 || !rawPdf.isFile) {
+                    error("Chrome 渲染失败 exit=${proc.exitValue()}：${chromeOut.takeLast(400)}")
+                }
+                quizExportRun.value = QuizExport.ExportRun(true, stage = "主题底垫层", tail = listOf("题目 ${entries.size} 道 · ${booklets.size} 册", "Chrome 渲染完成，逐页垫主题底色"))
+                if (!Platform.applyPdfBackground(rawPdf, File(savePath), palette.background)) {
+                    error("当前平台不支持 PDF 垫底（需桌面端 PDFBox）")
+                }
+                QuizExport.ExportRun(
+                    running = false, stage = "完成", outputPath = savePath,
+                    message = "已导出 ${entries.size} 道题目",
+                    tail = listOf("题目 ${entries.size} 道 · ${booklets.size} 册", "Chrome 渲染完成", "已保存：$savePath"),
+                )
+            }.onSuccess { run ->
+                quizExportRun.value = run
+                Log.i("工具页：题库导出完成 $savePath")
+                showToast("题库导出完成：${entries.size} 道题目")
+                runCatching { Platform.openFile(File(savePath)) }
+            }.onFailure { e ->
+                Log.e("工具页：题库导出异常", e)
+                quizExportRun.value = QuizExport.ExportRun(false, message = "导出失败：${e.message}", tail = listOf("导出失败：${e.message}"))
+                showToast("题库导出失败：${e.message}")
+            }
+            tempDir.deleteRecursively()
         }
     }
 
@@ -1174,6 +1244,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     private fun atlasDir() = File(libraryRoot(), "atlas")
     fun cardsFile() = File(atlasDir(), "cards.md")
     fun questionsFile() = File(atlasDir(), "questions.md")
+    fun planFile() = File(atlasDir(), "plan.md")
     fun sourceQuestionFile(): File {
         return sourceDocumentFile(selectedSourcePath)
     }
@@ -1440,6 +1511,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 // 滚动位置会被钳回顶部（2026-09-24 用户录屏：保存题目后页面跳回顶部）。
                 val newCards = MdStores.loadCards(cardsFile())
                 val newQuestions = MdStores.loadQuestions(questionsFile())
+                val newPlan = PlanStore.load(planFile())
                 val documents = scanKnowledgeDocuments()
                 val mappedDocuments = SourceQuestions.supportedDocuments(documents, settings.sourceQuestionPaths)
                 val mappedReadmes = SourceQuestions.supportedReadmeDocuments(documents, settings.sourceQuestionPaths)
@@ -1472,6 +1544,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
                     cards.clear(); cards.addAll(newCards)
                     questions.clear(); questions.addAll(newQuestions)
+                    plan = newPlan
                     knowledgeDocuments.clear(); knowledgeDocuments.addAll(documents)
                     sourceReadmeDocuments.clear(); sourceReadmeDocuments.addAll(mappedReadmes)
                     sourceReadmeContent = newReadmeContent
@@ -2312,6 +2385,13 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     }
 
     fun saveCards() { Log.d("保存 cards.md ${cards.size} 条"); MdStores.saveCards(cardsFile(), cards.toList()) }
+    fun savePlan() { Log.d("保存 plan.md ${plan.allTasks.size} 任务"); PlanStore.save(planFile(), plan) }
+
+    /** 计划页全部增删改勾选统一入口：换入新快照后原子写回 plan.md。 */
+    fun updatePlan(transform: (PlanBoard) -> PlanBoard) {
+        plan = transform(plan)
+        savePlan()
+    }
     fun saveQuestions() { Log.d("保存 questions.md ${questions.size} 条"); MdStores.saveQuestions(questionsFile(), questions.toList()) }
 
     fun scanInbox() {

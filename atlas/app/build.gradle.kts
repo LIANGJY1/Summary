@@ -24,6 +24,8 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:3.53.4.0")
     implementation("io.github.open-spaced-repetition:fsrs:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    // 题库导出：Chrome 出 PDF 后逐页垫主题底色（覆盖 @page 白边距）。Apache-2.0，纯本地无网络（NFR-6 审计见 PRD §6.4.77）。
+    implementation("org.apache.pdfbox:pdfbox:2.0.32")
     testImplementation(kotlin("test"))
 }
 

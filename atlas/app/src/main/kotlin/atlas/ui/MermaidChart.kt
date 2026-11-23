@@ -41,80 +41,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-/** Mermaid flowchart TB/TD 子集的解析结果；超出子集返回 null 回退为代码块展示。节点 = id to 标签，边 = from to 标签。 */
-data class MermaidGraph(val nodes: List<Pair<String, String>>, val edges: List<Triple<String, String, String?>>)
-
-private val mermaidNodeDef = Regex("^([A-Za-z0-9_]+)\\[\"([^\"]*)\"\\]$")
-private val mermaidEdgeMidLabel = Regex("^([A-Za-z0-9_]+)\\s*--\\s*\"([^\"]*)\"\\s*-->\\s*([A-Za-z0-9_]+)$")
-private val mermaidEdgePipeLabel = Regex("^([A-Za-z0-9_]+)\\s*-->\\s*\\|\\s*\"([^\"]*)\"\\s*\\|\\s*([A-Za-z0-9_]+)$")
-private val mermaidEdgePlain = Regex("^([A-Za-z0-9_]+)\\s*-->\\s*([A-Za-z0-9_]+)$")
-private val mermaidBareNode = Regex("^([A-Za-z0-9_]+)$")
-private val mermaidDeclaration = Regex("^(flowchart|graph)\\s+(TB|TD)\\s*$")
-
-/** 解析 flowchart TB/TD 的节点定义、带标签边、普通边与裸节点引用；遇未知语法、缺节点或缺边返回 null。 */
-internal fun parseMermaidFlowchart(lines: List<String>): MermaidGraph? {
-    var declared = false
-    val nodeLabels = linkedMapOf<String, String>()
-    val edges = linkedSetOf<Triple<String, String, String?>>()
-    for (raw in lines) {
-        val line = raw.trim()
-        if (line.isEmpty() || line.startsWith("%%")) continue
-        if (!declared) {
-            if (mermaidDeclaration.matches(line)) declared = true else return null
-            continue
-        }
-        mermaidNodeDef.matchEntire(line)?.let { nodeLabels[it.groupValues[1]] = it.groupValues[2]; continue }
-        mermaidEdgeMidLabel.matchEntire(line)?.let {
-            edges += Triple(it.groupValues[1], it.groupValues[3], it.groupValues[2]); continue
-        }
-        mermaidEdgePipeLabel.matchEntire(line)?.let {
-            edges += Triple(it.groupValues[1], it.groupValues[3], it.groupValues[2]); continue
-        }
-        mermaidEdgePlain.matchEntire(line)?.let {
-            edges += Triple(it.groupValues[1], it.groupValues[2], null); continue
-        }
-        mermaidBareNode.matchEntire(line)?.let { nodeLabels.putIfAbsent(it.groupValues[1], it.groupValues[1]); continue }
-        return null
-    }
-    if (!declared || nodeLabels.isEmpty() || edges.isEmpty()) return null
-    edges.forEach { (from, to, _) ->
-        nodeLabels.putIfAbsent(from, from)
-        nodeLabels.putIfAbsent(to, to)
-    }
-    return MermaidGraph(nodeLabels.toList(), edges.toList())
-}
-
-/** Kahn 最长路径分层：返回按层分组的节点 id（保持文档顺序）；存在环或悬空端点返回 null。 */
-internal fun mermaidLayerRows(graph: MermaidGraph): List<List<String>>? {
-    val ids = graph.nodes.map { it.first }
-    val indegree = ids.associateWith { 0 }.toMutableMap()
-    val outgoing = ids.associateWith { mutableListOf<String>() }.toMutableMap()
-    graph.edges.forEach { (from, to, _) ->
-        if (from !in indegree || to !in indegree) return null
-        indegree[to] = indegree[to]!! + 1
-        outgoing[from]!! += to
-    }
-    val layer = mutableMapOf<String, Int>()
-    val queue = ArrayDeque<String>()
-    ids.forEach { id -> if (indegree[id] == 0) { layer[id] = 0; queue += id } }
-    var head = 0
-    while (head < queue.size) {
-        val id = queue[head++]
-        val next = layer[id]!! + 1
-        for (child in outgoing[id]!!) {
-            if (next > (layer[child] ?: -1)) layer[child] = next
-            indegree[child] = indegree[child]!! - 1
-            if (indegree[child] == 0) queue += child
-        }
-    }
-    if (layer.size != ids.size) return null
-    return layer.entries
-        .groupBy({ it.value }, { it.key })
-        .toSortedMap()
-        .values
-        .map { row -> row.sortedBy { ids.indexOf(it) } }
-}
+import atlas.core.MermaidGraph
+import atlas.core.mermaidLayerRows
+import atlas.core.parseMermaidFlowchart
 
 private class MermaidLayout(
     val nodeTopLefts: Map<String, Offset>,

@@ -1,5 +1,7 @@
 package atlas.ui
 
+import atlas.core.mermaidLayerRows
+import atlas.core.parseMermaidFlowchart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

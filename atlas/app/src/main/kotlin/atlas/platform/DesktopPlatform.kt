@@ -19,6 +19,10 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.imageio.ImageIO
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPageContentStream
+import org.apache.pdfbox.pdmodel.graphics.color.PDColor
+import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 
 /**
  * 桌面端平台实现。共享源码里的平台差异点（剪贴板、外部打开、悬停光标、Tooltip、默认库路径）
@@ -92,6 +96,28 @@ object Platform {
     fun openFile(file: File) {
         Desktop.getDesktop().open(file)
     }
+
+    /**
+     * 题库导出：逐页在内容流最前垫满版底色矩形，覆盖 Chrome 打印恒白的 @page 边距。
+     * PDFBox 仅桌面依赖（共享 core 不引），hexBackground 形如 "#151515"；失败返回 false。
+     */
+    fun applyPdfBackground(srcPdf: File, dstPdf: File, hexBackground: String): Boolean = runCatching {
+        val h = hexBackground.removePrefix("#")
+        val rgb = FloatArray(3) { Integer.parseInt(h.substring(it * 2, it * 2 + 2), 16) / 255f }
+        val color = PDColor(rgb, PDDeviceRGB.INSTANCE)
+        PDDocument.load(srcPdf).use { doc ->
+            for (page in doc.pages) {
+                val box = page.mediaBox
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true).use { cs ->
+                    cs.setNonStrokingColor(color)
+                    cs.addRect(0f, 0f, box.width, box.height)
+                    cs.fill()
+                }
+            }
+            doc.save(dstPdf)
+        }
+        true
+    }.getOrDefault(false)
 
     /** 拖拽分隔条等场景的横向调整光标 */
     fun resizePointerIcon(): PointerIcon =
