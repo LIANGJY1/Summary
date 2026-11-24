@@ -85,10 +85,9 @@ class PlanStoreTest {
         assertEquals(DueUrgency.TODAY, PlanStore.urgency(today, today))
         assertEquals(DueUrgency.SOON, PlanStore.urgency(LocalDate.of(2026, 11, 30), today))
         assertEquals(DueUrgency.LATER, PlanStore.urgency(LocalDate.of(2026, 12, 1), today))
-        assertEquals("今天", PlanStore.dueLabel(today, today))
-        assertEquals("明天", PlanStore.dueLabel(today.plusDays(1), today))
-        assertEquals("12月13日", PlanStore.dueLabel(LocalDate.of(2026, 12, 13), today))
-        assertEquals("2027-01-10", PlanStore.dueLabel(LocalDate.of(2027, 1, 10), today))
+        assertEquals("2026-11-23", PlanStore.dueLabel(today))
+        assertEquals("2026-12-13", PlanStore.dueLabel(LocalDate.of(2026, 12, 13)))
+        assertEquals("2027-01-10", PlanStore.dueLabel(LocalDate.of(2027, 1, 10)))
     }
 
     @Test
@@ -140,6 +139,19 @@ class PlanStoreTest {
         val reordered = PlanStore.moveGroup(sample, 1, -1)
         assertEquals(listOf("W4–5", "W1–3"), reordered.groups.map { it.name })
         assertEquals(sample, PlanStore.moveGroup(sample, 0, -1))
+    }
+
+    @Test
+    fun `展示序_按截止升序_无截止最后_同日稳定_手动序原样`() {
+        val tasks = listOf(
+            PlanTask("晚", false, LocalDate.of(2027, 3, 14)),
+            PlanTask("无截止"),
+            PlanTask("早", false, LocalDate.of(2026, 11, 27)),
+            PlanTask("早二", false, LocalDate.of(2026, 11, 27)),
+        )
+        assertEquals(listOf(2, 3, 0, 1), PlanStore.displayOrder(tasks, byDue = true))
+        assertEquals(listOf(0, 1, 2, 3), PlanStore.displayOrder(tasks, byDue = false))
+        assertEquals(emptyList(), PlanStore.displayOrder(emptyList(), byDue = true))
     }
 
     @Test

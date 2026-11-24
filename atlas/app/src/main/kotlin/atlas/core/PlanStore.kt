@@ -87,13 +87,15 @@ object PlanStore {
         else -> DueUrgency.LATER
     }
 
-    /** 截止展示：今天/明天/同年 M月d日/跨年 yyyy-MM-dd。 */
-    fun dueLabel(due: LocalDate, today: LocalDate): String = when {
-        due.isEqual(today) -> "今天"
-        due.isEqual(today.plusDays(1)) -> "明天"
-        due.year == today.year -> "${due.monthValue}月${due.dayOfMonth}日"
-        else -> due.toString()
-    }
+    /** 截止展示统一 ISO yyyy-MM-dd（agenda 左栏、组头区间、对话框共用；用户红框定稿格式）。 */
+    fun dueLabel(due: LocalDate): String = due.toString()
+
+    /** 展示序：byDue 按截止日升序（无截止排最后）、同日保持手动序（稳定）；否则手动序。返回原索引列表。 */
+    fun displayOrder(tasks: List<PlanTask>, byDue: Boolean): List<Int> =
+        if (!byDue) tasks.indices.toList()
+        else tasks.withIndex()
+            .sortedWith(compareBy<IndexedValue<PlanTask>> { it.value.due ?: LocalDate.MAX }.thenBy { it.index })
+            .map { it.index }
 
     fun progress(board: PlanBoard, today: LocalDate): PlanProgress {
         val pending = board.allTasks.filter { !it.done }

@@ -20,6 +20,8 @@ import atlas.core.MdStores.QuestionEntry
 import atlas.core.NoteFile
 import atlas.core.OutboxTasks
 import atlas.core.PetDebugTools
+import atlas.core.BugBoard
+import atlas.core.BugStore
 import atlas.core.PlanBoard
 import atlas.core.PlanStore
 import atlas.core.Prompts
@@ -95,6 +97,8 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     val questions = mutableStateListOf<QuestionEntry>()
     /** 计划 Todo 页看板（plan.md，PRD FR-H1）；不可变快照，变更经 updatePlan 整体换入。 */
     var plan by mutableStateOf(PlanBoard())
+    /** Bug 跟踪页看板（bugs.md，PRD FR-I1）；不可变快照，变更经 updateBugs 整体换入。 */
+    var bugs by mutableStateOf(BugBoard())
     /** 当前同源题目文档中的题目；首期只开放 SourceQuestions.TARGET_PATH。 */
     val sourceQuestions = mutableStateListOf<SourceQuestions.Entry>()
     /** 整棵知识库目录树中的 Q 题目，用于题库全局搜索。 */
@@ -1245,6 +1249,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     fun cardsFile() = File(atlasDir(), "cards.md")
     fun questionsFile() = File(atlasDir(), "questions.md")
     fun planFile() = File(atlasDir(), "plan.md")
+    fun bugsFile() = File(atlasDir(), "bugs.md")
     fun sourceQuestionFile(): File {
         return sourceDocumentFile(selectedSourcePath)
     }
@@ -1512,6 +1517,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 val newCards = MdStores.loadCards(cardsFile())
                 val newQuestions = MdStores.loadQuestions(questionsFile())
                 val newPlan = PlanStore.load(planFile())
+                val newBugs = BugStore.load(bugsFile())
                 val documents = scanKnowledgeDocuments()
                 val mappedDocuments = SourceQuestions.supportedDocuments(documents, settings.sourceQuestionPaths)
                 val mappedReadmes = SourceQuestions.supportedReadmeDocuments(documents, settings.sourceQuestionPaths)
@@ -1545,6 +1551,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                     cards.clear(); cards.addAll(newCards)
                     questions.clear(); questions.addAll(newQuestions)
                     plan = newPlan
+                    bugs = newBugs
                     knowledgeDocuments.clear(); knowledgeDocuments.addAll(documents)
                     sourceReadmeDocuments.clear(); sourceReadmeDocuments.addAll(mappedReadmes)
                     sourceReadmeContent = newReadmeContent
@@ -2391,6 +2398,13 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     fun updatePlan(transform: (PlanBoard) -> PlanBoard) {
         plan = transform(plan)
         savePlan()
+    }
+    fun saveBugs() { Log.d("保存 bugs.md ${bugs.bugs.size} 条"); BugStore.save(bugsFile(), bugs) }
+
+    /** Bug 页全部增删改统一入口：换入新快照后原子写回 bugs.md。 */
+    fun updateBugs(transform: (BugBoard) -> BugBoard) {
+        bugs = transform(bugs)
+        saveBugs()
     }
     fun saveQuestions() { Log.d("保存 questions.md ${questions.size} 条"); MdStores.saveQuestions(questionsFile(), questions.toList()) }
 

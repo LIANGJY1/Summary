@@ -97,6 +97,11 @@ object Platform {
         Desktop.getDesktop().open(file)
     }
 
+    /** 用系统默认浏览器打开链接（Bug 页跳 ONES）；失败抛异常，由调用方既有 catch 降级为 toast */
+    fun openUrl(url: String) {
+        Desktop.getDesktop().browse(java.net.URI(url))
+    }
+
     /**
      * 题库导出：逐页在内容流最前垫满版底色矩形，覆盖 Chrome 打印恒白的 @page 边距。
      * PDFBox 仅桌面依赖（共享 core 不引），hexBackground 形如 "#151515"；失败返回 false。

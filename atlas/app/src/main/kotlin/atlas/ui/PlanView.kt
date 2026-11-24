@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -31,6 +32,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +72,7 @@ fun PlanView(store: AppStore) {
     val today = LocalDate.now()
     val progress = PlanStore.progress(board, today)
     var filter by remember { mutableStateOf("全部") }
+    var sortByDue by remember { mutableStateOf(true) }
     var collapsed by remember { mutableStateOf(setOf<String>()) }
     var taskEdit by remember { mutableStateOf<TaskEdit?>(null) }
     var groupDialog by remember { mutableStateOf<GroupDialog?>(null) }
@@ -128,6 +131,10 @@ fun PlanView(store: AppStore) {
                 listOf("全部", "未完成", "已完成").forEach { f ->
                     SelectChip(f, filter == f) { filter = f }
                 }
+                Spacer(Modifier.weight(1f))
+                Text("排序", fontSize = 11.sp, color = Theme.Muted)
+                SelectChip("按截止", sortByDue) { sortByDue = true }
+                SelectChip("手动", !sortByDue) { sortByDue = false }
             }
             if (board.allTasks.isEmpty()) {
                 AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
@@ -140,7 +147,7 @@ fun PlanView(store: AppStore) {
                 val looseVisible = board.loose.any { matchesFilter(it, filter) }
                 if (looseVisible) {
                     GroupCard(
-                        store, "未分组", null, board.loose, filter, today,
+                        store, "未分组", null, board.loose, filter, sortByDue, today,
                         collapsed = "未分组" in collapsed,
                         onToggleCollapse = { collapsed = if ("未分组" in collapsed) collapsed - "未分组" else collapsed + "未分组" },
                         onEditTask = { idx -> taskEdit = TaskEdit(null, idx) },
@@ -150,7 +157,7 @@ fun PlanView(store: AppStore) {
                 board.groups.forEachIndexed { gi, g ->
                     if (filter != "全部" && g.tasks.none { matchesFilter(it, filter) }) return@forEachIndexed
                     GroupCard(
-                        store, g.name, gi, g.tasks, filter, today,
+                        store, g.name, gi, g.tasks, filter, sortByDue, today,
                         collapsed = g.name in collapsed,
                         onToggleCollapse = { collapsed = if (g.name in collapsed) collapsed - g.name else collapsed + g.name },
                         onEditTask = { idx -> taskEdit = TaskEdit(gi, idx) },
@@ -166,7 +173,7 @@ fun PlanView(store: AppStore) {
         }
     }
 
-    taskEdit?.let { edit -> TaskEditDialog(store, edit, today) { taskEdit = null } }
+    taskEdit?.let { edit -> TaskEditDialog(store, edit) { taskEdit = null } }
     groupDialog?.let { dlg -> GroupNameDialog(store, dlg) { groupDialog = null } }
     deletingGroup?.let { gi ->
         val g = board.groups.getOrNull(gi)
@@ -224,6 +231,7 @@ private fun GroupCard(
     groupIndex: Int?,
     tasks: List<PlanTask>,
     filter: String,
+    sortByDue: Boolean,
     today: LocalDate,
     collapsed: Boolean,
     onToggleCollapse: () -> Unit,
@@ -237,7 +245,9 @@ private fun GroupCard(
     val ui = atlasUiTokens()
     val cardInteraction = remember { MutableInteractionSource() }
     val cardHovered by cardInteraction.collectIsHoveredAsState()
-    val visible = tasks.withIndex().filter { matchesFilter(it.value, filter) }
+    val visible = PlanStore.displayOrder(tasks, sortByDue)
+        .map { IndexedValue(it, tasks[it]) }
+        .filter { matchesFilter(it.value, filter) }
     val pending = tasks.filter { !it.done }
     val overdue = pending.count { it.due != null && it.due.isBefore(today) }
     val minDue = pending.mapNotNull { it.due }.minOrNull()
@@ -245,7 +255,7 @@ private fun GroupCard(
     AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
         Column(Modifier.hoverable(cardInteraction)) {
             Row(
-                Modifier.fillMaxWidth().clickable { onToggleCollapse() }.padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clickable { onToggleCollapse() }.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -260,7 +270,7 @@ private fun GroupCard(
                     overdue > 0 -> StatusChip("逾期 $overdue", Theme.BadRed)
                     tasks.isNotEmpty() && pending.isEmpty() -> StatusChip("完成", Theme.OkGreen)
                     // 单一截止日由左栏日期展示，组头不重复；跨多天才给区间徽标
-                    minDue != null && minDue != maxDue -> StatusChip("${PlanStore.dueLabel(minDue, today)} → ${PlanStore.dueLabel(maxDue!!, today)}", Theme.Muted)
+                    minDue != null && minDue != maxDue -> StatusChip("${PlanStore.dueLabel(minDue)} → ${PlanStore.dueLabel(maxDue!!)}", Theme.Muted)
                 }
                 // 悬停才显形但始终占位，避免鼠标进出时头部布局跳动
                 Row(Modifier.alpha(if (cardHovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -274,12 +284,10 @@ private fun GroupCard(
             }
             if (!collapsed) {
                 VDivider()
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    // 日程式布局：日期左栏只出现一次，任务挂其右；逾期/今天由日期着色，行内不再重复日期
-                    visible.groupBy { it.value.due }.forEach { (due, items) ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    // 日程式布局：日期作为首行左格与任务同一 Row 垂直居中（构造上对齐）；桶间虚线分隔
+                    visible.groupBy { it.value.due }.entries.forEachIndexed { bi, (due, items) ->
+                        if (bi > 0) DashedDivider(Modifier.padding(vertical = 10.dp))
                         val pendingHere = items.any { !it.value.done }
                         val urgency = due?.let { PlanStore.urgency(it, today) }
                         val dateColor = when {
@@ -288,29 +296,42 @@ private fun GroupCard(
                             urgency == DueUrgency.TODAY -> Theme.WarnOrange
                             else -> Theme.Muted
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                due?.let { PlanStore.dueLabel(it, today) } ?: "无截止",
-                                Modifier.width(88.dp).padding(top = 7.dp),
-                                style = ui.typography.secondary, fontWeight = FontWeight.Medium, color = dateColor,
-                            )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                items.forEach { (index, task) ->
-                                    TaskRow(
-                                        task,
-                                        onToggle = { store.updatePlan { PlanStore.toggleTask(it, groupIndex, index) } },
-                                        onEdit = { onEditTask(index) },
-                                        onDelete = { store.updatePlan { PlanStore.removeTask(it, groupIndex, index) } },
-                                        onMove = { d -> store.updatePlan { PlanStore.moveTask(it, groupIndex, index, d) } },
-                                        canMoveUp = index > 0,
-                                        canMoveDown = index < tasks.lastIndex,
-                                    )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            items.forEachIndexed { pos, (index, task) ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    if (pos == 0) {
+                                        // 右对齐成整齐竖边（日历 agenda 惯例）；行高与正文一致→基线对齐而非仅中心对齐
+                                        Text(
+                                            due?.let { PlanStore.dueLabel(it) } ?: "无截止",
+                                            Modifier.width(88.dp),
+                                            style = ui.typography.secondary.copy(lineHeight = 23.sp),
+                                            fontWeight = FontWeight.Medium, color = dateColor, textAlign = TextAlign.End,
+                                        )
+                                    } else {
+                                        Spacer(Modifier.width(88.dp))
+                                    }
+                                    Box(Modifier.weight(1f)) {
+                                        TaskRow(
+                                            task,
+                                            reorderable = !sortByDue,
+                                            onToggle = { store.updatePlan { PlanStore.toggleTask(it, groupIndex, index) } },
+                                            onEdit = { onEditTask(index) },
+                                            onDelete = { store.updatePlan { PlanStore.removeTask(it, groupIndex, index) } },
+                                            onMove = { d -> store.updatePlan { PlanStore.moveTask(it, groupIndex, index, d) } },
+                                            canMoveUp = index > 0,
+                                            canMoveDown = index < tasks.lastIndex,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                     if (filter == "全部") {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Spacer(Modifier.width(88.dp))
                             Box(Modifier.weight(1f)) {
                                 QuickAddRow { text, due ->
@@ -329,6 +350,7 @@ private fun GroupCard(
 @Composable
 private fun TaskRow(
     task: PlanTask,
+    reorderable: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -356,8 +378,11 @@ private fun TaskRow(
             textDecoration = if (task.done) TextDecoration.LineThrough else null,
         )
         Row(Modifier.alpha(if (hovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            RowAction("↑", "上移任务", canMoveUp) { onMove(-1) }
-            RowAction("↓", "下移任务", canMoveDown) { onMove(+1) }
+            // 按截止排序时展示序由日期推导，手动调序无意义，隐藏 ↑↓
+            if (reorderable) {
+                RowAction("↑", "上移任务", canMoveUp) { onMove(-1) }
+                RowAction("↓", "下移任务", canMoveDown) { onMove(+1) }
+            }
             RowAction("✎", "编辑任务", true) { onEdit() }
             RowAction("✕", "删除任务", true) { onDelete() }
         }
@@ -387,6 +412,22 @@ private fun PlanCheckbox(checked: Boolean, onToggle: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** 日期桶之间的虚线分隔：比实线更轻，暗示「同组内分段」而非卡片边界；暗底上须可见。 */
+@Composable
+private fun DashedDivider(modifier: Modifier = Modifier) {
+    val color = Theme.Muted.copy(alpha = 0.35f)
+    Canvas(modifier.fillMaxWidth().height(1.dp)) {
+        val dash = 5.dp.toPx()
+        drawLine(
+            color,
+            Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), 0f),
+        )
     }
 }
 
@@ -446,7 +487,7 @@ private fun QuickAddRow(onCommit: (String, LocalDate?) -> Unit) {
         )
         TextButton(onClick = { showPicker = true }) {
             Text(
-                due?.let { PlanStore.dueLabel(it, LocalDate.now()) } ?: "截止",
+                due?.let { PlanStore.dueLabel(it) } ?: "截止",
                 fontSize = 13.sp,
                 color = if (due != null) Theme.WarnOrange else Theme.Muted,
             )
@@ -489,7 +530,7 @@ private fun DuePickerDialog(initial: LocalDate?, onPick: (LocalDate?) -> Unit, o
 }
 
 @Composable
-private fun TaskEditDialog(store: AppStore, edit: TaskEdit, today: LocalDate, onDismiss: () -> Unit) {
+private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Unit) {
     val ui = atlasUiTokens()
     val board = store.plan
     val original = edit.index?.let { idx ->
@@ -536,7 +577,7 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, today: LocalDate, on
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { showPicker = true }) {
-                        Text(due?.let { PlanStore.dueLabel(it, today) } ?: "选择截止日期")
+                        Text(due?.let { PlanStore.dueLabel(it) } ?: "选择截止日期")
                     }
                     if (due != null) TextButton(onClick = { due = null }) { Text("清除", color = Theme.Muted) }
                 }

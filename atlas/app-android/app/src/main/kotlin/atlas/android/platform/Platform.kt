@@ -71,6 +71,15 @@ object Platform {
         throw UnsupportedOperationException("手机端暂不支持外部编辑器打开文件")
     }
 
+    /** 与桌面同签名：系统浏览器/ONES 客户端打开链接；未初始化抛出让调用方降级 toast */
+    fun openUrl(url: String) {
+        val ctx = appContext ?: throw UnsupportedOperationException("平台未初始化")
+        ctx.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
     /** 题库导出 PDF 垫底依赖桌面 PDFBox；手机端降级返回 false，由调用方提示不支持 */
     fun applyPdfBackground(srcPdf: File, dstPdf: File, hexBackground: String): Boolean = false
 
