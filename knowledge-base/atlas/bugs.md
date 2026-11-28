@@ -27,3 +27,10 @@
 - ONES：https://ones.galaxymoto.com.cn/project/#/team/PRMuE3cJ/issue/SIR-15265
 - 添加：2026-11-24
 
+## SIR-15933 [YD_CCU][台架]运行monkey脚本停止后，com.yadea.vlog:camera_host包名发生crash
+- 状态：跟踪中
+- ONES：https://ones.galaxymoto.com.cn/project/#/team/PRMuE3cJ/issue/SIR-15933
+- 添加：2026-11-25
+
+Binder池满了
+
