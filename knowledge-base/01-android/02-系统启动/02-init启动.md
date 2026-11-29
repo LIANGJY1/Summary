@@ -57,9 +57,17 @@ first_stage_init 是第一阶段的执行体：`first_stage_main.cpp` 的 `main(
 两个边界：其一，system-as-root 布局没有独立 ramdisk，`/init` 直接指向 `/system/bin/init`，无阶段参数时同样进入 `FirstStageMain()`，但入口 ELF 不同。其二，这一阶段的失败除控制台模式外都是终态——此刻既没有服务可重启，也没有文件系统可供回退。
 
 
-**Q5: [learning] 内核怎样启动第一个用户态进程 /init？为什么这个过程不是 fork？**
+**Q5: [learning] swapper、kthreadd 与 init 是什么关系？为什么 /init 不是 fork 出来的？**
 
-`/init` 不是从现有用户态进程 fork 出来的。内核初始化尾声创建的 `kernel_init` 内核线程以 PID 1 的身份调用 `kernel_execve("/init")`，用 init 程序映像替换自己的内核线程映像。
+`/init` 不是从现有用户态进程 fork 出来的。内核初始化尾声的 rest_init 先用 kernel_thread 创建 PID 1 的 kernel_init 内核线程，再由它以 execve 装载 init 程序映像。进程谱系上，PID 0 的 swapper、PID 1 的 init、PID 2 的 kthreadd 分别是 idle、用户态进程与内核线程的三个起点。
+
+进程谱系（AAOS 13 内核 `common/init/main.c` 核对）：
+
+1. **swapper（PID 0）**：idle 进程，start_kernel 的执行上下文，rest_init 末尾 schedule 后降级为 boot CPU 的 idle 线程。它不经 fork/clone 创建，是全部进程的最终祖先。
+2. **kernel_init（PID 1）**：rest_init 第一个 kernel_thread 创建，源码注释明确先创建它以抢占 PID 1。此刻它仍是内核线程，exec `/init` 后才成为用户态 init。
+3. **kthreadd（PID 2）**：rest_init 第二个 kernel_thread 创建，此后所有内核线程由它派生。先建 kthreadd 再放行 init 调度，避免 init 过早创建内核线程时 kthreadd 尚不存在。
+
+exec 接力机制：
 
 1. **execve 如何接力**：`kernel_execve` 丢弃旧地址空间，装载新 ELF、建立页表与入口栈。返回用户态时，PID 1 执行 init 的入口函数。若找不到 `/init` 或 ELF 损坏，exec 失败会导致内核 panic，设备无法完成启动。
 2. **内核如何选择程序**：内核优先使用 `init=` 启动参数指定的路径，其次尝试 ramdisk 上的指定命令，再尝试 `/sbin/init`、`/etc/init`、`/bin/init`。Android 把自己的 init 放在 `/init`，占据第一顺位。
@@ -168,13 +176,43 @@ Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一
 
 1. **启动动作入队**：`LoadBootScripts` 解析 init.rc 与各分区 rc，建立 Service 表和 Action 表，再按 early-init、init、late-init 等触发器入队。rc 动作还会串起 early-fs、post-fs、late-fs、post-fs-data、zygote-start、boot 等阶段。
 2. **事件匹配**：ActionManager 用事件队列和 Action 表分离事件到达与命令执行。事件包括命名触发器、属性变化对和内置动作指针。一个事件可命中多个 Action。匹配在锁内完成，执行在锁外进行。
-3. **内置动作队列**：`QueueBuiltinAction` 把函数指针同时用作待执行命令和匹配条件。oneshot 动作执行后会从队列和登记表中删除。关机路径的 `ClearQueue` 清空待执行队列，但保留登记表项，使 shutdown 序列仍可运行。
-4. **等待属性限制**：全局同时只允许一个 `wait_for_prop` 等待。rc 中连续写两条等待会串行等待，前一条完成后才进入后一条。
+3. **ExecuteOneCommand 的两级队列**：先持锁消费 event_queue_，把命中事件的全部 Action 按登记顺序压入 current_executing_actions_。再在锁外取队首 Action，只执行它当前游标处的一条命令。一个 Action 的命令全部执行完才出队，oneshot 的 Action 同时从登记表删除。还有剩余命令时 HasMoreCommands 让 epoll 立即再醒，保证同一事件的命令连续推进，又不长期占住循环。
+4. **内置动作队列**：`QueueBuiltinAction` 把函数指针同时用作待执行命令和匹配条件。oneshot 动作执行后会从队列和登记表中删除。关机路径的 `ClearQueue` 清空待执行队列，但保留登记表项，使 shutdown 序列仍可运行。
+5. **等待属性限制**：全局同时只允许一个 `wait_for_prop` 等待。rc 中连续写两条等待会串行等待，前一条完成后才进入后一条。
 
 该循环适合管理常驻服务和启动时序，不适合承载需要高吞吐的后台任务。
 
 
-**Q13: [learning] [tags:系统启动] ueventd 是怎么把空的 /dev 填满的？**
+**Q13: [learning] [tags:系统启动] init 怎样监听并回收终止的子进程？僵尸进程为什么必须处理？**
+
+子进程终止后若父进程不回收，就停留在僵尸态：进程描述符与退出状态仍留在进程表里，积累多了会耗尽 PID 资源，使新进程无法创建。init 作为 PID 1 是用户态进程的最终父进程，必须统一回收终止的子进程。Android 把 SIGCHLD 经 signalfd 纳入 epoll，主循环感知后循环 waitid 收尸，再按服务策略决定重启或清理。
+
+1. **僵尸的成本**：僵尸不再运行、也不占用户态内存页，但占用进程表槽位与 PID。init 的子进程多是常驻服务，孤儿进程也会过继到 PID 1，回收责任因此集中在 init 一处。
+2. **信号注册与屏蔽**：InstallSignalFdHandler 把 SIGCHLD 的 sigaction 设为 SIG_DFL 加 SA_NOCLDSTOP（子进程 stop/continue 不通知），再 sigprocmask 屏蔽该信号，避免默认处置或递送到任意线程。pthread_atfork 注册 UnblockSignals，在 fork 出的子进程里解除屏蔽，防止子进程继承被屏蔽的信号掩码。
+3. **signalfd 进 epoll**：signalfd 为被屏蔽的信号集生成可读 fd，注册到 epoll 后信号到达变成文件事件，与属性 socket 等事件源由主循环统一处理，避开异步信号处理函数的重入问题。边界：init 缺少 CAP_SYS_BOOT 的容器场景会把 SIGTERM 加入同一掩码，收到即走关机流程。Android 14 将 SIGCHLD 与 SIGTERM 拆成独立 signalfd 分别注册，回收语义不变。
+4. **循环收尸**：HandleSignalFd 读出 signalfd_siginfo 确认 SIGCHLD 后调用 ReapAnyOutstandingChildren，循环 ReapOneProcess 直到无尸可收。SIGCHLD 会合并而子进程死亡不合并，一次信号可能对应多个死亡，只 wait 一次会漏收。
+5. **先窥探再回收**：ReapOneProcess 先 waitid(P_ALL, WEXITED | WNOHANG | WNOWAIT) 只窥探僵尸 pid 而不回收，保持 pid 在 Service::Reap 清理进程组（kill(-pid)）期间有效。按 pid 在 ServiceList 找到对应 Service、完成资源清理与重启裁决后，再由 scope guard 的 waitpid(pid, WNOHANG) 真正回收。无 Service 登记的 untracked pid 只记日志，不做服务级处理。
+
+排查服务残留或 PID 耗尽时，先确认这条信号链是否被长命令或异常阻塞。服务退出日志 "exited with status" 正是 ReapOneProcess 打出的收尸记录。以上按 AAOS 13 `system/core/init/init.cpp` 与 `sigchld_handler.cpp` 核对，文章基于 android-14.0.0_r9，机制一致。
+
+
+**Q14: [learning] [tags:系统启动] sys.powerctl 怎样触发关机或重启？为什么它不走普通属性动作队列？**
+
+框架层（如 PowerManagerService）经 SystemProperties.set 写 sys.powerctl 请求关机或重启。init 的属性服务照常接收这次写入，但关机响应不走事件队列：PropertyChanged 回调识别该键后直接 trigger_shutdown，只落标记并唤醒主循环，由主循环在执行任何命令之前统一处理，因此等待属性或 exec 服务期间也能立即响应。
+
+1. **写入与归因**：property_service.cpp 对 sys.powerctl 记录写入方 pid 与 cmdline（读 `/proc/<pid>/cmdline`），日志 "Received sys.powerctl='...' from pid" 是事后归因的直接证据。value 决定动作与目标：
+
+    1. shutdown → 关机。
+    2. reboot → 正常重启。
+    3. reboot,bootloader → 重启进 bootloader。
+2. **为什么不就地执行**：trigger_shutdown 即 ShutdownState.TriggerShutdown，只置 shutdown_command_ 与 do_shutdown_ 标记并 WakeMainInitThread。HandlePowerctlMessage 会清空并重排 action 队列，若从"队列正在执行的命令"里直接调用，等于边遍历边修改队列。落标记交主循环下一轮处理避开这一竞态。
+3. **主循环优先级**：SecondStageMain 每轮先 shutdown_state.CheckShutdown()，有命令即 HandlePowerctlMessage，之后才考虑 am.ExecuteOneCommand()。该通道不受 prop_waiter_state.MightBeWaiting() 与 Service::is_exec_service_running() 限制——这两者只暂停普通命令执行，不暂停关机。
+4. **与普通属性触发的关系**：普通属性变化经 QueuePropertyChange 入事件队列匹配 on property 动作。sys.powerctl 除专用通道外还会触发 shutdown 触发器，执行设备定制的关机动作序列。两条路径职责不同，不能互相替代。
+
+排查"设备为什么重启"时，先取 init 日志的 sys.powerctl 记录确认是否框架请求，再与 ro.boot.bootreason 对照区分内核 panic、watchdog 等硬件侧复位。以上按 AAOS 13 init.cpp 与 property_service.cpp 核对。文章（android-14.0.0_r9）概述为"属性服务保存属性、主循环每轮检查"，实现载体是 ShutdownState 标记中转，语义一致。
+
+
+**Q15: [learning] [tags:系统启动] ueventd 是怎么把空的 /dev 填满的？**
 
 ueventd 是 init 同一二进制的另一种运行形态，主要职责是监听内核 uevent，并按规则创建和配置大部分设备节点。Android 的 `/dev` 通常由 tmpfs 承载，但并非每个节点都只能由 ueventd 创建，启动脚本和其他系统服务也可建立特定节点或符号链接。
 
@@ -187,7 +225,7 @@ ueventd 是 init 同一二进制的另一种运行形态，主要职责是监听
 创建设备节点的前提是驱动已注册。遇到节点缺失时，应区分驱动未加载或未匹配，与 ueventd 未按规则创建节点这两类原因。
 
 
-**Q14: [learning] [tags:系统启动] APEX 在启动链的哪一步激活？APEX 损坏时设备表现成什么样？**
+**Q16: [learning] [tags:系统启动] APEX 在启动链的哪一步激活？APEX 损坏时设备表现成什么样？**
 
 在该 Android 13 启动配置中，init 会在 Zygote/system_server 启动前等待 apexd 的激活状态。apexd 扫描内置和数据分区中的候选包，完成校验与挂载后更新状态属性。激活失败时是否回退、重试或阻塞后续启动取决于失败类型与恢复策略，不能概括成所有 APEX 错误都永久卡在同一个状态。
 
@@ -196,7 +234,7 @@ ueventd 是 init 同一二进制的另一种运行形态，主要职责是监听
 3. **排查入口**：`getprop apexd.status`、`logcat -s apexd`、`ls /apex`、`pm list packages --apex`。日志锚点 "Bootstrapping done" / "Marking APEXd as activated/ready"。
 
 
-**Q15: [learning] [tags:系统启动] servicemanager 是什么时候启动的？它为什么必须在大多数服务之前？**
+**Q17: [learning] [tags:系统启动] servicemanager 是什么时候启动的？它为什么必须在大多数服务之前？**
 
 servicemanager（Binder 的上下文管理器）由 init 在很早的阶段以 core 类启动，排在绝大多数 Binder 服务之前：每个 Binder 服务注册时要把“名字→句柄”写进 servicemanager，客户端按名字查询也必须问它——没有它，vold、surfaceflinger、zygote 之间的服务发现无法开始。
 
@@ -205,7 +243,7 @@ servicemanager（Binder 的上下文管理器）由 init 在很早的阶段以 c
 3. **排障**：服务注册失败先看 servicemanager 是否存活，再看 sepolicy 是否允许该域的 add——“服务没起来”与“服务起来了但注册被拒”是两类问题。
 
 
-**Q16: [learning] [tags:系统启动] init 的 selinux_setup 阶段做了什么？为什么第二阶段前要单独走这一步？**
+**Q18: [learning] [tags:系统启动] init 的 selinux_setup 阶段做了什么？为什么第二阶段前要单独走这一步？**
 
 `execv("/system/bin/init", "selinux_setup")` 之后，init 以该参数进入 SetupSelinux()：加载 SELinux 策略（system/vendor 策略合成后装载进内核）、以正确标签挂载 `/sys/fs/selinux` 相关接口、对早期挂载的目录做初始 restorecon，随后再以 `second_stage` 参数 exec 进入 SecondStageMain()。
 
@@ -213,7 +251,7 @@ servicemanager（Binder 的上下文管理器）由 init 在很早的阶段以 c
 2. **排障**：卡住或失败的典型表现是停在加载策略前后的日志。策略本身的问题（neverallow、语法）归 SELinux 专题册。
 
 
-**Q17: [learning] [tags:系统启动] init 第二阶段（SecondStageMain）按什么顺序做哪些事？之后的运行时骨架是什么？**
+**Q19: [learning] [tags:系统启动] init 第二阶段（SecondStageMain）按什么顺序做哪些事？之后的运行时骨架是什么？**
 
 SecondStageMain 是“真正的 init 常驻体”的起点，初始化顺序大致为：初始化属性域与日志、装载 SELinux 后的策略上下文、建立 epoll 与信号处理（SIGCHLD 由 init 统一 wait 回收）、复位所有 dead 服务状态、依次执行 early-init → init → late-init 触发器的动作队列（rc 解析产物），其中完成 /data 相关挂载、启动 core 类服务，最后进入无限循环：epoll 等待属性设置、子进程退出、文件事件，驱动 action 队列与服务重启。
 
@@ -222,7 +260,7 @@ SecondStageMain 是“真正的 init 常驻体”的起点，初始化顺序大�
 3. **边界**：init 常驻期的服务监督细节（崩溃、重启次数）见 init 重启策略题与 boot loop 题。
 
 
-**Q18: [learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？**
+**Q20: [learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？**
 
 vold（volume daemon）由 init 在 core 阶段启动，负责 /data 的挂载、FBE 密钥管理与存储事件。加密设备的开机分支：非凭据部分（DE，device-encrypted 存储）在 init 阶段即可挂载，框架以“直接启动”（directBootAware）模式运行有限服务。用户输锁屏凭据后 vold 用凭据派生密钥解开 CE（credential-encrypted）存储，解密完成后 vold 设置状态属性，init 命中 late_start 触发器启动完整框架，随后发出 LOCKED_BOOT_COMPLETED 与 BOOT_COMPLETED 两级广播。
 
@@ -231,7 +269,7 @@ vold（volume daemon）由 init 在 core 阶段启动，负责 /data 的挂载�
 3. **边界**：FBE 两级广播对应用的影响见本册 FBE 题。密钥体系细节归存储与安全专题。
 
 
-**Q19: [learning] [tags:系统启动] apexd 在启动序列的什么位置？APEX 挂载失败或需要回滚时发生什么？**
+**Q21: [learning] [tags:系统启动] apexd 在启动序列的什么位置？APEX 挂载失败或需要回滚时发生什么？**
 
 apexd 由 init 早期启动（main 类、先于 zygote）：它在 /data 的 APEX 会话目录与预置 APEX 之间决定本此开机激活哪一套，把选定的 APEX 以 bind/dm-verity 方式挂载到 `/apex/<name>`，激活完成后置状态属性，之后的 zygote、system_server 与应用看到的运行库（如 Conscrypt、ART 相关模块）就是 APEX 版本——BOOTCLASSPATH 与 linker 配置也依赖激活结果（linkerconfig 据此生成 ld.config）。
 
@@ -240,7 +278,7 @@ apexd 由 init 早期启动（main 类、先于 zygote）：它在 /data 的 APE
 3. **边界**：APEX 的打包与交付归构建与 Mainline 专题，本册只讲它在启动链的位置与决策。
 
 
-**Q20: [learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？**
+**Q22: [learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？**
 
 init 的一组进程映像在不同阶段运行在不同 SELinux 域：first stage 的 init 运行在 `init` 域。exec 进入 selinux_setup 后按策略切换到 `selinux_setup` 域——该域只被授权做策略装载与最小文件操作。策略装载完成、exec 第二阶段时再转换到 `u:r:init:s0` 的常规 init 域，此后由它启动的各服务按 rc 里的 seclabel 进入各自域。
 
@@ -249,7 +287,7 @@ init 的一组进程映像在不同阶段运行在不同 SELinux 域：first sta
 3. **边界**：各服务的域规则书写与 avc 处置归 SELinux 专题册，本册只关心“域随启动阶段流转”这一骨架。
 
 
-**Q21: [learning] Android 启动时谁把 super 里的逻辑分区映射并挂载？bootloader 会挂载 super 或 /data 吗？**
+**Q23: [learning] Android 启动时谁把 super 里的逻辑分区映射并挂载？bootloader 会挂载 super 或 /data 吗？**
 
 bootloader 负责加载启动所需的物理镜像并启动内核，不负责解析 Android 的 `super` 元数据或挂载 `/data`。启动后由 first-stage init 根据 ramdisk 中的 fstab、动态分区元数据和设备功能创建逻辑 block device 并挂载指定系统分区。`/data` 则在后续 init 阶段完成密钥准备后挂载。
 
@@ -259,7 +297,7 @@ bootloader 负责加载启动所需的物理镜像并启动内核，不负责解
 4. `/data` 阶段：init 在挂载 `/data` 前要按设备配置完成 metadata encryption 的密钥准备。常见 fstab/init 流程会在 late-fs 阶段等待 KeyMint/Keymaster 等依赖，再通过 `mount_all` 处理 `/data` 条目。阶段名称、等待服务和 fstab 标记随设备实现变化，因此具体顺序要检查产品 init rc 与 fstab。
 5. **文件系统安全层：**只读系统分区通常可在 block device 上叠加 dm-verity 校验。`/data` 可配置 dm-default-key 等 metadata encryption 机制。Android 9 的 system-as-root 布局把 root 文件系统并入 `system.img`，由内核将 `system` 挂载为根文件系统。Android 10 起，逻辑 `system` 分区不能再由内核直接挂载，系统分区映射和早期挂载由 ramdisk 中的 first-stage init 处理。升级设备会保留其原有启动布局，不能只按运行的 Android 版本推断分区形态。
 
-**Q22: [learning] android 中的 system-as-root 怎么理解？**
+**Q24: [learning] android 中的 system-as-root 怎么理解？**
 
 system-as-root（SAR）指根文件系统就是 system 分区本身：挂载后 system 镜像根部的内容直接出现在 `/` 下。init 二进制在镜像里位于 `system/bin/init`，成为根之后它在设备上的路径就是 `/system/bin/init`。构建时由 rootdir 模块（`system/core/rootdir`）在镜像根部创建指向它的符号链接，于是挂载后 `/init` 指向 `/system/bin/init`。内核启动第一个用户态进程的入口就是根下的 `/init`，保留这条路径使内核、既有工具和脚本都无需改动。该布局 Android 9 引入，Android 10 起成为新发布设备的要求。ramdisk 仍然存在，但只负责 first-stage 启动，不再提供根文件系统。
 
@@ -268,7 +306,7 @@ system-as-root（SAR）指根文件系统就是 system 分区本身：挂载后 
 3. **怎么确认：**`ls -l /init` 第一列为 `l`，输出形如 `init -> /system/bin/init`——符号链接是一种内容为路径的特殊文件，访问它等于访问目标文件。`findmnt /` 应显示根来自 system 逻辑分区。两者同时成立即可判定设备采用 SAR。
 4. **注意：**升级设备保留原有启动布局，非 SAR 设备上 `/init` 是实体文件。recovery 的根布局可能与正常启动不同。判断以设备 fstab 和分区表为准，不按 Android 版本反推。
 
-**Q23: [learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？**
+**Q25: [learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？**
 
 `/init` 是 ramdisk 根目录中的 ELF 可执行程序，内核启动用户空间时执行它作为 PID 1。AAOS 13 中，它由 Soong 模块 `init_first_stage` 构建。模块名不是设备上的文件名。
 

@@ -2,7 +2,7 @@
 
 > 收录跨项目适用的软件测试知识与实践。Android 专属测试机制归入 `01-android/` 的对应主题册。
 
-> 本目录收录 1 篇资料、12 道题。
+> 本目录收录 1 篇资料、13 道题。
 
 ## 边界
 
@@ -16,7 +16,7 @@
 
 ## 文档索引
 
-1. [Testing Fundamentals](./01-测试基础.md)（12 题）— 冒烟与回归的关系、单元测试的隔离与层级选择、JUnit 4 结构、Mockito（Mock/Spy/Captor/Answer/静态 Mock）、参数化测试、测试金字塔与测试选择。
+1. [Testing Fundamentals](./01-测试基础.md)（13 题）— 冒烟与回归的关系、单元测试的隔离与层级选择、JUnit 4 结构、Mockito（Mock/Spy/Captor/Answer/静态 Mock）、参数化测试、测试金字塔与测试选择。
 
 ## 写作规范
 

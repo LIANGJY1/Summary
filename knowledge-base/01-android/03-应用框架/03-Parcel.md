@@ -16,8 +16,8 @@
 实现与恢复遵循一份固定字段契约：
 
 1. **写入**：`writeToParcel()` 按约定顺序和类型写出每个字段。
-2. **恢复**：`Parcelable.Creator` 的 `createFromParcel()` 按完全相同的顺序和类型读取字段并构造对象。顺序或类型不匹配会造成字段错乱或反序列化失败。
-3. **描述特殊内容：**`describeContents()` 通常返回 `0`。对象携带文件描述符时，应按契约返回对应标记。
+2. **恢复**：`Parcelable.Creator` 的 `createFromParcel()` 按完全相同的顺序和类型读取字段并构造对象。顺序或类型不匹配会造成字段错乱或反序列化失败。Creator 还须实现 `newArray(int size)` 创建指定长度的对象数组，供反序列化数组使用；常见写法是把读 Parcel 的逻辑放进一个接收 Parcel 的构造器，由 createFromParcel 调用它。
+3. **描述特殊内容：**`describeContents()` 通常返回 `0`。对象携带文件描述符时返回 `CONTENTS_FILE_DESCRIPTOR`（值为 1），并聚合嵌套对象的标志。
 4. **限定用途**：`Parcel` 是 Binder 或组件传递使用的暂存序列化容器，不是供应用长期保存的稳定文件格式。不要把其内部编码跨版本或跨平台当成持久化协议。
 
 **Q3: [learning] 什么场景需要把对象序列化？Android 有哪几类序列化方案？**

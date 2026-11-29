@@ -55,7 +55,7 @@ Presenter 应在 View 可用期间接收与发布页面状态，解绑时释放 
 3. **数据与任务所有权：**数据层执行 I/O，通过回调、流或挂起函数返回结果。Presenter 只向当前绑定的 View 发布。应跨页面或进程持续的业务操作交给相应 owner，由页面取消观察。
 4. **清理方式：**RxJava 可用 CompositeDisposable 管理视图订阅，协程可使用归属明确的 CoroutineScope。显式解绑仍然负责清理回调和 View 引用。弱引用的回收时机不确定，无法表达页面是否仍允许更新。
 
-Fragment 的视图与实例生命周期见 [Fragment 与 ViewModel](11-Fragment与ViewModel.md) Q1、Q2。
+Fragment 的视图与实例生命周期见 [Fragment 与 ViewModel](11-Fragment与ViewModel.md) Q3、Q4。
 
 **Q6: [learning] MVP 是否更容易单元测试？BaseActivity 和 BasePresenter 有什么取舍？**
 

@@ -2,7 +2,19 @@
 
 > Retrofit（3.0 系源码锚点，AndroidLibs/retrofit 工作区 HEAD f38a5e5）机制学习资料。主线：动态代理主链与解析期/运行期分离、注解到 Request 的构造、suspend 复用 CallAdapter 体系、回调线程装配、OkHttpCall 状态机与工厂链注册顺序。依赖它发请求的 OkHttp 细节与网络策略归 [Android 网络与车载网络](../09-network/README.md)。Q 序列即结构，供 atlas 同源直读。
 
-**Q1: [learning] retrofit.create() 返回的对象是怎么把接口方法调用翻译成 HTTP 请求的？为什么设计成“一次解析、终身复用”？**
+**Q1: [learning] Retrofit 是什么，与 OkHttp 怎样分工，基本使用流程是什么？**
+
+Retrofit 是 RESTful 风格的 HTTP 网络请求接口封装库，构建在 OkHttp 之上：OkHttp 负责底层通信，Retrofit 只负责把网络请求抽象成 Java/Kotlin 接口。应用经 Retrofit 接口层封装请求参数、Header 与 URL，交给 OkHttp 完成请求；响应回来后 OkHttp 交还 Retrofit，按声明的返回类型解析。
+
+1. **设计思想三条**：同一应用的请求绝大多数指向同一域名——配置 baseUrl 根路径后接口只写相对路径；服务器接口可按功能归类——同类接口定义在同一个接口文件（惯例以功能名开头、Service 结尾），用注解声明对应的服务器接口与参数；开发者习惯“调接口拿返回值”——调用接口方法即自动发请求，并把响应解析成返回值声明的类型。
+2. **优点**：接口定义、回调、参数三者解耦；可配置不同 HTTP 客户端；支持同步、异步与 RxJava；可配置不同 Converter 解析 JSON/XML 等数据。
+3. **构建**：Retrofit.Builder 创建实例，`baseUrl()` 与 `addConverterFactory()` 必须调用；序列化能力由 Converter 工厂提供（如 converter-gson）。
+4. **create 与调用**：`create(Service.class)` 返回接口的动态代理对象；方法返回值声明为 `Call<T>`，泛型指定响应解析类型，`Call<ResponseBody>` 拿原始数据。`enqueue()` 异步执行：内部子线程发请求，回调切回主线程。
+5. **与 OkHttp 的对照**：OkHttp 用构建者模式组装 Request，Retrofit 用注解描述请求，再由动态代理把注解翻译成 HTTP 请求。
+
+边界：文章按 Retrofit 2.6.1 描述基本用法，本册机制题按 3.0 系源码锚点核对，上述使用语义两代一致。
+
+**Q2: [learning] retrofit.create() 返回的对象是怎么把接口方法调用翻译成 HTTP 请求的？为什么设计成“一次解析、终身复用”？**
 
 create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，从该方法签名一次性解析出发请求所需的全部产物——请求怎么拼（RequestFactory）、返回值适配成什么形态（CallAdapter）、响应体转成什么类型（Converter）——缓存进 ConcurrentHashMap 后，每次调用只付“拼参数、建 Call”的成本。
 
@@ -16,7 +28,7 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 依据：AndroidLibs/retrofit（3.0 系，HEAD f38a5e5）的 Retrofit.create、ServiceMethod、HttpServiceMethod 与沉淀文档 §1。
 
-**Q2: [learning] 方法注解和参数注解是怎么一步步变成一个合法的 okhttp3.Request 的？**
+**Q3: [learning] 方法注解和参数注解是怎么一步步变成一个合法的 okhttp3.Request 的？**
 
 解析期把注解翻译成一排 ParameterHandler（每参数一个处理器）并完成全部交叉校验，运行期把实参逐个喂给处理器写入 RequestBuilder，最后收口出 Request。“会不会拼出非法请求”的判断全部前移到解析期，热路径只剩拼装。
 
@@ -37,7 +49,7 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 依据：AndroidLibs/retrofit 的 RequestFactory、ParameterHandler、RequestBuilder 与沉淀文档 §2、§5。
 
-**Q3: [learning] suspend 函数没有独立的请求体系吗？它怎么复用 CallAdapter 与回调线程装配？**
+**Q4: [learning] suspend 函数没有独立的请求体系吗？它怎么复用 CallAdapter 与回调线程装配？**
 
 没有独立体系。Retrofit 把 suspend 函数翻译成 `Call<T>` 伪类型以复用同一套 CallAdapter 工厂链，并强制注入 @SkipCallbackExecutor 让协程接管调度——新增一种调用形态只需在 ServiceMethod 层加一个内部子类，解析骨架不变。
 
@@ -52,7 +64,7 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 依据：AndroidLibs/retrofit 的 HttpServiceMethod、KotlinExtensions 与沉淀文档 §1、§7。
 
-**Q4: [learning] 异步回调默认切回主线程是谁决定的？哪些环节可以改变这个行为？**
+**Q5: [learning] 异步回调默认切回主线程是谁决定的？哪些环节可以改变这个行为？**
 
 默认行为由 Platform 在静态初始化时按运行环境决定：Android 上 callbackExecutor 是 Handler(Looper.getMainLooper()) 的主线程执行器，JVM 等其他平台为 null（回调留在 OkHttp 线程）。切线程的动作发生在 DefaultCallAdapterFactory 的 ExecutorCallbackCall 装饰器层，而不是执行层写死。
 
@@ -66,7 +78,7 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 依据：AndroidLibs/retrofit 的 Platform、DefaultCallAdapterFactory、ExecutorCallbackCall 与沉淀文档 §7。
 
-**Q5: [learning] 一个 Call 只能执行一次是怎么回事？非 2xx 响应为什么 onResponse 里收不到异常？**
+**Q6: [learning] 一个 Call 只能执行一次是怎么回事？非 2xx 响应为什么 onResponse 里收不到异常？**
 
 OkHttpCall 用 executed 标志保证单次执行：execute 与 enqueue 先抢占该标志，重复执行抛 IllegalStateException；需要重试或轮询时用 clone()——它创建全新实例、不复制任何状态。非 2xx 不抛异常是设计：parseResponse 把错误体读进内存后以 Response.error 返回，调用方必须在 onResponse 里先 isSuccessful() 分流。
 
@@ -85,7 +97,7 @@ OkHttpCall 用 executed 标志保证单次执行：execute 与 enqueue 先抢占
 
 依据：AndroidLibs/retrofit 的 OkHttpCall 与沉淀文档 §6。
 
-**Q6: [learning] Converter 与 CallAdapter 两条工厂链的顺序为什么重要？混用 Gson 与 Protobuf 转换器时要注意什么？**
+**Q7: [learning] Converter 与 CallAdapter 两条工厂链的顺序为什么重要？混用 Gson 与 Protobuf 转换器时要注意什么？**
 
 工厂链按注册顺序逐个尝试，先命中先得：converterFactories 的顺序是“内置工厂在最前 + 用户工厂居中 + 平台默认在最后”，callAdapterFactories 则是“用户工厂在前、平台默认兜底在后”。顺序错配的直接后果是通吃型工厂抢走专用类型的解析，报错却指向看似无关的注解。
 

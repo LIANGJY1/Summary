@@ -23,7 +23,17 @@ View 是界面树中可参与测量、布局、绘制和输入处理的基础节
 
 窗口首次遍历时，ViewRootImpl 依次执行 performMeasure、performLayout 和 performDraw。measure 还可能因父子尺寸协商而重复，但布局必须使用最终测量结果。具体实现可在 View.java 与 ViewRootImpl.java 核对。
 
-**Q3: [learning] ViewStub、merge、include 分别解决什么问题，哪些误用会直接抛异常或让优化失效？**
+**Q3: [learning] LayoutInflater 怎样把 XML 布局变成 View 树，inflate 的 root 与 attachToRoot 如何决定返回值？**
+
+LayoutInflater 是布局填充器，把 XML 布局实例化为 View 对象，setContentView 内部就经它加载布局。它用 pull 解析逐标签创建 View，反射构造实例并递归挂载子视图（以下按本地 AAOS13 的 LayoutInflater 核对）：
+
+1. **取得实例**：LayoutInflater.from(context) 封装 getSystemService(LAYOUT_INFLATER_SERVICE)，实际类型是 PhoneLayoutInflater，由 SystemServiceRegistry 的 CachedServiceFetcher 按 Context 缓存创建。Activity 经 ContextThemeWrapper 用 cloneInContext 克隆一份绑定自身主题的 inflater，因此同一 Activity 多次 from 拿到同一实例，不同 Context 拿到不同实例。
+2. **inflate 参数语义**：inflate(resource, root) 等价于 inflate(resource, root, root != null)。root 是父布局，attachToRoot 决定是否立即把加载结果加入 root。root 为 null 时 attachToRoot 无意义，返回加载出的根 View；root 非 null 且 attachToRoot 为 true 时 addView 到 root 并返回 root；attachToRoot 为 false 时只把 root 生成的 layout 属性设给根 View（供日后 addView 生效），返回该根 View。
+3. **创建单个 View**：createViewFromTag 取标签名（名为 view 时改读 class 属性），按需包 ContextThemeWrapper 应用 android:theme，再经 tryCreateView 依次问 Factory2、Factory、mPrivateFactory 钩子——这些钩子允许在 XML 转 View 时插入自定义创建逻辑（如换肤、控件替换），未命中才走 createView 反射。
+4. **反射与缓存**：createView 用 Class.forName 加载类、getConstructor(Context, AttributeSet) 取构造器并 newInstance 创建实例；构造器缓存在进程级 sConstructorMap，避免重复反射。不含点号的标签名会补 android.view. 前缀。
+5. **递归挂载**：rInflate 按 parser 深度递归遍历子标签，逐个 createViewFromTag 创建并 addView 到父布局，完成后回调 onFinishInflate；merge、include、requestFocus、tag 等特殊标签走各自的解析分支。
+
+**Q4: [learning] ViewStub、merge、include 分别解决什么问题，哪些误用会直接抛异常或让优化失效？**
 
 `ViewStub` 延迟创建低频子树，`<merge>` 消除组合 View 或被 include 布局里的多余根容器，`<include>` 只复用 XML 结构。典型误用是反复对同一个 ViewStub 调 inflate、给 `<merge>` 传 null root 或 `attachToRoot=false`（直接抛 `InflateException`）、指望 `<include>` 减少 inflate 成本。机制与边界（AAOS 13 的 `ViewStub.java` 与 `LayoutInflater.java` 已核对）：
 
@@ -31,7 +41,7 @@ View 是界面树中可参与测量、布局、绘制和输入处理的基础节
 2. **merge**：没有可独立返回的根节点，`LayoutInflater` 要求 root 非空且 `attachToRoot=true`，否则抛 `InflateException`（AAOS 13 源码原样报错），因此不适用于先构建、稍后 attach 的预加载方案。
 3. **include**：走 `parseInclude()` 仍要解析资源并创建 View，只是工程复用。降层级需要配合 `<merge>`，是否有收益取决于运行时少创建、少测量了什么。
 
-**Q4: [learning] 把布局解析挪到 AsyncLayoutInflater 后台线程后，为什么主线程仍可能出现 inflate 时间，哪些布局会回退到 UI 线程？**
+**Q5: [learning] 把布局解析挪到 AsyncLayoutInflater 后台线程后，为什么主线程仍可能出现 inflate 时间，哪些布局会回退到 UI 线程？**
 
 `AsyncLayoutInflater` 只把满足后台构造条件的布局工作移出 UI 线程。不满足条件时会回退到 UI 线程，因此 trace 里仍可能出现完整 inflate。
 
@@ -42,7 +52,7 @@ View 是界面树中可参与测量、布局、绘制和输入处理的基础节
 3. **回调线程**：默认回调在 UI 线程执行，返回的 View 还未加入 parent，须在回调中 `addView()`。1.1.0 起的 callback executor 重载可改变回调线程。若回调不在 UI 线程，操作 View 前必须切回 UI 线程。
 4. **验收**：对比冷启动与预热后的 trace，使用后 UI 线程应只剩短的 addView/bind 工作。仍出现完整 inflate 表示回退。同时记录预创建未命中率和取消数，避免用额外 CPU、内存换取很少命中。数据绑定、图片解码和网络请求不属于该 API 自动转移的工作。
 
-**Q5: [learning] 自定义 View 尺寸为 0 或被截断，MeasureSpec 的 mode 和 size 如何约束结果？**
+**Q6: [learning] 自定义 View 尺寸为 0 或被截断，MeasureSpec 的 mode 和 size 如何约束结果？**
 
 `MeasureSpec` 把模式和尺寸打包在一个整数中，父容器用它约束子 View 的尺寸。自定义 View 要按 mode 计算期望大小，并最终调用 `setMeasuredDimension()`。
 
@@ -53,7 +63,7 @@ View 是界面树中可参与测量、布局、绘制和输入处理的基础节
 
 如果自定义 View 不调用 `setMeasuredDimension()`，测量结果仍是初始值，常见表现是尺寸为 0 而没有异常。View.java 中可核对 `resolveSizeAndState()` 与测量状态传播。
 
-**Q6: [learning] 可滚动 ViewGroup 内容很长却自身尺寸异常，父尺寸与子尺寸应怎样分别计算？**
+**Q7: [learning] 可滚动 ViewGroup 内容很长却自身尺寸异常，父尺寸与子尺寸应怎样分别计算？**
 
 ViewGroup 自身尺寸受父容器约束，滚动内容尺寸则由子 View 的测量结果决定，两者不能简单设为同一个值。自定义滚动容器必须分别处理滚动轴和交叉轴的测量规则。
 
@@ -63,7 +73,7 @@ ViewGroup 自身尺寸受父容器约束，滚动内容尺寸则由子 View 的�
 
 在 `onMeasure()` 中应先明确自身视口尺寸和内容尺寸各自的规则，再为子 View 构造 MeasureSpec。多屏之间宽度差异可能让相同内容落入不同约束区间。测量顺序或轴选择错误会使问题只在部分屏幕出现。
 
-**Q7: [learning] 自定义 ViewGroup 里的子 View 已创建却不显示，layout() 与 onLayout() 各负责什么？**
+**Q8: [learning] 自定义 ViewGroup 里的子 View 已创建却不显示，layout() 与 onLayout() 各负责什么？**
 
 框架调用父 View 的 `layout()` 写入它自己的边界，随后回调 `onLayout()`。自定义 ViewGroup 在 `onLayout()` 中计算并调用每个子 View 的 `layout()`，使子节点取得最终位置。
 
@@ -73,7 +83,7 @@ ViewGroup 自身尺寸受父容器约束，滚动内容尺寸则由子 View 的�
 
 自定义 ViewGroup 忘记对子 View 调用 `layout()` 时，子 View 虽然已创建并测量，却没有可显示的布局位置。直接改 `left/top` 而不走 `layout()` 也会使内部几何状态与绘制位置不一致。View.java 可核对调用链。
 
-**Q8: [learning] 自定义 View 用缓存的期望尺寸跳过 onMeasure 计算，为什么只比较宽度 MeasureSpec 不够，onLayout 里只看 changed 参数会漏掉什么？**
+**Q9: [learning] 自定义 View 用缓存的期望尺寸跳过 onMeasure 计算，为什么只比较宽度 MeasureSpec 不够，onLayout 里只看 changed 参数会漏掉什么？**
 
 自定义尺寸缓存必须覆盖宽、高两个 `MeasureSpec` 以及所有会改变期望尺寸的输入。只比宽度会在高度约束、内边距或内容改变后复用错误结果。`onLayout(changed)` 中的 `changed` 只表示当前 View 自身边界变化。它不能代表子 View 的尺寸、可见性、外边距或业务顺序未变。
 
@@ -97,7 +107,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 ## 第二章 布局失效与绘制记录
 
-**Q9: [learning] 内容更新后画面没变或位置错了，该调用 requestLayout() 还是 invalidate()？**
+**Q10: [learning] 内容更新后画面没变或位置错了，该调用 requestLayout() 还是 invalidate()？**
 
 布局几何可能变化时请求重新布局，绘制内容变化时标记需要重绘。两种变化同时发生时，应根据自定义 View 的实现分别发出所需请求。
 
@@ -108,17 +118,55 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 只 `invalidate()` 而尺寸已变，可能仍按旧几何绘制。只 `requestLayout()` 而绘制数据变了，也可能留下旧内容。View.java 可核对这三个入口的失效路径。
 
-**Q10: [learning] 列表 item 里的一个 TextView 改文字并调用 requestLayout()，为什么一次调用不等于一帧只做一轮完整测量布局，ViewRootImpl 是怎么合并和二次调度的？**
+**Q11: [learning] requestLayout() 怎样调度 traversal，同步屏障与请求合并如何工作？**
 
-`requestLayout()` 会合并尚未执行的 traversal。一次调用不保证一帧只测量、布局一次。布局中再次请求可能补跑一轮，同一帧的补轮再次请求则延后。
+requestLayout 经 ViewRootImpl.scheduleTraversals 把遍历投递给 Choreographer：先插同步屏障阻塞同步消息，再 post CALLBACK_TRAVERSAL 回调绑定 VSYNC，因此绘制是异步的、在下一个 VSYNC 帧执行。尚未执行的 traversal 只保留一次，重复请求被合并；布局中再次请求可能补跑一轮，同帧补轮再请求则延后。
 
 1. **请求传播**：`View.requestLayout()` 清空本节点 `mMeasureCache`，设置 `PFLAG_FORCE_LAYOUT` 与 `PFLAG_INVALIDATED`。只有父节点尚未请求布局时，才继续沿父链传播。
-2. **合并调度**：请求到达 `ViewRootImpl` 后设置 `mLayoutRequested` 并调用 `scheduleTraversals()`。已排程但未执行的 traversal 只保留一次，因此此前的重复请求会合并。
-3. **布局中再次请求**：布局阶段的请求由 `requestLayoutDuringLayout()` 记录，并在本轮收尾统一补跑一轮 measure/layout。补轮处理期间再次请求会 post 到下一帧，避免无限递归。同帧最多两轮。
-4. **遍历阶段**：`performTraversals()` 根据窗口与 View 树状态决定是否执行 measure、layout 和 draw，因此这三阶段不是每帧固定全部运行。
-5. **性能判定**：看 trace 中 `measure`/`layout` 切片次数与时长，不能用 `requestLayout()` 调用次数代替遍历次数。AAOS 13 的 `FrameMetrics.LAYOUT_MEASURE_DURATION` 汇总本帧标记需要更新的布局工作。`onLayout()` 再次请求布局是多轮遍历的常见来源，应先检查调用栈。
+2. **调度入口**：ViewRootImpl.requestLayout 置 `mLayoutRequested` 后调 `scheduleTraversals()`；后者在 `mTraversalScheduled` 为假时置位、`postSyncBarrier()` 插同步屏障、`mChoreographer.postCallback(CALLBACK_TRAVERSAL, mTraversalRunnable, null)` 注册帧回调，并 `notifyRendererOfFramePending()` 通知渲染线程、`pokeDrawLockIfNeeded()` 申请绘制锁。
+3. **异步与优先**：同步屏障让异步的帧回调消息优先于普通同步消息；但屏障不中断正在执行的同步任务，故 doFrame 仍可能晚于 VSYNC 时刻。setView 中 requestLayout 写在 addToDisplayAsUser 之前，实际遍历却因 VSYNC 调度在窗口添加完成后执行。
+4. **合并调度**：已排程但未执行的 traversal 只保留一次，因此此前的重复请求会合并，一次调用不等于一帧一轮完整测量布局。
+5. **布局中再次请求**：布局阶段的请求由 `requestLayoutDuringLayout()` 记录，并在本轮收尾统一补跑一轮 measure/layout。补轮处理期间再次请求会 post 到下一帧，避免无限递归。同帧最多两轮。
+6. **遍历与收尾**：VSYNC 到来后 TraversalRunnable 经 doTraversal 移除同步屏障并调 `performTraversals()`，按窗口与 View 树状态决定是否执行 measure、layout 和 draw，三阶段不是每帧固定全部运行。
+7. **性能判定**：看 trace 中 `measure`/`layout` 切片次数与时长，不能用 `requestLayout()` 调用次数代替遍历次数。AAOS 13 的 `FrameMetrics.LAYOUT_MEASURE_DURATION` 汇总本帧标记需要更新的布局工作。`onLayout()` 再次请求布局是多轮遍历的常见来源，应先检查调用栈。
 
-**Q11: [learning] 硬件加速后修改绘制数据却仍显示旧内容，为什么必须显式 invalidate()？**
+**Q12: [learning] Choreographer 怎样按线程创建，回调类型有哪些？**
+
+Choreographer 是线程单例的帧调度器，经 ThreadLocal 按 Looper 创建，ViewRootImpl 构造时 getInstance 取本线程实例。它把一帧的工作分成五类回调队列，按 INPUT、ANIMATION、INSETS_ANIMATION、TRAVERSAL、COMMIT 的固定顺序执行，View 的 measure/layout/draw 落在 TRAVERSAL 类。
+
+1. **线程单例**：sThreadInstance 是 ThreadLocal，initialValue 取 Looper.myLooper()，为 null 抛 IllegalStateException，故无 Looper 的线程不能用 Choreographer。
+2. **构造参数**：new Choreographer(looper, VSYNC_SOURCE_APP)，应用侧以 app VSYNC 为节拍；若 looper 是主 Looper 还记入 mMainInstance。
+3. **五类回调**：CALLBACK_INPUT = 0 输入、CALLBACK_ANIMATION = 1 动画、CALLBACK_INSETS_ANIMATION = 2 Insets 动画、CALLBACK_TRAVERSAL = 3 遍历、CALLBACK_COMMIT = 4 提交；编号即执行顺序，输入最先、遍历在动画之后。
+4. **每线程独立节拍**：同一进程多个 UI 线程各有自己的 Choreographer 与 VSYNC 申请，互不共享队列；判断调度单位是 Looper/线程而非进程。
+
+依据：Android 13 的 Choreographer.sThreadInstance/构造与回调类型常量、ViewRootImpl 构造。
+
+**Q13: [learning] VSYNC 回调怎样注册？**
+
+postCallback 把回调按类型存入 CallbackQueue，无延迟时经 scheduleFrameLocked → scheduleVsyncLocked → DisplayEventReceiver.scheduleVsync → nativeScheduleVsync 向系统申请一次 VSYNC；mFrameScheduled 标志保证一帧内多次 post 只申请一次 VSYNC，信号到来后经 onVsync 回收。
+
+1. **入队**：postCallbackDelayedInternal 以 dueTime = now + delay 把 dueTime、action、token 封装成 CallbackRecord 挂到 mCallbackQueues[callbackType] 链表。
+2. **立即与延迟**：dueTime <= now 直接 scheduleFrameLocked；否则发异步 MSG_DO_SCHEDULE_CALLBACK 消息到 dueTime 再调度，异步消息可穿过同步屏障。
+3. **单帧单申请**：scheduleFrameLocked 检查 mFrameScheduled，已排程则返回；USE_VSYNC 开启时在本线程直接 scheduleVsyncLocked，跨线程则发异步 MSG_DO_SCHEDULE_VSYNC 回归属线程。
+4. **native 申请**：scheduleVsyncLocked 调 mDisplayEventReceiver.scheduleVsync → nativeScheduleVsync(mReceiverPtr)；receiver 构造时 nativeInit 已建立 IDisplayEventConnection 监听连接。
+5. **一次性语义**：每次 scheduleVsync 只申请下一个 VSYNC 脉冲，不是持续订阅；帧执行完清 mFrameScheduled，下次有回调再重新申请。
+
+依据：Android 13 的 Choreographer.postCallback/postCallbackDelayedInternal/scheduleFrameLocked/scheduleVsyncLocked 与 DisplayEventReceiver.scheduleVsync/nativeInit。
+
+**Q14: [learning] VSYNC 信号到来后怎样执行到 performTraversals？**
+
+onVsync 不直接绘制，而是把时间戳记下来并发一条异步消息到 Choreographer 的 Looper；消息执行 run 调 doFrame，doFrame 做抖动与掉帧回归后按类型 doCallbacks，TRAVERSAL 队列里的 TraversalRunnable 经 doTraversal 移除同步屏障并调 performTraversals，完成一次测量布局绘制。
+
+1. **onVsync 转消息**：FrameDisplayEventReceiver.onVsync 记录 timestampNanos、frame 与 VsyncEventData，Message.obtain(mHandler, this) 设异步后 sendMessageAtTime；若已有 pending vsync 只告警不重复。
+2. **run 调 doFrame**：消息出队执行 run 清 mHavePendingVsync 并 doFrame；MessageQueue 前面若有耗时同步任务，doFrame 仍会晚于 VSYNC 时刻。
+3. **抖动回归**：doFrame 算 jitterNanos = startNanos - frameTimeNanos，超过一帧间隔时按间隔取模重对齐 frameTime 并计 skippedFrames，达到阈值打印 Skipped N frames；时间回退则重新 scheduleVsync 等下一帧。
+4. **按类型执行**：doCallbacks 依次处理 INPUT、ANIMATION、INSETS_ANIMATION、TRAVERSAL、COMMIT，extractDueCallbacksLocked 取出到期 CallbackRecord 链表逐个 run 后回收。
+5. **回调分发**：CallbackRecord.run 按 token 区分 FrameCallback.doFrame、VsyncCallback.onVsync 与普通 Runnable.run；TraversalRunnable 属普通 Runnable。
+6. **进入遍历**：TraversalRunnable.run → doTraversal 清 mTraversalScheduled、removeSyncBarrier(mTraversalBarrier) 移除同步屏障，再 performTraversals 执行窗口同步与 measure/layout/draw。
+
+依据：Android 13 的 Choreographer.FrameDisplayEventReceiver.onVsync/run、doFrame、doCallbacks、CallbackRecord.run 与 ViewRootImpl.TraversalRunnable/doTraversal。
+
+**Q15: [learning] 硬件加速后修改绘制数据却仍显示旧内容，为什么必须显式 invalidate()？**
 
 硬件加速下，系统把 View 的绘制命令记录为 display list。未被标记为脏的 View 可重用旧 display list，因此修改外部数据本身不会通知框架重新录制。
 
@@ -128,7 +176,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 这解释了为什么对象数据已更新、界面却仍显示旧内容。该模型与软件/硬件绘制差异可对照 Android 官方硬件加速文档。
 
-**Q12: [learning] 只 invalidate() 一个小 View 却感觉整块区域重绘，脏区实际如何传播？**
+**Q16: [learning] 只 invalidate() 一个小 View 却感觉整块区域重绘，脏区实际如何传播？**
 
 脏区先沿 View 父链转换到祖先坐标系，最后由 ViewRootImpl 汇总到窗口。实际重绘范围取决于软件绘制或硬件加速路径，不应把“局部 invalidate”理解为只重画脏矩形内的几条像素。
 
@@ -139,7 +187,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 “局部 invalidate 省不了多少”是经验判断而非普遍结论，需通过 trace 确认具体路径与瓶颈。
 
-**Q13: [learning] 动画中的 View 突然盖住兄弟控件，dispatchDraw() 的绘制顺序何时会变化？**
+**Q17: [learning] 动画中的 View 突然盖住兄弟控件，dispatchDraw() 的绘制顺序何时会变化？**
 
 子 View 的绘制顺序由 ViewGroup 的子节点顺序、Z 值和自定义绘制规则共同决定，动画本身不会普遍自动改变 `dispatchDraw()` 的遍历顺序。遇到遮挡变化时应先查层级和 Z，而不是只归因于动画。
 
@@ -148,7 +196,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 3. **Z 顺序**：`elevation`、`translationZ` 等影响子 View 的前后层级。动画改变这些属性时，视觉遮挡也会变化。
 4. **定位动态变化**：检查动画是否修改 Z/translationZ、父容器是否启用自定义顺序，以及运行期间是否新增或移除了子 View。`dispatchDraw()` 的行为需按具体父容器和 API 实现核对。
 
-**Q14: [learning] 子 View 需要画到父容器外却被裁掉，clipChildren 与 clipToPadding 分别该怎么设？**
+**Q18: [learning] 子 View 需要画到父容器外却被裁掉，clipChildren 与 clipToPadding 分别该怎么设？**
 
 `clipChildren` 控制子 View 是否可绘制到父容器边界之外，`clipToPadding` 控制绘制是否被父容器 padding 区域裁剪。两者解决的是不同边界。
 
@@ -158,7 +206,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 只按实际需要关闭对应边界，不能把 `clipChildren` 与 `clipToPadding` 当成同一个开关。
 
-**Q15: [learning] 自定义 View 滚动时持续掉帧，onDraw() 中分配对象会造成什么开销？**
+**Q19: [learning] 自定义 View 滚动时持续掉帧，onDraw() 中分配对象会造成什么开销？**
 
 `onDraw()` 是高频路径，反复创建绘制对象和临时数据会增加分配成本与堆水位。堆压力上升可能触发 GC。ART 并发 GC 的主要工作可与应用并行。启动和收尾仍可能出现停顿，足以挤占当帧预算。60 Hz 显示下单帧总预算约 16.7 ms，实际留给应用绘制的时间更少。
 
@@ -169,7 +217,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 ART 可能优化某些未逃逸小对象，但不能假设热绘制路径的分配一定被消除。Android 性能指南也建议减少绘制回调中的分配。
 
-**Q16: [learning] 复杂页面测量耗时高，深层 View 嵌套为什么会放大遍历成本？**
+**Q20: [learning] 复杂页面测量耗时高，深层 View 嵌套为什么会放大遍历成本？**
 
 View 树越深、节点越多，递归测量和布局访问的节点越多。父子尺寸协商不稳定时，同一遍历还可能重复 measure/layout。复杂度来自整棵树的结构与重复工作，不只来自某一个深层节点。
 
@@ -180,7 +228,7 @@ View 树越深、节点越多，递归测量和布局访问的节点越多。父
 
 Android 布局性能文档建议减少不必要嵌套。是否值得自定义容器，应由测量数据证明。
 
-**Q17: [learning] 旋转、透明度或阴影动画卡顿，View 的三种 Layer 类型该如何取舍？**
+**Q21: [learning] 旋转、透明度或阴影动画卡顿，View 的三种 Layer 类型该如何取舍？**
 
 Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是动画是否能复用该内容以及额外纹理成本是否低于重复录制成本。默认值是 `LAYER_TYPE_NONE`。
 
@@ -190,7 +238,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 
 先从 trace 确认瓶颈在 display list 录制、RenderThread、GPU 还是合成，再决定是否建 layer。凭感觉加硬件层可能把 CPU 开销转成显存和上传开销。
 
-**Q18: [learning] LAYER_TYPE_SOFTWARE、LAYER_TYPE_HARDWARE 与 Canvas.saveLayer() 三者最容易被怎样混淆，为什么 SurfaceFlinger 看不到独立 software View layer？**
+**Q22: [learning] LAYER_TYPE_SOFTWARE、LAYER_TYPE_HARDWARE 与 Canvas.saveLayer() 三者最容易被怎样混淆，为什么 SurfaceFlinger 看不到独立 software View layer？**
 
 三者作用于不同对象：View layer 控制 View 子树缓存方式，`Canvas.saveLayer()` 则要求当前 Canvas 创建离屏绘制目标。软件 View layer 生成的像素会合入宿主窗口缓冲区，因此 SurfaceFlinger 不会把它视为独立 layer。
 
@@ -203,7 +251,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 
 ## 第三章 动画、状态与回调
 
-**Q19: [learning] Android View 动画、帧动画和属性动画分别改变什么？**
+**Q23: [learning] Android View 动画、帧动画和属性动画分别改变什么？**
 
 三类动画的区别在于被驱动的对象不同：帧动画切换图像资源，View 动画改变绘制变换，属性动画按时间更新对象属性。属性动画框架从 API 11 起提供。
 
@@ -213,7 +261,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 
 只改外观可用 View 动画，需要图像序列用帧动画，需要属性值随时间变化用属性动画。
 
-**Q20: [learning] 只想移动一个 View 却触发复杂动画，ViewPropertyAnimator 与 ObjectAnimator 适用场景是什么？**
+**Q24: [learning] 只想移动一个 View 却触发复杂动画，ViewPropertyAnimator 与 ObjectAnimator 适用场景是什么？**
 
 两者都属于属性动画。`ViewPropertyAnimator` 面向单个 View 的常见属性，调用更简洁。`ObjectAnimator` 可对任意对象的属性执行动画，控制能力更通用。
 
@@ -222,7 +270,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 3. **帧调度**：AnimationHandler 根据帧回调推进当前值，Android 实现将其接入 Choreographer 帧节奏。若应用错过帧截止时间，动画会跳过显示帧，不会自动延长该帧的显示时间。帧调度细节见 [渲染管线与 VSync 调度](../06-graphics/01-渲染管线与VSync.md)。
 4. **动画时长缩放**：`Settings.Global.ANIMATOR_DURATION_SCALE` 是 API 17 起提供的 Animator 动画时长倍率，会同时影响 start delay 与 duration。默认值为 `1.0`，`0.0` 会让动画立即结束。它是系统全局设置，不是逐 Activity 默认值。调试时确认目标系统当前设置，不能把动画被立即结束误判为绘制性能问题。
 
-**Q21: [learning] 改变布局参数后界面瞬间跳变，LayoutAnimation 与 TransitionManager 哪个能动画化尺寸变化？**
+**Q25: [learning] 改变布局参数后界面瞬间跳变，LayoutAnimation 与 TransitionManager 哪个能动画化尺寸变化？**
 
 要动画化布局边界变化，使用 `TransitionManager.beginDelayedTransition()` 配合 `ChangeBounds` 等 Transition。`android:layoutAnimation` 用于对子 View 的进场施加动画，不负责插值已有 View 的尺寸变化。
 
@@ -232,7 +280,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 
 列表新增项目需要平滑改变容器高度时，使用包含 `ChangeBounds` 的 delayed transition。不要用 `layoutAnimation` 代替布局边界过渡。
 
-**Q22: [learning] 自定义 View 重建后状态没恢复，为什么 onSaveInstanceState() 可能根本没被调用？**
+**Q26: [learning] 自定义 View 重建后状态没恢复，为什么 onSaveInstanceState() 可能根本没被调用？**
 
 View 层级状态按 View ID 保存。没有稳定 ID 的 View 通常不会进入层级状态保存/恢复映射，因此自定义状态保存回调可能不被调用。
 
@@ -243,7 +291,7 @@ View 层级状态按 View ID 保存。没有稳定 ID 的 View 通常不会进�
 
 View.java 的 `mID != NO_ID` 判断说明无 ID View 不进入相应状态保存流程。
 
-**Q23: [learning] onCreate() 中 post() 后能读到尺寸，但 doOnPreDraw 时机又不同，二者该怎么选？**
+**Q27: [learning] onCreate() 中 post() 后能读到尺寸，但 doOnPreDraw 时机又不同，二者该怎么选？**
 
 `post()` 只是把任务安排到 View 关联的消息队列，不承诺 View 已完成 layout。`doOnPreDraw` 在一次绘制前回调，适合读取已经计算好的布局尺寸，但也不代表像素已显示。
 
@@ -254,18 +302,30 @@ View.java 的 `mID != NO_ID` 判断说明无 ID View 不进入相应状态保存
 
 `View.java` 中 `post()` 与 HandlerActionQueue 的处理可用于核对 attach 前后的排队行为。
 
-**Q24: [learning] View.setTag() 和 keyed tag 适合存什么，如何避免资源键错误与引用泄漏？**
+**Q28: [learning] View 的两种 setTag 怎样工作，keyed tag 为什么必须用资源 ID？**
 
-无键 Tag 适合给一个 View 保存单个关联对象。keyed tag 适合由多个组件各自保存数据。Tag 与 View 生命周期绑定，不能当成无生命周期约束的业务仓库。
+Tag 是依附在 View 树节点上的“便签”，允许不继承、不修改原生 View 就把业务数据绑定到实例上。无键 setTag(Object) 只是一个 Object 引用，追求极致轻量；带键 setTag(int, Object) 用懒加载的 SparseArray 支持多方各挂各的数据，键被强制要求是资源 ID。
 
-1. **无键 Tag**：`setTag(Object)` 给 View 绑定一个简单关联对象，通常只容纳一项约定数据。
-2. **keyed tag**：`setTag(int, Object)` 允许用不同键保存多项元数据。键应是项目 `ids.xml` 中声明的资源 ID，避免和 framework 或其他组件的键冲突。
-3. **引用生命周期**：只存生命周期不长于 View 的轻量数据。若对象持有 Activity、Context、监听器或大型对象图，而 View 被长期持有，就可能连带泄漏。
-4. **避免错误用法**：不要用硬编码整数代替资源 ID，也不要用 `Map<View, …>` 或 Tag 替代职责清晰的数据模型。
+1. **单对象绑定**：源码里 `mTag = tag` 一句赋值，不引入 HashMap/List 包装。大多数 View 不需要 Tag 或只挂一个，成百上千节点的 View 树里这种极简设计省掉大量集合初始化开销与内存。
+2. **多键值绑定**：埋点 SDK、换肤框架、业务层都要往同一 View 挂数据，共用无键 Tag 会互相覆盖，所以提供带键机制，存入 `mKeyedTags`。
+3. **合法性校验**：`if ((key >>> 24) < 2) throw IllegalArgumentException`——右移 24 位只留最高 8 位（Package ID），强制开发者用 R.id 资源 ID 作键。资源 ID 是 32 位整数：高 8 位 Package ID（0x7f 应用资源、0x01 框架资源）、中 8 位 Type ID、低 16 位 Entry ID。硬编码 1、2 作键在 Android 4.0+ 直接崩溃。
+4. **懒加载**：mKeyedTags 默认 null，首次带键 setTag 才 new SparseArray<Object>(2)，初始容量极克制（按 AAOS13 View.java 核对）。
+5. **为什么用 SparseArray 不用 HashMap**：键是 int 免装箱、连续数组内存紧凑且缓存友好；单 View 挂载的 Tag 通常不超过 5 个，O(log n) 二分查找在小数据量下快于 HashMap 算 hash 加遍历链表/红黑树——是按实际场景做的时空权衡。
+
+**Q29: [learning] View Tag 机制解决什么设计问题，典型场景与泄漏陷阱有哪些？**
+
+Tag 是表现层与数据层的解耦桥梁：View 只负责展示，业务数据经 setTag 单向挂载，事件触发时经 getTag 反向追溯，数据生命周期与 View 天然一致。没有它就得在外部维护 Map<View, Model> 映射表（Map 强引用 View 易泄漏、界面多了难管理），或为存一点数据大面积继承 Button/TextView 造成类爆炸。
+
+1. **列表渲染复用**：ListView 时代极致优化的核心就是 setTag 存 ViewHolder，convertView 复用时 getTag 取回，避免重复 findViewById；RecyclerView 的回收池思想与此一脉相承。
+2. **全链路埋点与曝光**：SDK 在渲染时把业务标识挂到卡片 View，曝光/点击时 getTag 取出上报，采集 SDK 与业务逻辑彻底解耦。
+3. **DataBinding/ViewBinding 锚点**：生成的 Binding 代码在根 View 创建后 setTag 挂载 Binding 实例，此后任何位置拿到 View 都能 getTag 恢复绑定上下文。
+4. **动态换肤**：换肤框架在 LayoutInflater 解析 XML 时拦截，把 background/textColor 等属性封装成 SkinItem 经 setTag(R.id.skin_tag, …) 存入；切肤时深度遍历 View 树取元数据、加载新资源重新赋值。
+5. **键规范**：带键 Tag 永远用 res/values/ids.xml 定义的专属 ID，不用硬编码整数。
+6. **泄漏陷阱**：Tag 建立 View → Object 强引用链。若存入含 Activity 隐式引用的大对象（匿名回调、持 Context 的 Presenter），而 View 因动画未取消、静态缓存、单例持有而长存，整条业务数据流连带 Activity 一起泄漏。对策：存数据唯一标识（ID 字符串）而非完整对象，或用 WeakReference 包装后再挂。
 
 ## 第四章 Surface 宿主与绘制节奏
 
-**Q25: [learning] 视频控件旋转后出现黑区或层级异常，SurfaceView 与 TextureView 应该怎么选？**
+**Q30: [learning] 视频控件旋转后出现黑区或层级异常，SurfaceView 与 TextureView 应该怎么选？**
 
 `SurfaceView` 把内容交给独立 Surface 与 SurfaceFlinger layer，`TextureView` 把 SurfaceTexture 内容作为纹理绘制进宿主窗口。需要独立合成与大面积视频时通常优先评估 SurfaceView。需要普通 View 变换、裁剪和混合时评估 TextureView。
 
@@ -276,7 +336,7 @@ View.java 的 `mID != NO_ID` 判断说明无 ID View 不进入相应状态保存
 
 两种 View 的性能取舍受设备、格式、合成器与具体内容影响，应以目标设备 trace 和功耗数据验证。
 
-**Q26: [learning] SurfaceView 的“独立”具体独立在哪里，带来哪些收益，又有哪些不保证？**
+**Q31: [learning] SurfaceView 的“独立”具体独立在哪里，带来哪些收益，又有哪些不保证？**
 
 `SurfaceView` 独立的是主体像素生产与合成 layer：Producer 写入自己的 Surface、BufferQueue 与 SurfaceFlinger layer，不经宿主窗口 buffer。Activity 窗口转场期间，Surface layer 也可能与宿主窗口分别参与合成，但这不保证内容在 Activity 切换后继续存活。宿主主线程、RenderThread 和控制条等普通 View 仍按常规窗口链路工作。
 
@@ -288,7 +348,7 @@ View.java 的 `mID != NO_ID` 判断说明无 ID View 不进入相应状态保存
 
 排查时分别确认内容是否继续生产、宿主几何是否更新、本轮采用何种合成，不能仅凭组件名称推断 overlay 或性能结论。
 
-**Q27: [learning] Z-below 的 SurfaceView 为什么要在宿主窗口“挖洞”，mDrawFinished 置位后能证明什么、不能证明什么？**
+**Q32: [learning] Z-below 的 SurfaceView 为什么要在宿主窗口“挖洞”，mDrawFinished 置位后能证明什么、不能证明什么？**
 
 Z-below 的 SurfaceView 位于宿主窗口下方。宿主窗口若在相同区域继续画不透明像素会遮住内容，因此 framework 让宿主 buffer 对应区域透明以便 SurfaceFlinger 合成下方 layer。`mDrawFinished` 只表示 framework 的 redraw 阶段完成，不证明 Producer 已提交或显示 buffer。
 
@@ -299,7 +359,7 @@ Z-below 的 SurfaceView 位于宿主窗口下方。宿主窗口若在相同区�
 5. `mDrawFinished` 边界：它表示 framework 认为 redraw 回调阶段结束，不证明 Producer 提交首块 buffer，更不证明 SurfaceFlinger latch 或 display present 已完成。
 6. **排查错位**：container 的 position 更新不能证明 content child 已采用新 buffer。把几何事务与内容 buffer 放在同一时间轴检查。Z-above 不需要挖洞，但宿主普通 View 不能盖在内容层上方。
 
-**Q28: [learning] surfaceDestroyed() 返回后 Producer 还在写旧 Surface 会怎样，正确的停止协议是什么？**
+**Q33: [learning] surfaceDestroyed() 返回后 Producer 还在写旧 Surface 会怎样，正确的停止协议是什么？**
 
 `surfaceDestroyed()` 返回后，渲染线程不得继续访问对应 Surface。若 Producer 在工作线程或远端服务，回调必须等待旧连接真正停止使用 Surface。只异步发送 stop 消息就返回，会造成回调顺序与生产线程状态不一致，可能引发崩溃、黑屏或新 Surface 首帧异常。
 
@@ -310,7 +370,7 @@ Z-below 的 SurfaceView 位于宿主窗口下方。宿主窗口若在相同区�
 
 新 Surface 的创建与旧 Producer 完全停止之间要有明确同步边界。
 
-**Q29: [learning] TextureView 的一次可见更新要经过哪两套队列与哪些环节，为什么 Producer 已 queue 不代表画面已更新？**
+**Q34: [learning] TextureView 的一次可见更新要经过哪两套队列与哪些环节，为什么 Producer 已 queue 不代表画面已更新？**
 
 TextureView 更新要经过输入 SurfaceTexture 的 BufferQueue 和宿主应用窗口的输出缓冲区。Producer 提交输入 buffer 只是第一步。还要等 ViewRoot traversal 与 RenderThread 消费它，再由宿主窗口进入 SurfaceFlinger/HWC 显示链路。
 
@@ -323,7 +383,7 @@ TextureView 更新要经过输入 SurfaceTexture 的 BufferQueue 和宿主应用
 
 把 frame-available、宿主 traversal、layer apply 与宿主 draw 对齐，才能判断新输入是否赶上目标宿主帧。
 
-**Q30: [learning] TextureView 的额外成本是什么形态，什么场景不合适，所有权上有哪些易错入口？**
+**Q35: [learning] TextureView 的额外成本是什么形态，什么场景不合适，所有权上有哪些易错入口？**
 
 TextureView 的主要额外成本是宿主 RenderThread 采样输入纹理并再次生成 App Window buffer。它通常不是 CPU 逐像素 memcpy，也不固定增加一个刷新周期。回调赶上当前宿主帧时，额外等待可能小于一个周期，错过 layer apply 截止点时才需等后续宿主 draw。
 
@@ -336,7 +396,7 @@ TextureView 的主要额外成本是宿主 RenderThread 采样输入纹理并再
 
 需要普通 View 混合时评估 TextureView，需要独立节奏、protected 内容或避免宿主采样时评估 SurfaceView。最终以目标设备数据验证。
 
-**Q31: [learning] GLSurfaceView 的两种 render mode 节奏由什么决定，GLThread 独立后哪些责任没有被隔离？**
+**Q36: [learning] GLSurfaceView 的两种 render mode 节奏由什么决定，GLThread 独立后哪些责任没有被隔离？**
 
 `RENDERMODE_CONTINUOUSLY` 持续触发绘制，`RENDERMODE_WHEN_DIRTY` 只在收到绘制请求后更新。独立 GLThread 隔离的是渲染执行队列，不会自动解决 Surface 生命周期、业务状态同步或 EGL/GPU 资源同步。
 

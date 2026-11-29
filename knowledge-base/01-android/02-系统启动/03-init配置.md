@@ -11,6 +11,8 @@
 2. **启动编排**：init 可把服务状态写入 `init.svc.*` 供进程读取，也可在属性变化时触发 rc 动作，例如 `on property:xxx=yyy`。组件因此能通过“设置属性—匹配动作”协调启动顺序，而不必彼此直接调用。
 3. **完成信号**：Android Framework 在全局启动收尾时设置 `sys.boot_completed=1`。监听方可据此判断全局启动阶段到达，但它不代表每个用户的开机广播均已送达。
 4. **权限与容量**：SELinux 控制哪些执行域能写哪些属性前缀。属性有长度和数量上限，不适合承载大块数据。
+5. **为什么常驻 init**：init 是用户空间生命周期最长的进程，属性服务常驻于此才能为全生命周期提供稳定读写点。rc 的 property 触发器依赖属性变化回调，没有属性服务 init 就无法按属性编排启动。
+6. **存取入口**：Java 层 SystemProperties.set/get（系统权限或编译期依赖的隐藏 API），shell 的 setprop/getprop，native 层 android::base::SetProperty/GetProperty。读取走共享内存，写入统一经属性 socket 交 init 校验。
 
 
 **Q2: [learning] [tags:系统启动] .rc 文件怎么理解？**
@@ -89,16 +91,45 @@ Reap 会触发的系统级后果分三类，不能把“写入故障属性”和
 服务状态由可组合的 SVC_* 位标志表示，而不是互斥枚举，因此 oneshot、disabled、critical 等状态可能并存。oneshot 服务正常退出后会进入 disabled，不会再被 `class_start` 拉起，需要显式 `start`。stop 后立即 start 时的 RESTART 中间态会跳过置 disabled 的步骤，否则服务可能无法重新启动。
 
 
-**Q6: [learning] [tags:系统启动] init.rc 的解析模型是什么？多个 .rc 文件的加载顺序由什么决定？**
+**Q6: [learning] [tags:系统启动] Android Init Language 的语句模型是什么？LoadBootScripts 按什么顺序加载 rc？**
 
-Android Init Language 的核心结构是 action（`on <trigger>` 下的命令序列）与 service（`service <name> <path> <args>` 的进程声明），外加 import。init 按固定顺序加载 rc：先读 `/init.rc` 主文件，再按目录层级加载 `/system/etc/init`、`/vendor/etc/init`、`/odm/etc/init` 等——同一目录内按文件名排序，厂商与 OEM 通过把自己的 rc 放进对应目录插入启动逻辑，而不是改主文件。
+Android Init Language 有五种语句：Actions、Commands、Services、Options、Imports。文件以 section 组织：action 与 service 各自隐式声明一个 section，其后的命令或选项归属最近声明的 section。init 第二阶段的 LoadBootScripts 把全部 rc 解析成 Service 与 Action 两张表，加载顺序决定同名覆盖与命令排队顺序。
 
-1. **触发与排队**：action 在其 trigger 满足时入队执行，命令按序执行。`on early-init`、`on init`、`on fs`、`on post-fs-data`、`on boot` 是内置的关键触发点。
-2. **加载顺序的意义**：同名服务后加载覆盖先加载（用于 OEM 定制），命令的执行顺序则由触发器与 action 定义顺序决定。
-3. **口径**：语法细节以 AOSP `system/core/init/README.md` 为准（2026-10 检索）。
+1. **Actions 与 Commands**：`on <trigger> [&& <trigger>]*` 声明一个 action，随后缩进行是它的命令序列。trigger 满足时 action 入待执行队列尾部，命令按序执行。`on early-init`、`on init`、`on fs`、`on post-fs-data`、`on boot` 是内置关键触发点。
+2. **Services 与 Options**：`service <name> <pathname> [ <argument> ]*` 声明一个子进程，随后缩进行是 options，修饰服务运行的时间与方式（class、oneshot、socket 等）。
+3. **Imports**：`import <path>` 引用其他配置文件，是独立 section 而不是 action 内的命令。path 为目录时解析其中每个文件，不递归嵌套子目录。
+4. **LoadBootScripts 顺序**：ro.boot.init_rc 属性非空时只解析它指向的脚本。否则先解析 `/system/etc/init/hw/init.rc`，再依次解析 `/system/etc/init`、`/system_ext/etc/init`、`/vendor/etc/init`、`/odm/etc/init`、`/product/etc/init` 目录，同一目录内按文件名排序。厂商与 OEM 通过把自己的 rc 放进对应目录插入启动逻辑，而不是改主文件。
+5. **late_import 兼容**：目录解析失败（如分区尚未挂载）时记入 late_import_paths 供后续补加载。该机制只服务 Android Q 及更早的兼容场景，system_ext 不走 late_import。
+6. **解析产物与覆盖**：Service 实例存入 ServiceList，Action 实例存入 ActionManager。同名服务后加载覆盖先加载（OEM 定制入口）。命令执行顺序由触发器与 action 的解析顺序决定。
+
+语法细节以 AOSP `system/core/init/README.md` 为准。加载路径与 late_import 按 AAOS 13 `system/core/init/init.cpp` 的 LoadBootScripts 核对。
 
 
-**Q7: [learning] [tags:系统启动] service 声明里最常用的选项有哪些？init 的重启策略是怎样的？**
+**Q7: [learning] [tags:系统启动] Action 的触发器怎样组合？命中同一事件的多个 Action 按什么顺序执行？**
+
+一个 Action 可以有多个 property 触发器，但最多一个 event 触发器，多个触发器用 && 连接、须同时满足才入队。事件到来时，命中的 Action 按解析顺序追加到待执行队列尾部，命令随队列依次执行——因此同一触发器的多个 Action 的命令按文件顺序交错推进，而不是按触发器复杂度排序。
+
+1. **组合语法**：`on boot && property:true=true` 表示 event 触发器 boot 与 property 触发器 true=true 同时成立。property 触发器支持 = 与 != 两种比较。event 触发器是命名事件字符串，如 boot、late-init。
+2. **入队时机**：event 触发器经 QueueEventTrigger 入事件队列，property 触发器经属性变化回调 QueuePropertyChange 入队。匹配到的 action 追加到待执行队列尾部，不立即执行，已在队列中的 action 不重复入队。
+3. **顺序示例**：rc 中依次写 `on boot`（setprop a 1、setprop b 2）、`on boot && property:true=true`（setprop c 1、setprop d 2）、`on boot`（setprop e 1、setprop f 2）。boot 发生且 true=true 时执行顺序为 a、b、c、d、e、f。true 不为 true 时为 a、b、e、f。示例中 a–f 是为观察顺序而设的占位属性名，值仅作标记，无实际语义。
+4. **执行粒度**：队列中每个 action 的命令逐条执行，init 在相邻命令之间处理设备事件、属性设置与服务重启。长命令会推迟同队列后续 action 的命令。
+
+排查"某条 rc 命令没执行"时，先核对触发器组合是否全部满足，再看它是否排在同事件其他 action 的长命令之后。组合规则与示例按 AOSP `system/core/init/README.md` 的 Actions 一节核对。
+
+
+**Q8: [learning] [tags:系统启动] init 的 Service、ServiceList、Action、ActionManager 四个核心类各存什么？**
+
+rc 的解析产物落在四个类里：Service 与 Action 是"一条配置"的运行载体，ServiceList 与 ActionManager 是它们的登记表与执行调度器。弄清字段分工，才能解释服务重启、action 一次性执行、事件排队这些 init 行为。
+
+1. **Service**：存服务声明与运行态——name_、classnames_、flags_（SVC_* 状态位）、pid_、time_started_、time_crashed_、crash_count_ 等。配置信息与创建后的运行信息在同一对象里，Reap 裁决与重启策略读的就是这些字段。
+2. **ServiceList**：单例登记表，services_ 以 unique_ptr 向量持有全部 Service 实例，FindService 按名字或 pid 查找。另有 post_data_ 与 delayed_service_names_ 管理 /data 就绪后的服务更新与延迟启动名单。
+3. **Action**：存 property_triggers_（键值 map）、event_trigger_（字符串）、commands_（命令序列）与 oneshot_。oneshot_ 为 true 表示该 action 的命令执行完后从登记表删除，用于一次性内置动作。它不是"子进程死后不重建"的开关——服务重启策略在 Service 的 flags 与 rc 的 oneshot 选项上。
+4. **ActionManager**：actions_ 持有全部 Action 实例，event_queue_ 存到达的事件，current_executing_actions_ 存已匹配待执行的 action。ExecuteOneCommand 在这三者之间推进，匹配在锁内、执行在锁外。
+
+定位 init 行为时按"配置条目 → 登记表 → 执行队列"三层找：服务不重启看 Service 的 flags 与 Reap，命令不执行看 ActionManager 的队列与触发器匹配。字段按 AAOS 13 service.h、service_list.h、action.h、action_manager.h 核对。文章（android-14.0.0_r9）把 Action 的 oneshot_ 误注为服务重启开关，已按源码纠正。
+
+
+**Q9: [learning] [tags:系统启动] service 声明里最常用的选项有哪些？init 的重启策略是怎样的？**
 
 常用选项：`critical`（关键服务）、`oneshot`（一次性，退出不重启）、`disabled`（不随 class 启动，需显式 start）、`user`/`group`（运行身份）、`seclabel`（SELinux 域）、`socket`（由 init 代建 socket 并传 fd）、`onrestart`（本服务重启时执行的命令）、`ioprio`/`oom_score_adj` 等资源属性。
 
@@ -107,7 +138,7 @@ Android Init Language 的核心结构是 action（`on <trigger>` 下的命令序
 3. **实践**：服务“起来又立刻退、反复重启”时，先读 init 日志里的退出码与 onrestart 执行记录，再查它依赖的前置服务是否就绪。
 
 
-**Q8: [learning] [tags:系统启动] init.rc 中 oneshot 服务退出后会发生什么？**
+**Q10: [learning] [tags:系统启动] init.rc 中 oneshot 服务退出后会发生什么？**
 
 oneshot 的含义只有一句话：退出后不重启。AAOS13 `system/core/init/README.md` 对它的定义是 "Do not restart the service when it exits"。省略 oneshot 的服务退出后由 init 自动重启，两者的差别全在退出这一刻。
 
@@ -121,7 +152,7 @@ oneshot 的含义只有一句话：退出后不重启。AAOS13 `system/core/init
 oneshot 标志还能在运行时切换：ctl.oneshot_on 和 ctl.oneshot_off 属性可打开或关闭指定服务的 oneshot，lazy HAL 按需实例化服务用的就是这个机制。
 
 
-**Q9: [learning] [tags:系统启动] init 对 critical 服务的“4 分钟 4 次”判定是怎么实现的？进入重启前后发生什么？**
+**Q11: [learning] [tags:系统启动] init 对 critical 服务的“4 分钟 4 次”判定是怎么实现的？进入重启前后发生什么？**
 
 init 为每个 critical 服务维护崩溃计数与时间窗：服务意外退出时计数加一，init 会等待一个退避间隔（指数增长）再重启。若计数在窗口内达到阈值（默认 4 分钟内 4 次），init 判定系统进入不可恢复状态，执行有序重启流程——同步属性、通知关键进程，最后触发整机重启（reboot），并在下次开机继续监督。
 
@@ -130,7 +161,7 @@ init 为每个 critical 服务维护崩溃计数与时间窗：服务意外退�
 3. **边界**：阈值是 init 编译期/属性口径，不随服务声明变化。非 critical 服务崩溃不会触发整机重启，只按策略重启自身。
 
 
-**Q10: [learning] [tags:系统启动] 属性服务（property service）是怎么实现的？谁能写哪些属性由什么决定？**
+**Q12: [learning] [tags:系统启动] 属性服务（property service）是怎么实现的？谁能写哪些属性由什么决定？**
 
 属性是 init 维护的一块共享内存区域（属性域）加一个 Unix 域 socket 服务：读取方直接 mmap 共享内存零拷贝读取。写入方（任何进程）把写请求发到 init 的属性 socket，由 init 校验后统一写内存并持久化。权限模型由 SELinux 决定——每个属性前缀对应可写的域（`ctl.*` 控制命令、`ro.` 不可改、`persist.*` 落盘、vendor 前缀归 vendor 域），策略不允许时写入被静默拒绝。
 
@@ -139,7 +170,7 @@ init 为每个 critical 服务维护崩溃计数与时间窗：服务意外退�
 3. **边界**：persist 属性的落盘与开机恢复是独立机制，见本册 persist 题。
 
 
-**Q11: [learning] [tags:系统启动] on property 触发器如何编排启动时序？late_start 为什么是经典案例？**
+**Q13: [learning] [tags:系统启动] on property 触发器如何编排启动时序？late_start 为什么是经典案例？**
 
 init 在属性变化时检查所有以 `on property:<name>=<value>` 声明的 action，满足则把其中的命令入队执行——启动时序因此可以完全用属性当“就绪信号”来编排。经典案例是 `late_start`：加密设备开机时 /data 尚不可用，vold 完成解密后设置属性，init 命中对应触发器执行 `class_start late_start`，一次性拉起所有依赖 /data 的服务（网络、UI 服务群等）。
 
@@ -148,7 +179,7 @@ init 在属性变化时检查所有以 `on property:<name>=<value>` 声明的 ac
 3. **边界**：属性触发是启动编排手段，不是通用 IPC——高频通知应走 Binder 或 socket，而非刷属性。
 
 
-**Q12: [learning] [tags:系统启动] vendor 分区的 init 脚本与属性是怎么注入启动的？vendor_init 是什么？**
+**Q14: [learning] [tags:系统启动] vendor 分区的 init 脚本与属性是怎么注入启动的？vendor_init 是什么？**
 
 init 会加载 `/vendor/etc/init` 等目录中的厂商脚本，按相同的 rc 模型处理服务与触发器。**vendor_init 是受限的 init 子进程及其 SELinux 域**，用于限制厂商脚本对系统内部资源的访问，并非早期厂商属性加载机制的名称。
 
@@ -159,7 +190,7 @@ init 会加载 `/vendor/etc/init` 等目录中的厂商脚本，按相同的 rc 
 服务由哪个触发器启动取决于设备配置，不能假定所有厂商 HAL 都在 Zygote 之前启动。依据：Android Vendor init 文档及 AAOS 13 `system/core/init/subcontext.cpp`。
 
 
-**Q13: [learning] [tags:系统启动] init 的关键触发阶段（early-init → boot）各对应什么动作？**
+**Q15: [learning] [tags:系统启动] init 的关键触发阶段（early-init → boot）各对应什么动作？**
 
 init 的内置触发器构成启动的“主干时间轴”，rc 里所有 action 都挂在这些阶段上：
 
@@ -175,7 +206,7 @@ init 的内置触发器构成启动的“主干时间轴”，rc 里所有 actio
 把卡点定位到“某个阶段”是开机排障的第一步：读 init 日志的 "processing action (early-init)" 等行即可画出时间轴。
 
 
-**Q14: [learning] [tags:系统启动] persist.* 属性是怎么持久化的？开机后什么时候恢复可用？**
+**Q16: [learning] [tags:系统启动] persist.* 属性是怎么持久化的？开机后什么时候恢复可用？**
 
 `persist.*` 属性可由属性服务持久保存，Android 13 在 `/data` 准备好后加载已保存的值。加载之前，早期代码可能读到默认值、先前设置的值或空值，不能假定持久值已经恢复。
 
@@ -186,7 +217,7 @@ init 的内置触发器构成启动的“主干时间轴”，rc 里所有 actio
 依据：AAOS 13 `system/core/rootdir/init.rc` 和 `system/core/init/property_service.cpp`。
 
 
-**Q15: [learning] [tags:系统启动] init 代建的 socket 是怎么用的？为什么很多守护进程的通信入口由 init 创建？**
+**Q17: [learning] [tags:系统启动] init 代建的 socket 是怎么用的？为什么很多守护进程的通信入口由 init 创建？**
 
 Android 13 的 service 声明可以让 init 在启动服务时创建 `/dev/socket/` 下的 Unix 域 socket，并把描述符传给服务。这样 socket 的名称和权限可由 init 配置，服务无须自行创建同一个入口。
 
@@ -197,7 +228,7 @@ Android 13 的 service 声明可以让 init 在启动服务时创建 `/dev/socke
 依据：AAOS 13 `system/core/init/README.md` 中的 service socket 选项。
 
 
-**Q16: [learning] [tags:Android.bp] system/core/init/Android.bp 中的 defaults、soong_config_module_type 和构建变量如何改变模块配置？**
+**Q18: [learning] [tags:Android.bp] system/core/init/Android.bp 中的 defaults、soong_config_module_type 和构建变量如何改变模块配置？**
 
 defaults 模块集中保存多个模块共用的编译属性与依赖。`soong_config_module_type` 则把指定类型的属性开放给 Soong 配置变量。`init_defaults` 让 init 相关模块共享安全编译选项、库依赖和按构建变体调整的宏定义。
 
@@ -266,7 +297,7 @@ init_first_stage_cc_defaults {
 }
 ```
 
-**Q17: [learning] init_first_stage 与 init_second_stage 在 system/core/init/Android.bp 中如何区分源码、链接方式和安装目标？**
+**Q19: [learning] init_first_stage 与 init_second_stage 在 system/core/init/Android.bp 中如何区分源码、链接方式和安装目标？**
 
 两个模块都生成名为 `init` 的不同构建变体产物，但承担不同启动阶段：`init_first_stage` 是放入 ramdisk 根目录的静态可执行文件，`init_second_stage` 则以 `main.cpp` 和 `libinit` 组成，并按 platform 或 recovery 目标选择附属文件与依赖。
 
@@ -316,7 +347,7 @@ cc_binary {
 
 分析这类属性时要区分“模块可在哪种变体构建”“编译成什么形态”和“安装到哪个镜像位置”：`recovery_available`、`target.recovery`、`static_executable` 与 `ramdisk`/`install_in_root` 分别回答不同问题。
 
-**Q18: [learning] system/core/init/Android.bp 如何构建 init 测试、主机校验工具和生成文件？**
+**Q20: [learning] system/core/init/Android.bp 如何构建 init 测试、主机校验工具和生成文件？**
 
 该文件把设备测试、基准测试、测试辅助库、主机校验程序与生成规则声明为不同模块。它们复用部分 init 源码或 defaults，但目标平台、依赖和用途不同，不能把它们都当作设备启动程序。
 
@@ -376,7 +407,7 @@ cc_binary {
 
 阅读生成链路时，应从 `genrule` 的输入、工具、命令和输出追到消费它的 `generated_headers`。阅读主机工具时，则继续检查 host defaults、目标禁用分支和 `visibility`，以判断它构建在哪个平台以及哪些模块能依赖它。
 
-**Q19: [learning] 阅读 system/core/init/Android.bp 时，源码变量、libinit、phony 模块和 init_second_stage 如何组成模块依赖图？**
+**Q21: [learning] 阅读 system/core/init/Android.bp 时，源码变量、libinit、phony 模块和 init_second_stage 如何组成模块依赖图？**
 
 这个文件先定义可复用的源码集合和许可，再由具体 Soong 模块组合成库、可执行文件与别名目标。变量本身不是模块。只有被模块的 `srcs`、`defaults` 等属性引用后，才参与相应模块的构建图。
 

@@ -41,18 +41,30 @@ AIDL 是接口描述语言，Stable AIDL 是带跨版本兼容契约的 AIDL 用
 4. **平台演进**：Android 11 起支持用 AIDL 实现 HAL，并要求跨 framework/vendor 的 AIDL HAL 使用稳定契约。Android 17 语境下，新 HAL 通常优先 Stable AIDL，存量 HIDL 仍可能因厂商实现与兼容性继续存在。不能仅凭系统版本推断设备上的 HAL 已全部迁移。
 5. **选型**：应用或框架内部跨进程接口可使用普通 AIDL。新写或跨 system/vendor 的 HAL 使用 Stable AIDL，并按要求声明稳定性及加入 VINTF 清单。存量 HIDL 实现按既有版本维护。
 
-**Q5: [learning] AIDL 生成的 Stub、Proxy 与 Binder 事务如何连接客户端和服务端？**
+**Q5: [learning] 定义 AIDL 文件需要哪些构建配置与语法规则？**
 
-一次 AIDL 调用按客户端封送、Binder 传输、服务端分发和结果返回完成：
+AIDL 文件描述跨进程接口，构建时由 AIDL 工具生成对应 Java 接口。定义阶段要开启生成、声明自定义类型并标注参数方向，方法签名与常量也受 AIDL 语言约束：
 
-1. **客户端 Proxy**：实现生成的接口，把参数写入 Parcel，再通过 `transact()` 提交事务。
-2. **服务端 Stub**：接收 Binder 事务，检查接口描述符，按事务码分发，并把 Parcel 参数还原成接口方法调用。
-3. **生成接口的胶水方法**：AIDL 接口通常扩展 `IInterface`。Stub 继承 Binder 并实现接口，提供 `asInterface()` 包装 Binder 引用，在 `onTransact()` 中分发事务。Proxy 通过 `asBinder()` 暴露 Binder 引用。`DESCRIPTOR` 标识双方约定的接口。
-4. **同步和异步调用**：同步方法通常等待服务端执行并读取 reply。`oneway` 方法不等待业务返回值，适合无结果的异步通知，但仍受 Binder 排队、线程池和事务大小约束。
-5. **生成代码版本**：部分旧版生成器输出 Default 辅助实现。生成类名和回退辅助方法随 AIDL 工具版本变化，应用应依赖接口契约，不要手改生成文件。
-6. **类型与封送**：AIDL 常用原始类型、String、CharSequence、Parcelable、Binder 接口及受工具链约束的 List/Map。自定义 Parcelable 类型要按当前 AIDL 语言版本提供声明或生成器可识别的类型。参数方向决定数据传输方向，复杂或大型载荷要评估序列化成本。
+1. **开启构建特性**：在模块 build.gradle 的 android.buildFeatures 中设 `aidl true`（AGP 8.0 起默认关闭，旧版本默认开启）。.aidl 文件放在 src/main/aidl 下与包名一致的目录，编译后在 build/generated 生成 Java 接口。
+2. **支持类型与自定义 Parcelable**：可用原语、String、CharSequence、Parcelable、IBinder 及受工具链约束的 List/Map。自定义 Parcelable 要 import 其全限定名，并另建同名 .aidl 用 `parcelable User;` 声明（对应 Java 类实现 Parcelable）。
+3. **方向标记**：方法可带零或多个参数、有返回值或 void。非原语参数须标 `in`、`out` 或 `inout`；原语、String、IBinder 和 AIDL 生成的接口默认 `in`，且不能改为其他方向。
+4. **常量与事务码**：可定义 const int 或 String 常量。方法默认按声明顺序分配事务码，可用 `void addUser(in User user) = 1;` 显式固定事务码，降低接口演进时的版本错位风险。
+5. **可空注解**：可空参数与返回类型用 `@nullable` 标注；原语类型不能标 nullable。
+6. **注释传递**：接口内的代码注释会带入生成的 IBinder 接口，import 与 package 语句之前的注释除外。
 
-**Q6: [learning] Android 为什么以 Binder 作为常用 IPC，而不是所有场景都用 socket 或共享内存？**
+**Q6: [learning] AIDL 生成的 Stub、Proxy 与 Binder 事务如何连接客户端和服务端？**
+
+一次 AIDL 调用按客户端封送、Binder 传输、服务端分发和结果返回完成。生成文件用 IInterface、DESCRIPTOR 和事务码把接口契约固化下来，Stub 与 Proxy 分别承担服务端分发和客户端封送：
+
+1. **接口与标识**：生成接口扩展 IInterface，其 asBinder() 返回跨进程通信载体——同进程返回 Binder 实例，跨进程返回 BinderProxy。DESCRIPTOR 用包名加接口名唯一标识接口。每个方法分配一个事务码 TRANSACTION_xxx = FIRST_CALL_TRANSACTION + 序号，FIRST_CALL_TRANSACTION 为 1。
+2. **Stub 与 asInterface**：Stub 是继承 Binder 并实现接口的抽象类，构造时 attachInterface(this, DESCRIPTOR) 把自身标记为该接口的本地实现。asInterface(IBinder) 先 queryLocalInterface(DESCRIPTOR)：命中则直接返回 Stub 本身（同进程调用不走驱动），否则 new Proxy(obj) 返回远端代理。
+3. **onTransact 分发**：运行在服务端 Binder 线程池。先 enforceInterface 校验 Parcel 中的接口描述符，再按 code 分发：从 data 读出参数、调用目标方法、向 reply 写入返回值；INTERFACE_TRANSACTION 这个特殊 code 用于回写描述符。方法返回 false 会使客户端请求失败，可据此做权限校验。
+4. **Proxy 封送**：Proxy 在客户端进程持有 mRemote（BinderProxy）。每个方法 obtain 请求与回复两个 Parcel，writeInterfaceToken(DESCRIPTOR) 写接口标识并序列化参数，mRemote.transact(事务码, data, reply, 0) 提交事务，readException 检查服务端异常，finally 中 recycle 释放两个 Parcel。
+5. **_Parcel 辅助**：writeTypedObject 先写 0/1 标记再写对象本身（null 写 0），readTypedObject 读到非 0 才 createFromParcel；writeTypedList 对 null 写 -1，否则先写 size 再逐元素 writeTypedObject。这套标记让可空对象与列表能在 Parcel 中无歧义还原。
+6. **同步与异步**：同步方法阻塞客户端线程直到读取 reply，耗时远程方法不要在主线程发起；oneway 方法不等待业务返回值，适合无结果通知，但仍受排队、线程池和事务大小约束。服务端方法已在 Binder 线程池执行，应同步实现并对共享状态加锁；客户端须捕获 RemoteException。
+7. **生成代码版本**：部分旧版生成器输出 Default 空实现作占位。生成类名和辅助方法随 AIDL 工具版本变化，应用应依赖接口契约，不要手改生成文件。
+
+**Q7: [learning] Android 为什么以 Binder 作为常用 IPC，而不是所有场景都用 socket 或共享内存？**
 
 IPC 机制要按调用语义、数据量和同步责任选择。Binder 适合本地服务 RPC，socket 适合字节流与自定义协议，共享内存适合反复访问的大块数据。
 
@@ -62,7 +74,7 @@ IPC 机制要按调用语义、数据量和同步责任选择。Binder 适合本
 
 没有一种机制对所有 IPC 负载都最快。
 
-**Q7: [learning] Android IPC 应怎样按层选型？为什么一条实际链路经常组合多种机制？**
+**Q8: [learning] Android IPC 应怎样按层选型？为什么一条实际链路经常组合多种机制？**
 
 IPC 按职责可分为接口语义、控制面传输、数据面传输和通知同步四层。数据形态、方向、频率、生命周期与权限边界决定每层选什么，因此一条链路常把几种机制组合使用。
 
@@ -74,7 +86,7 @@ IPC 按职责可分为接口语义、控制面传输、数据面传输和通知�
 6. **资源所有权**：Parcel 适合方法号、少量参数、令牌和 fd。图像、音频帧、模型权重或大型结果集通常只通过句柄或 fd 引用。协议还要明确 fd 由谁关闭、映射何时解除、DMA-BUF 栅栏完成前谁不能复用缓冲，以及 FMQ 一端死亡后如何重建。
 7. **性能比较**：不要引用固定的“Binder 0.5 ms、Socket 0.1 ms”数字。IPC 延迟包含 client 编组、驱动传输、server 排队调度、业务执行和 reply 返回。数据量、CPU、线程池与 SELinux 都会改变结果。比较必须使用同一设备、相同负载与统计口径。
 
-**Q8: [learning] oneway 调用到底保证了什么、没保证什么？BR_TRANSACTION_COMPLETE 代表服务端执行完成吗？**
+**Q9: [learning] oneway 调用到底保证了什么、没保证什么？BR_TRANSACTION_COMPLETE 代表服务端执行完成吗？**
 
 oneway 只保证“调用方不等待业务回复”与“发往同一个 Binder 节点的异步事务按发送顺序逐个分发”。它不保证服务端已执行、不保证跨节点全局有序、也不保证不会失败。`BR_TRANSACTION_COMPLETE` 只表示驱动完成了本次提交——目标进程可能尚未被调度，事务可能仍在 `proc->todo` 或 `node->async_todo` 中排队。
 
@@ -83,7 +95,7 @@ oneway 只保证“调用方不等待业务回复”与“发往同一个 Binder
 3. **失败面**：提交仍要在目标进程分配 buffer，异步空间不足会得到 `-ENOSPC` 或 `FAILED_TRANSACTION`。目标进程死亡或冻结也可能导致失败。服务端 oneway 方法的异常不会写回调用方，需要业务确认时应设计独立回调并带超时。
 4. **协议设计**：A 必须先于 B 生效时，让 A、B 经过同一个串行执行点，或为消息增加序列号与状态校验。不能只因两者都是 oneway 就推断顺序。用 oneway 掩盖服务端过载只会把延迟转移到队列。
 
-**Q9: [learning] oneway 事务在驱动里如何排队？异步空间紧张时调用方会看到什么？**
+**Q10: [learning] oneway 事务在驱动里如何排队？异步空间紧张时调用方会看到什么？**
 
 oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同一 Binder node 串行、不同 node 并行。当目标进程剩余异步预算低于总映射的 10%，且当前发送进程占用超过 50 个异步 buffer 或总占用超过总映射的 1/4 时，该笔事务被标记 `oneway_spam_suspect`：发送线程收到 `BR_ONEWAY_SPAM_SUSPECT`，libbinder 打印发送侧调用栈。这是诊断信号，不做限流，事务本身通常仍成功。
 
@@ -91,7 +103,7 @@ oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同
 2. **治理方式**：触发 spam 检测时，目标进程异步预算已经很紧张。应在协议层合并可覆盖的状态更新、限制频率、为事件队列设置容量与丢弃策略，不能等驱动告警才处理。
 3. **buffer 生命周期**：oneway buffer 不一定比同步事务短。没有 reply 触发释放，它要到服务端处理完成并释放 Parcel 后才归还。高频发送会同时占据目标进程的接收地址池。
 
-**Q10: [learning] “Binder 线程池默认 15 个线程”该怎么准确理解？怎样判断服务端真的发生了线程池饥饿？**
+**Q11: [learning] “Binder 线程池默认 15 个线程”该怎么准确理解？怎样判断服务端真的发生了线程池饥饿？**
 
 15（`DEFAULT_MAX_BINDER_THREADS`）是 libbinder 经 `BINDER_SET_MAX_THREADS` 告诉驱动“最多可按需请求启动的 lazy 线程”上限。`startThreadPool()` 还会主动创建 1 个主线程池线程，显式 `joinThreadPool()` 与服务自设上限再叠加。因此“每个进程固定 15 或 16 条 Binder 线程”都会误导容量分析。饥饿判定要看组合证据，而不是数线程或单看一条日志。
 
@@ -100,7 +112,7 @@ oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同
 3. 执行中的 Binder 线程数达到配置上限并持续超过 100 ms 时，libbinder 启发式日志可输出 `binder thread pool (N threads) starved for M ms`。这表示该进程长时间没有空闲工作线程，不证明驱动队列有积压，也不证明延迟完全由 CPU 忙导致。`blockUntilThreadAvailable()` 存在，但标准 `transact()` 路径不会调用它。
 4. 常见根因包括持锁跨进程调用、无超时 I/O、数据库长事务、嵌套同步调用和 oneway 积压。只有多个请求可安全并行、共享资源有余量且轨迹显示等待空闲 worker 占主导时，增加线程才可能有效。若所有 worker 都在等同一把锁，加线程只会增加等待者。
 
-**Q11: [learning] 大数据跨进程传输应该如何设计？writeBlob 的 16KiB 分界、SharedMemory.setProtect() 和 FMQ 各自的边界是什么？**
+**Q12: [learning] 大数据跨进程传输应该如何设计？writeBlob 的 16KiB 分界、SharedMemory.setProtect() 和 FMQ 各自的边界是什么？**
 
 原则是 Binder 只传控制信息与句柄，持续数据走共享内存、文件描述符或专用队列。C++ `Parcel::writeBlob()` 以 16KiB 为分界：不超过 16KiB 直接内联写入 Parcel。超过且允许传 fd 时改走兼容 ashmem 区域并用 fd 传递。Java `SharedMemory.setProtect()` 只能移除权限不能加回，应按“写入 → 解除映射 → 降为只读 → 交给对端”的最小权限顺序使用。FMQ 是共享内存上的有界单向队列，单个队列只有一个写入方。双向协议要建两条方向相反的队列。
 
@@ -109,7 +121,7 @@ oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同
 3. FMQ synchronized 队列是单读单写且不允许覆盖。Unsynchronized 队列可有多个读者，但新写入可覆盖旧数据，落后的读者会丢数据。FMQ 适合固定布局、高频、小单元数据流，不适合可变长复杂对象或需要逐条权限检查的协议。
 4. socket/vsock 上的 Binder RPC（例如 Microdroid pVM 场景）不使用内核 Binder 的接收映射，因此不受“1 MB 接收映射”结论约束。
 
-**Q12: [learning] 多进程应用的共享内存与消息传递各有什么取舍？**
+**Q13: [learning] 多进程应用的共享内存与消息传递各有什么取舍？**
 
 选择取决于数据规模、更新频率、同步需求和安全边界：
 
@@ -117,7 +129,7 @@ oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同
 2. **消息传递**：适合边界清晰、数据较小的请求与事件，可把权限和调用契约集中到接口上，但会产生序列化、排队与传输开销。
 3. **Android 常用组合**：Binder/AIDL 传递结构化请求与响应。大型二进制内容通常通过文件描述符、共享内存句柄或 URI 引用，不直接塞进 Binder Parcel。
 
-**Q13: [learning] AIDL 的 in、out、inout 参数方向怎样影响传输成本，什么时候该避免 inout？**
+**Q14: [learning] AIDL 的 in、out、inout 参数方向怎样影响传输成本，什么时候该避免 inout？**
 
 参数方向决定对象在哪一侧编组和回传。`inout` 要双向传输同一对象，通常比单向参数有更高的编组成本，因此只在接口语义确实需要双向修改时使用。
 
@@ -128,7 +140,7 @@ oneway 事务仍要在目标进程分配 buffer 并由 Binder 线程执行。同
 
 方向标记只适用于需要标记方向的非原语参数。设计时同时检查 AIDL 版本、生成后类型与对象复制成本。
 
-**Q14: [learning] 跨进程 Bundle 中的自定义 Parcelable 为什么会在读取时抛 ClassNotFoundException，怎样避免相关 Parcel 错误？**
+**Q15: [learning] 跨进程 Bundle 中的自定义 Parcelable 为什么会在读取时抛 ClassNotFoundException，怎样避免相关 Parcel 错误？**
 
 Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读取 Parcelable 才执行反序列化。因此发送调用成功并不证明接收端类加载器能解析该对象。若自定义类不在接收端 classpath 或加载器不正确，异常会出现在读取位置。
 
@@ -137,7 +149,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 3. **自写 Parcelable**：对象包含文件描述符时，`describeContents()` 必须返回 `CONTENTS_FILE_DESCRIPTOR`，并聚合嵌套对象的标志。`writeToParcel` 与 `CREATOR` 的字段读写顺序必须严格一致。
 4. **定位方向**：记录发送端写入的键和值类型，并在接收端记录读取时使用的 class loader，先确认双方使用相同定义再追查 Parcel 格式。
 
-**Q15: [learning] 冻结状态、扩展错误、AIDL trace 和 Perfetto Binder 事件分别能证明什么？**
+**Q16: [learning] 冻结状态、扩展错误、AIDL trace 和 Perfetto Binder 事件分别能证明什么？**
 
 这些观察源回答不同问题。驱动能力声明、线程状态快照、一次性错误详情和时间轨迹不能互相替代。
 
@@ -149,7 +161,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 6. **内核 tracepoint**：可见事件包括 `binder_transaction`、`binder_transaction_received`、`binder_transaction_alloc_buf` 和 `binder_txn_latency_free`。不存在名为 `binder_reply` 或 `binder_freeze` 的 tracepoint，不要用虚构事件名标注区间。
 7. **调试节点快照**：debugfs/binderfs 状态文件只反映读取时刻。两次读取之间完成的事务可能完全不在快照中。
 
-**Q16: [learning] RecordedTransaction 能做什么？为什么不能当线上常驻监控？**
+**Q17: [learning] RecordedTransaction 能做什么？为什么不能当线上常驻监控？**
 
 `RecordedTransaction` 是 libbinder 的事务录制能力，可保存接口名、事务码、flags、返回状态与请求/回复 Parcel 内容，适合受控环境下复现协议问题与离线检查。它同时受三个条件限制：libbinder 编译期定义 `BINDER_ENABLE_RECORDING`、使用内核 Binder、发起录制的调用方 UID 为 root。源码明确标记文件格式仍在开发、不稳定，录制内容可能包含令牌等敏感数据，序列化与写文件还会改变被测路径的时延。
 
@@ -157,7 +169,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 2. 端到端时间应由 Perfetto Binder flow 分析。录制文件可能含敏感数据，应按敏感数据管理并在分析完成后清理。
 3. `binder_calls_stats` 是 framework 按 UID、接口和方法聚合的统计，带抽样。它不是驱动队列监视器，也不是“更细统计模式”开关。
 
-**Q17: [learning] 排查 Binder 问题有哪些实用工具？驱动调试节点在新内核上从哪里读？**
+**Q18: [learning] 排查 Binder 问题有哪些实用工具？驱动调试节点在新内核上从哪里读？**
 
 用户态统计、驱动态状态和服务注册状态要分别观察：
 
@@ -166,7 +178,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 3. **判读要点**：`failed_transaction_log` 中 `BR_DEAD_REPLY` 或 `BR_FAILED_RETURN` 密集出现，说明对端死亡或句柄失效。它是环形日志，只保留最近若干条。
 4. **权限**：userdebug + root 才能读驱动节点（`su 0 cat`）。
 
-**Q18: [learning] 怎么确认某个 Binder/AIDL 服务在设备上注册了？service call 能做什么？**
+**Q19: [learning] 怎么确认某个 Binder/AIDL 服务在设备上注册了？service call 能做什么？**
 
 确认注册有两类入口：枚举类命令看全局注册表，service call 按接口描述直接发一次事务。常用手段如下：
 
@@ -174,7 +186,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 2. **探活**：`service call <名> <事务码>` 手动发送一笔事务。事务码通常对应生成接口的方法编号，但编号与参数编码受接口版本影响，不应当作稳定 shell API。只有正确构造参数并选择无副作用的方法时，响应结果才适合作为探活证据。
 3. **版本差异**：Android 11 及更新版本的 AIDL servicemanager 统一注册 Binder 服务，因此 AIDL HAL 也会出现在 `dumpsys -l` 中，服务名形如 `android.hardware.xxx.IXxx/default`。`lshal` 用于发现 HIDL 服务，不能用它代替 AIDL 服务列表。
 
-**Q19: [learning] tombstone 里 "RefBase: object ... with strong count 1 deleted. Double owned?" 是什么错？**
+**Q20: [learning] tombstone 里 "RefBase: object ... with strong count 1 deleted. Double owned?" 是什么错？**
 
 这个 `RefBase` fatal 表示对象被显式析构时仍有强引用计数，日志中的 `strong count 1` 说明至少还有一个强引用。常见原因是手动 `delete` 了仍由 `sp<>` 持有的对象，或在 Java/native 包装层让显式销毁与 native 强引用生命周期失配。不能只凭文案认定 GC/finalize 是根因，必须从实际析构调用栈确认所有权冲突。
 
@@ -182,7 +194,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 2. **相关断言**：把栈上对象交给 `sp` 会因引用计数无处存放而触发拦截。弱计数下溢、显式析构后使用弱引用也可能触发其他专门断言，应以实际 message 和栈为准。
 3. **调试与修复**：竞态类问题可启用 libutils 引用计数调试构建后重现。修复时收敛所有权，让对象只由一种生命周期机制负责释放。
 
-**Q20: [learning] 应用如何取得应用服务或系统服务的 Binder 接口？服务名由谁注册和查询？**
+**Q21: [learning] 应用如何取得应用服务或系统服务的 Binder 接口？服务名由谁注册和查询？**
 
 应用应通过公开组件或系统 API 获取接口。Binder 服务名的注册与查询由 ServiceManager 协调，普通应用不应直接依赖隐藏的 ServiceManager API。
 
@@ -190,7 +202,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 2. **系统服务**：应用通过公开管理类获取能力，例如用 `Context.getSystemService()` 获取对应 manager。Framework 内部再查询相应 Binder 服务名。具体服务是否公开由 Android API 与权限决定。
 3. **服务发现**：服务进程向 ServiceManager 注册名称和 Binder 对象，客户端查询后取得 Binder 引用。ServiceManager 负责发现服务，后续业务事务由 Binder 驱动路由到目标进程。
 
-**Q21: [learning] Binder 如何支持服务端回调客户端？回调会在哪个线程执行？**
+**Q22: [learning] Binder 如何支持服务端回调客户端？回调会在哪个线程执行？**
 
 客户端把回调接口作为 Binder 对象传给服务端。服务端保存该接口后，可以反向发起 Binder 事务，调用方向因此从原来的“客户端到服务端”变成“服务端到客户端”。
 
@@ -198,7 +210,7 @@ Bundle 可以先保存尚未解包的 Parcel 数据，直到接收端首次读�
 2. **同进程调用**：本地 Binder 可能直接调用实现，不经过驱动，也不一定切换线程。
 3. **生命周期**：客户端死亡、注销竞态、并发和重入都需处理。回调接口本身不保证必达或业务顺序，必要时应设计确认与序列号。
 
-**Q22: [learning] 不使用 AIDL 时，手写 Binder IPC 需要自行维护什么？**
+**Q23: [learning] 不使用 AIDL 时，手写 Binder IPC 需要自行维护什么？**
 
 AIDL 生成代理与分派样板代码。手写 Binder IPC 时，调用方和服务端必须独立遵守同一套事务契约。
 
@@ -206,6 +218,6 @@ AIDL 生成代理与分派样板代码。手写 Binder IPC 时，调用方和服
 2. **演进契约**：维护接口版本、兼容规则和权限检查，避免一端升级后另一端误解数据。
 3. **运行边界**：自行处理线程模型、阻塞、服务死亡和调用失败。AIDL 能减少重复编码，但不替代接口设计。
 
-**Q23: [learning] 目标进程被冻结时同步与 oneway 事务的内核行为差在哪，为什么 server_dur = 0 查不到 frozen rejection？**
+**Q24: [learning] 目标进程被冻结时同步与 oneway 事务的内核行为差在哪，为什么 server_dur = 0 查不到 frozen rejection？**
 
 这里的 frozen 指被 Freezer 暂停的 cached process。按 AAOS13 的 UAPI（`bionic/libc/kernel/uapi/linux/android/binder.h`）核对，`BR_FROZEN_REPLY = _IO('r', 18)` 已存在：同步事务发往 frozen 目标会被驱动直接拒绝入队并返回该命令，libbinder 收到后按开关返回 `FROZEN_OBJECT` 或兼容的 `FAILED_TRANSACTION`。oneway 事务允许进入异步队列但报告 pending——材料的 `BR_TRANSACTION_PENDING_FROZEN`（`_IO('r', 20)`）与 `TF_UPDATE_TXN`（frozen 目标同 node 的 pending oneway 可被同参数新事务替换）在 13 的 UAPI 中尚不存在，属于后续内核（r6 语境）新增，引用时必须标注版本。`android_binder_txns` 依赖客户端到服务端的 flow 配对：frozen rejection 没有服务端 receive/reply slice，标准表里通常没有这一行，所以在标准表过滤 `server_dur = 0` 或把 `client_dur > 0 AND server_dur = 0` 计成 frozen 次数都无效。正确做法是保留 raw `binder_return` 事件，把十六进制 cmd 按 UAPI 映射回命令名，再与目标进程状态对齐。排查方向上，前台应用调用 system_server 一般遇不到 system_server 被冻结，更常见的是系统或前台进程访问 cached/frozen 的应用、Provider 或 Service。
