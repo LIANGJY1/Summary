@@ -2,7 +2,7 @@
 
 > **本章回答**：adb install 之后，APK 字节怎样变成 /data/app 里的最终代码路径？PMS 怎样登记它？应用数据目录谁来建？
 >
-> **需要的基础**：读过第 14 章（扫描与登记、账本）、第 13 章（CE/DE）。不需要读过 PackageInstaller 或 installd 源码。
+> **需要的基础**：读过第 14 章（扫描与登记、包记录文件）、第 13 章（CE/DE）。不需要读过 PackageInstaller 或 installd 源码。
 >
 > **怎么读**：15.1–15.7 是主线，不碰源码，建议按顺序读完；15.10 起是“深入”，首读可以跳过。
 
@@ -59,7 +59,7 @@ staged 安装（重启后才生效的安装，APEX 更新常用）另放 `/data/
 校验解析通过后，暂存目录改名到最终路径 `/data/app/~~随机A/包名-随机B/`。两层随机各有目的：
 
 - **第一层 `~~随机A`**：SecureRandom 生成，路径不可预测是安全属性，防止其他应用猜测或抢占；每个包独占一个。
-- **第二层 `包名-随机B`**：带包名便于肉眼识别（`ls /data/app/~~*/` 时能认出是谁），也便于从目录名反解包名。
+- **第二层 `包名-随机B`**：带包名便于肉眼识别（`ls /data/app/~~*/` 时能识别是哪个包），也便于从目录名反解包名。
 
 改名后必须 **restorecon**：暂存路径匹配 SELinux 标签 `apk_tmp_file`，最终路径匹配 `apk_data_file`，标签不重打，系统服务就读不了这份 APK。解析发生在改名之前，所以 base 与 split APK 的路径也要同步改写。
 
@@ -74,7 +74,7 @@ staged 安装（重启后才生效的安装，APEX 更新常用）另放 `/data/
 | prepare | 校验安装请求、解析暂存包 | 该请求失败 |
 | scan | 扫描包、分配 appId | 该请求失败 |
 | reconcile | 与当前包状态调和：签名、共享库、权限、版本 | **所有**请求失败 |
-| commit | 提交内存包表与磁盘账本 | 安装失败 |
+| commit | 提交内存包表与磁盘包记录文件 | 安装失败 |
 
 reconcile 就是第 14 章登记时的调和机制：更新系统应用要签名一致，共享 UID 要匹配，版本降级要处理。多包安装（split APK）一个失败全部失败——原子性。
 
@@ -101,7 +101,7 @@ installd 侧实现与目录结构在 15.15 节深入。
 - `pm path <包名>` 给出已生效的 APK 路径；用户安装的包在 `/data/app/~~随机/包名-随机/`。
 - 安装失败错误码有明确含义：`INSTALL_FAILED_INSUFFICIENT_STORAGE`（暂存分配失败，通常空间不足）、`INSTALL_FAILED_DUPLICATE_PACKAGE`（多包请求重复）、`INSTALL_FAILED_UPDATE_INCOMPATIBLE`（签名或关键属性不兼容）。
 - 安装 Trace 分段：`queueInstall`（排队）与 `startCopy`（实际处理）分开，先排除排队延迟再定位复制。
-- 手动往 /data/app 塞 APK 目录不会被识别——第 14 章的账本校验（SCAN_REQUIRE_KNOWN）要求路径已知。
+- 手动向 /data/app 放置 APK 目录不会被识别——第 14 章的包记录校验（SCAN_REQUIRE_KNOWN）要求路径已知。
 
 ## 15.8 本章小结
 
@@ -208,7 +208,7 @@ staged 安装单独放 `/data/app-staging` 的原因：它要等重启后才生�
 
 ## 15.11 深入：installStage 到 startCopy
 
-> 进入源码，首读可跳过。主线 15.3 节讲排队；本节看 adb 传输路径、installStage 投递、INIT_COPY 处理与模板方法骨架。
+> 进入源码，首读可跳过。主线 15.3 节讲排队；本节看 adb 传输路径、installStage 投递、INIT_COPY 处理与模板方法框架。
 
 普通会话提交后，PMS 将安装请求投递到自己的 Handler 队列。`queueInstall` 计入排队时间，`startCopy` 记录请求出队后的该段处理时间。
 
@@ -287,7 +287,7 @@ staged 安装单独放 `/data/app-staging` 的原因：它要等重启后才生�
 
 `frameworks/base/services/core/java/com/android/server/pm/HandlerParams.java`:56-63。
 
-走读。`startCopy` 是 `final` 方法，只做两件事：`handleStartCopy()` 与 `handleReturnCode()`，两者都是抽象方法由子类实现。这是模板方法模式：排队与 Trace 的骨架固定，具体复制与结果处理交给 `InstallParams` / `MultiPackageInstallParams` / `VerificationParams` 等子类。
+走读。`startCopy` 是 `final` 方法，只做两件事：`handleStartCopy()` 与 `handleReturnCode()`，两者都是抽象方法由子类实现。这是模板方法模式：排队与 Trace 的流程固定，具体复制与结果处理交给 `InstallParams` / `MultiPackageInstallParams` / `VerificationParams` 等子类。
 
 ## 15.12 深入：复制 APK
 
@@ -351,7 +351,7 @@ staged 安装单独放 `/data/app-staging` 的原因：它要等重启后才生�
 
 走读。`copyApk` 包一层 Trace 后调 `doCopyApk`：
 
-1. **已 staged 则跳过复制**：`mOriginInfo.mStaged` 为真时直接 `mCodeFile = mOriginInfo.mFile`，返回 `INSTALL_SUCCEEDED`，DEBUG 日志「already staged; skipping copy」。会话式安装（`PackageInstaller`）的字节已经在暂存目录里了，不需要再搬一次。
+1. **已 staged 则跳过复制**：`mOriginInfo.mStaged` 为真时直接 `mCodeFile = mOriginInfo.mFile`，返回 `INSTALL_SUCCEEDED`，DEBUG 日志「already staged; skipping copy」。会话式安装（`PackageInstaller`）的字节已在暂存目录中，不需要再次复制。
 2. 否则 `allocateStageDirLegacy(mVolumeUuid, isEphemeral)` 分配一个遗留暂存目录（`vmdl<id>.tmp` 形式），赋给 `mCodeFile`。`IOException` 时返回 `INSTALL_FAILED_INSUFFICIENT_STORAGE`——分配失败通常意味着空间不足。
 3. `PackageManagerServiceUtils.copyPackage(源路径, mCodeFile)` 真正复制字节。失败记 ERROR「Failed to copy package」并返回错误码。
 4. 复制 native 库：
@@ -601,7 +601,7 @@ staged 安装单独放 `/data/app-staging` 的原因：它要等重启后才生�
 
 走读。`installPackagesLI` 接收 `List<InstallRequest>`（支持多包原子安装）。开头建六个 Map：`preparedScans`、`installArgs`、`installResults`、`prepareResults`、`versionInfos`、`createdAppId`，都以包名为键。
 
-**阶段一 prepare**（921-945 行）：对每个请求调 `preparePackageLI(request.mArgs, request.mInstallResult)`。TODO 注释说明等把里面的东西全部搬进 scan/reconcile/commit 后就删掉这一步。`PrepareFailure` 时设置错误码、冲突包、冲突权限并直接 return。成功后设 `INSTALL_SUCCEEDED` 与 `mInstallerPackageName`，把结果存进各 Map。
+**阶段一 prepare**（921-945 行）：对每个请求调 `preparePackageLI(request.mArgs, request.mInstallResult)`。TODO 注释说明等把其中的逻辑全部移入 scan/reconcile/commit 后就删掉这一步。`PrepareFailure` 时设置错误码、冲突包、冲突权限并直接 return。成功后设 `INSTALL_SUCCEEDED` 与 `mInstallerPackageName`，把结果存进各 Map。
 
 **阶段二 scan**（946-976 行）：
 

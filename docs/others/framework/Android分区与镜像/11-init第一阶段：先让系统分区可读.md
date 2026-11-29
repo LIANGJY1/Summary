@@ -6,13 +6,13 @@
 >
 > **怎么读**：11.1–11.8 是主线，不碰源码，建议按顺序读完；11.11 起是“深入”，首读可以跳过。
 
-第 10 章结尾，bootloader 把内核和 ramdisk 放进内存，跳转内核。第 4 章讲过，内核会亲手拉起第一个用户态进程 `/init`。但此刻的处境很窘迫：
+第 10 章结尾，bootloader 把内核和 ramdisk 放进内存，跳转内核。第 4 章讲过，内核会直接启动第一个用户态进程 `/init`。但此刻存在以下限制：
 
-- 根目录是内存里的一棵小树，只有 `/init` 和一个属性文件（第 10 章看过实物）。
+- 根目录是内存中一棵很小的目录树，只有 `/init` 和一个属性文件（第 10 章查看过实际内容）。
 - system 分区还没挂载——`/system/bin/init`、所有 rc 文件、所有系统服务都还读不到。
 - 块设备节点还没有——连“去哪里读 system”的入口都不存在。
 
-第一阶段 init 的任务就是解这个局：**在最小的环境里，把系统分区变得可读，然后交棒给装在 system 里的完整 init。**
+第一阶段 init 的任务就是解决这一依赖矛盾：**在最小的环境里，把系统分区变得可读，然后通过 execv 切换到装在 system 里的完整 init。**
 
 沿用全书路径变量：
 
@@ -27,15 +27,15 @@ H=/home/liang/Project/AAOS13/out/host/linux-x86/bin                    # 构建�
 
 Android 13 的 init 启动分三个阶段，沿用同一个 PID 1：
 
-| 阶段 | 执行文件 | 做什么 | 交棒方式 |
+| 阶段 | 执行文件 | 做什么 | 切换方式 |
 | --- | --- | --- | --- |
 | 第一阶段 | ramdisk 里的 `/init`（`init_first_stage`） | 基础挂载、设备节点、映射逻辑分区、建 dm-verity、挂 system | 执行 `/system/bin/init selinux_setup` |
 | SELinux 阶段 | system 里的 `/system/bin/init`（`init_second_stage`） | 加载 SELinux 策略、准备文件标签 | 执行 `/system/bin/init second_stage` |
-| 第二阶段 | 同一个 `/system/bin/init` | 属性、rc、触发链、epoll 主循环 | 不交棒，作为 PID 1 常驻 |
+| 第二阶段 | 同一个 `/system/bin/init` | 属性、rc、触发链、epoll 主循环 | 不再切换，作为 PID 1 常驻 |
 
 两个要点：
 
-- **执行文件换了，进程没换。** 两次交棒都是 `execv`——第 4 章讲过，exec 保留 PID，只替换进程执行的程序。所以从头到尾都是 PID 1。
+- **执行文件换了，进程没换。** 两次切换都是 `execv`——第 4 章讲过，exec 保留 PID，只替换进程执行的程序。所以从头到尾都是 PID 1。
 - **为什么拆成两个二进制？** 第一阶段必须在 ramdisk 里（system 还没挂），只能带最小依赖；完整 init 功能多、体积大，装在 system 里。SELinux 阶段夹在中间，因为加载策略本身需要读 system 里的策略文件，而策略生效又必须赶在大多数服务启动之前。
 
 SELinux 阶段和第二阶段的细节在第 12 章。本章走完第一阶段。
@@ -50,15 +50,15 @@ ramdisk 是一个 **cpio 归档**——一种把目录树打包成单个字节�
 
 内核侧的解包与执行路径在 11.11 节深入。
 
-## 11.3 基础挂载：先搭工作台
+## 11.3 基础挂载：建立初始挂载环境
 
 第一阶段 init 做的第一批动作，是挂几个不依赖任何磁盘分区的文件系统（第 2 章讲过这类文件系统由内核直接提供）：
 
 | 挂载点 | 文件系统 | 用途 |
 | --- | --- | --- |
 | `/dev` | tmpfs（内存文件系统） | 存放设备节点 |
-| `/proc` | procfs | 内核与进程信息的窗口（第 4 章用过 `/proc/self/status`） |
-| `/sys` | sysfs | 内核设备模型的窗口 |
+| `/proc` | procfs | 查看内核与进程信息的接口（第 4 章用过 `/proc/self/status`） |
+| `/sys` | sysfs | 查看内核设备模型的接口 |
 | `/dev/pts` | devpts | 伪终端 |
 | `/mnt`、`/metadata` 等 | tmpfs 或占位 | 后续挂载点 |
 
@@ -105,11 +105,11 @@ dm-verity 设备就绪，第一阶段 init 按 **fstab**（文件系统表，描
 
 system 的挂载有个特殊之处——**system-as-root**：system 镜像的内容直接作为根目录的内容，而不是挂在 `/system` 子目录下。第 6 章打包时见过这个合并：system 镜像里就带着 `system/` 这一层目录。挂载后，`/system/bin/init` 可读了。
 
-接着是**切换根**（switch root）：把根目录从内存里的 initramfs 换成刚挂好的 system，释放旧根占的内存。切换后，`/` 就是 system 分区的内容，`/init` 这个路径不再存在——但没关系，第一阶段 init 马上要执行新程序了。
+接着是**切换根**（switch root）：把根目录从内存里的 initramfs 换成刚挂好的 system，释放旧根占的内存。切换后，`/` 就是 system 分区的内容，`/init` 这个路径不再存在——但这不影响，第一阶段 init 即将执行新程序。
 
 fstab 各行与切换根实现在 11.17 节深入。
 
-## 11.8 交棒：同一个 PID，换一个程序
+## 11.8 execv 切换：同一个 PID，换一个程序
 
 第一阶段的最后一步：
 
@@ -119,9 +119,9 @@ execv("/system/bin/init", {"init", "selinux_setup", ...})
 
 第 4 章讲过 exec 的语义：进程还是那个进程（PID 1 不变），执行的程序换成 system 里的完整 init，参数 `selinux_setup` 告诉它先做 SELinux 准备。
 
-为什么不在第一阶段直接加载 SELinux 策略？因为策略文件在 system 里，第一阶段挂好 system 才有条件读；而策略加载又涉及文件标签、域转换等完整 init 才有的能力。拆成两个二进制、用 execv 接力，是“最小启动环境”与“完整功能”之间的折中。
+为什么不在第一阶段直接加载 SELinux 策略？因为策略文件在 system 里，第一阶段挂好 system 才有条件读；而策略加载又涉及文件标签、域转换等完整 init 才有的能力。拆成两个二进制、用 execv 切换，是“最小启动环境”与“完整功能”之间的折中。
 
-交棒之后进入 SELinux 阶段与第二阶段——第 12 章的主题。
+切换之后进入 SELinux 阶段与第二阶段——第 12 章的主题。
 
 ## 11.9 本章小结
 
@@ -130,7 +130,7 @@ execv("/system/bin/init", {"init", "selinux_setup", ...})
 - 先挂 `/dev`、`/proc`、`/sys` 等内存文件系统；Android 不用 devtmpfs，设备节点手工加 ueventd 补齐。
 - 读 super 元数据，dm-linear 映射出逻辑分区。
 - Android 侧补验链式 vbmeta，用可信根哈希建 dm-verity，随读随验。
-- 按 fstab 挂载，system-as-root 直接作根；切换根后 execv 交棒第二阶段二进制。
+- 按 fstab 挂载，system-as-root 直接作根；切换根后 execv 切换到第二阶段二进制。
 - 全程 PID 1 不变，换的是执行的程序。
 
 ## 11.10 读完应能回答
@@ -140,7 +140,7 @@ execv("/system/bin/init", {"init", "selinux_setup", ...})
 - 为什么先挂 `/dev`？Android 为什么不用 devtmpfs？（11.3、11.4 节）
 - 逻辑分区映射和 dm-verity 分别解决什么问题？（11.5、11.6 节）
 - system-as-root 是什么意思？切换根改变了什么？（11.7 节）
-- 两次 execv 交棒为什么 PID 不变？（11.1、11.8 节）
+- 两次 execv 切换为什么 PID 不变？（11.1、11.8 节）
 
 ## 11.11 深入：内核解包 initramfs 与启动 init
 
@@ -257,7 +257,7 @@ Android 的 ramdisk 走第二条路：bootloader 从 `init_boot`（Android 13 �
 
 > 进入源码，首读可跳过。主线 11.3、11.4 节讲基础挂载与设备节点；本节看第一阶段挂载清单、手工节点创建，以及 Android 不用 devtmpfs 的源码依据。
 
-观察目标：第一阶段挂了哪些文件系统，为什么是这些。
+观察目标：第一阶段挂载了哪些文件系统，为什么是这些。
 
 ```cpp
     // Clear the umask.
@@ -423,7 +423,7 @@ ueventd 创建节点与符号链接的机制见 第 6、7 章。
 
 `system/core/init/first_stage_init.cpp`:297-309。
 
-走读。`SetStdioToDevNull(argv)` 把标准输入输出重定向到 `/dev/null`，然后 `InitKernelLogging(argv)` 初始化内核日志——注释说明「现在 `/dev` 挂了 tmpfs 且有了 `/dev/kmsg`，才能真正对外说话」。
+走读。`SetStdioToDevNull(argv)` 把标准输入输出重定向到 `/dev/null`，然后 `InitKernelLogging(argv)` 初始化内核日志——注释说明「现在 `/dev` 挂载了 tmpfs 且有了 `/dev/kmsg`，才能真正向外输出日志」。
 
 `errors` 非空时逐条打印错误字符串与 `strerror(errno)`，然后 `LOG(FATAL)` 终止。这就是为什么第一阶段挂载失败会导致设备无法启动且日志里能看到具体哪一步失败。
 
@@ -947,9 +947,9 @@ bool FirstStageMount::TrySwitchSystemAsRoot() {
 
 `DoFirstStageMount` 内部调用 `FirstStageMount::MountPartitions`，后者先 `TrySwitchSystemAsRoot`（见第 6 章），再遍历其余分区。
 
-## 11.18 深入：交棒 SELinux 阶段
+## 11.18 深入：execv 切换到 SELinux 阶段
 
-> 进入源码，首读可跳过。主线 11.8 节讲 execv 交棒；本节看第一阶段末尾的执行切换与参数传递。
+> 进入源码，首读可跳过。主线 11.8 节讲 execv 切换；本节看第一阶段末尾的执行切换与参数传递。
 
 ```cpp
     SetInitAvbVersionInRecovery();

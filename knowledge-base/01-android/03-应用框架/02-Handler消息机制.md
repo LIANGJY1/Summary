@@ -4,31 +4,60 @@
 
 **Q1: [learning] Handler、Looper、MessageQueue 和 Message 如何配合把工作交给目标线程？**
 
-每个 Looper 持有一个 MessageQueue，并在所属线程中循环取出到期消息。Handler 绑定某个 Looper，发送 Message 或 Runnable 时把工作入队，队列所属线程取出后再调用对应处理逻辑。Handler 本身不创建线程，也不执行线程切换。执行线程由它绑定的 Looper 决定。
+Handler 将 Message 或 Runnable 投递到指定 Looper 的 MessageQueue。Looper 在所属线程取出可执行的消息，再交给目标 Handler。执行线程由 Handler 绑定的 Looper 决定，同线程可以为延迟执行投递，其他线程也可以向这个队列投递，例如把后台计算结果交给主线程更新界面。
 
-主线程的 Looper 由应用框架初始化并持续运行。延迟消息按计划时间等待，消息队列为空时 Looper 可阻塞等待新工作，不会因“循环”而持续占满 CPU。
+按 Android 13 的 Handler、Looper 与 MessageQueue 实现，工作依次经过以下阶段。
+
+1. **建立环境**　每次成功准备 Looper 时会创建它的队列。应用主线程的 Looper 由 ActivityThread 初始化。同一个 Looper 可以供多个 Handler 使用。
+2. **提交消息**　Handler 为 Message 设置目标 Handler。`post()` 先把 Runnable 装入 Message 的回调字段，再与 `sendMessage()` 一起使用消息入队机制。Message 也可以承载用于分支判断或传参的数据。
+3. **取出并分发**　Looper 在所属线程调用 MessageQueue 的 `next()`，再按取出的 Message 保存的目标 Handler 调用 `dispatchMessage()`。正常分发结束后，Android 13 的 Looper 回收该 Message。
+
+**Q90: [learning] Android 13 的 MessageQueue 如何安排延迟消息和唤醒 Looper？**
+
+Android 13 的 MessageQueue 按计划可执行时间排序。没有到期且可取出的消息时，Looper 经过原生轮询休眠，直到消息到期或收到唤醒事件。回调占用同一线程时，到期消息仍要等线程空出来。
+
+在 Android 13 的 Handler 与 MessageQueue 实现中，消息从计划到执行依次经过以下阶段。
+
+1. **计算计划时间**　普通 `post()` 或 `sendMessage()` 使用当前的 `SystemClock.uptimeMillis()`。延迟投递加上延迟量。该时钟不计深度休眠，所以 `postDelayed()` 不具备唤醒设备的定时能力。
+2. **插入有序链表**　新消息按 `when` 进入队列，同一非零时间按入队顺序处理。`sendMessageAtFrontOfQueue()` 专门走队首插入路径，频繁使用可能让普通消息长期得不到处理。
+3. **等待并选择**　队列没有可处理的消息时可以无限期轮询。有未来消息时按到期时间设置超时。同步屏障位于队首时，选择逻辑会越过同步消息寻找异步消息。另一个线程加入更早可执行的消息时，队列会按需唤醒原生 Looper 重新判断。
+
+例如，主线程正在执行一个需要 100 ms 的回调，排在后面的消息即使只延迟 10 ms，也要等当前回调结束。计划时间给出最早可取时机，实际运行还受队列和线程调度影响。
+
+**Q91: [learning] Handler 同时有 Runnable、Handler.Callback 和 handleMessage() 时，消息会走哪个回调？**
+
+先看当前 Message 有没有自身回调。通过 `post()` 送进队列的 Runnable 优先执行。没有消息回调时，才检查 Handler 构造时传入的 Callback，再考虑 Handler 的 `handleMessage()`。
+
+Android 13 的 `Handler.dispatchMessage()` 按以下顺序选择。
+
+1. **Message 带有 Runnable**　执行该 Runnable，分发在此结束。
+2. **Handler 提供了 Callback**　调用 `Callback.handleMessage()`。返回 `true` 表示已处理，分发在此结束。返回 `false` 会继续向下分发。
+3. **前两步均未消费**　调用 Handler 自身的 `handleMessage()`。继承 Handler 时可以重写此方法处理业务消息。
 
 **Q2: [learning] 为什么普通子线程里直接创建 Handler 会失败，怎样正确准备工作线程消息队列？**
 
-普通子线程默认没有 Looper，因此直接构造绑定当前线程的 Handler 会因没有可用 Looper 而失败。在线程内准备消息队列时，必须先准备 Looper，再创建 Handler，最后进入消息循环：
+普通子线程默认没有 Looper。已弃用的无参 Handler 构造方法隐式查找当前线程的 Looper，查不到便抛异常。需要在已有主线程或工作线程执行时，可以从任意线程创建 Handler，并显式传入目标 Looper。
 
-1. 手动管理时，在线程中调用 `Looper.prepare()`。
-2. 在该线程中创建绑定当前 Looper 的 Handler。
-3. 调用 `Looper.loop()` 开始处理队列。
+需要新建带消息循环的工作线程时，有两种准备方式。
 
-需要可复用的带 Looper 工作线程时，可使用 `HandlerThread`。线程启动后取得其 Looper，再创建 Handler。
+1. **手动管理**　工作线程调用 `Looper.prepare()`，显式绑定当前 Looper 创建 Handler，再调用 `Looper.loop()`。Looper 的 ThreadLocal 让 `myLooper()` 只读取当前线程的值，也能拒绝同一线程重复 prepare。若其他线程要访问这个 Looper，需用线程间同步发布，单独的 `start()` 和固定时长的 `sleep()` 都无法保证取值时已经完成初始化。
+2. **使用 HandlerThread**　先调用 `start()`，再通过 `getLooper()` 取得 Looper。按 Android 13 的 HandlerThread 实现，线程在锁内发布 Looper 并通知等待者。`getLooper()` 在已启动但尚未发布时等待，线程尚未启动或已经结束时返回 null。取得 Looper 说明队列已经建立，子类若提供 `onLooperPrepared()`，它仍会在第一个消息被处理前执行。
 
-Looper 使用线程局部存储，一个线程不能重复准备多个 Looper。调用 `quit()` 或 `quitSafely()` 结束队列后，该 Looper 不应再被当作仍可接收任务的工作线程。
+工作线程退出时，`quit()` 丢弃待处理消息，`quitSafely()` 保留请求退出时已到期的待处理消息并丢弃未来消息。队列进入退出状态后，新投递可能返回 `false`，调用方要按失败处理。
 
 **Q3: [learning] 非静态内部类 Handler 为什么可能让已销毁的 Activity 继续存活？**
 
-匿名或非静态内部 Handler 隐式持有外部 Activity。如果主线程消息队列中仍有延迟 Message，Message 又持有 Handler，强引用链就可能从长寿命的主线程 Looper 延伸到 Activity，使 Activity 无法回收。真正的条件是队列中的待处理消息延长了引用链，而不是“匿名内部类必然泄漏”。
+匿名或非静态内部 Handler 若持有外部 Activity，待处理 Message 就可能把已销毁的 Activity 留在从垃圾回收根可达的强引用链上。消息被取出时，正在执行的线程栈也可能继续持有回调。即使 Activity 与 Handler 互相引用，只要根无法到达这组对象，垃圾回收仍可回收它们。
 
-处理时按工作是否需要跟随页面生命周期选择：
+按 Android 13 的 Looper、MessageQueue 与 ThreadLocal 实现，排查堆快照时可以从两个入口找引用链。
 
-1. 页面销毁时，移除明确归属该页面的回调与消息。
-2. 工作不应跟随页面生命周期时，改用合适的生命周期感知组件或独立状态对象。
-3. 静态 Handler 加弱引用只能避免一条强引用。仍要清理失效消息，并处理弱引用取值后的空状态。
+1. **主 Looper 的静态引用**　Looper 类的 `sMainLooper` 指向主 Looper。它再经队列、待处理 Message 和 `target` Handler 到达 Activity。这条路径也可能经 Message 的 Runnable 回调或载荷直接到达 Activity。
+2. **存活线程的局部数据**　一个准备过 Looper 的线程通过自身的 ThreadLocalMap 条目强引用 Looper。条目的弱引用键指向 ThreadLocal 对象，强引用值存放 Looper。工作线程没有主 Looper 的静态路径，也可能通过这一入口保活 Activity。哪个线程调用 `post()` 对该引用链没有决定作用，先看 Handler 实际绑定的 Looper。
+
+按工作归属缩短引用链。
+
+1. **页面独占的工作**　销毁时用 `removeCallbacksAndMessages(null)` 移除该 Handler 的待处理工作。Android 13 的队列实现按目标 Handler 过滤，先摘除队首连续匹配项，再从剩余链表摘除后续匹配项，其他 Handler 的消息仍保留。共享一个 Handler 时，用同一 token 标记和取消归属页面的任务。移除操作无法中断已经开始运行的回调，也要停止销毁后仍会投递的生产者。
+2. **可独立存活的工作**　将长生命周期任务与页面实例解耦。静态嵌套 Handler 配合 WeakReference 可以避开通过 Handler 持有页面的路径，回调取弱引用时应处理页面已经回收的情况，并检查 Runnable 或 Message 数据是否仍直接捕获页面。
 
 **Q4: [learning] HandlerThread 与普通线程池分别适合什么消息处理需求？**
 

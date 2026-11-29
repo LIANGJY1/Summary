@@ -47,7 +47,7 @@ bootloader 的工作可以概括成三步：
 
 注意区分：ramdisk 里的 `/init` 是 `init_first_stage`（源码 `first_stage_main.cpp`）；切换根后执行的 `/system/bin/init` 是另一个二进制 `init_second_stage`（源码 `main.cpp`，2372240 字节），装在 system 镜像里，不在 ramdisk 中。两者由 `system/core/init/Android.bp` 分别构建。
 
-ramdisk 被打进 init_boot 镜像（Android 13 通用 ramdisk 方案），详见第 7 章。这个“两个 init”的区分是第 11 章三阶段接力的基础。
+ramdisk 被打进 init_boot 镜像（Android 13 通用 ramdisk 方案），详见第 7 章。这个“两个 init”的区分是第 11 章三阶段切换的基础。
 
 bootloader 把内核和 ramdisk 读进内存，通过设备树或内核命令行告诉内核 ramdisk 的地址。内核随后把它解包成最初的根文件系统——这一步在第 11 章展开。
 
@@ -86,7 +86,7 @@ bootloader 读 BCB 的 command 字段决定走哪条路；recovery 工作结束�
 3. 组装内核命令行：拼接 vendor_boot 的 cmdline、AVB 验签产生的 `androidboot.veritymode` 等参数、bootconfig。
 4. 跳转到内核入口。
 
-此后 bootloader 退场，内核开始启动。内核做的第一件事之一，就是解包 ramdisk、执行 `/init`——把控制权交给用户态的第一个进程。这正是第 4 章讲的“内核亲手拉起 PID 1”，下一章完整走一遍。
+此后 bootloader 退场，内核开始启动。内核做的第一件事之一，就是解包 ramdisk、执行 `/init`——把控制权交给用户态的第一个进程。这正是第 4 章讲的“内核直接启动 PID 1”，下一章完整走一遍。
 
 ## 10.6 本章小结
 

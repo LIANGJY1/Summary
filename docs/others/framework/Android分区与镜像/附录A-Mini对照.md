@@ -1,9 +1,9 @@
 # 附录 A Mini_Android 对照
 
-Mini_Android 用一个独立 ramdisk、一块 ext4 镜像和两个 init ELF，把 Android 启动链里的挂载、阶段接力和服务交付压缩到可单独观测的实验。先从 A.5 节确定要对照的层，再回看相应代码和历史运行记录。App 的安装与隔离由第 8 至 10 章覆盖。
+Mini_Android 用一个独立 ramdisk、一块 ext4 镜像和两个 init ELF，把 Android 启动链里的挂载、阶段切换和服务交付压缩到可单独观测的实验。先从 A.5 节确定要对照的层，再回看相应代码和历史运行记录。App 的安装与隔离由第 8 至 10 章覆盖。
 
 1. 查「`/system/bin/init` 为什么找不到」时，从 A.2 节的挂载点和 A.6 节的目录布局入手。
-2. 查「首阶段如何接力」「服务如何拿到 socket」时，分别查看 A.3 和 A.4 节。
+2. 查「首阶段如何切换」「服务如何拿到 socket」时，分别查看 A.3 和 A.4 节。
 3. 需要沿实验一步一步复现时，使用同目录的 Mini 教学系列。 [Mini 启动链原理·总纲与学习路线](../Mini启动链原理/00-总纲与学习路线.md)
 
 `M:` 源码引文相对只读项目 `/home/liang/Project/MyProject/Mini_Android`。QEMU 日志取自该项目的学习记录，日期随证据标出。
@@ -153,7 +153,7 @@ bool DoFirstStageMount() {
 2. Mini 以 initramfs 为根，system 镜像挂在 `/system`，其 `bin/init` 就对应运行中的 `/system/bin/init`。AAOS 在本书讨论的 system-as-root 布局中，首阶段挂好 system 后切换根，运行时路径由镜像内的 `system/` 层提供。见第 6 章。
 3. AAOS 自第二阶段开始的 `mount_all --early` 与 `--late` 处理其余 fstab 条目和挂载结果，`/data` 的元数据加密属于这条后续路径。见第 13 章。
 
-## A.3 阶段接力对照
+## A.3 阶段切换对照
 
 ```cpp
 int main(int argc, char* argv[]) {
@@ -336,7 +336,7 @@ pid 102: inherited socket fd = 3, abstract address = @logdw
 | /dev | tmpfs + ueventd | devtmpfs | 不同路线 |
 | 首阶段挂载 | fstab、设备发现、按需建 dm 映射 | 固定 `/dev/vda` 与 ext4 | 挂载决策 |
 | 根切换 | SwitchRoot + FreeRamdisk | 无，保持 initramfs 为根 | 不同布局 |
-| 阶段接力 | 两次 execv（三阶段） | 两次 execv（三阶段） | 一致 |
+| 阶段切换 | 两次 execv（三阶段） | 两次 execv（三阶段） | 一致 |
 | SELinux | 完整策略加载 + 域转换 | 打印模拟 | 省略 |
 | init.rc | 分区目录、`import`、动作段、属性触发器、服务选项 | `service`、`socket`、`oneshot` | 配置子集 |
 | 服务监管 | `ServiceList`、`Reap`、按 `restart_period` 调度 | 解析后的服务表、`wait()`、退出后直接重启非 oneshot 服务 | 重启时机 |

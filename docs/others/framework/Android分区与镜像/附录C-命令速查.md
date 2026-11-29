@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `file system.img super_empty.img vbmeta.img` | 第一道格式判别：原始 ext4、稀疏或其他 | 11.1.1 |
 | `simg2img system.sparse.img system.raw.img` | 稀疏输入展开为原始；本产品 system.img 已是原始 ext4，无需转换 | 11.1.2 |
-| `debugfs -R 'ls -l /' system.img` | 镜像根骨架与 system/ 层 | 11.1.3 |
+| `debugfs -R 'ls -l /' system.img` | 镜像根目录结构与 system/ 层 | 11.1.3 |
 | `debugfs -R 'stat /init' system.img` | 根 /init 是指向 /system/bin/init 的符号链接 | 11.1.3 |
 | `debugfs -R 'stat /system/bin/init' system.img` | 第二阶段 init ELF 的 inode、大小、权限 | 11.1.3 |
 | `dumpe2fs -h system.img` | 超级块：块大小、块数、特性标志 | 11.1.4 |
@@ -74,7 +74,7 @@
 | `ls -ldZ /data/user/0/<package> /data/user_de/0/<package>` | CE 与 DE 数据目录及 SELinux 标签 | 11.4.3 |
 | `stat -c '%a %u %g %n' /data/user/0/<package>` | 数据目录权限 0700、属主为应用 UID | 11.4.3 |
 | `am get-started-user-state 0` | 用户解锁状态（RUNNING_UNLOCKED） | 11.4.3 |
-| `abx2xml /data/system/packages.xml - \| head -n 12` | 包账本：默认 ABX 二进制，只读解码 | 11.3.5 |
+| `abx2xml /data/system/packages.xml - \| head -n 12` | 包记录文件：默认 ABX 二进制，只读解码 | 11.3.5 |
 | `ls /storage/emulated/0/` | /storage 下的模拟存储视图 | 10.2.2 |
 
 ## C.6 Mini 对照（宿主机）

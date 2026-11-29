@@ -1,6 +1,6 @@
 # Android 构建系统
 
-> 收录 8 册、85 道 Android/AAOS 构建题，按"源码如何变成可刷写、可运行的系统"的构建流水线组织：平台构建主线（产品配置 → Soong 模块 → 可执行文件 → 系统镜像 → OTA 升级交付）之外，内核构建与模块是与平台构建平行的独立支线，aconfig 是贯穿声明、代码生成与版本配置的构建期特性开关机制。通用 Linux 内核构建概念归 `knowledge-base/02-os/05-Linux构建与启动/`，通用驱动运行时设计归 `knowledge-base/02-os/06-Linux内核与驱动/`，aconfig 运行期存储与 aflags 归 `10-平台服务/05-aconfig运行时.md`。
+> 收录 8 册、85 道 Android/AAOS 构建题，按"源码如何变成可刷写、可运行的系统"的构建流水线组织：平台构建主线（产品配置 → Soong 模块 → 可执行文件 → 系统镜像 → OTA 升级交付）之外，内核构建与模块是与平台构建平行的独立支线，aconfig 是贯穿声明、代码生成与版本配置的构建期特性开关机制。通用 Linux 内核构建概念归 `knowledge-base/02-os/05-Linux构建与启动/`，通用驱动运行时设计归 `knowledge-base/02-os/06-Linux内核/`，aconfig 运行期存储与 aflags 归 `10-平台服务/05-aconfig运行时.md`。
 
 1. [01-产品配置.md](01-产品配置.md)：Android 产品配置与裁剪：lunch 目标、Product/Device 继承、PRODUCT_* 变量、分区安装归属、构建变体与调试能力、新增 AAOS 产品与裁剪（17 题）。
 2. [02-Soong模块.md](02-Soong模块.md)：Soong 构建体系与 Android.bp：源码与预编译的 C/C++、Java 模块声明，依赖与分区安装，Make/Soong 语法对照，framework 改动验证，AutoFDO 优化接入（20 题）。

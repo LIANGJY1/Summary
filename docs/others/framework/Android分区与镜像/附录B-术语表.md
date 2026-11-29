@@ -5,7 +5,7 @@
 | 术语 | 含义 | 机制说明 |
 | --- | --- | --- |
 | A/B 槽位 | 带槽位的分区有 `_a`、`_b` 两套名称。更新准备目标槽位，重启尝试目标槽位，未达到启动条件时可回退。 | [8.6](08-线刷：fastboot怎样把镜像写进分区.md#86-ab-槽位与-misc-分区) |
-| ABX | Android Binary XML，Android 的二进制 XML 格式。Android 13 的包账本默认以这种格式写入，可用 abx2xml 解码。 | [18.3.5](18-验证手册.md#1835-账本) |
+| ABX | Android Binary XML，Android 的二进制 XML 格式。Android 13 的包记录文件默认以这种格式写入，可用 abx2xml 解码。 | [18.3.5](18-验证手册.md#1835-包记录文件) |
 | APEX | Android Pony Express，Android 原生组件的封装格式，由 apexd 验证并挂载，运行时通常出现在 `/apex`。 | [3.7](03-分区与块设备：存储空间怎样划分.md#37-apex既是文件又是分区) |
 | AVB | Android Verified Boot，Android 的验证启动机制。用签名、哈希和回滚索引建立验证链。 | [7.1](07-校验与签名：镜像怎样获得设备信任.md#71-要解决的问题与-avb-的思路) |
 | BCB | Bootloader Control Block，位于 `misc` 开头的引导通信区。bootloader、recovery 和系统用它传递启动与恢复信息。 | [8.13](08-线刷：fastboot怎样把镜像写进分区.md#813-深入misc-分区与-bcb-布局) |

@@ -6,9 +6,9 @@
 >
 > **怎么读**：8.1–8.6 是主线，不碰源码，建议按顺序读完；8.9 起是“深入”，首读可以跳过。
 
-你在开发机上敲 `fastboot flash system system.img`，几十秒后设备里的 system 分区就换成了新内容。这中间，主机和设备之间传了什么？设备又怎样把收到的字节写进正确的分区？
+你在开发机上执行 `fastboot flash system system.img`，几十秒后设备里的 system 分区就更新为新内容。这中间，主机和设备之间传了什么？设备又怎样把收到的字节写进正确的分区？
 
-这一章追踪这条路径。核心是一个叫 **fastboot** 的协议：主机发镜像、设备找分区并写入。理解了它，刷机报错时你就知道该查传输还是查写入。
+这一章追踪这条路径。核心是一个名为 **fastboot** 的协议：主机发镜像、设备找分区并写入。理解了它，刷机报错时你就知道该查传输还是查写入。
 
 沿用全书路径变量：
 
@@ -82,7 +82,7 @@ fastboot 通过 USB 的 bulk 端点传文本命令和二进制数据。一次写
 
 发送前还有两道处理：
 
-- **AVB footer 搬移**：boot/init_boot 分区，把镜像末尾的 AVB footer 搬到**分区**末尾。镜像可能比分区小，footer 必须对齐到分区尾部才能被 bootloader 找到（第 7 章）。
+- **AVB footer 搬移**：boot/init_boot 分区，将镜像末尾的 AVB footer 移至**分区**末尾。镜像可能比分区小，footer 必须对齐到分区尾部才能被 bootloader 找到（第 7 章）。
 - **分片**：设备接收缓存有限（`max-download-size`）。镜像超过限额时，切成多个可独立定位的稀疏片段，每片重复一组 download+flash。`--disable-verity` 等选项还会改写 vbmeta 标志位。
 
 主机流程的实现在 8.10 节深入。
@@ -116,7 +116,7 @@ fastbootd 本身是 recovery 里一个 `disabled` 的服务，由 `sys.usb.confi
 
 ## 8.6 A/B 槽位与 misc 分区
 
-A/B 设备用**槽位**（slot）区分“当前运行的系统”和“下次计划启动的系统”，通常叫 `_a` 和 `_b`。从槽 A 更新到槽 B 时，设备在 A 运行时准备 B，完成后把 B 设为下次启动目标；重启后系统确认启动成功，才给 B 写成功标记。这套机制让更新失败时能回退到旧槽。第 9 章 OTA 大量依赖它。
+A/B 设备用**槽位**（slot）区分“当前运行的系统”和“下次计划启动的系统”，通常称为 `_a` 和 `_b`。从槽 A 更新到槽 B 时，设备在 A 运行时准备 B，完成后把 B 设为下次启动目标；重启后系统确认启动成功，才给 B 写成功标记。这套机制让更新失败时能回退到旧槽。第 9 章 OTA 大量依赖它。
 
 槽位控制数据放在 **misc 分区**——一个给 bootloader、recovery、系统共享的小分区。前 64 KiB 的用途约定：
 
@@ -348,7 +348,7 @@ RetCode FastBootDriver::Download(android::base::borrowed_fd fd, size_t size, std
 走读。`Download(fd, size, ...)` 的步骤：
 
 1. 检查大小：`size <= 0` 或超过 `MAX_DOWNLOAD_SIZE` 且未禁用检查时返回 `BAD_ARG`，报「文件太大」。
-2. `DownloadCommand(u32size, ...)` 发送 `download:` 命令并等设备回应。
+2. `DownloadCommand(u32size, ...)` 发送 `download:` 命令并等待设备响应。
 3. `SendBuffer(fd, size)` 发送实际字节。
 4. `HandleResponse(...)` 等待最终 `OKAY` / `FAIL`。
 
@@ -598,7 +598,7 @@ static void flash_buf(const std::string& partition, struct fastboot_buffer *buf)
 
 走读。`flash_buf` 是主机侧发送前的最后一道处理：
 
-1. **AVB footer 搬移**：boot / init_boot 分区调用 `copy_avb_footer`，把镜像末尾的 AVB footer 搬到分区末尾（镜像可能比分区小，footer 必须对齐到分区尾部才能被 bootloader 找到）。
+1. **AVB footer 搬移**：boot / init_boot 分区调用 `copy_avb_footer`，将镜像末尾的 AVB footer 移至分区末尾（镜像可能比分区小，footer 必须对齐到分区尾部才能被 bootloader 找到）。
 2. **vbmeta 改写**：若用户指定了 `--disable-verity` 或 `--disable-verification`，对 vbmeta 分区调用 `rewrite_vbmeta_buffer` 设置标志位。
 3. **分片发送**：
    - `FB_BUFFER_SPARSE`：遍历稀疏文件数组，逐个调 `FlashPartition(partition, sparse_file*, size, current, total)`，带进度序号。

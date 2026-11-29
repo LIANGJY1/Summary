@@ -2876,7 +2876,7 @@ private fun SourceQuestionTag(
     Text(
         text = displayText,
         modifier = Modifier
-            .widthIn(max = 144.dp)
+            .widthIn(max = 216.dp)
             .graphicsLayer { alpha = if (visible) 1f else 0f }
             .clickable(
                 enabled = editable,

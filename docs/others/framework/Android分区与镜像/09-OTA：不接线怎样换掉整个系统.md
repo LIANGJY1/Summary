@@ -1,6 +1,6 @@
 # 第 9 章 OTA：不接线怎样换掉整个系统
 
-> **本章回答**：第 8 章靠 USB 线刷镜像。设备出厂后不接线，怎样换掉整个系统？更新失败为什么还能回退？
+> **本章回答**：第 8 章靠 USB 线刷镜像。设备出厂后不接线，怎样更新整个系统？更新失败为什么还能回退？
 >
 > **需要的基础**：读过第 3 章（动态分区、super）、第 7 章（回滚索引）、第 8 章（A/B 槽位、misc、BCB）。不需要读过 update_engine 源码。
 >
@@ -31,7 +31,7 @@ A/B 的好处是“更新时设备照常运行，重启即切换，失败可回�
 
 ## 9.2 槽位状态机
 
-第 8 章说槽位控制数据在 misc 分区。具体结构叫 `bootloader_control`，32 字节，里面为每个槽（最多 4 个）存一份 2 字节的元数据 `slot_metadata`，用位域压缩了四个关键量：
+第 8 章说槽位控制数据在 misc 分区。具体结构名为 `bootloader_control`，32 字节，里面为每个槽（最多 4 个）存一份 2 字节的元数据 `slot_metadata`，用位域压缩了四个关键量：
 
 | 字段 | 宽度 | 含义 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ A/B 的好处是“更新时设备照常运行，重启即切换，失败可回�
 bootloader 每次启动选优先级最高的槽。理解三个状态就够读懂 OTA：
 
 1. **准备目标槽**：更新开始时，把目标槽（比如 B）的 `priority` 设为 15、`tries_remaining` 设为 6，其他槽里原本 15 的降为 14。于是下次启动会优先选 B。
-2. **尝试启动**：bootloader 每试一次 B，`tries_remaining` 减 1。如果 B 一直起不来，尝试次数耗尽（归 0），B 变为不可启动，bootloader 回退到 A。这就是“失败可回退”的实现。
+2. **尝试启动**：bootloader 每试一次 B，`tries_remaining` 减 1。如果 B 始终无法启动，尝试次数耗尽（归 0），B 变为不可启动，bootloader 回退到 A。这就是“失败可回退”的实现。
 3. **确认成功**：系统正常启动完成后，把当前槽的 `successful_boot` 设为 1。此后这个槽被视为可信。
 
 注意“设为活跃槽”不改 `successful_boot`——成功标记只在系统确认启动成功后才写。结构体定义和 `MarkBootSuccessful` 的实现在 9.9 节深入。
@@ -52,7 +52,7 @@ bootloader 每次启动选优先级最高的槽。理解三个状态就够读懂
 
 ## 9.3 update_engine 与 payload 操作
 
-A/B OTA 的更新包叫 **payload**，由一份清单和操作数据构成。清单按分区组织操作，每条操作声明“写入哪些块”，有些还引用源分区里的块。设备上的 `update_engine` 下载字节流，交给 `DeltaPerformer` 按清单解析执行。
+A/B OTA 的更新包称为 **payload**，由一份清单和操作数据构成。清单按分区组织操作，每条操作声明“写入哪些块”，有些还引用源分区里的块。设备上的 `update_engine` 下载字节流，交给 `DeltaPerformer` 按清单解析执行。
 
 操作类型抓住三种就够：
 
@@ -60,7 +60,7 @@ A/B OTA 的更新包叫 **payload**，由一份清单和操作数据构成。清
 - **SOURCE_COPY**：从源分区读块、复制到目标。增量包用它复用没变的块。
 - **SOURCE_BSDIFF**（及 BROTLI_BSDIFF、PUFFDIFF 等变体）：用源块加一个补丁算出目标块。增量包用它表达“改了一点”的块。
 
-增量包的核心思想：新旧版本大部分块相同，只下载差异，复用源版本的字节，大幅减少下载量。但最终仍要构造出完整的目标分区视图。`DeltaPerformer` 的构造参数（持久化进度支持断点续传、槽位控制、安装计划、payload 元数据）和分派实现在 9.10 节深入。
+增量包的核心思想：新旧版本大部分块相同，只下载差异，复用源版本的字节，大幅减少下载量。但最终仍要构创建完整的目标分区视图。`DeltaPerformer` 的构造参数（持久化进度支持断点续传、槽位控制、安装计划、payload 元数据）和分派实现在 9.10 节深入。
 
 如果目标用动态分区，update_engine 还要先准备目标布局和映射——这就引出 Virtual A/B。
 
@@ -72,7 +72,7 @@ A/B OTA 的更新包叫 **payload**，由一份清单和操作数据构成。清
 
 1. **准备并写入**：libsnapshot 准备目标布局和 COW 空间。COW 可占 super 的可用空间，不够的部分用 `/data` 上的后备镜像。快照状态存在 `/metadata/ota`。
 2. **安排下次启动**：写完并通过安装后处理后，Boot Control 把目标槽设为下次启动目标（9.2 节的状态机），状态映射成 `SNAPSHOTTED`。
-3. **按快照视图启动**：first-stage init 根据 libsnapshot 创建逻辑分区和快照映射（dm-snapshot 或 dm-user 路径），需要时拉起 `snapuserd` 守护进程供系统读取动态分区。
+3. **按快照视图启动**：first-stage init 根据 libsnapshot 创建逻辑分区和快照映射（dm-snapshot 或 dm-user 路径），需要时启动 `snapuserd` 守护进程供系统读取动态分区。
 4. **确认并合并**：正常启动后，update_engine 等启动完成、当前槽标记成功，再发起**合并**——把 COW 里的新数据并入底层动态分区，同时维持读取视图。
 5. **清理快照**：合并完成，清理 COW 数据和映射。目标分区此后直接从底层块设备读。
 
@@ -81,13 +81,13 @@ A/B OTA 的更新包叫 **payload**，由一份清单和操作数据构成。清
 （COW 接收差异）  （目标槽 priority=15） （snapuserd 供读）  （COW 并入底层）  （恢复直读）
 ```
 
-关键设计：合并发生在**成功启动之后**。如果新系统起不来，COW 还没并入底层，回退到旧槽时底层数据完好无损。快照创建与合并触发的实现在 9.11 节深入。
+关键设计：合并发生在**成功启动之后**。如果新系统无法启动，COW 尚未并入底层，回退到旧槽时底层数据完好无损。快照创建与合并触发的实现在 9.11 节深入。
 
 ## 9.5 合并与 snapuserd
 
 `snapuserd` 是用户态快照守护进程，负责在 dm-user 路径下提供快照读写。update_engine 通过 Unix 域套接字跟它通信，两个关键命令：
 
-- `initiate_merge,<设备名>`：触发后台合并，等 `success` 回应。
+- `initiate_merge,<设备名>`：触发后台合并，等待 `success` 响应。
 - `merge_percent`：查询合并进度百分比。
 
 合并的触发时机有严格前提（9.4 节第 4 步）：update_engine 的清理动作先等 `sys.boot_completed`，再等当前槽被标记成功（`MarkBootSuccessful`），两者都满足才 `InitiateMerge`。这保证了“只有确认新系统能用，才把差异固化进底层”。
@@ -98,7 +98,7 @@ A/B OTA 的更新包叫 **payload**，由一份清单和操作数据构成。清
 
 三点。
 
-**第一，系统应用的更新走 OTA 换分区。** 第 7 章说只读分区运行时改不了。系统应用（/system 里的 APK）要更新，要么整机 OTA 换掉 system 分区，要么把更新版装到 /data 覆盖（第 16 章）。OTA 是平台级更新的通道。
+**第一，系统应用的更新走 OTA 换分区。** 第 7 章说只读分区运行时改不了。系统应用（/system 里的 APK）要更新，要么整机 OTA 更新 system 分区，要么把更新版装到 /data 覆盖（第 16 章）。OTA 是平台级更新的通道。
 
 **第二，更新状态可观测。** `getvar snapshot-update-status`（第 8 章）和系统属性反映快照处于 snapshotted/merging/none 哪个阶段。排查“更新后空间没释放”“更新卡住”，先看合并状态。
 
@@ -373,7 +373,7 @@ Virtual A/B 为动态分区构造一套快照视图。新版本启动时，旧�
 
 1. **准备并写入**。libsnapshot 准备目标布局和 COW 空间。COW 可占用 super 中的可用空间，剩余部分可由 `/data` 上的后备镜像提供。快照状态单独保存在 `/metadata/ota`。
 2. **安排下一次启动**。写完并通过相应的安装后处理后，更新引擎通知快照管理器写入结束，并由 Boot Control 将目标槽设为下次启动目标。AOSP 的 HAL 路径把待验证状态映射成 `SNAPSHOTTED`。
-3. **按快照视图启动**。first-stage init 根据 libsnapshot 的启动判断创建逻辑分区和快照映射，按配置采用 dm-snapshot 或 dm-user 路径。需要 `snapuserd` 时在该阶段拉起它，供系统读取动态分区。随后 SELinux 设置阶段接续守护进程和访问路径。
+3. **按快照视图启动**。first-stage init 根据 libsnapshot 的启动判断创建逻辑分区和快照映射，按配置采用 dm-snapshot 或 dm-user 路径。需要 `snapuserd` 时在该阶段启动它，供系统读取动态分区。随后 SELinux 设置阶段接续守护进程和访问路径。
 4. **确认并合并**。正常启动路径里，`update_engine` 的清理动作等待启动完成和当前槽标记成功，再发起合并。合并把快照中的数据并入底层动态分区，同时维持目标分区的读取视图。
 5. **清理快照**。合并完成后，快照管理器清理相应的 COW 数据和映射，更新合并状态。目标分区此时可直接从底层块设备提供数据。
 
@@ -466,7 +466,7 @@ double SnapuserdClient::GetMergePercent() {
 
 走读。`SnapuserdClient` 通过 Unix 域 socket 与 snapuserd 守护进程通信：
 
-1. `InitiateMerge(misc_name)`：发送 `"initiate_merge,<dm设备名>"`，等待 `"success"` 回应。触发后台合并。
+1. `InitiateMerge(misc_name)`：发送 `"initiate_merge,<dm设备名>"`，等待 `"success"` 响应。触发后台合并。
 2. `GetMergePercent()`：发送 `"merge_percent"`，返回 double 型进度百分比。
 3. `QuerySnapshotStatus(misc_name)`：发送 `"getstatus,<name>"`，返回状态字符串。
 
