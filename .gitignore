@@ -45,5 +45,6 @@ __pycache__/
 .DS_Store
 
 docs/others/framework/Android性能/AppList性能分析
+docs/others/os/输入输出管理系列/
 book/
 .zcode/
