@@ -43,6 +43,9 @@ object Platform {
     /** Android 阅读端暂不向系统剪贴板写入本地图片。 */
     fun setClipboardImage(file: File): Boolean = false
 
+    /** Android 阅读端暂不向系统剪贴板写入本地文件（同 setClipboardImage）。 */
+    fun setClipboardFile(file: File): Boolean = false
+
     fun getClipboardText(): String? {
         val cm = appContext?.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         return cm.primaryClip?.getItemAt(0)?.text?.toString()

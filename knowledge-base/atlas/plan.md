@@ -2,7 +2,7 @@
 
 ## Atlas
 - [x] 文件管理，将掘金内容移至题库 <!-- due: 2026-11-30 -->
-- [ ] IO管理，将掘金内容移至题库 <!-- due: 2026-12-01 -->
+- [x] IO管理，将掘金内容移至题库 <!-- due: 2026-12-01 -->
 
 ## Mini_Android
 - [ ] log 收官（A3/A4 合并 → B/C/D） <!-- due: 2026-12-13 -->
@@ -23,4 +23,23 @@
 - [ ] 学习层缺口补读 <!-- due: 2027-03-14 -->
 - [ ] 复盘 <!-- due: 2027-03-14 -->
 - [ ] 全链自测总验收 <!-- due: 2027-03-14 -->
+
+## 问题学习
+- [ ] Parcel  : java.lang.ClassNotFoundException:
+- [ ] selinux audioManger crash
+- [ ] 判断应用预装与后装类型的代码原理
+- [ ] android windowIsTranslucent 全解析
+- [ ] touch 事件上报频率
+- [ ] herdr2
+- [ ] context 全解析
+- [ ] 如何写一个sdk
+- [ ] DeadSystemException原因
+- [ ] 音频焦点，原生按键音
+- [ ] Android Profiler 应用内存分析详细步骤
+- [ ] cherry pick
+- [ ] 埋点原理分析
+- [ ] remount Overlay 事故分析
+- [ ] 分析 VehicleService 启动调用链
+- [ ] java heap 和 native heap
+- [ ] 应用启动trace分析
 

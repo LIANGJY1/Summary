@@ -2000,8 +2000,18 @@ private fun QuizExportCard(store: AppStore) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (ok) Theme.OkGreen else Theme.BadRed))
                         Text(r.message.ifEmpty { if (ok) "完成" else "未成功" }, style = ui.typography.secondary, fontWeight = FontWeight.SemiBold)
                         if (ok) {
-                            TextButton(onClick = { runCatching { atlas.platform.Platform.openFile(File(r.outputPath!!)) } }) {
+                            val outFile = File(r.outputPath!!)
+                            TextButton(onClick = { runCatching { atlas.platform.Platform.openFile(outFile) } }) {
                                 Text("打开文件")
+                            }
+                            TextButton(onClick = { openDirectory(store, outFile.parent) }) {
+                                Text("打开目录")
+                            }
+                            TextButton(onClick = {
+                                if (atlas.platform.Platform.setClipboardFile(outFile)) store.showToast("文件已复制")
+                                else store.showToast("复制文件失败")
+                            }) {
+                                Text("复制文件")
                             }
                         }
                     }

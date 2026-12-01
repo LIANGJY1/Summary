@@ -821,6 +821,12 @@ Markdown 只保留一套“阅读优化”样式，删除“经典样式”及�
 - 副标题精简为「跟踪 ONES 工单的外部分析与解决方案，消化即学会。」
 - 测试：`BugStoreTest` 13/13、`PlanStoreTest` 14/14、`NavigationModelTest` 3/3（core 不变，纯 UI）。GUI 留用户自编译验收。
 
+#### 6.4.90 题库导出结果行加「打开目录 / 复制文件」（2026-11-30）
+
+- 用户红框反馈：导出完成后只有「打开文件」，想把 PDF 发去别处或定位同目录产物还得自己翻文件管理器。结果行与「打开文件」并列新增「打开目录」「复制文件」两个动作。
+- 打开目录复用工具页既有 `openDirectory`（`Desktop.open` 导出产物父目录，失败 toast 降级）。复制文件新增 `Platform.setClipboardFile` 双端 facade：桌面写多 flavor Transferable 进系统剪贴板——`javaFileListFlavor` 原生文件列表（X11 映射 text/uri-list）、`x-special/gnome-copied-files` 供 GNOME 系文件管理器识别「复制」语义、text/plain 路径兜底供编辑器/终端——可粘贴到文件管理器或聊天窗口作为文件；成功/失败 toast 回执。Android 同签名降级返回 false（同 `setClipboardImage`）。
+- 纯 UI + facade，core 不变。GUI 留用户自编译验收。
+
 ## 7. 功能需求（P0）
 
 ### A. 库、索引与内容管理
@@ -1410,6 +1416,7 @@ git commit -m "feat(atlas): complete unified visual theme"
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-11-30 | — | **题库导出结果行加「打开目录 / 复制文件」**（用户红框反馈）：与「打开文件」并列；打开目录复用工具页既有 `openDirectory`；复制文件新增 `Platform.setClipboardFile` 双端 facade，桌面写多 flavor 剪贴板（原生文件列表 / gnome-copied-files / 路径兜底），可粘贴到文件管理器或聊天窗口作为文件，toast 回执，Android 降级。纯 UI + facade，core 不变，GUI 留用户自编译验收。详见 §6.4.90。 |
 | 2026-11-24 | — | **Bug 页整体重设计**（用户要求顶级 UX/UI 复审，附录屏）：列表改分组卡片（自绘分段圆角/描边，高度贴合行数），展开行头常驻高亮、详情为内嵌抽屉带展开动画，排序变化行平滑滑动；行首状态胶囊取代纯色点，编号即 ONES 链接（↗+悬停下划线+手型），行内悬停小字形动作移除；抽屉内三段步进器改状态（与筛选胶囊区分）+「打开 ONES」+「编辑/完成」+低强调删除；笔记只读超 8 行折叠、空为虚线邀请态、编辑改自动保存（450ms 停顿落盘+离开 flush，无保存/取消），修掉取消抢跑。写回按 id 定位、草稿页面级、自动聚焦仅一次。纯 UI，`BugStoreTest` 13/13 + 14/14 + 3/3 通过。详见 §6.4.89。 |
 | 2026-11-24 | — | **Bug 页笔记编辑框闪烁修复**：录屏抽帧定位为编辑框开合抖动——`onFocusChanged` 初始组合回调 `isFocused=false` 被误判为失焦而自关。加 `hadFocus` 标记（仅真正获焦后的失焦才写回+关闭）与 `saved` 防重复写回。纯 UI，core 不变，`BugStoreTest` 13/13 + 3/3 通过。详见 §6.4.88。 |
 | 2026-11-24 | — | **Bug 页详情面板读编辑分离**：按用户红框反馈去掉常驻空笔记文本框；展开区改 inset 详情面板，默认只读（笔记原文可选中 / 无笔记单行 ghost「+ 写笔记」），点「编辑笔记」才出现文本框（自动聚焦、Esc 取消、失焦或保存写回后回只读）。纯 UI，core 不变，`BugStoreTest` 13/13 + 3/3 通过。详见 §6.4.87。 |

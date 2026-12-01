@@ -56,6 +56,27 @@ object Platform {
         }.getOrDefault(false)
     }
 
+    /** 将文件写入系统剪贴板，可粘贴到文件管理器或聊天窗口作为文件：
+     * javaFileListFlavor 走原生文件列表（X11 映射 text/uri-list），x-special/gnome-copied-files
+     * 供 GNOME 系文件管理器识别「复制」语义，text/plain 兜底路径供编辑器/终端。 */
+    fun setClipboardFile(file: File): Boolean = runCatching {
+        val gnomeCopiedFiles = DataFlavor("x-special/gnome-copied-files", "GNOME Copied Files")
+        val transferable = object : Transferable {
+            override fun getTransferDataFlavors(): Array<DataFlavor> =
+                arrayOf(DataFlavor.javaFileListFlavor, gnomeCopiedFiles, DataFlavor.stringFlavor)
+            override fun isDataFlavorSupported(flavor: DataFlavor): Boolean =
+                flavor == DataFlavor.javaFileListFlavor || flavor == gnomeCopiedFiles || flavor == DataFlavor.stringFlavor
+            override fun getTransferData(flavor: DataFlavor): Any = when (flavor) {
+                DataFlavor.javaFileListFlavor -> listOf(file)
+                gnomeCopiedFiles -> "copy\n${file.toURI()}\n"
+                DataFlavor.stringFlavor -> file.absolutePath
+                else -> throw java.awt.datatransfer.UnsupportedFlavorException(flavor)
+            }
+        }
+        Toolkit.getDefaultToolkit().systemClipboard.setContents(transferable, null)
+        true
+    }.getOrDefault(false)
+
     fun getClipboardText(): String? = runCatching {
         Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
     }.getOrNull()
