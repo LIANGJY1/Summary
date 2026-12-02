@@ -1,9 +1,6 @@
 package atlas
 
 import atlas.core.IgnoreRules
-import atlas.core.Inbox
-import atlas.core.MdStores
-import atlas.fsrs.FsrsEngine
 import atlas.index.Indexer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -89,39 +86,5 @@ class EndToEndTest {
         val marked = ix.allItems().filter { it.marker == atlas.core.DocMarker.RETROSPECTIVE }.map { it.relPath }
         assertTrue(marked.contains("issue/2026-w38.md"), "issue/ 目录复盘应被识别，实际：$marked")
         conn.close()
-    }
-
-    @Test
-    fun `端到端-制卡与收件箱确认门`() {
-        val root = buildLibrary()
-        val cardsF = File(root, "atlas/cards.md")
-
-        // agent 出卡 → inbox → 确认
-        val inboxDir = File(root, "atlas/inbox").apply { mkdirs() }
-        File(inboxDir, "batch.md").writeText(
-            """
-            kind: card
-            deck: Framework
-            source: AI 生成
-            front: ANR 的前台广播超时是多少秒
-            back: 前台广播 10 秒
-            """.trimIndent(), Charsets.UTF_8,
-        )
-        val cands = Inbox.scan(inboxDir)
-        assertEquals(1, cands.size)
-        // 模拟确认（等价 store.confirmCardCandidate 的核心两步）
-        val c = cands[0]
-        val card = MdStores.CardEntry(
-            atlas.core.Md.md5(c.s("front") + c.s("deck")), c.s("front"), c.s("back"),
-            c.s("deck"), c.s("source").ifBlank { "收件箱" }, FsrsEngine.newCardJson(), emptyList(),
-        )
-        MdStores.saveCards(cardsF, listOf(card))
-        Inbox.removeBlock(c)
-        assertEquals(0, Inbox.scan(inboxDir).size)
-        val loaded = MdStores.loadCards(cardsF)
-        assertEquals(1, loaded.size)
-        assertTrue(FsrsEngine.isDue(loaded[0].fsrsJson))
-
-        assertTrue(cardsF.isFile)
     }
 }

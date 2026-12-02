@@ -72,7 +72,7 @@ private fun SettingsTypographyGroups(store: AppStore) {
                 Text("$size sp", Modifier.width(54.dp), color = Theme.Accent, fontWeight = FontWeight.SemiBold)
             }
         }
-        SettingsGroup("题库题面字号", "工作台题面与同源题库标题，10–18 sp") {
+        SettingsGroup("题库题面字号", "题库标题，10–18 sp") {
             val qSize = store.settings.questionFontSize
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Slider(

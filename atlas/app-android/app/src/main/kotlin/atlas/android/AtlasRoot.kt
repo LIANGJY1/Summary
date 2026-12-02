@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,13 +31,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import atlas.AppStore
-import atlas.CommandPalette
 import atlas.core.Log
 import atlas.migrateThemeSettings
 import atlas.resolveTheme
 import atlas.ui.AtlasTheme
 import atlas.ui.ColorSettingsPage
-import atlas.ui.LearningView
 import atlas.ui.MobileKnowledgeReader
 import atlas.ui.LocalMarkdownContentStyle
 import atlas.ui.MarkdownContentStyle
@@ -47,7 +43,6 @@ import atlas.ui.PreviewDialog
 import atlas.ui.QuestionSection
 import atlas.ui.Theme
 import atlas.ui.TypographySettingsPage
-import atlas.ui.TodayView
 import java.io.File
 
 /** 手机端根：与桌面 Main.kt 的 main()/AppRoot 对应，但无窗口系统——
@@ -97,11 +92,8 @@ private fun AtlasApp(store: AppStore) {
     }
 
     var tab by remember { mutableStateOf("浏览") }
-    var learnSection by remember { mutableStateOf("复习") }
     var settingsSection by remember { mutableStateOf("root") }
-    var showPalette by remember { mutableStateOf(false) }
     var previewRel by remember { mutableStateOf<String?>(null) }
-    val inbox = store.candidates.size
     val rootFocus = remember { FocusRequester() }
 
     LaunchedEffect(store.pendingPreview) {
@@ -112,14 +104,13 @@ private fun AtlasApp(store: AppStore) {
         }
     }
 
-    // 系统返回键：预览/搜索 → 设置子页 → 知识库阅读首页
+    // 系统返回键：预览 → 设置子页 → 知识库阅读首页
     BackHandler(
-        enabled = previewRel != null || showPalette ||
+        enabled = previewRel != null ||
             (tab == "设置" && settingsSection != "root") || tab != "浏览",
     ) {
         when {
             previewRel != null -> previewRel = null
-            showPalette -> showPalette = false
             tab == "设置" && settingsSection != "root" -> settingsSection = "root"
             tab != "浏览" -> tab = "浏览"
         }
@@ -139,8 +130,6 @@ private fun AtlasApp(store: AppStore) {
         // 内容
         Box(Modifier.weight(1f)) {
             when (tab) {
-                "浏览" -> MobileKnowledgeReader(store)
-                "学习" -> LearningView(store, learnSection) { learnSection = it }
                 "题库" -> QuestionSection(store, rootFocus)
                 "设置" -> when (settingsSection) {
                     "配色" -> ColorSettingsPage(store) { settingsSection = "root" }
@@ -151,13 +140,7 @@ private fun AtlasApp(store: AppStore) {
                         onOpenTypography = { settingsSection = "字号与行距" },
                     )
                 }
-                else -> TodayView(store) { destination ->
-                    when (destination) {
-                        "学习" -> { learnSection = "复习"; tab = "学习" }
-                        "题库" -> { tab = "题库" }
-                        else -> tab = "工作台"
-                    }
-                }
+                else -> MobileKnowledgeReader(store)
             }
         }
         // 手机主导航只保留知识库阅读、题目浏览和显示设置。
@@ -171,7 +154,6 @@ private fun AtlasApp(store: AppStore) {
                 BottomTab(
                     label = t,
                     active = active,
-                    badge = null,
                     onClick = {
                         Log.i("页签切换 → $t")
                         if (t == "设置") settingsSection = "root"
@@ -183,12 +165,11 @@ private fun AtlasApp(store: AppStore) {
     }
 
     previewRel?.let { rel -> PreviewDialog(store, rel) { previewRel = null } }
-    if (showPalette) CommandPalette(store) { showPalette = false }
 }
 
 /** 底部导航页签：与桌面 NavTab 同视觉语言（胶囊高亮），等宽铺满便于点按 */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.BottomTab(label: String, active: Boolean, badge: String?, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.BottomTab(label: String, active: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Row(
@@ -214,16 +195,5 @@ private fun androidx.compose.foundation.layout.RowScope.BottomTab(label: String,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             color = if (active) Theme.Accent else Theme.Muted,
         )
-        badge?.let {
-            Spacer(Modifier.width(5.dp))
-            Text(
-                it,
-                Modifier
-                    .background(Theme.WarnOrange, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-                fontSize = 10.sp,
-                color = Color.White,
-            )
-        }
     }
 }

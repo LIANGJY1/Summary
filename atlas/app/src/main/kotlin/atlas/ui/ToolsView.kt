@@ -5,14 +5,25 @@
 
 package atlas.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +40,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +55,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -50,6 +64,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,102 +99,428 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/**
- * 工具页：把日常本地小工具图形化集成；命令均由用户在本机主动发起。
- * 首个工具：27HM 车机日志解密（脚本随 Summary 仓分发）。
- */
-/** 工具页分区（信息架构与设置中心同构：左侧分区导航 + 右侧内容区） */
-enum class ToolsDestination(val title: String, val description: String) {
-    LOG_DECRYPT("日志解密", "27HM 日志压缩包 / 目录 → 解压·解密·解压，一键出可读日志"),
-    PHONE_AUTO("任务自动化", "adb 控制手机一键执行常用流程，无线优先、USB 兜底"),
-    DEVICE_TOOLS("设备工具箱", "ADB/USB 修复 · 推送 · 重启 · 截屏 · 模拟器 · 日志，全部本地执行"),
-    AAOS_DEBUG("AAOS 调试", "源码构建与检索 · 设备命令 · 自定义 Bash 命令"),
-    PET_DEBUG("萌宠调试", "事件直注 · 推荐 IPC · 100 个场景 · 专用日志，一键执行"),
-    WMS_VIEWER("WMS 查看器", "窗口容器树查看与对比，排查窗口层级问题"),
-    IME_FIX("输入法修复", "搜狗输入法崩溃秒修：状态检测 · 一键拉起引擎 · 重启 fcitx"),
-    CODEX_PROXY("Codex 登录修复", "登录转圈 / Token exchange failed 一键修复：探测代理 · 同步启动器 · 重启应用"),
-    PROMPTS("提示词库", "常用提示词集中管理，一键复制给任意 AI"),
-    QUIZ_EXPORT("题库导出", "done/learning/全部题目 → Atlas 题卡样式 PDF，完整答案·版式跟随主题"),
+internal enum class ToolCategory(val title: String) {
+    DOCUMENTS("资料处理"),
+    DEVICES("设备调试"),
+    AUTOMATION("自动化与修复"),
+}
+
+enum class ToolsDestination(
+    val title: String,
+    val description: String,
+    internal val category: ToolCategory,
+) {
+    LOG_DECRYPT("日志解密", "解密 27HM 车机日志压缩包或目录", ToolCategory.DOCUMENTS),
+    QUIZ_EXPORT("题库导出", "将同源题目与答案按文档导出为 PDF", ToolCategory.DOCUMENTS),
+    PROMPTS("提示词库", "管理和复制常用提示词", ToolCategory.DOCUMENTS),
+    DEVICE_TOOLS("设备工具箱", "推送 APK、截图、查看日志与维护 ADB", ToolCategory.DEVICES),
+    AAOS_DEBUG("AAOS 调试", "执行预设或自定义命令，查看实时输出", ToolCategory.DEVICES),
+    PET_DEBUG("萌宠调试", "运行调试场景并查看专用日志", ToolCategory.DEVICES),
+    WMS_VIEWER("WMS 查看器", "查看和对比窗口容器树", ToolCategory.DEVICES),
+    PHONE_AUTO("任务自动化", "通过 USB 或无线 ADB 运行手机任务", ToolCategory.AUTOMATION),
+    IME_FIX("输入法修复", "检查并修复搜狗输入法与 fcitx", ToolCategory.AUTOMATION),
+    CODEX_PROXY("Codex 登录修复", "检查代理连通性并修复启动配置", ToolCategory.AUTOMATION);
+
+    companion object {
+        val default: ToolsDestination = LOG_DECRYPT
+    }
+}
+
+internal fun resolveToolsDestination(destination: ToolsDestination?): ToolsDestination =
+    destination ?: ToolsDestination.default
+
+internal fun filterTools(query: String): List<ToolsDestination> {
+    val needle = query.trim()
+    if (needle.isEmpty()) return ToolsDestination.entries
+    return ToolsDestination.entries.filter { tool ->
+        tool.title.contains(needle, ignoreCase = true) ||
+            tool.description.contains(needle, ignoreCase = true) ||
+            tool.category.title.contains(needle, ignoreCase = true)
+    }
+}
+
+private fun isToolRunning(store: AppStore, tool: ToolsDestination): Boolean = when (tool) {
+    ToolsDestination.LOG_DECRYPT -> store.hcToolRun.value?.running == true
+    ToolsDestination.QUIZ_EXPORT -> store.quizExportRun.value?.running == true
+    ToolsDestination.AAOS_DEBUG -> store.aaosRunner.state.value.running
+    ToolsDestination.PET_DEBUG -> store.petDebugRun.value.running
+    ToolsDestination.PHONE_AUTO -> store.feishuRun.value?.running == true || store.feishuWirelessBusy.value
+    ToolsDestination.IME_FIX -> store.imeRun.value.running
+    ToolsDestination.CODEX_PROXY -> store.codexProxyRun.value.running
+    ToolsDestination.PROMPTS, ToolsDestination.DEVICE_TOOLS, ToolsDestination.WMS_VIEWER -> false
+}
+
+private val ToolSidebarWidth = 232.dp
+
+@Composable
+fun ToolsView(store: AppStore, destination: ToolsDestination?, onDestinationChange: (ToolsDestination?) -> Unit) {
+    val active = resolveToolsDestination(destination)
+    var sidebarExpanded by remember { mutableStateOf(true) }
+    var filterQuery by remember { mutableStateOf("") }
+
+    Row(Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = sidebarExpanded,
+            enter = expandHorizontally(tween(160)) + fadeIn(tween(140)),
+            exit = shrinkHorizontally(tween(160)) + fadeOut(tween(120)),
+        ) {
+            Row(Modifier.fillMaxHeight()) {
+                ToolsSidebar(
+                    store = store,
+                    active = active,
+                    query = filterQuery,
+                    onQueryChange = { filterQuery = it },
+                    onSelect = { onDestinationChange(it) },
+                )
+                Box(
+                    Modifier.width(1.dp).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+                )
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            ToolWorkspace(
+                store = store,
+                tool = active,
+                sidebarExpanded = sidebarExpanded,
+                onToggleSidebar = { sidebarExpanded = !sidebarExpanded },
+            )
+        }
+    }
 }
 
 @Composable
-fun ToolsView(store: AppStore, destination: ToolsDestination, onDestinationChange: (ToolsDestination) -> Unit) {
+private fun ToolsSidebar(
+    store: AppStore,
+    active: ToolsDestination,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSelect: (ToolsDestination) -> Unit,
+) {
     val ui = atlasUiTokens()
-    Row(Modifier.fillMaxSize()) {
-        ToolsSidebar(destination, onDestinationChange)
-        Box(
-            Modifier.fillMaxHeight()
-                .width(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+    val matched = remember(query) { filterTools(query) }
+
+    Column(
+        Modifier.width(ToolSidebarWidth)
+            .fillMaxHeight()
+            .background(Theme.Panel)
+            .padding(top = 12.dp, bottom = 12.dp),
+    ) {
+        ToolFilterField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         )
-        Column(
-            Modifier.weight(1f).fillMaxHeight()
-                // 提示词库、萌宠调试与 AAOS 调试是工作台型工具：占满右侧可用区域，不做限宽与竖向滚动
-                // （萌宠调试 100 个场景卡片只有放进自身 LazyColumn 虚拟化才能避免进页卡顿）
-                .then(
-                    if (destination == ToolsDestination.PROMPTS || destination == ToolsDestination.PET_DEBUG || destination == ToolsDestination.AAOS_DEBUG) Modifier
-                    else Modifier.verticalScroll(rememberScrollState()),
-                )
-                .padding(ui.spacing.page),
-            verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
-        ) {
-            Column(
-                Modifier
-                    .then(
-                        if (destination == ToolsDestination.PROMPTS || destination == ToolsDestination.PET_DEBUG || destination == ToolsDestination.AAOS_DEBUG) Modifier.fillMaxSize()
-                        else Modifier.widthIn(max = 980.dp).fillMaxWidth(),
-                    )
-                    .align(Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+        Spacer(Modifier.height(10.dp))
+        if (matched.isEmpty()) {
+            Box(
+                Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                // 提示词库是工作台：不显示页头三行（工具/标题/描述），把空间全留给编辑区
-                if (destination != ToolsDestination.PROMPTS) {
-                    Text("工具", fontSize = 12.sp, color = Theme.Accent, fontWeight = FontWeight.SemiBold)
-                    Text(destination.title, style = ui.typography.pageTitle)
-                    Text(destination.description, fontSize = 13.sp, color = Theme.Muted)
-                }
-                when (destination) {
-                    ToolsDestination.LOG_DECRYPT -> HcLogDecryptCard(store)
-                    ToolsDestination.PHONE_AUTO -> FeishuCheckinCard(store)
-                    ToolsDestination.DEVICE_TOOLS -> DeviceToolboxCard(store)
-                    ToolsDestination.AAOS_DEBUG -> AaosDebugView(store, Modifier.weight(1f))
-                    ToolsDestination.PET_DEBUG -> PetDebugCard(store, Modifier.weight(1f))
-                    ToolsDestination.WMS_VIEWER -> WmsViewerCard(store)
-                    ToolsDestination.IME_FIX -> SogouImeCard(store)
-                    ToolsDestination.CODEX_PROXY -> CodexProxyCard(store)
-                    ToolsDestination.PROMPTS -> PromptsCard(store, Modifier.weight(1f))
-                    ToolsDestination.QUIZ_EXPORT -> QuizExportCard(store)
+                Text(
+                    "没有匹配的工具",
+                    Modifier.padding(top = 24.dp),
+                    style = ui.typography.secondary,
+                    color = Theme.Muted,
+                )
+            }
+        } else {
+            Column(
+                Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                var firstGroup = true
+                ToolCategory.entries.forEach { category ->
+                    val tools = matched.filter { it.category == category }
+                    if (tools.isEmpty()) return@forEach
+                    Text(
+                        category.title,
+                        Modifier.padding(
+                            start = 10.dp,
+                            end = 10.dp,
+                            top = if (firstGroup) 4.dp else 14.dp,
+                            bottom = 4.dp,
+                        ),
+                        style = ui.typography.caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Theme.Muted,
+                    )
+                    firstGroup = false
+                    tools.forEach { tool ->
+                        ToolNavItem(
+                            tool = tool,
+                            selected = tool == active,
+                            running = isToolRunning(store, tool),
+                            onClick = { onSelect(tool) },
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** 工具页左侧分区导航（样式同设置中心侧栏） */
 @Composable
-private fun ToolsSidebar(selected: ToolsDestination, onSelect: (ToolsDestination) -> Unit) {
-    Column(Modifier.width(236.dp).fillMaxHeight().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("工具", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Theme.MdH1)
-            Text("Atlas 本地工具", fontSize = 12.sp, color = Theme.Muted)
+private fun ToolFilterField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ui = atlasUiTokens()
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val borderColor = if (focused) Theme.Focus else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val shape = RoundedCornerShape(8.dp)
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        interactionSource = interaction,
+        textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(Theme.Accent),
+        modifier = modifier
+            .height(34.dp)
+            .clip(shape)
+            .background(Theme.InputBg)
+            .border(1.dp, borderColor, shape)
+            .padding(horizontal = 10.dp),
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(
+                    ToolSearchIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = if (focused) Theme.Accent else Theme.Muted,
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text("筛选工具…", style = ui.typography.secondary, color = Theme.Muted, maxLines = 1)
+                    }
+                    inner()
+                }
+                if (value.isNotEmpty()) {
+                    Box(
+                        Modifier.size(18.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { onValueChange("") }
+                            .semantics { contentDescription = "清除筛选" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            ToolClearIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = Theme.Muted,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ToolNavItem(
+    tool: ToolsDestination,
+    selected: Boolean,
+    running: Boolean,
+    onClick: () -> Unit,
+) {
+    val ui = atlasUiTokens()
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val bgColor = when {
+        selected -> Theme.Selected
+        hovered || focused -> Theme.Hover
+        else -> Color.Transparent
+    }
+    val iconTint = when {
+        selected -> Theme.Accent
+        hovered || focused -> MaterialTheme.colorScheme.onSurface
+        else -> Theme.Muted
+    }
+    val textColor = when {
+        selected -> MaterialTheme.colorScheme.onSurface
+        hovered || focused -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
+    }
+    val accentColor = Theme.Accent
+
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 38.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgColor)
+            .drawBehind {
+                if (selected) {
+                    val barW = 2.5.dp.toPx()
+                    val inset = 8.dp.toPx()
+                    drawRoundRect(
+                        color = accentColor,
+                        topLeft = Offset(0f, inset),
+                        size = Size(barW, (size.height - inset * 2f).coerceAtLeast(4f)),
+                        cornerRadius = CornerRadius(barW, barW),
+                    )
+                }
+            }
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(start = 11.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Icon(
+            tool.icon(),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = iconTint,
+        )
+        Text(
+            tool.title,
+            Modifier.weight(1f),
+            style = ui.typography.body,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (running) {
+            Box(
+                Modifier.size(12.dp)
+                    .clip(CircleShape)
+                    .background(Theme.Accent.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Theme.Accent))
+            }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ToolsDestination.entries.forEach { item ->
-                val active = item == selected
+    }
+}
+
+@Composable
+private fun ToolWorkspace(
+    store: AppStore,
+    tool: ToolsDestination,
+    sidebarExpanded: Boolean,
+    onToggleSidebar: () -> Unit,
+) {
+    val ui = atlasUiTokens()
+    val fillsHeight = tool == ToolsDestination.PROMPTS || tool == ToolsDestination.PET_DEBUG || tool == ToolsDestination.AAOS_DEBUG
+    val contentMaxWidth = if (fillsHeight || tool == ToolsDestination.WMS_VIEWER) 1240.dp else 960.dp
+
+    Column(Modifier.fillMaxSize()) {
+        // 精简工具头：侧栏开关 + 图标徽标 + 标题/分类/一行说明 + 工具级全局操作
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val toggleInteraction = remember { MutableInteractionSource() }
+            val toggleHovered by toggleInteraction.collectIsHoveredAsState()
+            Box(
+                Modifier.size(30.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(if (toggleHovered) Theme.Hover else Color.Transparent)
+                    .hoverable(toggleInteraction)
+                    .clickable(interactionSource = toggleInteraction, indication = null, role = Role.Button, onClick = onToggleSidebar)
+                    .semantics { contentDescription = if (sidebarExpanded) "收起工具栏" else "展开工具栏" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    ToolSidebarIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (toggleHovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
+                )
+            }
+            Surface(
+                Modifier.size(34.dp),
+                shape = RoundedCornerShape(9.dp),
+                color = Theme.Elevated,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        tool.icon(),
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                        tint = Theme.Accent,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSelect(item) }
-                        .background(if (active) Theme.Selected else Color.Transparent)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(if (active) Theme.Accent else Theme.Muted.copy(alpha = 0.5f)))
-                    Text(item.title, fontSize = 13.sp, color = if (active) Theme.Accent else Theme.Muted, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(tool.title, style = ui.typography.sectionTitle)
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Theme.Elevated,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                    ) {
+                        Text(
+                            tool.category.title,
+                            Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            style = ui.typography.caption,
+                            color = Theme.Muted,
+                        )
+                    }
+                }
+                Text(
+                    tool.description,
+                    style = ui.typography.secondary,
+                    color = Theme.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (tool == ToolsDestination.PET_DEBUG && store.petDebugRun.value.running) {
+                Button(
+                    onClick = store::stopPetDebug,
+                    colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed),
+                ) { Text("停止运行") }
+            }
+        }
+        VDivider()
+
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val containerModifier = Modifier.widthIn(max = contentMaxWidth)
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(horizontal = 24.dp, vertical = 18.dp)
+            key(tool) {
+                Box(
+                    if (fillsHeight) containerModifier
+                    else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(if (fillsHeight) Modifier.fillMaxSize() else Modifier.widthIn(max = contentMaxWidth).fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp)) {
+                        when (tool) {
+                            ToolsDestination.LOG_DECRYPT -> HcLogDecryptCard(store)
+                            ToolsDestination.QUIZ_EXPORT -> QuizExportCard(store)
+                            ToolsDestination.PROMPTS -> PromptsCard(store, Modifier.fillMaxSize())
+                            ToolsDestination.DEVICE_TOOLS -> DeviceToolboxCard(store)
+                            ToolsDestination.AAOS_DEBUG -> AaosDebugView(store)
+                            ToolsDestination.PET_DEBUG -> PetDebugCard(store, Modifier.fillMaxSize())
+                            ToolsDestination.WMS_VIEWER -> WmsViewerCard(store)
+                            ToolsDestination.PHONE_AUTO -> FeishuCheckinCard(store)
+                            ToolsDestination.IME_FIX -> SogouImeCard(store)
+                            ToolsDestination.CODEX_PROXY -> CodexProxyCard(store)
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        Text("本机执行 · 命令由你发起", fontSize = 11.sp, color = Theme.Muted)
     }
 }
 
@@ -225,17 +568,6 @@ private fun HcLogDecryptCard(store: AppStore) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 卡片头：绘制图标（避免字体缺字）+ 标题 + 一句话说明
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Theme.Selected) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { DropInIcon() }
-                }
-                Column {
-                    Text("车机日志解密", style = ui.typography.itemTitle)
-                    Text("27HM 日志压缩包 / 目录 → 解压·解密·解压，一键出可读日志", style = ui.typography.secondary, color = Theme.Muted)
-                }
-            }
-
             // 拖入区：运行中显示进度，否则显示拖放提示 + 文件选择
             val zoneColor = if (dragHover.value) Theme.Selected else Color.Transparent
             val borderColor = if (dragHover.value) Theme.Focus else MaterialTheme.colorScheme.outlineVariant
@@ -369,17 +701,6 @@ private fun FeishuCheckinCard(store: AppStore) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 卡片头：图标 + 标题 + 具体能力说明（不重复分区页头「任务自动化」）
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Theme.Selected) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { RunTaskIcon() }
-                }
-                Column {
-                    Text("一键执行", style = ui.typography.itemTitle)
-                    Text("唤醒 · 解锁 · 进入目标页面 · 截图，全部本地执行", style = ui.typography.secondary, color = Theme.Muted)
-                }
-            }
-
             // 链路状态行：纯状态读数；重新检测归入下方动作行，避免右缘两行散排
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val dotColor = when {
@@ -622,42 +943,6 @@ private fun HelpSection() {
     }
 }
 
-/** 执行图标：圆圈 + 播放三角（Canvas 绘制，避免字体缺字） */
-@Composable
-private fun RunTaskIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val c = Theme.Accent
-        val stroke = 2.dp.toPx()
-        val cap = StrokeCap.Round
-        drawCircle(c, radius = size.minDimension / 2f - stroke / 2f, style = Stroke(stroke))
-        drawPath(
-            Path().apply {
-                moveTo(size.width * 0.40f, size.height * 0.30f)
-                lineTo(size.width * 0.72f, size.height * 0.50f)
-                lineTo(size.width * 0.40f, size.height * 0.70f)
-                close()
-            },
-            c,
-        )
-    }
-}
-
-/** 下箭头进托盘的工具图标（Canvas 绘制） */
-@Composable
-private fun DropInIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val c = Theme.Accent
-        val stroke = 2.dp.toPx()
-        val cap = StrokeCap.Round
-        drawLine(c, Offset(size.width * 0.5f, size.height * 0.10f), Offset(size.width * 0.5f, size.height * 0.50f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.32f, size.height * 0.34f), Offset(size.width * 0.5f, size.height * 0.52f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.68f, size.height * 0.34f), Offset(size.width * 0.5f, size.height * 0.52f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.16f, size.height * 0.70f), Offset(size.width * 0.16f, size.height * 0.82f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.84f, size.height * 0.70f), Offset(size.width * 0.84f, size.height * 0.82f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.16f, size.height * 0.82f), Offset(size.width * 0.84f, size.height * 0.82f), stroke, cap)
-    }
-}
-
 private fun chooseLogFile(): File? {
     val chooser = JFileChooser(File(System.getProperty("user.home")))
     chooser.fileSelectionMode = JFileChooser.FILES_AND_DIRECTORIES
@@ -732,18 +1017,6 @@ private fun DeviceToolboxCard(store: AppStore) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 卡片头
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Theme.Selected) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { ToolboxIcon() }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("设备工具箱", style = ui.typography.itemTitle)
-                    Text("ADB/USB 修复 · 推送 · 重启 · 截屏 · 模拟器 · 日志，全部本地执行", style = ui.typography.secondary, color = Theme.Muted)
-                }
-                TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "收起设置" else "设置") }
-            }
-
             // 目标设备行：任务自动化的无线手机长期在线后，多设备并存时 adb 必须带 -s（此前全部命令
             // 报 more than one device/emulator）。默认选中避开无线手机（USB/模拟器优先），下拉可手动切换
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -780,7 +1053,8 @@ private fun DeviceToolboxCard(store: AppStore) {
                         }
                     }
                 }
-                Text("多设备时默认避开无线手机，点击切换", style = ui.typography.caption, color = Theme.Muted)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "收起工具设置" else "工具设置") }
             }
 
             // 工具按钮按组分块
@@ -1017,22 +1291,6 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Theme.Selected) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { PetDebugIcon() }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("萌宠调试", style = ui.typography.itemTitle)
-                    Text("每条都显示中文说明和原始工作流；直注与 PetIpcTest 正式链路均可运行", style = ui.typography.secondary, color = Theme.Muted)
-                }
-                if (running) {
-                    Button(
-                        onClick = store::stopPetDebug,
-                        colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed),
-                    ) { Text("停止") }
-                }
-            } }
-
             item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("目标", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
                 Box {
@@ -1393,20 +1651,8 @@ private fun WmsViewerCard(store: AppStore) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 卡片头
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(10.dp), color = Theme.Selected) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { TreeIcon() }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("WMS 查看器", style = ui.typography.itemTitle)
-                    Text("窗口容器树查看与对比，排查窗口层级问题", style = ui.typography.secondary, color = Theme.Muted)
-                }
-                TextButton(onClick = { dual = !dual }) { Text(if (dual) "单栏" else "双栏") }
-            }
-
             // 工具栏：命令下拉 + 载入/对比 + 展开级别
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
                     OutlinedButton(onClick = { cmdMenu = true }, enabled = !loading) {
                         Text(cmd, maxLines = 1, fontSize = 11.sp, modifier = Modifier.widthIn(max = 300.dp))
@@ -1431,7 +1677,7 @@ private fun WmsViewerCard(store: AppStore) {
                         }
                     }, enabled = !loading) { Text("对比") }
                 }
-                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { dual = !dual }) { Text(if (dual) "单栏" else "双栏") }
                 listOf("展开" to -1, "收起" to 1, "L2" to 2, "L3" to 3).forEach { (label, level) ->
                     TextButton(onClick = {
                         collapsed.clear()
@@ -1832,46 +2078,6 @@ private fun CompactActionButton(
     }
 }
 
-/** 卡片头小图标（Canvas 绘制，避免字体缺字） */
-@Composable
-private fun ToolboxIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val c = Theme.Accent
-        val stroke = 2.dp.toPx()
-        val cap = StrokeCap.Round
-        // 扳手轮廓：C 形 + 柄
-        drawArc(c, startAngle = -60f, sweepAngle = 270f, useCenter = false, style = Stroke(stroke, cap = cap))
-        drawLine(c, Offset(size.width * 0.72f, size.height * 0.72f), Offset(size.width * 0.18f, size.height * 0.18f), stroke, cap)
-    }
-}
-
-@Composable
-private fun PetDebugIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val c = Theme.Accent
-        val stroke = 1.8.dp.toPx()
-        drawCircle(c, radius = size.minDimension * 0.31f, center = center, style = Stroke(stroke))
-        drawCircle(c, radius = size.minDimension * 0.09f, center = Offset(size.width * 0.28f, size.height * 0.27f))
-        drawCircle(c, radius = size.minDimension * 0.09f, center = Offset(size.width * 0.72f, size.height * 0.27f))
-        drawCircle(c, radius = size.minDimension * 0.08f, center = Offset(size.width * 0.18f, size.height * 0.5f))
-        drawCircle(c, radius = size.minDimension * 0.08f, center = Offset(size.width * 0.82f, size.height * 0.5f))
-    }
-}
-
-@Composable
-private fun TreeIcon() {
-    Canvas(Modifier.size(22.dp)) {
-        val c = Theme.Accent
-        val stroke = 2.dp.toPx()
-        val cap = StrokeCap.Round
-        drawLine(c, Offset(size.width * 0.2f, size.height * 0.15f), Offset(size.width * 0.2f, size.height * 0.85f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.2f, size.height * 0.3f), Offset(size.width * 0.6f, size.height * 0.3f), stroke, cap)
-        drawLine(c, Offset(size.width * 0.2f, size.height * 0.7f), Offset(size.width * 0.6f, size.height * 0.7f), stroke, cap)
-        drawRect(c, topLeft = Offset(size.width * 0.6f, size.height * 0.18f), size = androidx.compose.ui.geometry.Size(size.width * 0.3f, size.height * 0.24f), style = Stroke(stroke))
-        drawRect(c, topLeft = Offset(size.width * 0.6f, size.height * 0.58f), size = androidx.compose.ui.geometry.Size(size.width * 0.3f, size.height * 0.24f), style = Stroke(stroke))
-    }
-}
-
 /** 文件/目录选择：文件走 AWT FileDialog（GTK 原生观感），目录走 JFileChooser */
 private fun choosePath(directory: Boolean, title: String): String? {
     if (!directory) {
@@ -1934,14 +2140,8 @@ private fun QuizExportCard(store: AppStore) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("题库导出", style = ui.typography.itemTitle)
-            Text(
-                "把知识库题目按 Atlas 题卡样式导出为 PDF：完整答案、列表、代码块与插图，版式跟随当前主题。",
-                style = ui.typography.secondary, color = Theme.Muted,
-            )
-
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(QuestionStatus.DONE to "done", QuestionStatus.LEARNING to "learning", null to "全部").forEach { (s, label) ->
+                listOf(QuestionStatus.DONE to "已完成", QuestionStatus.LEARNING to "学习中", null to "全部").forEach { (s, label) ->
                     FilterChip(
                         selected = status == s,
                         onClick = { status = s },

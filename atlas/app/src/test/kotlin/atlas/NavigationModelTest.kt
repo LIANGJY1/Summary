@@ -1,40 +1,56 @@
 package atlas
 
-import atlas.ui.WorkbenchAction
-import atlas.ui.WorkbenchRegion
-import atlas.ui.topLevelTabs
-import atlas.ui.settingsTabLabel
-import atlas.ui.workbenchActions
-import atlas.ui.workbenchRegions
+import atlas.ui.DesktopPage
+import atlas.ui.ToolCategory
+import atlas.ui.ToolsDestination
+import atlas.ui.filterTools
+import atlas.ui.resolveToolsDestination
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class NavigationModelTest {
-
     @Test
-    fun `顶层导航把设置独立放到右侧入口`() {
-        assertEquals(listOf("工作台", "题库", "计划", "Bug", "工具"), topLevelTabs())
-        assertEquals("设置", settingsTabLabel())
+    fun `桌面从题库进入并只显示四个主要页签`() {
+        assertEquals(listOf("题库", "计划", "Bug", "工具"), DesktopPage.tabs.map { it.label })
+        assertEquals(DesktopPage.QUESTIONS, DesktopPage.start)
     }
 
     @Test
-    fun `工作台只呈现有数量的行动项`() {
-        val actions = workbenchActions(due = 2, untested = 0, retest = 1, inbox = 3)
-
+    fun `工具目录按用途保留全部工具入口`() {
+        val catalog = ToolCategory.entries.map { category ->
+            ToolsDestination.entries.filter { it.category == category }.map { it.title }
+        }
         assertEquals(
             listOf(
-                WorkbenchAction("题目待复测", 1, "去复测", "题库"),
-                WorkbenchAction("待确认候选", 3, "去确认", "工作台"),
+                listOf("日志解密", "题库导出", "提示词库"),
+                listOf("设备工具箱", "AAOS 调试", "萌宠调试", "WMS 查看器"),
+                listOf("任务自动化", "输入法修复", "Codex 登录修复"),
             ),
-            actions,
+            catalog,
         )
     }
 
     @Test
-    fun `工作台摘要固定而详情区域负责滚动`() {
+    fun `工具页未指定目标时默认选中首个工具`() {
+        assertEquals(ToolsDestination.LOG_DECRYPT, resolveToolsDestination(null))
+        assertEquals(ToolsDestination.WMS_VIEWER, resolveToolsDestination(ToolsDestination.WMS_VIEWER))
+    }
+
+    @Test
+    fun `工具侧栏筛选支持按标题说明分类匹配且忽略大小写`() {
+        assertEquals(ToolsDestination.entries, filterTools("   "))
+        assertEquals(listOf(ToolsDestination.CODEX_PROXY), filterTools("codex"))
+        assertEquals(listOf(ToolsDestination.QUIZ_EXPORT), filterTools("PDF"))
         assertEquals(
-            listOf(WorkbenchRegion.SCROLLABLE_PAGE),
-            workbenchRegions(),
+            listOf(
+                ToolsDestination.DEVICE_TOOLS,
+                ToolsDestination.AAOS_DEBUG,
+                ToolsDestination.PET_DEBUG,
+                ToolsDestination.WMS_VIEWER,
+            ),
+            filterTools("设备调试"),
         )
+        assertTrue(filterTools("不存在的工具关键词").isEmpty())
     }
 }

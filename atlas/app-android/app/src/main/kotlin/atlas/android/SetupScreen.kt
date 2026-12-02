@@ -124,7 +124,7 @@ fun SetupScreen(store: AppStore) {
             OutlinedButton(onClick = { openDefaultLibraryIfReady() }) { Text("重新打开默认知识库") }
         }
         Text(
-            "提示：Atlas 会在库里创建 atlas/ 目录存放卡片与题目（cards.md、questions.md、inbox、outbox），与桌面端共用同一份文件。",
+            "浏览和题库直接读取 Markdown，与桌面端共用同一套源文档。",
             fontSize = 12.sp, color = Theme.Muted, lineHeight = 18.sp,
         )
     }

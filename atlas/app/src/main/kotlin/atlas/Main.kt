@@ -1,11 +1,16 @@
 package atlas
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
@@ -15,7 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -29,8 +38,7 @@ import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isForwardPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
@@ -41,8 +49,7 @@ import atlas.ui.AtlasTheme
 import atlas.ui.ColorSettingsPage
 import atlas.ui.LocalMarkdownContentStyle
 import atlas.ui.MarkdownContentStyle
-import atlas.ui.LearningView
-import atlas.ui.NavBadge
+import atlas.ui.DesktopPage
 import atlas.ui.BugView
 import atlas.ui.PlanView
 import atlas.ui.PreviewDialog
@@ -50,7 +57,6 @@ import atlas.ui.QuestionSection
 import atlas.ui.SettingsView
 import atlas.ui.TypographySettingsPage
 import atlas.ui.Theme
-import atlas.ui.TodayView
 import atlas.ui.ToolsDestination
 import atlas.ui.ToolsView
 import atlas.ui.VDivider
@@ -58,8 +64,6 @@ import atlas.ui.WindowControlButtons
 import atlas.ui.WindowResizeBorders
 import atlas.ui.appTitleBarDrag
 import atlas.ui.atlasUiTokens
-import atlas.ui.settingsTabLabel
-import atlas.ui.topLevelTabs
 import kotlinx.coroutines.delay
 import atlas.core.Log
 import java.awt.AWTEvent
@@ -173,24 +177,30 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
             Log.i("主题设置已迁移到双模式 V2")
         }
     }
-    var tab by remember { mutableStateOf("工作台") }
-    var learnSection by remember { mutableStateOf("复习") }
+    var tab by remember { mutableStateOf(DesktopPage.start) }
     var settingsSection by remember { mutableStateOf("root") }
-    var toolsDestination by remember { mutableStateOf(ToolsDestination.LOG_DECRYPT) }
+    var toolsDestination by remember { mutableStateOf(ToolsDestination.default) }
     var showPalette by remember { mutableStateOf(false) }
-    // 鼠标侧键的页面导航历史（浏览器语义，§6.4.36/6.4.52）：记录页签、设置二级页及题库当前文档。
+    // 鼠标侧键记录页签、题库文档以及设置和工具的二级页面。
     // 恢复经 navRestoreTarget 标记过滤——同帧写两个 state 只重启一次 effect，命中标记即视为恢复而非新导航。
-    data class NavEntry(val tab: String, val settingsSection: String, val sourcePath: String? = null)
+    data class NavEntry(
+        val tab: DesktopPage,
+        val settingsSection: String?,
+        val sourcePath: String?,
+        val tool: ToolsDestination?,
+    )
     fun currentNavEntry() = NavEntry(
         tab = tab,
-        settingsSection = settingsSection,
-        sourcePath = store.selectedSourcePath.takeIf { tab == "题库" },
+        settingsSection = settingsSection.takeIf { tab == DesktopPage.SETTINGS },
+        sourcePath = store.selectedSourcePath.takeIf { tab == DesktopPage.QUESTIONS },
+        tool = toolsDestination.takeIf { tab == DesktopPage.TOOLS },
     )
-    val navHistory = remember { mutableStateListOf(currentNavEntry()) }
-    var navIndex by remember { mutableStateOf(0) }
+    val navHistory = remember { mutableStateListOf<NavEntry>() }
+    var navIndex by remember { mutableStateOf(-1) }
     var navRestoreTarget by remember { mutableStateOf<NavEntry?>(null) }
-    LaunchedEffect(tab, settingsSection, store.selectedSourcePath.takeIf { tab == "题库" }) {
-        val entry = currentNavEntry()
+    val entry = if (store.libraryReady) currentNavEntry() else null
+    LaunchedEffect(entry) {
+        if (entry == null) return@LaunchedEffect
         if (entry == navRestoreTarget) { navRestoreTarget = null; return@LaunchedEffect }
         navRestoreTarget = null
         if (navHistory.lastOrNull() == entry) { navIndex = navHistory.size - 1; return@LaunchedEffect }
@@ -205,11 +215,12 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
         navIndex = target
         navRestoreTarget = entry
         tab = entry.tab
-        settingsSection = entry.settingsSection
-        if (entry.tab == "题库" && entry.sourcePath != null && entry.sourcePath != store.selectedSourcePath) {
+        entry.settingsSection?.let { settingsSection = it }
+        if (entry.tab == DesktopPage.TOOLS) entry.tool?.let { toolsDestination = it }
+        if (entry.sourcePath != null && entry.sourcePath != store.selectedSourcePath) {
             store.selectSourceDocument(entry.sourcePath)
         }
-        Log.d("鼠标${if (delta < 0) "后退" else "前进"} → ${entry.tab}/${entry.settingsSection}/${entry.sourcePath.orEmpty()} (${target + 1}/${navHistory.size})")
+        Log.d("鼠标${if (delta < 0) "后退" else "前进"} → ${entry.tab.label} (${target + 1}/${navHistory.size})")
     }
     val rootFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(store.libraryReady) {
@@ -219,8 +230,6 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
             runCatching { rootFocus.requestFocus() }
         }
     }
-    val inbox = store.candidates.size
-
     if (!store.libraryReady) {
         // 建库页同样使用自定义标题栏（窗口已无系统装饰）
         Column(Modifier.fillMaxSize()) {
@@ -292,14 +301,14 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                     // 题库页搜索栏默认隐藏，Ctrl+Shift+F 召出/收起（§6.4.19）；
                     // 收起时的焦点归位统一由 QuestionSection 的可见性联动负责（覆盖键盘/点击全部路径）
                     e.type == KeyEventType.KeyDown && e.key == Key.F && e.isCtrlPressed && e.isShiftPressed &&
-                        tab == "题库" && store.selectedSourcePath !in store.sourceReadmeDocuments -> {
+                        tab == DesktopPage.QUESTIONS && store.selectedSourcePath !in store.sourceReadmeDocuments -> {
                         store.questionSearchVisible.value = !store.questionSearchVisible.value
                         Log.d("Ctrl+Shift+F 题库搜索栏 → ${store.questionSearchVisible.value}")
                         true
                     }
                     // Ctrl+Shift+F 可能与本机输入法/桌面快捷键冲突；Ctrl+F 提供标准搜索备用键，重复按不收起。
                     e.type == KeyEventType.KeyDown && e.key == Key.F && e.isCtrlPressed && !e.isShiftPressed &&
-                        tab == "题库" && store.selectedSourcePath !in store.sourceReadmeDocuments -> {
+                        tab == DesktopPage.QUESTIONS && store.selectedSourcePath !in store.sourceReadmeDocuments -> {
                         store.questionSearchVisible.value = true
                         Log.d("Ctrl+F 打开题库搜索栏")
                         true
@@ -308,57 +317,44 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                 }
             },
     ) {
-        // 顶栏（兼自定义标题栏：拖动移动窗口，双击最大化）
         Row(
             Modifier.fillMaxWidth()
                 .appTitleBarDrag(windowState)
                 .background(Theme.Panel)
-                .padding(horizontal = ui.spacing.page, vertical = 7.dp),
+                .height(50.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent)
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                topLevelTabs().forEach { t ->
-                    val active = tab == t
-                    NavTab(label = t, active = active, onClick = { Log.i("页签切换 → $t"); tab = t }) {
-                        if (t == "工作台" && inbox > 0) NavBadge("$inbox", Theme.WarnOrange)
+            Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent, maxLines = 1)
+            Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(19.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant))
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                DesktopPage.tabs.forEach { page ->
+                    NavTab(page.label, active = tab == page) {
+                        tab = page
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text("Ctrl+K 搜索", fontSize = 11.sp, color = Theme.Muted)
-            Text(
-                "⚙",
-                Modifier
-                    .clickable { Log.i("设置图标点击"); tab = settingsTabLabel() }
-                    .semantics { contentDescription = settingsTabLabel() },
-                fontSize = 20.sp,
-                color = if (tab == settingsTabLabel()) Theme.Accent else MaterialTheme.colorScheme.onSurface,
-            )
-            // undecorated 窗口的窗口控制按钮
+            SearchControl { showPalette = true }
+            NavTab(DesktopPage.SETTINGS.label, active = tab == DesktopPage.SETTINGS, role = Role.Button) {
+                tab = DesktopPage.SETTINGS
+            }
             WindowControlButtons(windowState, onClose)
         }
         VDivider()
         // 内容
         Box(Modifier.weight(1f)) {
             when (tab) {
-                "学习" -> LearningView(store, learnSection) { learnSection = it }
-                "题库" -> QuestionSection(store, rootFocus)
-                "计划" -> PlanView(store)
-                "Bug" -> BugView(store)
-                "工具" -> ToolsView(store, toolsDestination) { toolsDestination = it }
-                "设置" -> when (settingsSection) {
+                DesktopPage.QUESTIONS -> QuestionSection(store, rootFocus)
+                DesktopPage.PLAN -> PlanView(store)
+                DesktopPage.BUGS -> BugView(store)
+                DesktopPage.TOOLS -> ToolsView(store, toolsDestination) { if (it != null) toolsDestination = it }
+                DesktopPage.SETTINGS -> when (settingsSection) {
                     "配色" -> ColorSettingsPage(store) { settingsSection = "root" }
                     "字号与行距" -> TypographySettingsPage(store) { settingsSection = "root" }
                     else -> SettingsView(store, onOpenColors = { settingsSection = "配色" }, onOpenTypography = { settingsSection = "字号与行距" })
-                }
-                else -> TodayView(store) { destination ->
-                    when (destination) {
-                        "学习" -> { learnSection = "复习"; tab = "学习" }
-                        "题库" -> { tab = "题库" }
-                        else -> tab = "工作台"
-                    }
                 }
             }
         }
@@ -371,7 +367,6 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
         ) {
             // 行高显式收紧：裸 fontSize 会继承默认字体的行盒（~20sp），把整条状态栏撑高（2026-09-29 反馈）
             Text("条目 ${store.notes.size}", fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted)
-            Text("待确认 $inbox", fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted)
             Spacer(Modifier.weight(1f))
             store.toast.value?.let { Text(it, fontSize = 11.sp, lineHeight = 13.sp, color = Theme.OkGreen) }
         }
@@ -394,36 +389,62 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
     }
 }
 
-/** 顶栏导航页签：所有状态共用同一枚等高胶囊（默认/悬停轻底/激活抬升底+强调字），不做下划线——
- * 之前激活项内联追加指示条使页签高度不一致，顶栏垂直居中后文字基线错位。 */
 @Composable
-private fun NavTab(label: String, active: Boolean, onClick: () -> Unit, badge: (@Composable () -> Unit)? = null) {
+private fun NavTab(label: String, active: Boolean, role: Role = Role.Tab, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    Row(
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(8.dp)
+    Box(
         Modifier
+            .height(34.dp)
+            .widthIn(min = 50.dp)
+            .clip(shape)
             .hoverable(interaction)
-            .clickable(interactionSource = interaction, indication = null) { onClick() }
+            .selectable(active, interaction, indication = null, role = role, onClick = onClick)
             .background(
                 when {
                     active -> Theme.Selected
-                    hovered -> Theme.Hover
+                    hovered || focused -> Theme.Hover
                     else -> Color.Transparent
                 },
-                RoundedCornerShape(8.dp),
             )
-            .padding(horizontal = 12.dp)
-            .height(28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
             fontSize = 13.sp,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             color = if (active) Theme.Accent else Theme.Muted,
+            maxLines = 1,
         )
-        badge?.invoke()
+    }
+}
+
+@Composable
+private fun SearchControl(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(8.dp)
+    val color = MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.height(34.dp).clip(shape)
+            .background(if (hovered || focused) Theme.Hover else Theme.InputBg)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(14.dp)) {
+            drawCircle(color, radius = size.minDimension * 0.29f, center = center * 0.80f, style = Stroke(1.4.dp.toPx()))
+            drawLine(color, center * 1.22f, Offset(size.width * 0.90f, size.height * 0.90f), 1.4.dp.toPx(), StrokeCap.Round)
+        }
+        Text("搜索", color = color, fontSize = 12.sp, maxLines = 1)
+        Text("Ctrl+K", color = Theme.Muted, fontSize = 10.sp, maxLines = 1)
     }
 }
 
@@ -461,8 +482,7 @@ fun SetupView(store: AppStore) {
             }) { Text("打开这个库") }
         }
         Text(
-            "提示：Atlas 会在库里创建 atlas/ 目录存放卡片与题目（cards.md、questions.md、inbox、outbox），" +
-                "这些文件人可直接编辑。建库后请把该目录登记进你知识库的 AGENTS.md 知识地图。",
+            "题库直接读取知识库里的 Markdown。计划、Bug 跟踪和共享配置保存在库内的 atlas/ 目录。",
             fontSize = 12.sp, color = Theme.Muted, lineHeight = 18.sp,
         )
     }

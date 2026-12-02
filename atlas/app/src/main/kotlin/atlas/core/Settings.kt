@@ -59,7 +59,7 @@ data class AppSettings(
     val customThemes: List<String> = emptyList(),
     /** 全局文字大小基准（sp，11–20）：界面按 14sp=100% 换算成 Density.fontScale 应用，替代旧的百分比 fontScale。 */
     val globalFontSize: Int = 14,
-    /** 题库题面字号（sp，10–18）：工作台题面为基准值，同源题库标题按 15/13 比例跟随。 */
+    /** 题库题面字号（sp，10–18），标题按 15/13 比例显示。 */
     val questionFontSize: Int = 13,
     /** 题库内容字号（sp，10–24）：答案/闪卡/预览 markdown 正文的基准，标题与代码按比例跟随。 */
     val contentFontSize: Int = 14,

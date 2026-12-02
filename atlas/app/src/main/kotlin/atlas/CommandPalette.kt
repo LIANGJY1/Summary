@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -24,21 +26,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import atlas.core.Log
-import atlas.ui.IndexerHit
 import atlas.ui.Theme
 
-/** Ctrl+K 全局搜索浮层（PRD FR-B3）：输入即搜，↑↓ 选择，回车打开预览浮层。
- *  平台无关（Android 端顶栏「搜索」按钮同样唤起），故从桌面 Main.kt 拆出为共享文件。 */
+/** 顶栏搜索与 Ctrl+K 共用的搜索浮层。 */
 @Composable
 fun CommandPalette(store: AppStore, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var idx by remember { mutableStateOf(0) }
+    val searchFocus = remember { FocusRequester() }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val hits = remember(query) {
         if (query.isBlank()) emptyList()
         else Log.timed("Ctrl+K 即时搜索 q=$query", warnMs = 300, logAlways = false) { store.search(query) }.take(20)
     }
     Dialog(onDismissRequest = { Log.d("命令面板关闭（点击外部）"); onDismiss() }) {
+        LaunchedEffect(searchFocus) { searchFocus.requestFocus() }
         Surface(
             Modifier.fillMaxWidth(0.6f).heightIn(min = 120.dp, max = 480.dp)
                 .onPreviewKeyEvent { e ->
@@ -64,7 +66,7 @@ fun CommandPalette(store: AppStore, onDismiss: () -> Unit) {
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    query, { query = it; idx = 0 }, Modifier.fillMaxWidth(),
+                    query, { query = it; idx = 0 }, Modifier.fillMaxWidth().focusRequester(searchFocus),
                     placeholder = { Text("搜索全库") }, singleLine = true,
                 )
                 if (query.isNotBlank() && hits.isEmpty()) Text("库中没有找到相关内容。", color = Theme.Muted, fontSize = 12.sp)

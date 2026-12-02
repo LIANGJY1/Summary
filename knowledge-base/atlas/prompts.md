@@ -109,3 +109,27 @@ adb shell am broadcast -a com.yadea.petipctest.SEND --ei event 14 -p com.yadea.p
    - 不确定的手写内容是否明确标注，未经核实的内容是否被排除或限定。
 
 7. 最终报告新增和修订的题目、每道手写题对应的题库位置、验证结果，以及仍无法辨认或核实的内容。不要在尚未完成逐题核对时声称全部完成。
+
+## sql
+SELECT 
+event,
+time,
+vehicle_hardware_model,
+is_login,
+platform_name,
+app_name,
+app_version,
+car_model,
+vehicle_id,
+ccu_id,
+launch_type,
+activation_type,
+activation_source,
+refer_app_name,
+usage_duration,
+power_action,
+power_method
+FROM horizon_default_1.events
+WHERE event = 'CoreAppEnd' 
+order by time DESC
+limit 10;

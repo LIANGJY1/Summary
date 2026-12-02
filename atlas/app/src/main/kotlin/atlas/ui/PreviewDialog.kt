@@ -29,7 +29,7 @@ data class IndexerHit(val path: String, val section: String, val snippet: String
 
 /**
  * 预览浮层（原知识库页的预览能力，现按需弹出）：
- * 复习卡「跳回原文」、Ctrl+K 打开命中时出现。提供 就地出题 / 复盘条目提议。
+ * 复习卡「跳回原文」、Ctrl+K 打开命中时出现。
  */
 @Composable
 fun PreviewDialog(store: AppStore, relPath: String, onDismiss: () -> Unit) {
@@ -62,16 +62,10 @@ fun PreviewDialog(store: AppStore, relPath: String, onDismiss: () -> Unit) {
                         try { Platform.openFile(File(store.settings.libraryPath, relPath)) }
                         catch (e: Exception) { Log.e("系统编辑器打开失败 $relPath", e); store.showToast("打开失败：${e.message}") }
                     }) { Text("编辑器打开") }
-                    OutlinedButton(onClick = {
-                        store.actionCardgen(relPath, "请通读该笔记，出 3–8 道题目候选，每题只写题目和答案")
-                    }) { Text("让 AI 出题") }
                     Text("关闭", Modifier.clickable(onClick = onDismiss), fontSize = 13.sp, color = Theme.Muted)
                 }
                 if (note?.marker == DocMarker.RETROSPECTIVE || note?.marker == DocMarker.PROJECT_EXPERIENCE) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatusChip(if (note.marker == DocMarker.RETROSPECTIVE) "复盘" else "项目经验", Theme.OkGreen)
-                        Text("让 AI 通读并提议题目", Modifier.clickable { store.proposeFromRetro(note, asCards = true) }, fontSize = 12.sp, color = Theme.MdLink)
-                    }
+                    StatusChip(if (note.marker == DocMarker.RETROSPECTIVE) "复盘" else "项目经验", Theme.OkGreen)
                 }
                 VDivider()
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {

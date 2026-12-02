@@ -5,9 +5,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 /**
- * 知识文件的读写：<库根>/atlas/cards.md、questions.md（PRD FR-C2/D5）。
- * 均为「## 小节 = 一条」的 md 文件；元数据以 `- key: value` 行存于小节尾部；
- * 作答与批改记录以 `- log:` 行追加；人可手改，文件为准（读-改-写全文件原子替换）。
+ * 卡片文件以 `##` 小节保存每张卡，元数据与 `- log:` 复习记录置于小节尾部。
  */
 object MdStores {
 
@@ -131,42 +129,6 @@ object MdStores {
             renderSection(c.front, c.back.lines(), meta as LinkedHashMap<String, String>, c.logs)
         }
         atomicWrite(f, renderFile("Atlas 卡库（cards）", secs))
-    }
-
-    // ---------- Question ----------
-    data class QuestionEntry(
-        val id: String, val q: String, val ref: String, val status: String, val logs: List<String>,
-        val source: String = "",
-        val answer: String = "",
-        val tags: List<String> = emptyList(),
-    )
-
-    fun loadQuestions(f: File): List<QuestionEntry> = splitSections(f).mapNotNull { s ->
-        val sec = parseSection(s)
-        if (sec.title.isBlank()) return@mapNotNull null
-        QuestionEntry(
-            id = sec.meta("id").ifBlank { Md.md5(sec.title) },
-            q = sec.title,
-            ref = sec.meta("ref"),
-            status = sec.meta("status").ifBlank { "未测" },
-            logs = sec.logs,
-            source = sec.meta("source"),
-            // 答案存小节正文（题目=标题、答案=正文，md 直觉）；旧条目正文为空 → 兜底显示要点
-            answer = sec.bodyLines.joinToString("\n").trim(),
-            tags = QuestionTags.normalize(sec.meta("tags").split(',', '，')),
-        )
-    }
-
-    fun saveQuestions(f: File, qs: List<QuestionEntry>) {
-        val secs = qs.map { q ->
-            val meta = linkedMapOf(
-                "status" to q.status, "ref" to q.ref, "source" to q.source, "id" to q.id,
-                "tags" to QuestionTags.normalize(q.tags).joinToString(", "),
-            ).filterValues { it.isNotEmpty() }
-            val body = if (q.answer.isBlank()) emptyList() else q.answer.lines()
-            renderSection(q.q, body, meta as LinkedHashMap<String, String>, q.logs)
-        }
-        atomicWrite(f, renderFile("Atlas 面试题库（questions）", secs))
     }
 
     fun now(): String = DateTimeFormatter.ISO_INSTANT.format(Instant.now()).substring(0, 16).replace("T", " ")

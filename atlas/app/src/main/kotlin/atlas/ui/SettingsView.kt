@@ -85,7 +85,7 @@ fun SettingsView(store: AppStore, onOpenColors: () -> Unit = {}, onOpenTypograph
 }
 
 private enum class SettingsDestination(val title: String, val description: String) {
-    OVERVIEW("设置概览", "把 Atlas 调整成适合你工作节奏的学习工作台。"),
+    OVERVIEW("设置概览", "调整阅读、题库与知识库设置。"),
     APPEARANCE("外观与阅读", "主题、字号和答案交互，决定每天使用 Atlas 的舒适度。"),
     LIBRARY("知识库", "选择知识库、控制题目来源，并在需要时重新扫描。"),
     PRIVACY("隐私边界", "明确哪些目录可被索引、哪些内容永远只留在本机。"),

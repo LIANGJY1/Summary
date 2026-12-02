@@ -1,6 +1,6 @@
 # VFS 与挂载
 
-> 通用操作系统虚拟文件系统与挂载学习资料。知识线：文件系统实例与 VFS 概念 → 虚拟文件系统解析（三个核心特性/v-node 结构/vnode 与 inode 辨析） → fstab 与 OverlayFS → 文件的挂载解析（教材三步与 Linux 流程/bind mount/mount namespace） → mount 系统调用 → NFS。OverlayFS 按 kernel.org 与 AOSP fs_mgr 官方文档口径整理，bind mount 与 mount namespace 已并入挂载解析、口径不变。Q 序列即结构，供 atlas 同源直读。
+> 通用操作系统虚拟文件系统与挂载学习资料。知识线：文件系统实例与 VFS 概念 → 虚拟文件系统解析（三个核心特性/v-node 结构/vnode 与 inode 辨析） → fstab 与 OverlayFS → 文件的挂载解析（教材三步与 Linux 流程/bind mount/mount namespace） → mount 系统调用 → 挂载点遮盖验证与镜像挂载 → NFS。OverlayFS 按 kernel.org 与 AOSP fs_mgr 官方文档口径整理，bind mount 与 mount namespace 已并入挂载解析、口径不变。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [done] 文件系统实例是什么？为什么需要挂载才能按路径访问？**
 
@@ -204,7 +204,31 @@ source 的含义取决于文件系统是否有对应的磁盘设备：
 
 查看 `/proc/mounts` 每行的第一列可以直接验证：设备型文件系统显示设备路径，伪文件系统显示 source 标签。
 
-**Q8: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
+**Q8: [learning] 挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？**
+
+挂载不是合并目录树，而是遮盖：挂载期间，经过挂载点的路径进入新文件系统，原目录内容并未删除，执行 `umount` 后恢复可见。Android 根镜像中的 `/vendor`、`/data` 等空挂载点开机后呈现分区内容，遵循同一机制。
+
+1. **无 root 隔离验证**：借助 `unshare` 与绑定挂载可在普通目录验证遮盖与恢复，退出即销毁环境：
+
+    ```bash
+    unshare -Urm sh -c 'mount --bind "$PWD/b" "$PWD/a" && ls a && grep " $PWD/a " /proc/self/mounts && umount a && ls a'
+    ```
+
+    前提为目录 `a/a.txt` 与 `b/b.txt` 已存在，输出依次为 `b.txt`（原内容被遮盖）、`/proc/self/mounts` 中的挂载记录、`a.txt`（卸载后恢复）。各选项作用与省略后果：
+
+    1. `-U`（新建用户命名空间）与 `-r`（映射为命名空间内 root）：赋予普通用户隔离环境内的 `mount` 权限。省略任一项在非 root 下报权限不足，宿主禁用非特权用户命名空间时报 `Operation not permitted`。
+    2. `-m`（新建挂载命名空间）：隔离挂载表，退出自动清理。省略会直接修改宿主挂载表。
+    3. `-c`（`sh` 选项）：以字符串传入待执行命令。省略会将其当作脚本文件名打开。
+    4. `--bind`：把已有目录 `b` 直接接到 `a`。省略则要求源路径为块设备或镜像而失败。
+
+2. **只读挂载镜像文件**：挂载原始镜像（如 `system.img`）需 root 权限，命令为 `sudo mount -o loop,ro "$P/system.img" /mnt/system`（挂载点须已存在，用完执行 `sudo umount /mnt/system`）。两个 `-o` 选项：
+
+    1. `loop`：通过内核 loop 设备把普通文件模拟为块设备。省略时现代 `mount` 常自动分配 loop 设备，旧版或精简实现可能失败。
+    2. `ro`：只读挂载，避免误改系统镜像。省略默认读写（`rw`），可能修改镜像内容或元数据。
+
+依据：Linux man-pages 的 `unshare(1)`、`mount(8)`；某车机项目实测。
+
+**Q9: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
 
 ![图１１－１４ ＮＦＳ的安装](./assets/图11-14.png)
 

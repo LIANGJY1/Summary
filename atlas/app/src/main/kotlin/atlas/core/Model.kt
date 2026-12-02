@@ -2,7 +2,6 @@ package atlas.core
 
 import java.io.File
 import java.security.MessageDigest
-import kotlin.random.Random
 
 /** 库内条目类型（PRD §6.2 内容条目） */
 enum class ItemKind { NOTE, SKILL, FILE }
@@ -13,56 +12,13 @@ enum class Tier { IGNORED, LOCAL_ONLY, FULL }
 /** 识别约定：frontmatter `type:` 或 目录名（PRD FR-A8） */
 enum class DocMarker { NONE, RETROSPECTIVE, PROJECT_EXPERIENCE }
 
-/** 题库标签：预置常用主题，同时允许用户在编辑题目时补充自定义标签。 */
+/** 规范化题库 Markdown 中的标签。 */
 object QuestionTags {
-    val BUILT_IN = listOf("Android系统启动", "性能优化", "Handler", "操作系统")
-
     fun normalize(tags: List<String>): List<String> = tags
         .flatMap { it.split(',', '，') }
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .distinct()
-
-    fun groupByTag(questions: List<MdStores.QuestionEntry>): Map<String, List<MdStores.QuestionEntry>> {
-        val groups = linkedMapOf<String, MutableList<MdStores.QuestionEntry>>()
-        questions.forEach { question ->
-            val tags = normalize(question.tags)
-            if (tags.isEmpty()) groups.getOrPut("未分类") { mutableListOf() }.add(question)
-            else tags.forEach { tag -> groups.getOrPut(tag) { mutableListOf() }.add(question) }
-        }
-        return groups
-    }
-}
-
-/** 题库视图规则：题库页面只按标签筛选/分组，来源仅作为题目的存档元数据。 */
-object QuestionListModel {
-    fun visible(
-        questions: List<MdStores.QuestionEntry>,
-        tag: String = "全部",
-        query: String = "",
-    ): List<MdStores.QuestionEntry> {
-        val keyword = query.trim()
-        return questions.filter {
-            (tag == "全部" || tag in QuestionTags.normalize(it.tags)) &&
-                (keyword.isEmpty() || it.q.contains(keyword, ignoreCase = true))
-        }
-    }
-
-    fun groups(questions: List<MdStores.QuestionEntry>): Map<String, List<MdStores.QuestionEntry>> =
-        QuestionTags.groupByTag(questions)
-
-    /** 从现有题库生成一套练习题；只做本地筛选/抽取，不调用模型。 */
-    fun generateSet(
-        questions: List<MdStores.QuestionEntry>,
-        tag: String = "全部",
-        count: Int = 5,
-        random: Boolean = true,
-        randomSource: Random = Random.Default,
-    ): List<MdStores.QuestionEntry> {
-        val candidates = visible(questions, tag)
-        val ordered = if (random) candidates.shuffled(randomSource) else candidates
-        return ordered.take(count.coerceAtLeast(0))
-    }
 }
 
 data class NoteFile(

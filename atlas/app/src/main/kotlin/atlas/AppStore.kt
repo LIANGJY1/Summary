@@ -8,17 +8,13 @@ import androidx.compose.runtime.setValue
 import atlas.core.AppSettings
 import atlas.core.AaosCommandRunner
 import atlas.core.DeviceTools
-import atlas.core.DocMarker
 import atlas.core.FeishuCheckin
-import atlas.core.Inbox
 import atlas.core.LibraryUpdateCommitPolicy
 import atlas.core.Log
 import atlas.core.MarkdownImages
 import atlas.core.MdStores
 import atlas.core.MdStores.CardEntry
-import atlas.core.MdStores.QuestionEntry
 import atlas.core.NoteFile
-import atlas.core.OutboxTasks
 import atlas.core.PetDebugTools
 import atlas.core.BugBoard
 import atlas.core.BugStore
@@ -94,7 +90,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
 
     val notes = mutableStateListOf<NoteFile>()
     val cards = mutableStateListOf<CardEntry>()
-    val questions = mutableStateListOf<QuestionEntry>()
     /** 计划 Todo 页看板（plan.md，PRD FR-H1）；不可变快照，变更经 updatePlan 整体换入。 */
     var plan by mutableStateOf(PlanBoard())
     /** Bug 跟踪页看板（bugs.md，PRD FR-I1）；不可变快照，变更经 updateBugs 整体换入。 */
@@ -141,8 +136,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                     .onFailure { Log.e("持久化题库选中文档失败", it) }
             }
         }
-    val candidates = mutableStateListOf<Inbox.Candidate>()
-    val outbox = mutableStateListOf<OutboxTasks.OutboxTask>()
 
     // 复习会话状态
     val dueQueue = mutableStateListOf<CardEntry>()
@@ -1185,7 +1178,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     val prompts = mutableStateListOf<Prompts.Entry>()
     private var promptsLoaded = false
 
-    // 提示词库随 git 走：存仓库同步层 <库根>/atlas/prompts.md（与 cards.md/questions.md 同层）；
+    // 提示词库随 git 走：存仓库同步层 <库根>/atlas/prompts.md（与计划和 Bug 跟踪文件同层）；
     // 库未就绪时退回本机 ~/.local/share/atlas/prompts.md
     private fun promptsFile(): File {
         val root = libraryRoot()
@@ -1247,14 +1240,11 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     private fun libraryRoot() = File(settings.libraryPath)
     private fun atlasDir() = File(libraryRoot(), "atlas")
     fun cardsFile() = File(atlasDir(), "cards.md")
-    fun questionsFile() = File(atlasDir(), "questions.md")
     fun planFile() = File(atlasDir(), "plan.md")
     fun bugsFile() = File(atlasDir(), "bugs.md")
     fun sourceQuestionFile(): File {
         return sourceDocumentFile(selectedSourcePath)
     }
-    fun inboxDir() = File(atlasDir(), "inbox")
-    fun outboxDir() = File(atlasDir(), "outbox")
     private fun dbFile(): File {
         val key = Integer.toHexString(libraryRoot().absolutePath.hashCode())
         return File(configDir, "lib-$key/atlas.db")
@@ -1390,20 +1380,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         showToast("$command 失败：$details")
     }
 
-    fun openSkillEditor(skillName: String) {
-        val file = Inbox.skillFile(skillName) ?: run {
-            showToast("找不到 skill 文件：$skillName")
-            return
-        }
-        try {
-            Platform.openFile(file)
-            Log.i("打开 skill 编辑器 ${file.absolutePath}")
-        } catch (e: Exception) {
-            Log.e("打开 skill 编辑器失败 ${file.absolutePath}", e)
-            showToast("打开失败：${e.message}")
-        }
-    }
-
     /** 启动：载入设置；若已配置库则打开 */
     fun boot() {
         bootError = null
@@ -1462,11 +1438,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         libraryReady = true
         // 恢复上次选中的题库文档（换库后可能失效，reloadKnowledgeFiles 会回退到首篇映射文档）
         selectedSourcePathState.value = settings.selectedSourcePath.ifBlank { SourceQuestions.TARGET_PATH }
-        Log.timed("载入知识文件与收件箱", warnMs = 500) {
-            reloadKnowledgeFiles()
-            scanInbox()
-            refreshOutbox()
-        }
+        reloadKnowledgeFiles()
         // 持久化恢复的路径可能已失效（换库/文档被删）：回退到扫描到的首篇文档，避免题库空白。
         // 只在启动时做——会话内允许选中未映射文档（界面有"暂未接入解析"提示），重载不能弹回。
         if (selectedSourcePath !in knowledgeDocuments && knowledgeDocuments.isNotEmpty()) {
@@ -1515,7 +1487,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 // 换入后的完整状态。若让 UI 看到 clear→addAll 之间的空列表，题库 LazyColumn 的
                 // 滚动位置会被钳回顶部（2026-09-24 用户录屏：保存题目后页面跳回顶部）。
                 val newCards = MdStores.loadCards(cardsFile())
-                val newQuestions = MdStores.loadQuestions(questionsFile())
                 val newPlan = PlanStore.load(planFile())
                 val newBugs = BugStore.load(bugsFile())
                 val documents = scanKnowledgeDocuments()
@@ -1549,7 +1520,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 }.getOrDefault("")
                 androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
                     cards.clear(); cards.addAll(newCards)
-                    questions.clear(); questions.addAll(newQuestions)
                     plan = newPlan
                     bugs = newBugs
                     knowledgeDocuments.clear(); knowledgeDocuments.addAll(documents)
@@ -2406,20 +2376,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         bugs = transform(bugs)
         saveBugs()
     }
-    fun saveQuestions() { Log.d("保存 questions.md ${questions.size} 条"); MdStores.saveQuestions(questionsFile(), questions.toList()) }
-
-    fun scanInbox() {
-        Log.timed("收件箱扫描", warnMs = 300, logAlways = false) {
-            candidates.clear(); candidates.addAll(Inbox.scan(inboxDir()))
-        }
-        Log.d("收件箱候选 ${candidates.size} 条")
-    }
-
-    /** outbox 任务状态（agent 标 done 后这里变化）；watch 循环每轮刷新，保证任务完成可见 */
-    fun refreshOutbox() {
-        outbox.clear(); outbox.addAll(OutboxTasks.scanOutbox(outboxDir()))
-    }
-
     // ---------- 文件监听：第三方进程（agent/编辑器）改库后 ≤3s 自动重载 ----------
     fun startWatching() {
         if (!watching.getAndSet(true)) {
@@ -2432,13 +2388,11 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                     delay(3000)
                     try {
                         val sig = knowledgeSignature()
-                        refreshOutbox()
                         if (sig != lastSig) {
                             Log.i("文件监听：检测到知识文件变化，重载（≤3s 机制）")
                             lastSig = sig
                             Log.timed("文件监听触发的重载", warnMs = 500) {
                                 reloadKnowledgeFiles()
-                                scanInbox()
                             }
                         }
                     } catch (e: Exception) { Log.e("文件监听轮询异常（监听继续）", e) }
@@ -2450,13 +2404,12 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
 
     private fun knowledgeSignature(): String {
 
-        val files = listOf(cardsFile(), questionsFile(), sourceQuestionFile())
+        val files = listOf(cardsFile(), sourceQuestionFile())
             .joinToString(";") { "${it.absolutePath}:${it.lastModified()}:${it.length()}" }
         val docs = scanKnowledgeDocuments().joinToString(";") { path ->
             val file = sourceDocumentFile(path)
             "$path:${file.lastModified()}:${file.length()}"
         }
-        val inbox = inboxDir().listFiles()?.joinToString(";") { "${it.name}:${it.lastModified()}" } ?: ""
         // 把 HEAD 提交代号纳入签名：git commit 不改文件内容，但不纳入的话「未提交改动」
         // 标记要等到下次内容变化才会重算，用户提交后橙标迟迟不消失。
         // 非仓库的库根缓存探测结果，避免监听线程每 3s 空转一个子进程
@@ -2474,7 +2427,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 else -> "no-git"
             }
         }.getOrDefault("no-git")
-        return "$files|$docs|$inbox|$gitHead"
+        return "$files|$docs|$gitHead"
     }
 
     // ---------- 检索与上下文包 ----------
@@ -2528,30 +2481,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
     fun suspendCard(id: String, on: Boolean) {
         val i = cards.indexOfFirst { it.id == id }
         if (i >= 0) { cards[i] = cards[i].copy(suspended = on); saveCards(); rebuildDueQueue(); Log.i("${if (on) "暂停" else "恢复"}卡 id=$id") }
-    }
-
-    fun confirmCardCandidate(c: Inbox.Candidate) {
-        addCardManual(front = c.s("front"), back = c.s("back"), deck = c.s("deck"), source = c.s("source").ifBlank { "收件箱" })
-        Inbox.removeBlock(c); scanInbox()
-    }
-
-    fun confirmQuestionCandidate(c: Inbox.Candidate) {
-        addQuestionsFromText(c.s("q"), c.s("ref"), c.s("source").ifBlank { "收件箱" }, c.s("answer"), c.s("tags"))
-        Inbox.removeBlock(c); scanInbox()
-    }
-
-    /** 待确认内容统一进入题库；兼容旧协议中的 card(front/back) 与 question(ref)。 */
-    fun confirmCandidateAsQuestion(c: Inbox.Candidate) {
-        val question = c.s("q").ifBlank { c.s("front") }.ifBlank { c.s("title") }
-        val answer = c.s("answer").ifBlank { c.s("back") }.ifBlank { c.s("ref") }
-        addQuestionsFromText(
-            question,
-            ref = c.s("ref"),
-            source = c.s("source").ifBlank { "收件箱" },
-            answer = answer,
-            tags = c.s("tags"),
-        )
-        Inbox.removeBlock(c); scanInbox()
     }
 
     // ---------- 复习 ----------
@@ -2658,96 +2587,6 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         }.sortedBy { it.deck }
     }
 
-    // ---------- 题库与模拟面试 ----------
-    fun addQuestionsFromText(text: String, ref: String, source: String = "粘贴导入", answer: String = "", tags: String = "") {
-        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        var added = 0
-        lines.forEach { l ->
-            val q = l.replace(Regex("^[0-9]+[.、)\\s]+"), "").trim()
-            if (q.length < 4) return@forEach
-            questions.add(QuestionEntry(
-                id = atlas.core.Md.md5(q + System.currentTimeMillis() + added), q = q,
-                ref = ref, status = "未测", logs = emptyList(), source = source, answer = answer.trim(),
-                tags = atlas.core.QuestionTags.normalize(tags.split(',', '，')),
-            ))
-            added++
-        }
-        saveQuestions()
-        Log.i("导入题目 $added/${lines.size} 道 source=$source ref=${ref.take(30)} answer=${answer.length}字")
-        showToast("题目已入库 $added 道")
-    }
-
-    fun updateQuestion(q: QuestionEntry) {
-        val i = questions.indexOfFirst { it.id == q.id }
-        if (i >= 0) { questions[i] = q; saveQuestions(); Log.i("更新题目 id=${q.id} status=${q.status} q=${q.q.take(20)}") }
-    }
-
-    /** 题目 → 闪卡（题库是信息源：答案派生卡背，进 FSRS 复习队列防遗忘） */
-    fun questionToCard(q: QuestionEntry) {
-        val back = q.answer.ifBlank { q.ref }.ifBlank { "（无答案，先在编辑里补全）" }
-        addCardManual(front = q.q, back = back, deck = q.source.ifBlank { "题库" }, source = "题库:${q.status}")
-        showToast("已转闪卡，进「${q.source.ifBlank { "题库" }}」卡组复习")
-    }
-
-    fun deleteQuestion(id: String) {
-        questions.removeAll { it.id == id }; saveQuestions(); Log.i("删除题目 id=$id 剩余=${questions.size}"); showToast("已删除题目")
-    }
-
-    fun startInterview(list: List<QuestionEntry>) {
-        if (list.isEmpty()) return
-        val task = OutboxTasks.writeInterview(outboxDir(), list)
-        Log.i("发起模拟面试 ${list.size} 题 outbox=${task.name}")
-        refreshOutbox()
-        showToast("已发起 AI 模拟面试（${list.size} 题）：复制任务文件给 agent，完成后回题目页确认")
-    }
-
-    // ---------- agent 任务动作（outbox） ----------
-    fun actionCardgen(source: String, instruction: String) {
-        val f = OutboxTasks.writeCardgen(outboxDir(), source, instruction)
-        Log.i("outbox 出题任务 source=$source file=${f.name}")
-        refreshOutbox()
-        showToast("已发起出题任务：复制任务文件给 agent")
-    }
-
-
-    // ---------- 经验流（FR-A8） ----------
-    fun retroCandidates(): List<NoteFile> = notes.filter {
-        it.marker == DocMarker.RETROSPECTIVE || it.marker == DocMarker.PROJECT_EXPERIENCE
-    }
-
-    /** 从复盘/项目经验条目提取候选主题：未竟/暴露/不懂/待办/改进/遗留 小节的列表行 */
-    private fun extractRetroTopics(text: String): List<String> {
-        val keys = listOf("未竟", "暴露", "不懂", "待办", "改进", "遗留", "问题")
-        val out = ArrayList<String>()
-        var inSection = false
-        for (raw in text.lines()) {
-            val line = raw.trim()
-            if (line.startsWith("## ")) {
-                inSection = keys.any { line.removePrefix("## ").contains(it) }
-                continue
-            }
-            if (inSection && (line.startsWith("- ") || line.startsWith("* "))) {
-                val t = line.removePrefix("- ").removePrefix("* ").trim()
-                if (t.length >= 4) out.add(t)
-            }
-        }
-        return out.distinct().take(10)
-    }
-
-
-
-    fun proposeFromRetro(note: NoteFile, asCards: Boolean) {
-        if (!asCards) return
-        val text = indexer?.readFile(note.relPath, libraryRoot()) ?: run {
-            Log.w("复盘提议失败：读取条目失败 ${note.relPath}")
-            showToast("读取条目失败：${note.relPath}"); return
-        }
-        val topics = extractRetroTopics(text)
-        if (asCards) OutboxTasks.writeCardgen(outboxDir(), note.relPath, "请通读该复盘，把关键结论与教训整理成 3–8 道题目候选，每题只写题目和答案")
-        Log.i("复盘提议 note=${note.relPath} 提取主题=${topics.size}个 出题=$asCards")
-        refreshOutbox()
-        showToast("已发起：让 AI 通读复盘提议题目，确认候选会在待确认区出现")
-    }
     // ---------- 指标（FR-F2 北极星） ----------
 
     data class Metrics(val review30: Double, val citations: Int, val dueNow: Int)

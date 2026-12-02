@@ -408,21 +408,6 @@ private fun CodeLanguageLabel(text: String) {
     }
 }
 
-/** 顶部导航专用数量徽标：保留提示语义，但不与主导航标签争夺层级。 */
-@Composable
-fun NavBadge(text: String, color: Color = Theme.Accent) {
-    Surface(shape = RoundedCornerShape(7.dp), color = color.copy(alpha = 0.11f)) {
-        Text(
-            text,
-            Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-            color = color,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
-            maxLines = 1,
-        )
-    }
-}
-
 /**
  * 行内标记：**粗体**、`代码`、[文本](url) 渲染为带样式文本（链接仅展示）。
  *

@@ -1,6 +1,5 @@
 package atlas
 
-import atlas.core.Inbox
 import atlas.core.Md
 import atlas.core.MdStores
 import atlas.core.SourceQuestions
@@ -455,136 +454,23 @@ class AppStoreTest {
     }
 
     @Test
-    fun `经验流_复盘目录识别与候选提议`() {
-        val (store, root) = buildStore()
-        val retro = store.retroCandidates()
-        assertEquals(1, retro.size)
-        assertEquals("issue/x.md", retro[0].relPath)
+    fun `打开并编辑同源题库时保留旧版协作文件`() {
+        val root = File(tmp, "legacy-library").apply { mkdirs() }
+        val legacyFiles = listOf("atlas/questions.md", "atlas/inbox/pending.md", "atlas/outbox/task.md")
+            .associateWith { path -> "# 历史文件：$path\n" }
+        legacyFiles.forEach { (path, content) ->
+            File(root, path).apply { parentFile.mkdirs(); writeText(content) }
+        }
+        val source = File(root, SourceQuestions.TARGET_PATH).apply {
+            parentFile.mkdirs()
+            writeText("# 同源题库\n\n**Q1: 原题？**\n\n原答案。\n")
+        }
+        val store = AppStore(File(tmp, "legacy-config"))
+        store.openLibrary(root.absolutePath, rescanIfNeeded = false)
+        assertTrue(store.createSourceQuestions(SourceQuestions.TARGET_PATH, listOf(SourceQuestions.Draft("新题？", "新答案。"))))
 
-        store.proposeFromRetro(retro[0], asCards = true)
-        val outbox = File(root, "atlas/outbox").listFiles()?.map { it.name } ?: emptyList()
-        assertTrue(outbox.any { it.startsWith("cardgen-") }, "应生成制卡任务")
-    }
-
-    @Test
-    fun `文章出题候选确认_source落库且向后兼容`() {
-        val (store, root) = buildStore()
-        File(root, "atlas/inbox").mkdirs()
-        File(root, "atlas/inbox/article-quiz-fsrs.md").writeText(
-            """
-            kind: question
-            source: article-quiz: FSRS 论文精读
-            q: FSRS 的间隔调度由哪三个核心变量驱动？
-            ref: Stability 决定间隔增长速度
-              Difficulty 影响评分后的稳定化
-              Retrievability 是当前可提取概率
-            ---
-            kind: card
-            deck: 文章学习/FSRS
-            source: article-quiz: FSRS 论文精读
-            front: FSRS 的三个核心状态变量是？
-            back: Stability、Difficulty、Retrievability
-            """.trimIndent(), Charsets.UTF_8,
-        )
-        store.scanInbox()
-        assertEquals(2, store.candidates.size)
-
-        val qc = store.candidates.first { it.kind == Inbox.Kind.QUESTION }
-        store.confirmQuestionCandidate(qc)
-        assertEquals(1, store.questions.size)
-        assertEquals("article-quiz: FSRS 论文精读", store.questions[0].source)
-        assertTrue(store.questions[0].ref.contains("Retrievability"), "多行 ref 应完整落库")
-
-        val cc = store.candidates.first { it.kind == Inbox.Kind.CARD }
-        store.confirmCardCandidate(cc)
-        assertTrue(store.cards.any { it.front.startsWith("FSRS 的三个核心") && it.deck == "文章学习/FSRS" })
-
-        // source 写回 questions.md，且重新加载一致（roundtrip）
-        val raw = File(root, "atlas/questions.md").readText()
-        assertTrue(raw.contains("- source: article-quiz: FSRS 论文精读"))
-        store.reloadKnowledgeFiles()
-        assertEquals("article-quiz: FSRS 论文精读", store.questions[0].source)
-
-        // 旧格式无 source 行：照常加载，source 为空（向后兼容）
-        File(root, "atlas/questions.md").writeText(
-            """
-            # Atlas 面试题库（questions）
-
-            ## 老题
-
-            - status: 未测
-            - ref: 旧要点
-            - id: old1
-            """.trimIndent(), Charsets.UTF_8,
-        )
-        store.reloadKnowledgeFiles()
-        assertTrue(store.questions.any { it.id == "old1" && it.source.isEmpty() })
-    }
-
-    @Test
-    fun `旧闪卡候选统一转为题目入库`() {
-        val (store, root) = buildStore()
-        File(root, "atlas/inbox").mkdirs()
-        File(root, "atlas/inbox/legacy-card.md").writeText(
-            """
-            kind: card
-            deck: 文章学习/性能优化
-            source: article-quiz: 性能优化方法论
-            front: 性能优化闭环的六个环节依次是？
-            back: 指标 → 监控 → 分析 → 方案 → 实验 → 沉淀
-            ref: 指标、监控、分析、方案、实验、沉淀
-            tags: 性能优化, Android系统启动
-            """.trimIndent(), Charsets.UTF_8,
-        )
-        store.scanInbox()
-
-        store.confirmCandidateAsQuestion(store.candidates.single())
-
-        assertEquals(1, store.questions.size)
-        assertEquals("性能优化闭环的六个环节依次是？", store.questions.single().q)
-        assertEquals("指标 → 监控 → 分析 → 方案 → 实验 → 沉淀", store.questions.single().answer)
-        assertEquals("article-quiz: 性能优化方法论", store.questions.single().source)
-        assertEquals("指标、监控、分析、方案、实验、沉淀", store.questions.single().ref)
-        assertEquals(listOf("性能优化", "Android系统启动"), store.questions.single().tags)
-        assertEquals(3, store.cards.size, "确认候选不应新增闪卡")
-        assertEquals(0, store.candidates.size)
-    }
-
-    @Test
-    fun `题目答案落库roundtrip与转闪卡`() {
-        val (store, root) = buildStore()
-        store.addQuestionsFromText("什么是 FSRS 调度算法？", "间隔调度算法", "测试来源", "FSRS 是新一代间隔重复调度算法，由三个核心变量驱动复习间隔。")
-        assertEquals(1, store.questions.size)
-        assertEquals("FSRS 是新一代间隔重复调度算法，由三个核心变量驱动复习间隔。", store.questions[0].answer)
-
-        // 答案存小节正文，写盘后重载一致（roundtrip）
-        store.reloadKnowledgeFiles()
-        assertTrue(store.questions[0].answer.startsWith("FSRS 是新一代"), "答案应从 questions.md 正文加载")
-        val raw = File(root, "atlas/questions.md").readText()
-        assertTrue(raw.contains("FSRS 是新一代间隔重复调度算法"), "答案应写进 questions.md 正文")
-
-        // 转闪卡：题面→卡面，答案→卡背，deck=来源（题库是信息源，复习从题库派生）
-        store.questionToCard(store.questions[0])
-        val card = store.cards.first { it.front == "什么是 FSRS 调度算法？" }
-        assertEquals("测试来源", card.deck)
-        assertTrue(card.back.startsWith("FSRS 是新一代"))
-
-        // 旧条目无答案：转闪卡兜底用批改要点
-        File(root, "atlas/questions.md").writeText(
-            """
-            # Atlas 面试题库（questions）
-
-            ## 老题
-
-            - status: 未测
-            - ref: 旧要点内容
-            - id: old1
-            """.trimIndent(), Charsets.UTF_8,
-        )
-        store.reloadKnowledgeFiles()
-        val old = store.questions.first { it.id == "old1" }
-        assertTrue(old.answer.isEmpty())
-        store.questionToCard(old)
-        assertEquals("旧要点内容", store.cards.first { it.front == "老题" }.back)
+        assertTrue(source.readText().contains("**Q2: 新题？**"))
+        assertEquals(listOf("原题？", "新题？"), store.sourceQuestions.map { it.question })
+        legacyFiles.forEach { (path, content) -> assertEquals(content, File(root, path).readText()) }
     }
 }
