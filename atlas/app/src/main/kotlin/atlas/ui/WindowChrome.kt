@@ -1,10 +1,14 @@
 package atlas.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -26,13 +30,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
@@ -206,47 +212,62 @@ fun WindowResizeBorders(state: WindowState, content: @Composable BoxScope.() -> 
     }
 }
 
-/** 顶栏右侧的窗口控制按钮：最小化 / 最大化-还原 / 关闭（图标用 Box 绘制，避免字体缺字）。 */
+/** 顶栏右侧的窗口控制按钮：最小化 / 最大化-还原 / 关闭（全部用几何图形绘制，避免字体缩放失真）。 */
 @Composable
 fun WindowControlButtons(state: WindowState, onClose: () -> Unit) {
-    val glyphColor = Theme.Muted
+    val restingGlyph = Theme.Muted
+    val hoverGlyph = MaterialTheme.colorScheme.onSurface
+    val closeHoverGlyph = MaterialTheme.colorScheme.onError
+    val restoreFill = Theme.Panel
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ChromeButton("最小化", onClick = { state.isMinimized = true }) {
-            Box(Modifier.width(11.dp).height(1.dp).background(glyphColor))
+        ChromeButton("最小化", onClick = { state.isMinimized = true }) { hovered ->
+            Box(Modifier.width(11.dp).height(1.dp).background(if (hovered) hoverGlyph else restingGlyph))
         }
-        ChromeButton(if (state.placement == WindowPlacement.Maximized) "还原" else "最大化", onClick = { toggleMaximize(state) }) {
+        ChromeButton(if (state.placement == WindowPlacement.Maximized) "还原" else "最大化", onClick = { toggleMaximize(state) }) { hovered ->
+            val strokeColor = if (hovered) hoverGlyph else restingGlyph
             if (state.placement == WindowPlacement.Maximized) {
                 Box(Modifier.size(11.dp)) {
-                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).border(1.dp, glyphColor, RectangleShape))
-                    Box(Modifier.align(Alignment.BottomStart).size(8.dp).border(1.dp, glyphColor, RectangleShape))
+                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).border(1.dp, strokeColor, RectangleShape))
+                    Box(
+                        Modifier.align(Alignment.BottomStart).size(8.dp)
+                            .background(if (hovered) Theme.Hover else restoreFill, RectangleShape)
+                            .border(1.dp, strokeColor, RectangleShape),
+                    )
                 }
             } else {
-                Box(Modifier.size(9.dp).border(1.dp, glyphColor, RectangleShape))
+                Box(Modifier.size(9.dp).border(1.dp, strokeColor, RectangleShape))
             }
         }
-        ChromeButton("关闭", hoverColor = Theme.BadRed.copy(alpha = 0.8f), onClick = onClose) {
-            Text("×", fontSize = 15.sp, color = glyphColor)
+        ChromeButton("关闭", hoverColor = Theme.BadRed.copy(alpha = 0.85f), onClick = onClose) { hovered ->
+            val crossColor = if (hovered) closeHoverGlyph else restingGlyph
+            Canvas(Modifier.size(10.dp)) {
+                val stroke = 1.25.dp.toPx()
+                drawLine(crossColor, Offset(0.5f, 0.5f), Offset(size.width - 0.5f, size.height - 0.5f), stroke, StrokeCap.Round)
+                drawLine(crossColor, Offset(size.width - 0.5f, 0.5f), Offset(0.5f, size.height - 0.5f), stroke, StrokeCap.Round)
+            }
         }
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChromeButton(
     desc: String,
-    hoverColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+    hoverColor: Color = Theme.Hover,
     onClick: () -> Unit,
-    glyph: @Composable () -> Unit,
+    glyph: @Composable (hovered: Boolean) -> Unit,
 ) {
-    var hover by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val hover by interaction.collectIsHoveredAsState()
+    val shape = MaterialTheme.shapes.small
     Box(
         Modifier
             .size(width = 38.dp, height = 26.dp)
-            .background(if (hover) hoverColor else Color.Transparent, MaterialTheme.shapes.small)
-            .clickable { onClick() }
-            .onPointerEvent(PointerEventType.Enter) { hover = true }
-            .onPointerEvent(PointerEventType.Exit) { hover = false }
+            .clip(shape)
+            .background(if (hover) hoverColor else Color.Transparent)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
-    ) { glyph() }
+    ) { glyph(hover) }
 }

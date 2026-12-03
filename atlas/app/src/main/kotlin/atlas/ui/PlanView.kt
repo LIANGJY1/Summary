@@ -259,10 +259,11 @@ private fun GroupCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    "▸",
-                    Modifier.graphicsLayer { rotationZ = if (collapsed) 0f else 90f },
-                    fontSize = 12.sp, color = Theme.Muted,
+                Icon(
+                    TreeChevronIcon,
+                    contentDescription = if (collapsed) "展开分组" else "收起分组",
+                    modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = if (collapsed) 0f else 90f },
+                    tint = Theme.Muted,
                 )
                 Text(title, Modifier.weight(1f), style = ui.typography.sectionTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${tasks.count { it.done }}/${tasks.size}", style = ui.typography.secondary, color = Theme.Muted)
@@ -433,15 +434,31 @@ private fun DashedDivider(modifier: Modifier = Modifier) {
 
 @Composable
 private fun RowAction(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val isDanger = glyph == "✕" || description.contains("删除")
+    val bg = when {
+        !enabled || !hovered -> Color.Transparent
+        isDanger -> Theme.BadRed.copy(alpha = 0.14f)
+        else -> Theme.Hover
+    }
+    val fg = when {
+        !enabled -> Theme.Muted.copy(alpha = 0.35f)
+        hovered && isDanger -> Theme.BadRed
+        hovered -> MaterialTheme.colorScheme.onSurface
+        else -> Theme.Muted
+    }
     Text(
         glyph,
         Modifier
             .clip(RoundedCornerShape(6.dp))
-            .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 5.dp, vertical = 2.dp)
+            .background(bg)
+            .hoverable(interaction)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null) { onClick() }
+            .padding(horizontal = 6.dp, vertical = 2.dp)
             .semantics { contentDescription = description },
         fontSize = 13.sp,
-        color = if (enabled) Theme.Muted else Theme.Muted.copy(alpha = 0.35f),
+        color = fg,
     )
 }
 
@@ -540,28 +557,29 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Uni
     var due by remember(edit) { mutableStateOf(original?.due) }
     var targetGroup by remember(edit) { mutableStateOf(edit.group) }
     var showPicker by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(edit) { runCatching { focus.requestFocus() } }
+    fun submit() {
+        if (text.isBlank()) return
+        val task = PlanTask(text.trim(), original?.done ?: false, due)
+        val target = targetGroup
+        store.updatePlan { b ->
+            when {
+                edit.index == null -> PlanStore.addTask(b, target, task)
+                target != edit.group -> {
+                    val moved = PlanStore.moveTaskToGroup(b, edit.group, edit.index, target)
+                    val size = if (target == null) moved.loose.size else moved.groups[target].tasks.size
+                    PlanStore.updateTask(moved, target, size - 1, task)
+                }
+                else -> PlanStore.updateTask(b, edit.group, edit.index, task)
+            }
+        }
+        onDismiss()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Button(
-                enabled = text.isNotBlank(),
-                onClick = {
-                    val task = PlanTask(text.trim(), original?.done ?: false, due)
-                    val target = targetGroup
-                    store.updatePlan { b ->
-                        when {
-                            edit.index == null -> PlanStore.addTask(b, target, task)
-                            target != edit.group -> {
-                                val moved = PlanStore.moveTaskToGroup(b, edit.group, edit.index, target)
-                                val size = if (target == null) moved.loose.size else moved.groups[target].tasks.size
-                                PlanStore.updateTask(moved, target, size - 1, task)
-                            }
-                            else -> PlanStore.updateTask(b, edit.group, edit.index, task)
-                        }
-                    }
-                    onDismiss()
-                },
-            ) { Text(if (edit.index == null) "添加" else "保存") }
+            Button(enabled = text.isNotBlank(), onClick = ::submit) { Text(if (edit.index == null) "添加" else "保存") }
         },
         dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
         title = { Text(if (edit.index == null) "新建任务" else "编辑任务") },
@@ -572,7 +590,12 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Uni
             ) {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                        .focusRequester(focus)
+                        .onPreviewKeyEvent { e ->
+                            if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
+                        },
+                    singleLine = true,
                     label = { Text("任务内容") }, colors = planFieldColors(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -598,17 +621,18 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Uni
 private fun GroupNameDialog(store: AppStore, dialog: GroupDialog, onDismiss: () -> Unit) {
     var name by remember(dialog) { mutableStateOf(dialog.initial) }
     val duplicate = store.plan.groups.withIndex().any { (i, g) -> i != dialog.index && g.name == name.trim() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(dialog) { runCatching { focus.requestFocus() } }
+    fun submit() {
+        val n = name.trim()
+        if (n.isBlank() || duplicate) return
+        store.updatePlan { b -> if (dialog.index == null) PlanStore.addGroup(b, n) else PlanStore.renameGroup(b, dialog.index, n) }
+        onDismiss()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Button(
-                enabled = name.isNotBlank() && !duplicate,
-                onClick = {
-                    val n = name.trim()
-                    store.updatePlan { b -> if (dialog.index == null) PlanStore.addGroup(b, n) else PlanStore.renameGroup(b, dialog.index, n) }
-                    onDismiss()
-                },
-            ) { Text(if (dialog.index == null) "创建" else "保存") }
+            Button(enabled = name.isNotBlank() && !duplicate, onClick = ::submit) { Text(if (dialog.index == null) "创建" else "保存") }
         },
         dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
         title = { Text(if (dialog.index == null) "新建分组" else "重命名分组") },
@@ -616,7 +640,12 @@ private fun GroupNameDialog(store: AppStore, dialog: GroupDialog, onDismiss: () 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                        .focusRequester(focus)
+                        .onPreviewKeyEvent { e ->
+                            if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
+                        },
+                    singleLine = true,
                     label = { Text("分组名称（如 W1–3）") }, isError = duplicate, colors = planFieldColors(),
                 )
                 if (duplicate) Text("已有同名分组", fontSize = 11.sp, color = Theme.BadRed)

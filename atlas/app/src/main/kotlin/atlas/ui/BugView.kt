@@ -287,7 +287,12 @@ private fun BugItem(
                 color = if (bug.status == BugStatus.DIGESTED) Theme.Muted else MaterialTheme.colorScheme.onSurface,
             )
             bug.added?.let { Text(it.toString(), style = ui.typography.caption, color = Theme.Muted) }
-            Text("▸", Modifier.graphicsLayer { rotationZ = chevron }, fontSize = 12.sp, color = Theme.Muted)
+            Icon(
+                TreeChevronIcon,
+                contentDescription = if (expanded) "收起详情" else "展开详情",
+                modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = chevron },
+                tint = Theme.Muted,
+            )
         }
         AnimatedVisibility(
             visible = expanded,
@@ -403,10 +408,13 @@ private fun IdLink(id: String, enabled: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             id,
+            Modifier.weight(1f, fill = false),
             style = ui.typography.secondary,
             fontWeight = FontWeight.Medium,
             color = if (linked) MaterialTheme.colorScheme.onSurface else Theme.Muted,
             textDecoration = if (linked) TextDecoration.Underline else null,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (enabled) Text("↗", fontSize = 10.sp, color = Theme.Muted.copy(alpha = 0.8f))
     }
@@ -417,13 +425,27 @@ private fun IdLink(id: String, enabled: Boolean, onClick: () -> Unit) {
 private fun StatusStepper(current: BugStatus, onChange: (BugStatus) -> Unit) {
     val border = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)
     val shape = RoundedCornerShape(8.dp)
-    Row(Modifier.clip(shape).border(1.dp, border, shape), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.height(IntrinsicSize.Min).clip(shape).border(1.dp, border, shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         BugStatus.values().forEachIndexed { i, s ->
             if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(border))
             val active = s == current
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
             Box(
-                Modifier.clickable { onChange(s) }
-                    .background(if (active) Theme.Selected else Color.Transparent)
+                Modifier
+                    .hoverable(interaction)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(interactionSource = interaction, indication = null) { onChange(s) }
+                    .background(
+                        when {
+                            active -> Theme.Selected
+                            hovered -> Theme.Hover
+                            else -> Color.Transparent
+                        },
+                    )
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -431,7 +453,7 @@ private fun StatusStepper(current: BugStatus, onChange: (BugStatus) -> Unit) {
                     s.label,
                     fontSize = 12.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (active) Theme.Accent else Theme.Muted,
+                    color = if (active) Theme.Accent else if (hovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
                 )
             }
         }
@@ -586,7 +608,11 @@ private fun PasteDialog(store: AppStore, onDismiss: () -> Unit, onLocated: (Stri
                     shape = RoundedCornerShape(10.dp),
                     colors = bugFieldColors(),
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     TextButton(
                         onClick = {
                             val clip = Platform.getClipboardText()
@@ -594,11 +620,12 @@ private fun PasteDialog(store: AppStore, onDismiss: () -> Unit, onLocated: (Stri
                         },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     ) { Text("粘贴剪贴板", fontSize = 13.sp, color = Theme.Muted) }
-                    Spacer(Modifier.weight(1f))
-                    when {
-                        text.isNotBlank() && parsed == null -> Text("没识别到 ONES 链接（需含 /issue/编号）", fontSize = 11.sp, color = Theme.BadRed)
-                        duplicate -> Text("该编号已存在，将定位到已有条目", fontSize = 11.sp, color = Theme.WarnOrange)
-                        parsed != null -> Text("编号 ${parsed.id} · ${parsed.title}", style = ui.typography.caption, color = Theme.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        when {
+                            text.isNotBlank() && parsed == null -> Text("没识别到 ONES 链接（需含 /issue/编号）", fontSize = 11.sp, color = Theme.BadRed, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            duplicate -> Text("该编号已存在，将定位到已有条目", fontSize = 11.sp, color = Theme.WarnOrange, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            parsed != null -> Text("编号 ${parsed.id} · ${parsed.title}", style = ui.typography.caption, color = Theme.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

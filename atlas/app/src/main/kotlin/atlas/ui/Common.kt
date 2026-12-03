@@ -1,8 +1,11 @@
 package atlas.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,9 +30,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +61,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -377,6 +386,78 @@ fun StatusChip(text: String, color: Color = Theme.Accent) {
     }
 }
 
+/** 统一输入框配色：中性微凹底色 + 克制边框，聚焦时高亮 Theme.Focus。 */
+@Composable
+fun atlasOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Theme.InputBg,
+    unfocusedContainerColor = Theme.InputBg,
+    disabledContainerColor = Theme.InputBg.copy(alpha = 0.6f),
+    focusedBorderColor = Theme.Focus.copy(alpha = 0.78f),
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    cursorColor = Theme.Accent,
+)
+
+/** 统一危险操作确认按钮：低饱和红底 + Theme.BadRed 文字，避免红字配强调蓝底。 */
+@Composable
+fun AtlasDangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Theme.BadRed.copy(alpha = 0.16f),
+            contentColor = Theme.BadRed,
+            disabledContainerColor = Theme.BadRed.copy(alpha = 0.08f),
+            disabledContentColor = Theme.BadRed.copy(alpha = 0.45f),
+        ),
+    ) {
+        Text(text, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** 通用筛选/切换胶囊：统一圆角、悬停反馈、选中强调与手型光标。 */
+@Composable
+fun AtlasSelectChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val ui = atlasUiTokens()
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(999.dp)
+    val bg = when {
+        selected -> Theme.Selected
+        hovered -> Theme.Hover
+        else -> Theme.InputBg
+    }
+    val borderColor = if (selected) Theme.Accent.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        shape = shape,
+        color = bg,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Text(
+            label,
+            Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            style = ui.typography.secondary,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) Theme.Accent else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
 /** 代码块语言标识：作为代码块的顶部栏展示，不与正文争夺胶囊徽标的视觉层级。 */
 @Composable
 private fun CodeLanguageLabel(text: String) {
@@ -534,10 +615,11 @@ internal fun MarkdownImageBlock(
                     .clip(RoundedCornerShape(8.dp))
                     .then(
                         if (enablePreview) {
-                            Modifier.clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
-                            ) { previewState = reduceImagePreviewState(previewState, ImagePreviewEvent.ImageClicked) }
+                            Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(
+                                    indication = null,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                ) { previewState = reduceImagePreviewState(previewState, ImagePreviewEvent.ImageClicked) }
                         } else Modifier
                     )
                     .onGloballyPositioned { imageWindowPosition = it.positionInWindow() }
@@ -573,8 +655,8 @@ internal fun MarkdownImageBlock(
                     ) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 3.dp,
+                            color = Theme.Elevated,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)),
                             shadowElevation = 8.dp,
                         ) {
                             // DropdownMenuItem uses fillMaxWidth; cap the Popup content so it cannot
@@ -583,43 +665,23 @@ internal fun MarkdownImageBlock(
                                 if (confirmDelete && onImageDeleted != null && markdownReference != null) {
                                     Text(
                                         "确认删除这张图片？",
-                                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                                         color = Theme.Muted,
                                         fontSize = 12.sp,
                                     )
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                                            contextMenuExpanded = false
-                                            confirmDelete = false
-                                            pendingImageDeletion = markdownReference
-                                        },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("确认删除", Modifier.padding(horizontal = 16.dp), color = Theme.BadRed)
+                                    ImageContextMenuRow("确认删除", color = Theme.BadRed) {
+                                        contextMenuExpanded = false
+                                        confirmDelete = false
+                                        pendingImageDeletion = markdownReference
                                     }
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { confirmDelete = false },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("取消", Modifier.padding(horizontal = 16.dp))
-                                    }
+                                    ImageContextMenuRow("取消") { confirmDelete = false }
                                 } else {
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                                            contextMenuExpanded = false
-                                            onImageCopied?.invoke(Platform.setClipboardImage(file))
-                                        },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("复制图片", Modifier.padding(horizontal = 16.dp))
+                                    ImageContextMenuRow("复制图片") {
+                                        contextMenuExpanded = false
+                                        onImageCopied?.invoke(Platform.setClipboardImage(file))
                                     }
                                     if (onImageDeleted != null && markdownReference != null) {
-                                        Row(
-                                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { confirmDelete = true },
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text("删除图片", Modifier.padding(horizontal = 16.dp), color = Theme.BadRed)
-                                        }
+                                        ImageContextMenuRow("删除图片", color = Theme.BadRed) { confirmDelete = true }
                                     }
                                 }
                             }
@@ -641,7 +703,7 @@ internal fun MarkdownImageBlock(
                     val noIndication = remember { MutableInteractionSource() }
                     BoxWithConstraints(
                         Modifier.fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
                             .clickable(indication = null, interactionSource = noIndication) {
                                 previewState = reduceImagePreviewState(previewState, ImagePreviewEvent.OverlayDismissed)
                             },
@@ -1154,10 +1216,11 @@ private fun ReaderMarkdownText(
                 )
                 renderedLine.startsWith("> ") -> Row(
                     Modifier.fillMaxWidth()
+                        .height(IntrinsicSize.Min)
                         .background(Theme.MdQuote.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                 ) {
-                    Box(Modifier.width(2.dp).height(24.dp).background(Theme.MdQuote.copy(alpha = 0.75f), RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(Theme.MdQuote.copy(alpha = 0.75f), RoundedCornerShape(2.dp)))
                     MdInlineText(
                         renderedLine.removePrefix("> "), i, answerDirty,
                         modifier = Modifier.padding(start = 12.dp).fillMaxWidth(),
@@ -1181,7 +1244,7 @@ private fun ReaderMarkdownText(
                         }
                         MdInlineText(
                             task.groupValues[2], i, answerDirty,
-                            modifier = Modifier.padding(start = 3.dp).fillMaxWidth(),
+                            modifier = Modifier.padding(start = 6.dp).fillMaxWidth(),
                             style = bodyStyle.copy(color = if (checked) Theme.Muted else contentColor),
                         )
                     }
@@ -1256,6 +1319,30 @@ private fun ReaderMarkdownText(
     }
 }
 
+@Composable
+private fun ImageContextMenuRow(
+    label: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 4.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (hovered) Theme.Hover else Color.Transparent)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = atlasUiTokens().typography.secondary, color = color)
+    }
+}
+
 /** README 长文按 Markdown 块虚拟化，避免打开时一次组合整篇文档。 */
 @Composable
 fun LazyMarkdownText(md: String, modifier: Modifier = Modifier) {
@@ -1326,30 +1413,49 @@ private fun markdownBlocks(md: String): List<MdBlock> {
 
 @Composable
 private fun ReaderMarkdownTableView(table: MarkdownTable) {
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)
+    val shape = RoundedCornerShape(8.dp)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tableWidth = maxOf(maxWidth, (table.headers.size * 170).dp)
         Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Column(Modifier.width(tableWidth)) {
-                ReaderMarkdownTableRow(table.headers, header = true)
-                table.rows.forEach { ReaderMarkdownTableRow(it, header = false, columnCount = table.headers.size) }
+            Column(
+                Modifier.width(tableWidth)
+                    .clip(shape)
+                    .border(1.dp, borderColor, shape),
+            ) {
+                ReaderMarkdownTableRow(table.headers, header = true, dividerColor = borderColor)
+                table.rows.forEach { row ->
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(borderColor))
+                    ReaderMarkdownTableRow(row, header = false, columnCount = table.headers.size, dividerColor = borderColor)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ReaderMarkdownTableRow(cells: List<String>, header: Boolean, columnCount: Int = cells.size) {
-    // IntrinsicSize.Min + fillMaxHeight：换行格撑起整行高度，其余格子的背景/边框同步拉伸对齐
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+private fun ReaderMarkdownTableRow(
+    cells: List<String>,
+    header: Boolean,
+    columnCount: Int = cells.size,
+    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f),
+) {
+    // IntrinsicSize.Min + fillMaxHeight：换行格撑起整行高度，其余格子的背景与竖线同步拉伸对齐
+    Row(
+        Modifier.fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .background(if (header) Theme.MdH2.copy(alpha = 0.12f) else Color.Transparent),
+    ) {
         repeat(columnCount) { index ->
+            if (index > 0) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+            }
             MdInlineText(
                 cells.getOrNull(index).orEmpty(), 0, emptySet(),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (header) 0.8f else 0.4f))
-                    .background(if (header) Theme.MdH2.copy(alpha = 0.12f) else Color.Transparent)
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
                 color = MaterialTheme.colorScheme.onSurface,

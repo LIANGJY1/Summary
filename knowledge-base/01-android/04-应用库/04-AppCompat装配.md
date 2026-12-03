@@ -1,6 +1,6 @@
 # AppCompat 装配
 
-> androidx.appcompat 装配机制学习资料（1.x 系源码锚点，AndroidLibs/androidx HEAD f38a5e5）。边界：本文回答“AppCompatActivity 的三层装配与 setContentView 全链、XML 控件调包与 tint 管线、夜间模式生效链、Toolbar/menu 体系”；主题资源属性链与 RRO 归 [03-资源与主题.md](../05-ui/03-资源与主题.md)，主题还原缺陷案例归 [08-界面还原与主题缺陷.md](../05-ui/08-界面还原与主题缺陷.md)。Q 序列即结构，供 atlas 同源直读。
+> androidx.appcompat 装配机制学习资料（1.x 系源码锚点，AndroidLibs/androidx HEAD f38a5e5）。边界：本文回答“AppCompatActivity 的三层装配与 setContentView 全链、XML 控件调包与 tint 管线、夜间模式生效链、Toolbar/menu 体系”；主题资源属性链与 RRO 归 [03-资源与主题.md](../05-界面与窗口/02-资源与主题.md)，主题还原缺陷案例归 [08-界面还原与主题缺陷.md](../05-界面与窗口/09-界面还原与主题缺陷.md)。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] 继承 AppCompatActivity 之后，setContentView 的实际执行路径与裸 Activity 有什么不同？**
 

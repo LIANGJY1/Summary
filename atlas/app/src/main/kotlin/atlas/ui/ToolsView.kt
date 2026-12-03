@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -78,6 +79,8 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import atlas.AppStore
@@ -413,7 +416,7 @@ private fun ToolWorkspace(
     onToggleSidebar: () -> Unit,
 ) {
     val ui = atlasUiTokens()
-    val fillsHeight = tool == ToolsDestination.PROMPTS || tool == ToolsDestination.PET_DEBUG || tool == ToolsDestination.AAOS_DEBUG
+    val fillsHeight = tool == ToolsDestination.PROMPTS || tool == ToolsDestination.PET_DEBUG || tool == ToolsDestination.AAOS_DEBUG || tool == ToolsDestination.WMS_VIEWER
     val contentMaxWidth = if (fillsHeight || tool == ToolsDestination.WMS_VIEWER) 1240.dp else 960.dp
 
     Column(Modifier.fillMaxSize()) {
@@ -524,6 +527,123 @@ private fun ToolWorkspace(
     }
 }
 
+/** 统一工具输出区：等宽文本 + 可选中 + 一键复制，所有工具子页共用。 */
+@Composable
+internal fun ToolOutputBox(
+    lines: List<String>,
+    store: AppStore,
+    modifier: Modifier = Modifier,
+    color: Color = Theme.Muted,
+    title: String = "输出",
+    maxLinesPerRow: Int = Int.MAX_VALUE,
+    emptyHint: String? = null,
+) {
+    val ui = atlasUiTokens()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = Theme.CodeBlock,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Theme.Elevated.copy(alpha = 0.45f))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(title, style = ui.typography.caption, color = Theme.Muted, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.weight(1f))
+                if (lines.isNotEmpty()) {
+                    QuietTextAction("复制输出", onClick = {
+                        atlas.platform.Platform.setClipboardText(lines.joinToString("\n"))
+                        store.showToast("已复制输出")
+                    })
+                }
+            }
+            VDivider()
+            if (lines.isEmpty()) {
+                Text(
+                    emptyHint ?: "暂无输出",
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = ui.typography.caption,
+                    color = Theme.Muted,
+                )
+            } else {
+                SelectionContainer {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        lines.forEach { line ->
+                            Text(
+                                line,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = color,
+                                maxLines = maxLinesPerRow,
+                                overflow = if (maxLinesPerRow < Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 统一 ADB 目标设备选择条（设备工具箱 / 萌宠调试 / AAOS 调试共用）。 */
+@Composable
+internal fun DeviceSelectorRow(
+    store: AppStore,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    val ui = atlasUiTokens()
+    var deviceMenu by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("目标", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
+        Box {
+            OutlinedButton(onClick = { store.refreshToolboxDevices(); deviceMenu = true }, enabled = enabled) {
+                val selected = store.toolboxSerial
+                Text(
+                    when {
+                        selected == null -> "未检测到设备"
+                        ':' in selected -> "$selected（无线）"
+                        else -> selected
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = ui.typography.secondary,
+                    modifier = Modifier.widthIn(max = 260.dp),
+                )
+            }
+            DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
+                if (store.toolboxDevices.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text("未检测到在线设备", style = ui.typography.secondary, color = Theme.Muted) },
+                        onClick = { deviceMenu = false },
+                    )
+                }
+                store.toolboxDevices.forEach { serial ->
+                    DropdownMenuItem(
+                        text = { Text(if (':' in serial) "$serial（无线）" else serial, style = ui.typography.secondary) },
+                        onClick = {
+                            store.toolboxSerial = serial
+                            deviceMenu = false
+                        },
+                    )
+                }
+            }
+        }
+        trailing()
+    }
+}
+
 @Composable
 private fun HcLogDecryptCard(store: AppStore) {
     val ui = atlasUiTokens()
@@ -561,16 +681,18 @@ private fun HcLogDecryptCard(store: AppStore) {
         }
     }
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 拖入区：运行中显示进度，否则显示拖放提示 + 文件选择
-            val zoneColor = if (dragHover.value) Theme.Selected else Color.Transparent
-            val borderColor = if (dragHover.value) Theme.Focus else MaterialTheme.colorScheme.outlineVariant
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 拖入区：运行中禁用点击并显示进度，否则显示拖放提示 + 悬停高亮 + 文件选择
+            val zoneInteraction = remember { MutableInteractionSource() }
+            val pointerHovered by zoneInteraction.collectIsHoveredAsState()
+            val activeHover = dragHover.value || (pointerHovered && run?.running != true)
+            val zoneColor = when {
+                dragHover.value -> Theme.Selected
+                activeHover -> Theme.Hover
+                else -> Color.Transparent
+            }
+            val borderColor = if (activeHover) Theme.Focus else MaterialTheme.colorScheme.outlineVariant
             Column(
                 Modifier.fillMaxWidth()
                     .height(120.dp)
@@ -580,6 +702,8 @@ private fun HcLogDecryptCard(store: AppStore) {
                     )
                     .clip(RoundedCornerShape(14.dp))
                     .background(zoneColor)
+                    .hoverable(zoneInteraction)
+                    .then(if (run?.running != true) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                     .drawBehind {
                         val radiusPx = 14.dp.toPx()
                         val path = Path().apply {
@@ -589,12 +713,12 @@ private fun HcLogDecryptCard(store: AppStore) {
                             path,
                             color = borderColor,
                             style = Stroke(
-                                width = if (dragHover.value) 2.dp.toPx() else 1.2.dp.toPx(),
+                                width = if (activeHover) 1.8.dp.toPx() else 1.2.dp.toPx(),
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 7.dp.toPx())),
                             ),
                         )
                     }
-                    .clickable {
+                    .clickable(enabled = run?.running != true, interactionSource = zoneInteraction, indication = null) {
                         val chosen = chooseLogFile()
                         if (chosen != null) {
                             Log.i("工具页：选择 ${chosen.absolutePath}")
@@ -606,7 +730,7 @@ private fun HcLogDecryptCard(store: AppStore) {
             ) {
                 if (run?.running == true) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
                         Text("正在处理（解压 → 解密 → 解压）…", style = ui.typography.body, color = Theme.Accent)
                     }
                     Text(shortenHome(run.inputPath), style = ui.typography.caption, color = Theme.Muted)
@@ -615,7 +739,7 @@ private fun HcLogDecryptCard(store: AppStore) {
                         if (dragHover.value) "松开即可开始" else "把日志压缩包或文件夹拖到这里",
                         style = ui.typography.body,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (dragHover.value) Theme.Accent else MaterialTheme.colorScheme.onSurface,
+                        color = if (activeHover) Theme.Accent else MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         "支持 zip · 7z · tar · rar，或直接拖已解压的目录；点击此处也可选择",
@@ -625,7 +749,7 @@ private fun HcLogDecryptCard(store: AppStore) {
                 }
             }
 
-            // 运行结果：状态 + 摘要 + 打开输出目录 + 脚本输出尾部
+            // 运行结果：状态 + 摘要 + 打开输出目录 + 可复制脚本输出
             run?.let { r ->
                 if (!r.running) {
                     val ok = r.exitCode == 0
@@ -643,19 +767,12 @@ private fun HcLogDecryptCard(store: AppStore) {
                     }
                     Text(shortenHome(r.inputPath), style = ui.typography.caption, color = Theme.Muted)
                     if (r.tail.isNotEmpty()) {
-                        Surface(shape = RoundedCornerShape(8.dp), color = Theme.CodeBlock, tonalElevation = 1.dp) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                r.tail.forEach { line ->
-                                    Text(
-                                        line,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        lineHeight = 16.sp,
-                                        color = if (ok) Theme.Muted else Theme.BadRed,
-                                    )
-                                }
-                            }
-                        }
+                        ToolOutputBox(
+                            lines = r.tail,
+                            store = store,
+                            color = if (ok) Theme.Muted else Theme.BadRed,
+                            title = "解密日志",
+                        )
                     }
                 }
             }
@@ -694,13 +811,8 @@ private fun FeishuCheckinCard(store: AppStore) {
         }
     }
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 链路状态行：纯状态读数；重新检测归入下方动作行，避免右缘两行散排
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val dotColor = when {
@@ -743,45 +855,51 @@ private fun FeishuCheckinCard(store: AppStore) {
                 }
             }
 
-            // 一键执行
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { store.runFeishuCheckin() }, enabled = !running) {
-                    Text(if (running) "执行中…" else "开始执行")
+            // 一键执行（自适应换行，避免带侧栏时右侧按钮被裁切）
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(onClick = { store.runFeishuCheckin() }, enabled = !running) {
+                        Text(if (running) "执行中…" else "开始执行")
+                    }
+                    if (running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                    QuietTextAction(
+                        "测试通路",
+                        onClick = { store.runFeishuLinkTest() },
+                        enabled = !running,
+                    )
+                    QuietTextAction(
+                        if (manualChecking) "检测中…" else "重新检测",
+                        onClick = {
+                            manualChecking = true
+                            scope.launch {
+                                val link = store.refreshFeishuLinkNow()
+                                // 无设备时检测结果与原状态相同，状态行不会变化：用 toast 显式报告结果
+                                delay(450)
+                                manualChecking = false
+                                store.showToast(
+                                    when {
+                                        link == null -> "检测失败：无法运行 adb"
+                                        link.connected -> "检测完成：${link.describe()}"
+                                        else -> "检测完成：未检测到手机"
+                                    },
+                                )
+                            }
+                        },
+                        enabled = !running && !manualChecking,
+                    )
+                    QuietTextAction(if (help) "收起帮助" else "帮助", onClick = { help = !help })
+                    QuietTextAction(if (advanced) "收起设置" else "设置", onClick = { advanced = !advanced })
                 }
-                if (running) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Theme.Accent)
-                QuietTextAction(
-                    "测试通路",
-                    onClick = { store.runFeishuLinkTest() },
-                    enabled = !running,
-                )
                 Text(
-                    "只验证唤醒与应用启动，不进入目标页面",
+                    "测试通路只验证唤醒与应用启动，不进入目标页面。",
                     style = ui.typography.caption,
                     color = Theme.Muted,
                 )
-                Spacer(Modifier.weight(1f))
-                QuietTextAction(
-                    if (manualChecking) "检测中…" else "重新检测",
-                    onClick = {
-                        manualChecking = true
-                        scope.launch {
-                            val link = store.refreshFeishuLinkNow()
-                            // 无设备时检测结果与原状态相同，状态行不会变化：用 toast 显式报告结果
-                            delay(450)
-                            manualChecking = false
-                            store.showToast(
-                                when {
-                                    link == null -> "检测失败：无法运行 adb"
-                                    link.connected -> "检测完成：${link.describe()}"
-                                    else -> "检测完成：未检测到手机"
-                                },
-                            )
-                        }
-                    },
-                    enabled = !running && !manualChecking,
-                )
-                QuietTextAction(if (help) "收起帮助" else "帮助", onClick = { help = !help })
-                QuietTextAction(if (advanced) "收起设置" else "设置", onClick = { advanced = !advanced })
             }
 
             // 高级设置（默认折叠）：连接方式 / 无线地址 / PIN
@@ -842,22 +960,15 @@ private fun FeishuCheckinCard(store: AppStore) {
                 }
             }
 
-            // 进度行（运行中逐行刷新，结束后保留尾部）
+            // 进度行（运行中逐行刷新，结束后保留尾部，支持复制）
             val lines = run?.lines.orEmpty()
             if (lines.isNotEmpty()) {
-                Surface(shape = RoundedCornerShape(8.dp), color = Theme.CodeBlock, tonalElevation = 1.dp) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        lines.takeLast(6).forEach { line ->
-                            Text(
-                                line,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                color = if (running || run?.exitCode == 0) Theme.Muted else Theme.BadRed,
-                            )
-                        }
-                    }
-                }
+                ToolOutputBox(
+                    lines = lines.takeLast(8),
+                    store = store,
+                    color = if (running || run?.exitCode == 0) Theme.Muted else Theme.BadRed,
+                    title = "执行日志",
+                )
             }
 
             // 打开输出目录（结果截图只落盘不内嵌展示——大图占屏，2026-09-29 用户要求去掉）
@@ -874,7 +985,7 @@ private fun FeishuCheckinCard(store: AppStore) {
 
 /** 黑曜深色下 TextButton 自带状态层在近黑底上几乎不可见；文字操作统一走主题悬停/按压面给显式反馈。 */
 @Composable
-private fun QuietTextAction(
+internal fun QuietTextAction(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1010,58 +1121,23 @@ private fun DeviceToolboxCard(store: AppStore) {
         }
     }
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 目标设备行：任务自动化的无线手机长期在线后，多设备并存时 adb 必须带 -s（此前全部命令
-            // 报 more than one device/emulator）。默认选中避开无线手机（USB/模拟器优先），下拉可手动切换
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("目标", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
-                Box {
-                    OutlinedButton(onClick = { store.refreshToolboxDevices(); deviceMenu = true }, enabled = !running) {
-                        val selected = store.toolboxSerial
-                        Text(
-                            when {
-                                selected == null -> "未检测到设备"
-                                ':' in selected -> "$selected（无线）"
-                                else -> selected
-                            },
-                            maxLines = 1,
-                            fontSize = 12.sp,
-                            modifier = Modifier.widthIn(max = 260.dp),
-                        )
-                    }
-                    DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
-                        if (store.toolboxDevices.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("未检测到在线设备", fontSize = 12.sp, color = Theme.Muted) },
-                                onClick = { deviceMenu = false },
-                            )
-                        }
-                        store.toolboxDevices.forEach { serial ->
-                            DropdownMenuItem(
-                                text = { Text(if (':' in serial) "$serial（无线）" else serial, fontSize = 12.sp) },
-                                onClick = {
-                                    store.toolboxSerial = serial
-                                    deviceMenu = false
-                                },
-                            )
-                        }
-                    }
-                }
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 目标设备行（复用统一 DeviceSelectorRow）
+            DeviceSelectorRow(store = store, enabled = !running) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "收起工具设置" else "工具设置") }
+                QuietTextAction(if (advanced) "收起工具设置" else "工具设置", onClick = { advanced = !advanced })
             }
 
             // 工具按钮按组分块
             DeviceTools.Tool.entries.groupBy { it.group }.forEach { (group, tools) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(group, style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
-                    FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         tools.forEach { tool ->
                             OutlinedButton(
                                 onClick = {
@@ -1255,7 +1331,9 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
     var pendingAction by remember { mutableStateOf<PetDebugTools.QuickAction?>(null) }
     var pendingScenario by remember { mutableStateOf<PetDebugTools.Scenario?>(null) }
     var pendingWeatherCase by remember { mutableStateOf<PetDebugTools.WeatherCase?>(null) }
-    var weatherTemplatePath by remember { mutableStateOf("/home/liang/Downloads/tianQ_pull/weather_new1.json") }
+    var weatherTemplatePath by remember {
+        mutableStateOf(File(System.getProperty("user.home"), "Downloads/tianQ_pull/weather_new1.json").absolutePath)
+    }
     var commandPreview by remember { mutableStateOf<Pair<PetDebugTools.QuickAction, List<String>>?>(null) }
 
     LaunchedEffect(Unit) { store.refreshToolboxDevices() }
@@ -1280,51 +1358,24 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
         if (action.confirmation != null) pendingAction = action else store.runPetQuickAction(action)
     }
 
-    Surface(
-        modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
+    AtlasPanel(modifier.fillMaxWidth()) {
         // 单一 LazyColumn 承载整页，让顶部操作区和底部日志都可滚动，同时虚拟化场景卡。
         LazyColumn(
-            Modifier.fillMaxSize().padding(16.dp),
+            Modifier.fillMaxSize().padding(ui.spacing.card),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("目标", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
-                Box {
-                    OutlinedButton(onClick = { store.refreshToolboxDevices(); deviceMenu = true }, enabled = !running) {
-                        Text(
-                            store.toolboxSerial?.let { if (':' in it) "$it（无线）" else it } ?: "未检测到设备",
-                            maxLines = 1,
-                            fontSize = 12.sp,
-                            modifier = Modifier.widthIn(max = 280.dp),
-                        )
-                    }
-                    DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
-                        if (store.toolboxDevices.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("未检测到在线设备", fontSize = 12.sp, color = Theme.Muted) },
-                                onClick = { deviceMenu = false },
-                            )
-                        }
-                        store.toolboxDevices.forEach { serial ->
-                            DropdownMenuItem(
-                                text = { Text(if (':' in serial) "$serial（无线）" else serial, fontSize = 12.sp) },
-                                onClick = { store.toolboxSerial = serial; deviceMenu = false },
-                            )
-                        }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DeviceSelectorRow(store = store, enabled = !running) {
+                        OutlinedButton(
+                            onClick = { if (logcatOn) store.stopLogcat() else store.startPetLogcat() },
+                            enabled = !running,
+                        ) { Text(if (logcatOn) "停止日志" else "萌宠日志") }
+                        Spacer(Modifier.weight(1f))
+                        StatusChip("要求 DEBUG_INJECTION_ENABLED=true", Theme.Accent)
                     }
                 }
-                OutlinedButton(
-                    onClick = { if (logcatOn) store.stopLogcat() else store.startPetLogcat() },
-                    enabled = !running,
-                ) { Text(if (logcatOn) "停止日志" else "萌宠日志") }
-                Surface(shape = RoundedCornerShape(999.dp), color = Theme.Selected) {
-                    Text("要求 DEBUG_INJECTION_ENABLED=true", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), fontSize = 11.sp, color = Theme.Accent)
-                }
-            } }
+            }
 
             item { PetSectionTitle("环境与构建", "安装、重启与日志操作会作用于上方选中的设备") }
             item { PetActionGroups(
@@ -1621,13 +1672,38 @@ private fun PetActionGroups(
     }
 }
 
-/** 等宽输出块（工具输出 / logcat 共用） */
+/** 等宽输出块（工具输出 / logcat 共用，支持选中与一键复制） */
 @Composable
 private fun MonoOutputBlock(lines: List<String>, color: Color) {
-    Surface(shape = RoundedCornerShape(8.dp), color = Theme.CodeBlock, tonalElevation = 1.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            lines.forEach { line ->
-                Text(line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp, color = color, maxLines = 2)
+    val ui = atlasUiTokens()
+    var copied by remember(lines) { mutableStateOf(false) }
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = Theme.CodeBlock,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Theme.Elevated.copy(alpha = 0.45f))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("输出 (${lines.size} 行)", style = ui.typography.caption, color = Theme.Muted)
+                Spacer(Modifier.weight(1f))
+                QuietTextAction(if (copied) "已复制" else "复制输出", onClick = {
+                    atlas.platform.Platform.setClipboardText(lines.joinToString("\n"))
+                    copied = true
+                })
+            }
+            VDivider()
+            SelectionContainer {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    lines.forEach { line ->
+                        Text(line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }
@@ -1644,13 +1720,8 @@ private fun WmsViewerCard(store: AppStore) {
     var dual by remember { mutableStateOf(false) }
     val collapsed = remember { mutableStateSetOf<Int>() }
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AtlasPanel(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 工具栏：命令下拉 + 载入/对比 + 展开级别
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
@@ -1705,37 +1776,51 @@ private fun WmsViewerCard(store: AppStore) {
             val left = store.wmsLeftRoot
             val right = store.wmsRightRoot
             if (left != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WmsTreePane(
                         title = "窗口树",
                         root = left,
                         diffByNode = store.wmsLeftDiff,
                         collapsed = collapsed,
                         onRowClick = { store.wmsDetail = it.rawText },
-                        modifier = Modifier.weight(1f).heightIn(max = 420.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
-                    if (dual && right != null) {
-                        WmsTreePane(
-                            title = "对比（右）",
-                            root = right,
-                            diffByNode = store.wmsRightDiff,
-                            collapsed = collapsed,
-                            onRowClick = { store.wmsDetail = it.rawText },
-                            modifier = Modifier.weight(1f).heightIn(max = 420.dp),
-                        )
+                    if (dual) {
+                        if (right != null) {
+                            WmsTreePane(
+                                title = "对比（右）",
+                                root = right,
+                                diffByNode = store.wmsRightDiff,
+                                collapsed = collapsed,
+                                onRowClick = { store.wmsDetail = it.rawText },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        } else {
+                            Surface(
+                                Modifier.weight(1f).fillMaxHeight(),
+                                shape = RoundedCornerShape(8.dp),
+                                color = Theme.CodeBlock,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+                            ) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text("点击「载入右」拉取对比窗口树", style = ui.typography.secondary, color = Theme.Muted)
+                                }
+                            }
+                        }
                     }
                 }
             } else if (!loading) {
-                Text("点「载入」从当前设备拉取窗口树；载入过的输出也可对比。", style = ui.typography.secondary, color = Theme.Muted)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text("点「载入」从当前设备拉取窗口树；载入过的输出也可对比。", style = ui.typography.secondary, color = Theme.Muted)
+                }
             }
 
             store.wmsDetail?.let { d ->
-                Surface(shape = RoundedCornerShape(8.dp), color = Theme.CodeBlock, tonalElevation = 1.dp) {
-                    Text(
-                        d, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp,
-                        color = Theme.Muted, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
+                ToolOutputBox(
+                    lines = d.lines(),
+                    store = store,
+                    title = "节点详情",
+                )
             }
         }
     }
@@ -1818,24 +1903,38 @@ private fun WmsTreePane(
     }
 }
 
-/** 提示词库：双栏直编格局——左列标题列表、右列内容编辑区，顶部 Name 输入 + Add/Save/Delete/Copy。modifier 传入 fillMaxSize 体系使其占满工具页。 */
+/** 提示词库：现代双栏编辑工作台——左侧可筛选提示词列表（含首行预览与快捷复制），右侧无硬边框标题+正文直编。 */
 @Composable
 private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
     val ui = atlasUiTokens()
     LaunchedEffect(Unit) { store.loadPrompts() }
 
-    var selected by remember { mutableStateOf(-1) } // -1 = 新建草稿/未选中
+    var selected by remember { mutableStateOf(-1) } // -1 = 新建草稿
+    var draftMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
+    var filterQuery by remember { mutableStateOf("") }
     var saveState by remember { mutableStateOf(PromptSaveState.DRAFT) }
     var saveGeneration by remember { mutableIntStateOf(0) }
+    val titleFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+
+    // 首次加载时自动选中第一条，避免有数据时仍对着空白草稿页
+    LaunchedEffect(store.prompts.size) {
+        if (!draftMode && selected !in store.prompts.indices && store.prompts.isNotEmpty()) {
+            val first = store.prompts.first()
+            selected = 0
+            name = first.title
+            content = first.body
+            saveState = PromptSaveState.SAVED
+        }
+    }
 
     fun persistSelectedPrompt() {
         saveGeneration++
         val current = store.prompts.getOrNull(selected)
         val candidate = Prompts.autoSaveCandidate(current, name, content)
         if (candidate == null) {
-            saveState = if (name.isBlank()) PromptSaveState.NEEDS_NAME else PromptSaveState.SAVED
+            saveState = if (selected in store.prompts.indices && name.isBlank()) PromptSaveState.NEEDS_NAME else PromptSaveState.SAVED
             return
         }
         store.updatePrompt(selected, candidate.title, candidate.body)
@@ -1843,7 +1942,9 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
     }
 
     fun loadEntry(index: Int) {
+        if (index == selected && !draftMode) return
         persistSelectedPrompt()
+        draftMode = false
         selected = index
         store.prompts.getOrNull(index)?.let {
             name = it.title
@@ -1852,25 +1953,14 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
         }
     }
 
-    fun clearEditor() {
+    fun startNewDraft() {
+        persistSelectedPrompt()
+        draftMode = true
         selected = -1
         name = ""
         content = ""
         saveState = PromptSaveState.DRAFT
-    }
-
-    // Add 恒为新建：把编辑器当前内容追加为新条目并选中（此前误接 clearEditor，点了没有任何条目新增）
-    fun addNew() {
-        if (name.isBlank()) {
-            saveState = PromptSaveState.NEEDS_NAME
-            store.showToast("名称不能为空")
-            return
-        }
-        persistSelectedPrompt()
-        store.addPrompt(name, content)
-        selected = store.prompts.lastIndex
-        saveState = PromptSaveState.SAVED
-        store.showToast("已添加「${name.trim()}」")
+        runCatching { titleFocus.requestFocus() }
     }
 
     fun saveCurrent() {
@@ -1878,6 +1968,7 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
             saveGeneration++
             saveState = PromptSaveState.NEEDS_NAME
             store.showToast("名称不能为空")
+            runCatching { titleFocus.requestFocus() }
             return
         }
         if (selected in store.prompts.indices) {
@@ -1886,7 +1977,12 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
             saveState = PromptSaveState.SAVED
             store.showToast("已保存「${name.trim()}」")
         } else {
-            addNew()
+            store.addPrompt(name, content)
+            draftMode = false
+            selected = store.prompts.lastIndex
+            saveGeneration++
+            saveState = PromptSaveState.SAVED
+            store.showToast("已新建「${name.trim()}」")
         }
     }
 
@@ -1897,26 +1993,40 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
         }
         saveGeneration++
         val title = store.prompts[selected].title
+        val prevIndex = selected
         store.deletePrompt(selected)
-        clearEditor()
+        if (store.prompts.isEmpty()) {
+            draftMode = true
+            selected = -1
+            name = ""
+            content = ""
+            saveState = PromptSaveState.DRAFT
+        } else {
+            val nextIndex = prevIndex.coerceAtMost(store.prompts.lastIndex)
+            draftMode = false
+            selected = nextIndex
+            val next = store.prompts[nextIndex]
+            name = next.title
+            content = next.body
+            saveState = PromptSaveState.SAVED
+        }
         store.showToast("已删除「$title」")
     }
 
-    // 所见即所复制：编辑缓冲直接进剪贴板，未保存的修改也会带上
-    fun copyCurrent() {
-        if (name.isBlank() && content.isBlank()) {
+    fun copyText(titleText: String, bodyText: String) {
+        if (titleText.isBlank() && bodyText.isBlank()) {
             store.showToast("没有可复制的内容")
             return
         }
-        java.awt.Toolkit.getDefaultToolkit().systemClipboard
-            .setContents(java.awt.datatransfer.StringSelection(name.trim() + "\n\n" + content.trim()), null)
-        store.showToast("已复制「${name.trim().ifBlank { "未命名提示词" }}」")
+        val payload = if (titleText.isBlank()) bodyText.trim() else titleText.trim() + "\n\n" + bodyText.trim()
+        atlas.platform.Platform.setClipboardText(payload)
+        store.showToast("已复制「${titleText.trim().ifBlank { "未命名提示词" }}」")
     }
 
     LaunchedEffect(selected, name, content, saveGeneration) {
         val current = store.prompts.getOrNull(selected)
         if (current == null) {
-            if (selected == -1) saveState = PromptSaveState.DRAFT
+            if (selected == -1) saveState = if (name.isBlank() && content.isBlank()) PromptSaveState.DRAFT else PromptSaveState.DRAFT_UNSAVED
             return@LaunchedEffect
         }
         val candidate = Prompts.autoSaveCandidate(current, name, content)
@@ -1946,8 +2056,16 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
         onDispose { flushOnDispose() }
     }
 
-    Surface(
-        modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+    var confirmDeletePrompt by remember { mutableStateOf(false) }
+    val filteredPrompts = remember(store.prompts.toList(), filterQuery) {
+        val q = filterQuery.trim()
+        store.prompts.withIndex().filter { (_, entry) ->
+            q.isEmpty() || entry.title.contains(q, ignoreCase = true) || entry.body.contains(q, ignoreCase = true)
+        }
+    }
+
+    AtlasPanel(
+        modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.S && event.isCtrlPressed) {
                 saveCurrent()
                 true
@@ -1955,106 +2073,374 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
                 false
             }
         },
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+        shape = RoundedCornerShape(14.dp),
     ) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 名称可折行到 3 行：按钮组贴顶对齐，避免多行时按钮被垂直居中甩到中间
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 下压 18dp 与输入框首行文字对齐（56dp 高的 OutlinedTextField 内文字垂直居中）；
-                // 贴行顶会压在输入框上边框上（用户截图反馈）
-                Text("Name:", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.padding(top = 18.dp))
-                OutlinedTextField(
-                    name, { name = it },
-                    // 40dp：OutlinedTextField 默认最小高 56dp，单行无 label 场景压到与操作按钮同高（40dp）
-                    Modifier.weight(1f),
-                    // 不限单行：长标题（如 handoff 文档名）折行完整显示；固定矮高度会把文字垂直裁掉
-                    maxLines = 3,
-                    textStyle = ui.typography.secondary,
-                    placeholder = { Text("提示词名称", style = ui.typography.secondary) },
-                )
-            }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.width(240.dp).fillMaxHeight()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Prompts", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.Muted)
-                        Spacer(Modifier.weight(1f))
-                        CompactActionButton("Add") { addNew() }
-                        CompactActionButton(
-                            "Delete",
-                            contentColor = Theme.BadRed,
-                            enabled = selected in store.prompts.indices,
-                        ) { deleteCurrent() }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Column(
-                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(Modifier.fillMaxSize()) {
+            // 左侧：提示词列表栏（微凹底色 + 筛选 + 新建 + 首行预览 + 快捷复制）
+            Column(
+                Modifier.width(264.dp)
+                    .fillMaxHeight()
+                    .background(Theme.InputBg.copy(alpha = 0.55f))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("提示词", style = ui.typography.itemTitle)
+                    Text(
+                        "${store.prompts.size}",
+                        style = ui.typography.caption,
+                        color = Theme.Muted,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    val newInteraction = remember { MutableInteractionSource() }
+                    val newHovered by newInteraction.collectIsHoveredAsState()
+                    Box(
+                        Modifier.clip(RoundedCornerShape(7.dp))
+                            .background(if (newHovered) Theme.Accent.copy(alpha = 0.22f) else Theme.Accent.copy(alpha = 0.14f))
+                            .hoverable(newInteraction)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(interactionSource = newInteraction, indication = null, role = Role.Button) { startNewDraft() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        store.prompts.forEachIndexed { index, entry ->
-                            Text(
-                                entry.title,
-                                style = ui.typography.secondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = if (index == selected) Theme.Accent else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { loadEntry(index) }
-                                    .background(
-                                        if (index == selected) Theme.Selected else Color.Transparent,
-                                        MaterialTheme.shapes.small,
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                            )
+                        Text("+ 新建", style = ui.typography.caption, fontWeight = FontWeight.SemiBold, color = Theme.Accent)
+                    }
+                }
+
+                // 列表内即时筛选
+                val searchInteraction = remember { MutableInteractionSource() }
+                val searchFocused by searchInteraction.collectIsFocusedAsState()
+                val searchShape = RoundedCornerShape(8.dp)
+                BasicTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    singleLine = true,
+                    interactionSource = searchInteraction,
+                    textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(Theme.Accent),
+                    modifier = Modifier.fillMaxWidth()
+                        .height(32.dp)
+                        .clip(searchShape)
+                        .background(Theme.Panel)
+                        .border(
+                            1.dp,
+                            if (searchFocused) Theme.Focus else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            searchShape,
+                        )
+                        .padding(horizontal = 9.dp),
+                    decorationBox = { inner ->
+                        Row(
+                            Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(ToolSearchIcon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (searchFocused) Theme.Accent else Theme.Muted)
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (filterQuery.isEmpty()) Text("筛选提示词…", style = ui.typography.caption, color = Theme.Muted)
+                                inner()
+                            }
+                            if (filterQuery.isNotEmpty()) {
+                                Box(
+                                    Modifier.size(16.dp).clip(CircleShape)
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .clickable { filterQuery = "" },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(ToolClearIcon, contentDescription = "清除筛选", modifier = Modifier.size(11.dp), tint = Theme.Muted)
+                                }
+                            }
                         }
-                        if (store.prompts.isEmpty()) {
-                            Text("还没有提示词，点 Add 新建。", style = ui.typography.caption, color = Theme.Muted)
+                    },
+                )
+
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    if (draftMode) {
+                        val accentColor = Theme.Accent
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Theme.Selected)
+                                .drawBehind {
+                                    val barW = 2.5.dp.toPx()
+                                    val inset = 7.dp.toPx()
+                                    drawRoundRect(
+                                        color = accentColor,
+                                        topLeft = Offset(0f, inset),
+                                        size = Size(barW, (size.height - inset * 2f).coerceAtLeast(4f)),
+                                        cornerRadius = CornerRadius(barW, barW),
+                                    )
+                                }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    name.trim().ifBlank { "未命名新提示词" },
+                                    style = ui.typography.secondary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Theme.Accent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text("草稿 · 尚未保存", style = ui.typography.caption, color = Theme.Muted, maxLines = 1)
+                            }
+                        }
+                    }
+                    filteredPrompts.forEach { (index, entry) ->
+                        val isSelected = !draftMode && index == selected
+                        val itemInteraction = remember { MutableInteractionSource() }
+                        val itemHovered by itemInteraction.collectIsHoveredAsState()
+                        val accentColor = Theme.Accent
+                        val preview = remember(entry.body) {
+                            entry.body.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: "暂无内容"
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    when {
+                                        isSelected -> Theme.Selected
+                                        itemHovered -> Theme.Hover
+                                        else -> Color.Transparent
+                                    },
+                                )
+                                .drawBehind {
+                                    if (isSelected) {
+                                        val barW = 2.5.dp.toPx()
+                                        val inset = 7.dp.toPx()
+                                        drawRoundRect(
+                                            color = accentColor,
+                                            topLeft = Offset(0f, inset),
+                                            size = Size(barW, (size.height - inset * 2f).coerceAtLeast(4f)),
+                                            cornerRadius = CornerRadius(barW, barW),
+                                        )
+                                    }
+                                }
+                                .hoverable(itemInteraction)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(interactionSource = itemInteraction, indication = null) { loadEntry(index) }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    entry.title,
+                                    style = ui.typography.secondary,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    preview,
+                                    style = ui.typography.caption,
+                                    color = Theme.Muted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (itemHovered || isSelected) {
+                                val quickCopyInteraction = remember { MutableInteractionSource() }
+                                val quickCopyHovered by quickCopyInteraction.collectIsHoveredAsState()
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(5.dp))
+                                        .background(if (quickCopyHovered) Theme.Elevated else Color.Transparent)
+                                        .hoverable(quickCopyInteraction)
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .clickable(interactionSource = quickCopyInteraction, indication = null) {
+                                            copyText(entry.title, entry.body)
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                ) {
+                                    Text(
+                                        "复制",
+                                        style = ui.typography.caption,
+                                        color = if (quickCopyHovered) Theme.Accent else Theme.Muted,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (filteredPrompts.isEmpty() && !draftMode) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (store.prompts.isEmpty()) "还没有提示词，点「+ 新建」添加" else "没有匹配的提示词",
+                                style = ui.typography.caption,
+                                color = Theme.Muted,
+                            )
                         }
                     }
                 }
-                Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    Text("Content", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.Muted)
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        content, { content = it },
-                        Modifier.fillMaxWidth().weight(1f),
-                        // 内容通常是大段提示词，用小一号正文样式提升一屏可见行数
-                        textStyle = ui.typography.secondary,
-                        placeholder = { Text("提示词内容（Markdown）", style = ui.typography.secondary) },
+            }
+
+            // 垂直分隔线
+            Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)))
+
+            // 右侧：无硬边框现代编辑画布
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                // 文档标题行 + 紧凑主操作（复制 / 保存 / 删除）
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.weight(1f).focusRequester(titleFocus),
+                        textStyle = ui.typography.pageTitle.copy(
+                            fontSize = 19.sp,
+                            lineHeight = 26.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(Theme.Accent),
+                        maxLines = 2,
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                                if (name.isEmpty()) {
+                                    Text(
+                                        "输入提示词标题…",
+                                        style = ui.typography.pageTitle.copy(fontSize = 19.sp, lineHeight = 26.sp),
+                                        color = Theme.Muted.copy(alpha = 0.6f),
+                                    )
+                                }
+                                inner()
+                            }
+                        },
                     )
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    // 主操作：一键复制（柔和强调底）
+                    val copyInteraction = remember { MutableInteractionSource() }
+                    val copyHovered by copyInteraction.collectIsHoveredAsState()
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(if (copyHovered) Theme.OkGreen.copy(alpha = 0.24f) else Theme.OkGreen.copy(alpha = 0.14f))
+                            .hoverable(copyInteraction)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(interactionSource = copyInteraction, indication = null, role = Role.Button) {
+                                copyText(name, content)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            saveState.label,
-                            Modifier.weight(1f),
-                            style = ui.typography.caption,
-                            color = if (saveState == PromptSaveState.FAILED || saveState == PromptSaveState.NEEDS_NAME) Theme.BadRed else Theme.Muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text("Ctrl+S", style = ui.typography.caption, color = Theme.Muted)
-                        CompactActionButton("Save") { saveCurrent() }
-                        CompactActionButton("Copy", contentColor = Theme.OkGreen) { copyCurrent() }
+                        Text("复制全文", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.OkGreen)
                     }
+                    if (draftMode || saveState == PromptSaveState.WAITING || saveState == PromptSaveState.FAILED || saveState == PromptSaveState.DRAFT_UNSAVED) {
+                        QuietTextAction("保存", onClick = { saveCurrent() })
+                    }
+                    if (!draftMode && selected in store.prompts.indices) {
+                        val delInteraction = remember { MutableInteractionSource() }
+                        val delHovered by delInteraction.collectIsHoveredAsState()
+                        Box(
+                            Modifier.clip(RoundedCornerShape(6.dp))
+                                .background(if (delHovered) Theme.BadRed.copy(alpha = 0.14f) else Color.Transparent)
+                                .hoverable(delInteraction)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(interactionSource = delInteraction, indication = null, role = Role.Button) {
+                                    confirmDeletePrompt = true
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                        ) {
+                            Text("删除", style = ui.typography.secondary, color = if (delHovered) Theme.BadRed else Theme.Muted)
+                        }
+                    }
+                }
+                VDivider()
+
+                // 正文编辑画布：去掉生硬方框，留出舒适的阅读与写作呼吸感
+                Box(
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp, vertical = 16.dp),
+                ) {
+                    BasicTextField(
+                        value = content,
+                        onValueChange = { content = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 360.dp),
+                        textStyle = ui.typography.body.copy(
+                            lineHeight = 24.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(Theme.Accent),
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxWidth()) {
+                                if (content.isEmpty()) {
+                                    Text(
+                                        "在这里编写提示词正文（支持 Markdown，编辑后自动保存）…",
+                                        style = ui.typography.body.copy(lineHeight = 24.sp),
+                                        color = Theme.Muted.copy(alpha = 0.55f),
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                }
+
+                // 底部安静状态栏
+                VDivider()
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Theme.InputBg.copy(alpha = 0.35f))
+                        .padding(horizontal = 22.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val statusDot = when (saveState) {
+                        PromptSaveState.SAVED -> Theme.OkGreen
+                        PromptSaveState.FAILED, PromptSaveState.NEEDS_NAME -> Theme.BadRed
+                        PromptSaveState.WAITING, PromptSaveState.SAVING, PromptSaveState.DRAFT_UNSAVED -> Theme.WarnOrange
+                        PromptSaveState.DRAFT -> Theme.Muted
+                    }
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(statusDot))
+                    Text(
+                        saveState.label,
+                        Modifier.weight(1f),
+                        style = ui.typography.caption,
+                        color = if (saveState == PromptSaveState.FAILED || saveState == PromptSaveState.NEEDS_NAME) Theme.BadRed else Theme.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val lineCount = if (content.isEmpty()) 0 else content.lines().size
+                    Text("${content.length} 字 · $lineCount 行", style = ui.typography.caption, color = Theme.Muted)
+                    Text("·", style = ui.typography.caption, color = Theme.Muted.copy(alpha = 0.5f))
+                    Text("Ctrl+S 保存", style = ui.typography.caption, color = Theme.Muted)
                 }
             }
         }
     }
+    if (confirmDeletePrompt && selected in store.prompts.indices) {
+        val targetTitle = store.prompts[selected].title
+        AlertDialog(
+            onDismissRequest = { confirmDeletePrompt = false },
+            title = { Text("删除提示词") },
+            text = { Text("确定删除提示词「$targetTitle」？此操作不可撤销。") },
+            confirmButton = {
+                AtlasDangerButton(
+                    text = "删除",
+                    onClick = {
+                        confirmDeletePrompt = false
+                        deleteCurrent()
+                    },
+                )
+            },
+            dismissButton = { OutlinedButton(onClick = { confirmDeletePrompt = false }) { Text("取消") } },
+        )
+    }
 }
 
 private enum class PromptSaveState(val label: String) {
-    SAVED("已保存"),
-    WAITING("待自动保存"),
+    SAVED("已自动保存"),
+    WAITING("正在等待保存…"),
     SAVING("保存中…"),
     FAILED("保存失败，按 Ctrl+S 重试"),
-    DRAFT("新草稿 · 点击 Add 或 Save 保存"),
-    NEEDS_NAME("名称不能为空"),
+    DRAFT("新草稿 · 填写标题后按 Ctrl+S 保存"),
+    DRAFT_UNSAVED("新草稿未保存 · 点击「保存」或按 Ctrl+S"),
+    NEEDS_NAME("标题不能为空"),
 }
 
 /** 提示词库顶部的紧凑操作块（Add/Save/Delete/Copy）：Delete 红字、Copy 绿字、失效置灰。 */
@@ -2133,21 +2519,11 @@ private fun QuizExportCard(store: AppStore) {
     }
     val bookletCount = entries.groupBy { it.sourcePath }.size
 
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(QuestionStatus.DONE to "已完成", QuestionStatus.LEARNING to "学习中", null to "全部").forEach { (s, label) ->
-                    FilterChip(
-                        selected = status == s,
-                        onClick = { status = s },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(),
-                    )
+                    AtlasSelectChip(label = label, selected = status == s) { status = s }
                 }
             }
             Text(
@@ -2191,33 +2567,39 @@ private fun QuizExportCard(store: AppStore) {
             run?.let { r ->
                 if (r.running) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
                         Text("正在处理（${r.stage}）…", style = ui.typography.body, color = Theme.Accent)
                     }
                 } else {
                     val ok = r.exitCode == 0 && r.outputPath != null
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (ok) Theme.OkGreen else Theme.BadRed))
                         Text(r.message.ifEmpty { if (ok) "完成" else "未成功" }, style = ui.typography.secondary, fontWeight = FontWeight.SemiBold)
                         if (ok) {
                             val outFile = File(r.outputPath!!)
-                            TextButton(onClick = { runCatching { atlas.platform.Platform.openFile(outFile) } }) {
-                                Text("打开文件")
-                            }
-                            TextButton(onClick = { openDirectory(store, outFile.parent) }) {
-                                Text("打开目录")
-                            }
-                            TextButton(onClick = {
+                            QuietTextAction("打开文件", onClick = {
+                                runCatching { atlas.platform.Platform.openFile(outFile) }
+                                    .onFailure { store.showToast("无法打开文件") }
+                            })
+                            QuietTextAction("打开目录", onClick = { openDirectory(store, outFile.parent) })
+                            QuietTextAction("复制文件", onClick = {
                                 if (atlas.platform.Platform.setClipboardFile(outFile)) store.showToast("文件已复制")
                                 else store.showToast("复制文件失败")
-                            }) {
-                                Text("复制文件")
-                            }
+                            })
                         }
                     }
                 }
-                r.tail.forEach { line ->
-                    Text(line, style = ui.typography.caption, color = Theme.Muted, fontFamily = FontFamily.Monospace)
+                if (r.tail.isNotEmpty()) {
+                    ToolOutputBox(
+                        lines = r.tail,
+                        store = store,
+                        title = "导出日志",
+                    )
                 }
             }
         }

@@ -1,6 +1,6 @@
 # Binder 驱动（内核层）
 
-> 学习资料（文章模式沉淀，证据等级：二手）。边界：本文回答"Binder 驱动的内核实现：mmap/一次拷贝、四组核心对象、binder_write_read、buffer 分配归还、引用计数与进程退出回收、servicemanager"；Framework 侧 Binder 契约归 [../01-architecture/02-Binder.md](../01-architecture/02-Binder.md)。Q1 与 Q3 已按 Android Common Kernel 源码核对。其他题的证据按各题范围说明。Q 序列即结构，供 atlas 同源直读。
+> 学习资料（文章模式沉淀，证据等级：二手）。边界：本文回答"Binder 驱动的内核实现：mmap/一次拷贝、四组核心对象、binder_write_read、buffer 分配归还、引用计数与进程退出回收、servicemanager"；Framework 侧 Binder 契约归 [../01-系统架构/02-Binder.md](../01-系统架构/02-Binder.md)。Q1 与 Q3 已按 Android Common Kernel 源码核对。其他题的证据按各题范围说明。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] Binder 驱动怎样用接收映射实现一次拷贝？**
 
@@ -28,7 +28,7 @@
 
 先区分地址区分配和物理页准备。地址区不足或超出异步预算时返回 ENOSPC，只有已找到所需地址范围后，驱动才会为仍未装入的页面准备物理内存。
 
-1. **地址区不可用：**接收者没有可用映射时，分配无法完成，例如映射已关闭时可返回 ESRCH。设置映射时内核限制单个窗口的大小，libbinder 通常请求更小的映射，见 [Binder 架构](../01-architecture/02-Binder.md) Q2。
+1. **地址区不可用：**接收者没有可用映射时，分配无法完成，例如映射已关闭时可返回 ESRCH。设置映射时内核限制单个窗口的大小，libbinder 通常请求更小的映射，见 [Binder 架构](../01-系统架构/02-Binder.md) Q2。
 2. **空间或预算用尽：**没有足够的连续空闲块，或者本次 oneway 的大小超过剩余异步预算时返回 ENOSPC。查目标进程的在途事务与异步流量，分辨单笔大事务、并发占用或碎片。
 3. **物理页准备失败：**地址范围已经选定，分配页面或安装映射仍可能失败。ENOMEM 等错误应结合内存和映射日志判断。这类失败与地址窗口自身的容量上限分别诊断。
 
@@ -179,3 +179,9 @@ static int binder_open(struct inode *inode, struct file *filp)
 3. **用户态分派**：线程通过读侧 `BINDER_WRITE_READ` 取出 `BR_TRANSACTION`。libbinder 解码事务，再由 AIDL Stub 按事务码调用服务实现。
 
 同步与 `oneway` 事务在排队、等待回复和缓冲区释放上的行为不同。具体线程选择和唤醒细节随目标内核实现变化。
+
+**Q12: [learning] 从系统调用层重建 Binder 调用语义为什么这么难？BINDER_WRITE_READ 的 ioctl 耗时能当 Binder RPC 耗时吗？**
+
+Binder 驱动只处理 transaction code、flags、目标 handle、数据缓冲区和对象 offsets，方法名与 Java/Kotlin 参数类型不在 Binder 内核 ABI 中——要还原“哪个方法被调用”需要四层证据逐级拼接：syscall 层（ioctl 参数与返回值）、Binder UAPI 层（`BINDER_WRITE_READ` 命令字、transaction code、flags、数据长度）、Parcel 层（interface token、字节序列、对象 offsets）、签名表层（descriptor + code 到方法与参数类型的映射）。签名表必须与 `Build.FINGERPRINT`、AIDL 接口版本和采集器版本绑定，同一个 transaction code 跨系统版本不保证对应同一方法。复杂 Parcelable、vendor 接口和动态注册接口都没有系统性覆盖。
+
+ioctl 耗时不能当单次 RPC 耗时：一次 ioctl 的 write buffer 可以包含多条命令，也可能进入读取路径等待工作，oneway 事务不同步等待回复。端到端时延应分段计算：客户端应用 slice + `binder_transaction`/`binder_transaction_received` tracepoint（给出事务调试编号、目标进程/线程、reply 标记）+ 服务端 slice。tracepoint 是元数据，不含完整 Parcel 内容。研究方案（WOOTdroid 的 WDBind）在驱动 `copy_from_user()` 之前读用户地址，存在 TOCTOU、短读和 arm64 地址标签（TBI/MTE）风险，且 v1 不处理 reply——实验只在已 root 的 Android 16 Pixel 上做过，不能外推到量产 user build。权限边界：自定义 eBPF 不是应用公开 API，平台 BPF 程序随系统镜像由 loader 加载（加载链与普通应用的权限边界已在工具文档按 AAOS13 核对）。普通应用的系统侧证据走 Perfetto 与 `ProfilingManager`。

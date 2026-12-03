@@ -1,6 +1,6 @@
 # BPF 可观测与可编程边界
 
-> 学习资料（文章模式沉淀）。边界：本文回答设备上的 BPF 功能如何判定可用、Android 平台程序如何加载并附着、BPF Arena 的内存与 map 限制，Perfetto 与 BPF 聚合结果的关系，以及 sched_ext 的运行状态和接管范围。网络 eBPF 统计由 `09-network/07` 负责。资料按 Android 17 与 ACK 6.18 语境核对，设备内核和产品策略仍须现场确认。Q 序列即结构，供 atlas 同源直读。
+> 学习资料（文章模式沉淀）。边界：本文回答设备上的 BPF 功能如何判定可用、Android 平台程序如何加载并附着、BPF Arena 的内存与 map 限制，Perfetto 与 BPF 聚合结果的关系，以及 sched_ext 的运行状态和接管范围。网络 eBPF 统计由 `09-Android网络/07` 负责。资料按 Android 17 与 ACK 6.18 语境核对，设备内核和产品策略仍须现场确认。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] 为什么“内核支持 BPF”不能证明设备应用能使用？判定 BPF 可用要检查哪四项条件？**
 

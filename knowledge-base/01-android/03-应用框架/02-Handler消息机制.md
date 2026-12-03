@@ -1,6 +1,6 @@
 # Handler 消息机制与 MessageQueue 实现
 
-> 学习资料（文章模式沉淀）。主线：Handler、Looper、MessageQueue 与 Message 四大组件的契约、工作流程（环境初始化 → 消息循环 → 发送 → 入队 → 取消息分发）、子线程创建与 HandlerThread、内存泄漏引用链与解法、Messenger，以及 Android 17 DeliQueue 的实现和迁移。锁等待与线程稳定性实践见 `08-线程与IPC稳定性.md`，Binder 语义见 `../01-architecture/02-Binder.md`。经典机制按 Android 13 源码口径，DeliQueue 属 Android 17 语境，逐题标注。Q 序列即结构，供 Atlas 同源直读。
+> 学习资料（文章模式沉淀）。主线：Handler、Looper、MessageQueue 与 Message 四大组件的契约、工作流程（环境初始化 → 消息循环 → 发送 → 入队 → 取消息分发）、子线程创建与 HandlerThread、内存泄漏引用链与解法、Messenger，以及 Android 17 DeliQueue 的实现和迁移。锁等待与线程稳定性实践见 `07-线程与IPC稳定性.md`，Binder 语义见 `../01-系统架构/02-Binder.md`。经典机制按 Android 13 源码口径，DeliQueue 属 Android 17 语境，逐题标注。Q 序列即结构，供 Atlas 同源直读。
 
 **Q1: [learning] Handler 机制的四大组件是什么，它们怎样配合把工作交给目标线程？**
 

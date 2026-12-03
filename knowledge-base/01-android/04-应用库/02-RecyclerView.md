@@ -1,6 +1,6 @@
 # RecyclerView 列表组件
 
-> 本册覆盖 Adapter、ViewHolder 和 LayoutManager 的协作，以及回收、查找、预取、数据更新、动画与嵌套容器。实现以题内 AndroidX RecyclerView 1.4 版本材料为依据。滚动慢帧的 trace 归因见 [界面渲染与交互响应](../14-performance/01-应用/02-渲染与响应.md)。
+> 本册覆盖 Adapter、ViewHolder 和 LayoutManager 的协作，以及回收、查找、预取、数据更新、动画与嵌套容器。实现以题内 AndroidX RecyclerView 1.4 版本材料为依据。滚动慢帧的 trace 归因见 [界面渲染与交互响应](../14-性能优化/01-应用/02-渲染与响应.md)。
 
 ## 第一章 列表装配与 ViewHolder 复用
 

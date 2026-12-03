@@ -39,7 +39,7 @@ internal fun ThemeSwatch(
     sub: String,
     spec: ThemeSpec,
     active: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -53,7 +53,7 @@ internal fun ThemeSwatch(
                 if (active) Theme.Accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 MaterialTheme.shapes.small,
             )
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -87,6 +87,7 @@ internal fun ThemeEditDialog(store: AppStore, themeName: String, onDismiss: () -
     }
     var draft by remember(target.name) { mutableStateOf(target) }
     var editingDark by remember(target.name) { mutableStateOf(store.settings.darkTheme) }
+    var confirmDelete by remember(target.name) { mutableStateOf(false) }
     val ui = atlasUiTokens()
     var editing by remember(target.name, editingDark) { mutableStateOf<List<String>?>(null) }
     var problem by remember(target.name, editingDark) { mutableStateOf<String?>(null) }
@@ -207,22 +208,22 @@ internal fun ThemeEditDialog(store: AppStore, themeName: String, onDismiss: () -
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        store.settings = store.settings.copy(
-                            customThemes = store.settings.customThemes.filterNot {
-                                CustomTheme.nameOf(it) == target.name
-                            },
-                            themeName = if (store.settings.themeName == target.name) AtlasThemes.NAME else store.settings.themeName,
-                        )
-                        store.saveSettings()
-                        Log.i("删除自定义主题 → ${target.name}")
-                        onDismiss()
-                    }) { Text("删除该主题", color = Theme.BadRed) }
+                    OutlinedButton(onClick = { confirmDelete = true }) { Text("删除该主题", color = Theme.BadRed) }
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(onClick = onDismiss) { Text("完成") }
                 }
             }
         }
+    }
+    if (confirmDelete) {
+        DeleteThemeDialog(
+            store = store,
+            name = target.name,
+            onDismiss = {
+                confirmDelete = false
+                if (store.settings.customThemes.none { CustomTheme.nameOf(it) == target.name }) onDismiss()
+            },
+        )
     }
     picking?.let { idx ->
         val here = parseHexColor(hexes[idx]) ?: spec.hexList().getOrNull(idx)?.let(::parseHexColor) ?: Color.White
@@ -267,8 +268,8 @@ internal fun CreateThemeDialog(store: AppStore, onCreated: (String) -> Unit, onD
                 if (dup) Text("主题名称已被占用或属于内置主题，请换一个名字", fontSize = 11.sp, color = Theme.BadRed)
                 Text("将复制 Atlas 的浅色与深色配色，创建后可分别编辑。", fontSize = 12.sp, color = Theme.Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeSwatch("Atlas", "浅色", AtlasThemes.ATLAS.light, false, {}, Modifier.weight(1f))
-                    ThemeSwatch("Atlas", "深色", AtlasThemes.ATLAS.dark, false, {}, Modifier.weight(1f))
+                    ThemeSwatch("Atlas", "浅色", AtlasThemes.ATLAS.light, false, null, Modifier.weight(1f))
+                    ThemeSwatch("Atlas", "深色", AtlasThemes.ATLAS.dark, false, null, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
@@ -304,17 +305,20 @@ internal fun DeleteThemeDialog(store: AppStore, name: String, onDismiss: () -> U
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(onClick = onDismiss) { Text("取消") }
-                    Button(onClick = {
-                        store.settings = store.settings.copy(
-                            customThemes = store.settings.customThemes.filterNot {
-                                CustomTheme.nameOf(it) == name
-                            },
-                            themeName = if (store.settings.themeName == name) AtlasThemes.NAME else store.settings.themeName,
-                        )
-                        store.saveSettings()
-                        Log.i("删除自定义主题 → $name")
-                        onDismiss()
-                    }) { Text("删除", color = Theme.BadRed) }
+                    AtlasDangerButton(
+                        text = "删除",
+                        onClick = {
+                            store.settings = store.settings.copy(
+                                customThemes = store.settings.customThemes.filterNot {
+                                    CustomTheme.nameOf(it) == name
+                                },
+                                themeName = if (store.settings.themeName == name) AtlasThemes.NAME else store.settings.themeName,
+                            )
+                            store.saveSettings()
+                            Log.i("删除自定义主题 → $name")
+                            onDismiss()
+                        },
+                    )
                 }
             }
         }

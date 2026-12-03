@@ -51,13 +51,8 @@ fun ColorSettingsPage(store: AppStore, onBack: () -> Unit) {
             Modifier.widthIn(max = 980.dp).fillMaxWidth().align(Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "‹ 返回",
-                    Modifier.clickable(onClick = onBack).padding(horizontal = 4.dp, vertical = 2.dp),
-                    fontSize = 14.sp,
-                    color = Theme.Accent,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsBackButton(onBack)
                 Text("配色主题", style = ui.typography.pageTitle, color = Theme.MdH1)
             }
 
@@ -93,8 +88,14 @@ fun ColorSettingsPage(store: AppStore, onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ThemeSwatch(label = theme.name, sub = if (dark) "深色" else "浅色", spec = theme.spec(dark), active = store.settings.themeName == theme.name, onClick = { selectTheme(theme.name) }, modifier = Modifier.weight(1f))
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("编辑", Modifier.clickable { editingTheme = theme.name }, fontSize = 12.sp, color = Theme.Accent)
-                                    Text("删除", Modifier.clickable { deletingTheme = theme.name }, fontSize = 12.sp, color = Theme.BadRed)
+                                    androidx.compose.material3.TextButton(
+                                        onClick = { editingTheme = theme.name },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    ) { Text("编辑", fontSize = 12.sp, color = Theme.Accent) }
+                                    androidx.compose.material3.TextButton(
+                                        onClick = { deletingTheme = theme.name },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    ) { Text("删除", fontSize = 12.sp, color = Theme.BadRed) }
                                 }
                             }
                         }

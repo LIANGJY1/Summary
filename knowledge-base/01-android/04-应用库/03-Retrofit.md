@@ -1,6 +1,6 @@
 # Retrofit
 
-> Retrofit（3.0 系源码锚点，AndroidLibs/retrofit 工作区 HEAD f38a5e5）机制学习资料。主线：动态代理主链与解析期/运行期分离、注解到 Request 的构造、suspend 复用 CallAdapter 体系、回调线程装配、OkHttpCall 状态机与工厂链注册顺序。依赖它发请求的 OkHttp 细节与网络策略归 [Android 网络与车载网络](../09-network/README.md)。Q 序列即结构，供 atlas 同源直读。
+> Retrofit（3.0 系源码锚点，AndroidLibs/retrofit 工作区 HEAD f38a5e5）机制学习资料。主线：动态代理主链与解析期/运行期分离、注解到 Request 的构造、suspend 复用 CallAdapter 体系、回调线程装配、OkHttpCall 状态机与工厂链注册顺序。依赖它发请求的 OkHttp 细节与网络策略归 [Android 网络与车载网络](../09-Android网络/README.md)。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] Retrofit 是什么，与 OkHttp 怎样分工，基本使用流程是什么？**
 

@@ -46,7 +46,7 @@ data class ThemeSpec(
     fun elevatedSurface(@Suppress("UNUSED_PARAMETER") dark: Boolean): Color =
         lerp(surface, surfaceVariant, 0.68f)
 
-    fun inputBg(@Suppress("UNUSED_PARAMETER") dark: Boolean): Color = lerp(background, surface, 0.72f)
+    fun inputBg(dark: Boolean): Color = if (dark) lerp(background, surface, 0.22f) else surface
 
     /** Derived interaction surfaces keep the persisted palette small while making state styling consistent. */
     fun panelSurface(): Color = lerp(background, surface, 0.65f)

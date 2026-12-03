@@ -1,6 +1,6 @@
 # HTTP 缓存与传输
 
-本册解释 HTTP 响应如何复用、HTTP/2 如何复用与限制流，以及 HTTP/3 使用 QUIC 后在传输层发生的变化。Android 客户端的配置与排查见 [应用网络约束](../01-android/09-network/04-应用网络约束.md)与[应用网络实践](../01-android/09-network/09-应用网络实践.md)。
+本册解释 HTTP 响应如何复用、HTTP/2 如何复用与限制流，以及 HTTP/3 使用 QUIC 后在传输层发生的变化。Android 客户端的配置与排查见 [应用网络约束](../01-android/09-Android网络/04-应用网络约束.md)与[应用网络实践](../01-android/09-Android网络/09-应用网络实践.md)。
 
 **Q1: [learning] HTTP 缓存怎样判断新鲜度、验证响应和匹配变体？**
 

@@ -8,7 +8,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -104,9 +107,21 @@ private fun SettingsSidebar(selected: SettingsDestination, onSelect: (SettingsDe
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SettingsDestination.values().forEach { item ->
                 val active = item == selected
+                val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val hovered by interaction.collectIsHoveredAsState()
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSelect(item) }
-                        .background(if (active) Theme.Selected else Color.Transparent)
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            when {
+                                active -> Theme.Selected
+                                hovered -> Theme.Hover
+                                else -> Color.Transparent
+                            },
+                        )
+                        .hoverable(interaction)
+                        .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Hand)
+                        .clickable(interactionSource = interaction, indication = null) { onSelect(item) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -136,7 +151,7 @@ private fun SettingsMetric(label: String, value: String, accent: Color, modifier
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(Modifier.width(24.dp).height(3.dp).background(accent, RoundedCornerShape(2.dp)))
             Text(label, fontSize = 11.sp, color = Theme.Muted)
-            Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -166,7 +181,17 @@ private fun SettingsAppearance(store: AppStore, onOpenColors: () -> Unit, onOpen
             resolveTheme(store.settings).accent,
             onOpenTypography,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    val next = !clickAnswerToEdit
+                    setClickAnswerToEdit(next)
+                    store.settings = store.settings.copy(clickAnswerToEdit = next)
+                    store.saveSettings()
+                }
+                .padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Checkbox(checked = clickAnswerToEdit, onCheckedChange = { setClickAnswerToEdit(it); store.settings = store.settings.copy(clickAnswerToEdit = it); store.saveSettings() })
             Text("点击答案内容打开编辑弹窗")
         }

@@ -1,6 +1,6 @@
 # 通用网络协议学习资料
 
-本目录收录平台无关的网络协议，共 2 篇资料、23 道题。Android 与车载网络的实现、策略和诊断见 [Android 网络与车载网络](../01-android/09-network/README.md)，通用套接字接口见 [进程与通信](../02-os/03-进程与通信/README.md)。文档结构和编号遵守 [WRITING-GUIDE.md](../WRITING-GUIDE.md)。
+本目录收录平台无关的网络协议，共 2 篇资料、23 道题。Android 与车载网络的实现、策略和诊断见 [Android 网络与车载网络](../01-android/09-Android网络/README.md)，通用套接字接口见 [进程与通信](../02-os/03-进程与通信/README.md)。文档结构和编号遵守 [WRITING-GUIDE.md](../WRITING-GUIDE.md)。
 
 ## 册
 

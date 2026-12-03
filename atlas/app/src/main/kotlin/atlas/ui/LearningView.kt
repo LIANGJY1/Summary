@@ -817,18 +817,24 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                     ),
             )
         }
-        Box(Modifier.fillMaxHeight().width(24.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxHeight().width(28.dp), contentAlignment = Alignment.TopCenter) {
+            val toggleInteraction = remember { MutableInteractionSource() }
+            val toggleHovered by toggleInteraction.collectIsHoveredAsState()
             Box(
-                Modifier.padding(top = 2.dp)
+                Modifier.padding(top = 10.dp)
                     .size(24.dp)
-                    .clickable { sidebarExpanded = !sidebarExpanded },
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (toggleHovered) Theme.Hover else Color.Transparent)
+                    .hoverable(toggleInteraction)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(interactionSource = toggleInteraction, indication = null) { sidebarExpanded = !sidebarExpanded },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     TreeChevronIcon,
                     contentDescription = if (sidebarExpanded) "收起目录" else "展开目录",
                     modifier = Modifier.size(14.dp).rotate(sidebarChevronRotation),
-                    tint = Theme.Muted,
+                    tint = if (toggleHovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
                 )
             }
         }
@@ -860,69 +866,60 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
             )
         }
         if (store.questionSearchVisible.value) {
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { searchRectInWindow = it.boundsInWindow() }) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
-                    placeholder = { Text("搜索题目关键词…") },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Theme.InputBg,
-                        unfocusedContainerColor = Theme.InputBg,
-                        focusedBorderColor = Theme.Accent.copy(alpha = 0.82f),
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f),
-                        cursorColor = Theme.Accent,
-                    ),
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("搜索范围", style = ui.typography.secondary, color = Theme.Muted)
-                    QuestionSearchScope.entries.forEach { scope ->
-                        val active = searchScope == scope
-                        Text(
-                            scope.label,
-                            Modifier
-                                .clickable { searchScope = scope }
-                                .background(if (active) Theme.Selected else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.small)
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                            fontSize = ui.typography.secondary.fontSize,
-                            color = if (active) Theme.Accent else Theme.Muted,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        )
+            AtlasPanel(
+                Modifier.fillMaxWidth().onGloballyPositioned { searchRectInWindow = it.boundsInWindow() },
+                color = Theme.Elevated,
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
+                        placeholder = { Text("搜索题目关键词或标签…") },
+                        singleLine = true,
+                        trailingIcon = if (query.isNotEmpty()) {
+                            {
+                                TextButton(onClick = { query = "" }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                                    Text("清除", style = ui.typography.caption, color = Theme.Muted)
+                                }
+                            }
+                        } else null,
+                        colors = atlasOutlinedTextFieldColors(),
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("搜索范围", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(54.dp))
+                        QuestionSearchScope.entries.forEach { scope ->
+                            AtlasSelectChip(scope.label, selected = searchScope == scope) { searchScope = scope }
+                        }
                     }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("题目状态", style = ui.typography.secondary, color = Theme.Muted)
-                    QuestionStatusFilter.entries.forEach { filter ->
-                        val active = statusFilter == filter
-                        Text(
-                            filter.label,
-                            Modifier
-                                .clickable {
-                                    if (statusFilter != filter) {
-                                        statusFilter = filter
-                                        batchTagMode = false
-                                        selectedQuestionKeys = emptySet()
-                                        showBatchTagDialog = false
-                                        if (filter != QuestionStatusFilter.ALL) {
-                                            reorderMode = false
-                                            draggingKey = null
-                                            dragTargetIndex = null
-                                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("题目状态", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(54.dp))
+                        QuestionStatusFilter.entries.forEach { filter ->
+                            AtlasSelectChip(filter.label, selected = statusFilter == filter) {
+                                if (statusFilter != filter) {
+                                    statusFilter = filter
+                                    batchTagMode = false
+                                    selectedQuestionKeys = emptySet()
+                                    showBatchTagDialog = false
+                                    if (filter != QuestionStatusFilter.ALL) {
+                                        reorderMode = false
+                                        draggingKey = null
+                                        dragTargetIndex = null
                                     }
                                 }
-                                .background(if (active) Theme.Selected else androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.shapes.small)
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                            fontSize = ui.typography.secondary.fontSize,
-                            color = if (active) Theme.Accent else Theme.Muted,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        )
+                            }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
         }
         if (compact && query.isBlank() && sourceQuestionsSnapshot.isEmpty() && selectedReadmeDocument == null) {
             if (store.selectedDocumentContent.isBlank()) {
@@ -952,9 +949,27 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                 Text("已选 ${selectedQuestionKeys.size} 道", fontSize = 12.sp, color = Theme.Muted)
             }
         } else {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val docDisplayTitle = if (directorySearchActive) {
+            "目录树搜索结果"
+        } else {
+            store.selectedSourcePath.substringAfterLast('/').removeSuffix(".md").ifBlank { "同源题库" }
+        }
+        val docCount = if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL) {
+            store.sourceQuestions.size
+        } else {
+            visible.size
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (directorySearchActive) "目录树搜索结果" else "同源题库", style = ui.typography.sectionTitle, color = Theme.MdH1)
-            Text("${if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL) store.sourceQuestions.size else visible.size} 题", style = ui.typography.caption, color = Theme.Muted)
+            Text(
+                docDisplayTitle,
+                Modifier.weight(1f, fill = false),
+                style = ui.typography.pageTitle,
+                color = Theme.MdH1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            StatusChip("$docCount 题", Theme.Accent)
             Spacer(Modifier.weight(1f))
             if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL && !batchTagMode) {
                 OutlinedButton(
@@ -1073,28 +1088,39 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            SelectionContainer {
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SelectionContainer(Modifier.weight(1f, fill = false)) {
                 Text(
                     if (directorySearchActive) "整个目录树" else store.selectedSourcePath,
                     style = ui.typography.caption,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                     color = Theme.Muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            if (!directorySearchActive) Text(
-                "复制",
-                style = ui.typography.caption,
-                color = Theme.Accent,
-                modifier = Modifier.clickable {
+            if (!directorySearchActive) {
+                QuestionCardAction("复制路径", color = Theme.Muted) {
                     val absolute = store.sourceQuestionFile().absolutePath
                     Platform.setClipboardText(absolute)
                     Log.i("题库源文档绝对路径已复制 $absolute")
                     store.showToast("已复制绝对路径")
-                },
-            )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            QuestionCardAction(
+                if (store.questionSearchVisible.value) "收起筛选" else "筛选 · Ctrl+F",
+                color = if (store.questionSearchVisible.value || query.isNotBlank() || statusFilter != QuestionStatusFilter.ALL) Theme.Accent else Theme.Muted,
+            ) {
+                store.questionSearchVisible.value = !store.questionSearchVisible.value
+            }
+        }
+        VDivider()
         }
         }
         Spacer(Modifier.height(6.dp))
@@ -1163,7 +1189,13 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
             // 底部留白：滚到底时最后一张卡片不贴死视口底边（否则看起来像被截断）
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
-            if (visible.isEmpty()) item { Text("没有匹配的题目。", fontSize = 13.sp, color = Theme.Muted) }
+            if (visible.isEmpty()) item {
+                AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Panel, shape = RoundedCornerShape(12.dp)) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+                        Text("没有匹配的题目。", style = ui.typography.secondary, color = Theme.Muted)
+                    }
+                }
+            }
             items(documentItems, key = { item ->
                 when (item) {
                     is SourceDocumentItem.Question -> sourceQuestionKey(item.entry)
@@ -1255,7 +1287,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                 cardHovered -> Theme.Hover
                                 else -> Theme.Panel
                             },
-                            MaterialTheme.shapes.small,
+                            RoundedCornerShape(10.dp),
                         )
                         .border(
                             if (isBatchSelected) 1.5.dp else 1.dp,
@@ -1264,7 +1296,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                             else if (reorderMode) Theme.Accent.copy(alpha = 0.42f)
                             else if (gitDiff?.changed == true) Theme.WarnOrange.copy(alpha = 0.72f)
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isExpanded) 0.42f else 0.24f),
-                            MaterialTheme.shapes.small,
+                            RoundedCornerShape(10.dp),
                         )
                         // 内容列从 12dp 顶部内边距之后才开始；让这段卡片留白也能展开题目。
                         .singleClickWithoutConsumingSelection(
@@ -1384,12 +1416,17 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                         // 排序时文字选择无意义，整卡都是拖拽热区。
                                         // 题面用较亮的阅读标题色 + 较轻的 Medium 字重，
                                         // 与答案正文区分层级，同时避免 SemiBold 在深色卡上显得过厚。
+                                        val promptTitleStyle = ui.typography.itemTitle.copy(
+                                            fontSize = (store.settings.questionFontSize * 15f / 13f).sp,
+                                            lineHeight = (store.settings.questionFontSize * 22f / 13f).sp,
+                                            fontWeight = FontWeight.Medium,
+                                        )
                                         if (reorderMode) {
                                             QuestionPromptContent(
                                                 entry.question,
                                                 displayQuestion,
                                                 store.questionImageBaseDirectory(entry.sourcePath),
-                                                ui.typography.itemTitle.copy(fontWeight = FontWeight.Medium),
+                                                promptTitleStyle,
                                                 enableImagePreview = true,
                                                 onImageCopied = if (Platform.supportsQuestionImageActions) {
                                                     { copied -> store.showToast(if (copied) "图片已复制" else "复制图片失败") }
@@ -1405,12 +1442,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                                         entry.question,
                                                         displayQuestion,
                                                         store.questionImageBaseDirectory(entry.sourcePath),
-                                                        // 题面标题按字号设置值的 15/13 比例显示
-                                                        ui.typography.itemTitle.copy(
-                                                            fontSize = (store.settings.questionFontSize * 15f / 13f).sp,
-                                                            lineHeight = (store.settings.questionFontSize * 22f / 13f).sp,
-                                                            fontWeight = FontWeight.Medium,
-                                                        ),
+                                                        promptTitleStyle,
                                                         enableImagePreview = true,
                                                         onImageCopied = if (Platform.supportsQuestionImageActions) {
                                                             { copied -> store.showToast(if (copied) "图片已复制" else "复制图片失败") }
@@ -1506,42 +1538,33 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                     Spacer(Modifier.height(7.dp))
                                     Row(
                                         Modifier.fillMaxWidth().padding(top = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         if (!compact) {
-                                            Text("编辑", Modifier.clickable { editingEntry = entry }, fontSize = 13.sp, color = Theme.Accent)
-                                            Text(
-                                                "移动",
-                                                Modifier.clickable { Log.d("打开同源题目移动对话框 Q${entry.number}"); movingEntry = entry },
-                                                fontSize = 13.sp,
-                                                color = Theme.Muted,
-                                            )
-                                            Text(
-                                                "删除",
-                                                Modifier.clickable { Log.d("打开同源题目删除确认 Q${entry.number}"); deletingEntry = entry },
-                                                fontSize = 13.sp,
-                                                color = Theme.BadRed,
-                                            )
+                                            QuestionCardAction("编辑", color = Theme.Accent) { editingEntry = entry }
+                                            QuestionCardAction("移动", color = Theme.Muted) {
+                                                Log.d("打开同源题目移动对话框 Q${entry.number}")
+                                                movingEntry = entry
+                                            }
+                                            QuestionCardAction("删除", color = Theme.BadRed, danger = true) {
+                                                Log.d("打开同源题目删除确认 Q${entry.number}")
+                                                deletingEntry = entry
+                                            }
                                         }
                                         Spacer(Modifier.weight(1f))
-                                        Text(
-                                            "复制",
-                                            Modifier.clickable {
-                                                val content = "Q${entry.number}: ${entry.question}\n\nA:\n${entry.answer}"
-                                                runCatching {
-                                                    Platform.setClipboardText(content)
-                                                }.onSuccess {
-                                                    Log.i("题目与答案已复制 Q${entry.number}")
-                                                    store.showToast("已复制 Q${entry.number} 和答案")
-                                                }.onFailure { error ->
-                                                    Log.w("复制题目与答案失败 Q${entry.number}: ${error.message}")
-                                                    store.showToast("复制失败，请重试")
-                                                }
-                                            },
-                                            fontSize = 13.sp,
-                                            color = Theme.Accent,
-                                        )
+                                        QuestionCardAction("复制", color = Theme.Accent) {
+                                            val content = "Q${entry.number}: ${entry.question}\n\nA:\n${entry.answer}"
+                                            runCatching {
+                                                Platform.setClipboardText(content)
+                                            }.onSuccess {
+                                                Log.i("题目与答案已复制 Q${entry.number}")
+                                                store.showToast("已复制 Q${entry.number} 和答案")
+                                            }.onFailure { error ->
+                                                Log.w("复制题目与答案失败 Q${entry.number}: ${error.message}")
+                                                store.showToast("复制失败，请重试")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1687,10 +1710,13 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    deletingEntry = null
-                    store.deleteSourceQuestion(entry)
-                }) { Text("删除") }
+                AtlasDangerButton(
+                    text = "删除",
+                    onClick = {
+                        deletingEntry = null
+                        store.deleteSourceQuestion(entry)
+                    },
+                )
             },
             dismissButton = { OutlinedButton(onClick = { deletingEntry = null }) { Text("取消") } },
         )
@@ -2612,13 +2638,15 @@ private fun SourceQuestionTag(
         append("#$label")
         addStyle(SpanStyle(color = Theme.Muted.copy(alpha = 0.82f)), 0, 1)
     }
+    val canClick = editable && visible
     Text(
         text = displayText,
         modifier = Modifier
             .widthIn(max = 216.dp)
             .graphicsLayer { alpha = if (visible) 1f else 0f }
+            .then(if (canClick) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .clickable(
-                enabled = editable,
+                enabled = canClick,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
@@ -2629,6 +2657,43 @@ private fun SourceQuestionTag(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+@Composable
+private fun QuestionCardAction(
+    label: String,
+    color: Color,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val bg = when {
+        !hovered -> Color.Transparent
+        danger -> Theme.BadRed.copy(alpha = 0.14f)
+        else -> Theme.Hover
+    }
+    Box(
+        Modifier.clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            fontSize = 13.sp,
+            color = if (hovered && !danger && color == Theme.Muted) MaterialTheme.colorScheme.onSurface else color,
+        )
+    }
+}
+
+private fun questionStatusLabel(status: QuestionStatus): String = when (status) {
+    QuestionStatus.TODO -> "待学习"
+    QuestionStatus.LEARNING -> "学习中"
+    QuestionStatus.DONE -> "已完成"
 }
 
 @Composable
@@ -2647,17 +2712,19 @@ private fun QuestionStatusControl(
     onExpandedChange: (Boolean) -> Unit,
     onStatusSelected: (QuestionStatus) -> Unit,
 ) {
-    val description = when (status) {
-        QuestionStatus.TODO -> "待学习"
-        QuestionStatus.LEARNING -> "学习中"
-        QuestionStatus.DONE -> "已完成"
-    }
+    val description = questionStatusLabel(status)
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Box(modifier.size(24.dp)) {
         Box(
             Modifier.align(Alignment.Center)
                 .size(24.dp)
+                .clip(CircleShape)
+                .background(if (enabled && hovered) Theme.Hover else Color.Transparent)
+                .hoverable(interaction)
+                .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                 .semantics { contentDescription = "状态：$description" }
-                .clickable(enabled = enabled) { onExpandedChange(true) },
+                .clickable(enabled = enabled, interactionSource = interaction, indication = null) { onExpandedChange(true) },
             contentAlignment = Alignment.Center,
         ) {
             QuestionStatusGlyph(status, Modifier.size(18.dp))
@@ -2668,7 +2735,7 @@ private fun QuestionStatusControl(
         ) {
             QuestionStatus.values().forEach { candidate ->
                 DropdownMenuItem(
-                    text = { Text(candidate.key) },
+                    text = { Text(questionStatusLabel(candidate)) },
                     leadingIcon = { QuestionStatusGlyph(candidate, Modifier.size(18.dp)) },
                     onClick = { onStatusSelected(candidate) },
                 )
@@ -2726,11 +2793,21 @@ private fun QuestionStatusGlyph(status: QuestionStatus, modifier: Modifier = Mod
 @Composable
 private fun QuestionStatusChoice(status: QuestionStatus, selected: Boolean, onClick: () -> Unit) {
     val accent = questionStatusAccent(status)
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(8.dp)
     Surface(
-        color = if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
-        shape = RoundedCornerShape(8.dp),
+        color = when {
+            selected -> accent.copy(alpha = 0.14f)
+            hovered -> Theme.Hover
+            else -> Color.Transparent
+        },
+        shape = shape,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) accent else Theme.Muted.copy(alpha = 0.3f)),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clip(shape)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -2739,7 +2816,7 @@ private fun QuestionStatusChoice(status: QuestionStatus, selected: Boolean, onCl
         ) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
             Text(
-                status.key,
+                questionStatusLabel(status),
                 fontSize = 13.sp,
                 color = if (selected) accent else Theme.Muted,
             )

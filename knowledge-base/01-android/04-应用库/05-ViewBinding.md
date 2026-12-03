@@ -1,6 +1,6 @@
 # ViewBinding
 
-> androidx.viewbinding 视图绑定库学习资料。边界：本文回答 ViewBinding 的启用与绑定类生成、Activity/Fragment 用法、不同配置布局的字段类型处理；LayoutInflater 与 inflate 机制归 [02-View绘制.md](../05-ui/02-View绘制.md)，AppCompat 控件调包归 [04-AppCompat装配.md](04-AppCompat装配.md)。生成行为以所用 AGP 版本为准。Q 序列即结构，供 atlas 同源直读。
+> androidx.viewbinding 视图绑定库学习资料。边界：本文回答 ViewBinding 的启用与绑定类生成、Activity/Fragment 用法、不同配置布局的字段类型处理；LayoutInflater 与 inflate 机制归 [02-View绘制.md](../05-界面与窗口/01-View绘制.md)，AppCompat 控件调包归 [04-AppCompat装配.md](04-AppCompat装配.md)。生成行为以所用 AGP 版本为准。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] ViewBinding 是什么，怎样启用并生成绑定类？**
 

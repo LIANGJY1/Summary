@@ -205,11 +205,36 @@ fun ColorPickerDialog(
                     Canvas(
                         Modifier
                             .fillMaxWidth()
-                            .height(14.dp)
+                            .height(16.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .dragNormalized { nx, _ -> a = nx },
                     ) {
+                        val cell = 6.dp.toPx()
+                        var y = 0f
+                        var rowIdx = 0
+                        while (y < size.height) {
+                            var x = 0f
+                            var colIdx = 0
+                            while (x < size.width) {
+                                val light = (rowIdx + colIdx) % 2 == 0
+                                drawRect(
+                                    color = if (light) Color(0xFFCCCCCC) else Color(0xFF888888),
+                                    topLeft = Offset(x, y),
+                                    size = androidx.compose.ui.geometry.Size(
+                                        (cell).coerceAtMost(size.width - x),
+                                        (cell).coerceAtMost(size.height - y),
+                                    ),
+                                )
+                                x += cell
+                                colIdx++
+                            }
+                            y += cell
+                            rowIdx++
+                        }
                         drawRect(brush = Brush.horizontalGradient(listOf(pure.copy(alpha = 0f), pure)))
+                        val cx = a * size.width
+                        drawCircle(Color.White, radius = 6f, center = Offset(cx, size.height / 2f))
+                        drawCircle(Color.Black, radius = 6f, center = Offset(cx, size.height / 2f), style = Stroke(2f))
                     }
                 }
 

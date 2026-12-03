@@ -1,12 +1,17 @@
 package atlas.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,9 +58,9 @@ import atlas.core.AaosDebug
 /** AAOS 设备命令调试；输出与运行状态由 AppStore 持有。 */
 @Composable
 fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
+    val ui = atlasUiTokens()
     val run = store.aaosRunner.state.value
     var command by remember { mutableStateOf("") }
-    var deviceMenu by remember { mutableStateOf(false) }
     var followOutput by remember { mutableStateOf(true) }
     val outputScroll = rememberLazyListState()
 
@@ -60,27 +69,11 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
         if (followOutput && run.lines.isNotEmpty()) outputScroll.scrollToItem(run.lines.lastIndex)
     }
 
-    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("目标设备", fontSize = 12.sp, color = Theme.Muted)
-            androidx.compose.foundation.layout.Box {
-                OutlinedButton(onClick = { deviceMenu = true }) {
-                    Text(store.toolboxSerial ?: "未检测到设备", fontSize = 12.sp)
-                }
-                DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
-                    if (store.toolboxDevices.isEmpty()) {
-                        DropdownMenuItem(text = { Text("无在线设备") }, onClick = { deviceMenu = false })
-                    }
-                    store.toolboxDevices.forEach { serial ->
-                        DropdownMenuItem(
-                            text = { Text(serial) },
-                            onClick = { store.toolboxSerial = serial; deviceMenu = false },
-                        )
-                    }
-                }
-            }
-            OutlinedButton(onClick = { store.refreshToolboxDevices() }) { Text("刷新设备") }
-            Text("命令自动绑定所选设备", fontSize = 12.sp, color = Theme.Muted)
+    AtlasPanel(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DeviceSelectorRow(store = store, enabled = !run.running) {
+            Spacer(Modifier.weight(1f))
+            Text("命令自动绑定所选设备", style = ui.typography.caption, color = Theme.Muted)
         }
 
         // 命令控制区（验收卡 + 按钮组）整体收进滚动区，只占 1/3 高；
@@ -155,6 +148,7 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 72.dp),
             label = { Text("设备调试命令（可编辑）") },
             singleLine = true,
+            colors = atlasOutlinedTextFieldColors(),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
@@ -162,7 +156,7 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
                 enabled = !run.running && command.isNotBlank(),
             ) { Text("运行自定义命令") }
             OutlinedButton(onClick = store::stopAaosCommand, enabled = run.running) { Text("停止") }
-            if (run.running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            if (run.running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
             Text(
                 when {
                     run.running -> "执行中…"
@@ -171,37 +165,65 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
                     run.exitCode != null -> "执行失败 · exit ${run.exitCode}"
                     else -> "尚未运行"
                 },
-                fontSize = 12.sp,
+                style = ui.typography.secondary,
                 color = if (run.exitCode != null && run.exitCode !in listOf(0, -2)) Theme.BadRed else Theme.Muted,
             )
         }
 
         Surface(
             modifier = Modifier.weight(2f).fillMaxWidth(),
-            shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(8.dp),
             color = Theme.CodeBlock,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
         ) {
-            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Theme.Elevated.copy(alpha = 0.45f))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
                         if (run.command.isBlank()) "命令输出" else "命令输出 · ${run.command.lineSequence().first().take(90)}",
                         modifier = Modifier.weight(1f),
-                        fontSize = 12.sp,
+                        style = ui.typography.caption,
                         fontWeight = FontWeight.SemiBold,
                         color = Theme.Muted,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    TextButton(onClick = { followOutput = !followOutput }) {
-                        Text(if (followOutput) "暂停跟随" else "跟随输出", fontSize = 11.sp)
+                    if (run.lines.isNotEmpty()) {
+                        QuietTextAction("复制输出", onClick = {
+                            atlas.platform.Platform.setClipboardText(run.lines.joinToString("\n"))
+                            store.showToast("已复制命令输出")
+                        })
                     }
+                    QuietTextAction(if (followOutput) "暂停跟随" else "跟随输出", onClick = { followOutput = !followOutput })
                 }
-                LazyColumn(state = outputScroll, modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    items(run.lines) { line ->
-                        Text(line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp)
+                VDivider()
+                if (run.lines.isEmpty()) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("选择上方预设命令或输入自定义命令后运行", style = ui.typography.secondary, color = Theme.Muted)
+                    }
+                } else {
+                    androidx.compose.foundation.text.selection.SelectionContainer(Modifier.fillMaxWidth().weight(1f)) {
+                        LazyColumn(
+                            state = outputScroll,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            items(run.lines) { line ->
+                                Text(line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp)
+                            }
+                        }
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -216,10 +238,20 @@ private fun AcceptanceRow(
     onRun: () -> Unit,
     onFill: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).clickable(onClick = onToggle),
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(interactionSource = interaction, indication = null, onClick = onToggle),
         shape = RoundedCornerShape(9.dp),
-        color = if (expanded) Theme.Selected.copy(alpha = 0.5f) else Theme.CodeBlock.copy(alpha = 0.6f),
+        color = when {
+            expanded -> Theme.Selected.copy(alpha = 0.5f)
+            hovered -> Theme.Hover
+            else -> Theme.CodeBlock.copy(alpha = 0.6f)
+        },
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
     ) {
         Column(
@@ -245,7 +277,12 @@ private fun AcceptanceRow(
                     onClick = onFill,
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp),
                 ) { Text("填入", fontSize = 11.sp) }
-                Text(if (expanded) "▾" else "▸", fontSize = 10.sp, color = Theme.Muted)
+                Icon(
+                    TreeChevronIcon,
+                    contentDescription = if (expanded) "收起" else "展开",
+                    modifier = Modifier.size(13.dp).rotate(if (expanded) 90f else 0f),
+                    tint = Theme.Muted,
+                )
             }
             Text(
                 preset.description,

@@ -1,6 +1,6 @@
 # Activity 启动、任务栈与 Intent 匹配
 
-> 学习资料（文章模式沉淀）。主线：从 Launcher 点击到 Activity 可见的完整启动链（Launcher 准备 → ATMS 裁决 → 进程启动 → ActivityThread 初始化 → 事务执行）、startActivityInner 八阶段任务决策、launchMode 与 Intent flag 的叠加语义、Intent Filter 匹配规则与包可见性、taskAffinity 与任务栈场景推演。启动链源码走读按文章 Android 14（android-14.0.0_r9）口径，关键类与方法已在本地 AAOS13 源码（Android 13）核对存在性，版本差异加边界句。生命周期与首帧时序见 [01-Activity生命周期.md](../05-ui/01-Activity生命周期.md)，窗口挂接与显示见 [04-窗口系统.md](../05-ui/04-窗口系统.md)，Zygote 机制见 [02-系统启动/04-Zygote与进程.md](../02-系统启动/04-Zygote与进程.md)，四大组件总览见 [01-四大组件.md](01-四大组件.md)。Q 序列即结构，供 atlas 同源直读。
+> 学习资料（文章模式沉淀）。主线：从 Launcher 点击到 Activity 可见的完整启动链（Launcher 准备 → ATMS 裁决 → 进程启动 → ActivityThread 初始化 → 事务执行）、startActivityInner 八阶段任务决策、launchMode 与 Intent flag 的叠加语义、Intent Filter 匹配规则与包可见性、taskAffinity 与任务栈场景推演。启动链源码走读按文章 Android 14（android-14.0.0_r9）口径，关键类与方法已在本地 AAOS13 源码（Android 13）核对存在性，版本差异加边界句。生命周期与首帧时序见 [01-Activity生命周期.md](../03-应用框架/09-Activity生命周期.md)，窗口挂接与显示见 [04-窗口系统.md](../05-界面与窗口/03-窗口对象与层级.md)，Zygote 机制见 [02-系统启动/04-Zygote与进程.md](../02-系统启动/04-Zygote与进程.md)，四大组件总览见 [01-四大组件.md](01-四大组件.md)。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] Launcher 怎样把图标点击收口到统一分发点？**
 

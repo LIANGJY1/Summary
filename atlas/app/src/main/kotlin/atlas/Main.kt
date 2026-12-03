@@ -34,10 +34,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isForwardPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +66,7 @@ import atlas.ui.VDivider
 import atlas.ui.WindowControlButtons
 import atlas.ui.WindowResizeBorders
 import atlas.ui.appTitleBarDrag
+import atlas.ui.atlasOutlinedTextFieldColors
 import atlas.ui.atlasUiTokens
 import kotlinx.coroutines.delay
 import atlas.core.Log
@@ -231,22 +235,25 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
         }
     }
     if (!store.libraryReady) {
-        // 建库页同样使用自定义标题栏（窗口已无系统装饰）
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .appTitleBarDrag(windowState)
-                    .background(Theme.Panel)
-                    .padding(horizontal = ui.spacing.page, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent)
-                Spacer(Modifier.weight(1f))
-                WindowControlButtons(windowState, onClose)
+        // 建库页同样使用自定义标题栏与窗口缩放热区（窗口已无系统装饰）
+        WindowResizeBorders(windowState) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .appTitleBarDrag(windowState)
+                        .background(Theme.Panel)
+                        .height(50.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent)
+                    Spacer(Modifier.weight(1f))
+                    WindowControlButtons(windowState, onClose)
+                }
+                VDivider()
+                SetupView(store)
             }
-            VDivider()
-            SetupView(store)
         }
         return
     }
@@ -328,7 +335,7 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
         ) {
             Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent, maxLines = 1)
             Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(19.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant))
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)))
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 DesktopPage.tabs.forEach { page ->
                     NavTab(page.label, active = tab == page) {
@@ -359,16 +366,28 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
             }
         }
         // 状态栏
+        VDivider()
         Row(
             Modifier.fillMaxWidth()
                 .background(Theme.Panel)
                 .padding(horizontal = ui.spacing.page, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // 行高显式收紧：裸 fontSize 会继承默认字体的行盒（~20sp），把整条状态栏撑高（2026-09-29 反馈）
-            Text("条目 ${store.notes.size}", fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted)
+            Text("条目 ${store.notes.size}", fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            store.toast.value?.let { Text(it, fontSize = 11.sp, lineHeight = 13.sp, color = Theme.OkGreen) }
+            store.toast.value?.let { msg ->
+                val isError = msg.contains("失败") || msg.contains("错误") || msg.contains("不存在") || msg.contains("异常")
+                Text(
+                    msg,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    color = if (isError) Theme.BadRed else Theme.OkGreen,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
     }
@@ -400,7 +419,9 @@ private fun NavTab(label: String, active: Boolean, role: Role = Role.Tab, onClic
             .height(34.dp)
             .widthIn(min = 50.dp)
             .clip(shape)
+            .then(if (focused) Modifier.border(1.dp, Theme.Focus.copy(alpha = 0.72f), shape) else Modifier)
             .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
             .selectable(active, interaction, indication = null, role = role, onClick = onClick)
             .background(
                 when {
@@ -429,11 +450,13 @@ private fun SearchControl(onClick: () -> Unit) {
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(8.dp)
     val color = MaterialTheme.colorScheme.onSurface
+    val borderColor = if (focused) Theme.Focus.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)
     Row(
         Modifier.height(34.dp).clip(shape)
             .background(if (hovered || focused) Theme.Hover else Theme.InputBg)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .border(1.dp, borderColor, shape)
             .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -444,47 +467,63 @@ private fun SearchControl(onClick: () -> Unit) {
             drawLine(color, center * 1.22f, Offset(size.width * 0.90f, size.height * 0.90f), 1.4.dp.toPx(), StrokeCap.Round)
         }
         Text("搜索", color = color, fontSize = 12.sp, maxLines = 1)
-        Text("Ctrl+K", color = Theme.Muted, fontSize = 10.sp, maxLines = 1)
+        Text("Ctrl+K", color = Theme.Muted, fontSize = 11.sp, maxLines = 1)
     }
 }
 
 @Composable
 fun SetupView(store: AppStore) {
+    val ui = atlasUiTokens()
     var path by remember { mutableStateOf(store.settings.libraryPath) }
-    Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 28.sp)
-        Text(
-            "把一个 markdown 目录变成：可检索的知识库 + 闪卡复习 + 学习任务队列。\n" +
-                "零模型、零网络：检索与复习全部本地；出题、批改等 AI 能力由你的编码代理（ZCode/Codex）完成。",
-            fontSize = 14.sp, color = Theme.Muted, lineHeight = 22.sp,
-        )
-        store.bootError?.let {
-            Text(it, color = Theme.BadRed, fontSize = 12.sp)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("Atlas", style = ui.typography.pageTitle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold))
+            Text(
+                "把一个 markdown 目录变成：可检索的知识库 + 闪卡复习 + 学习任务队列。\n" +
+                    "零模型、零网络：检索与复习全部本地；出题、批改等 AI 能力由你的编码代理（ZCode/Codex）完成。",
+                style = ui.typography.body, color = Theme.Muted,
+            )
+            store.bootError?.let {
+                Text(it, color = Theme.BadRed, style = ui.typography.secondary)
+            }
+            store.toast.value?.let {
+                Text(it, color = Theme.BadRed, style = ui.typography.secondary)
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = path,
+                    onValueChange = { path = it },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("知识库目录（选一个 md 文件夹）") },
+                    singleLine = true,
+                    colors = atlasOutlinedTextFieldColors(),
+                )
+                Button(onClick = {
+                    val chooser = JFileChooser(File(path.ifBlank { System.getProperty("user.home") }))
+                    chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+                    chooser.dialogTitle = "选择知识库目录"
+                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) path = chooser.selectedFile.absolutePath
+                }) { Text("选择目录") }
+                Button(onClick = {
+                    try {
+                        Log.i("SetupView 请求打开库 path=$path")
+                        if (File(path).isDirectory) store.openLibrary(path, rescanIfNeeded = true)
+                        else { Log.w("SetupView 打开失败：目录不存在 $path"); store.showToast("目录不存在") }
+                    } catch (e: Exception) {
+                        Log.e("SetupView 打开库异常 path=$path", e)
+                        store.showToast("打开失败：${e.message}")
+                    }
+                }) { Text("打开这个库") }
+            }
+            Text(
+                "题库直接读取知识库里的 Markdown。计划、Bug 跟踪和共享配置保存在库内的 atlas/ 目录。",
+                style = ui.typography.secondary, color = Theme.Muted,
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(path, { path = it }, Modifier.weight(1f), label = { Text("知识库目录（选一个 md 文件夹）") }, singleLine = true)
-            Button(onClick = {
-                val chooser = JFileChooser(File(path.ifBlank { System.getProperty("user.home") }))
-                chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-                chooser.dialogTitle = "选择知识库目录"
-                if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) path = chooser.selectedFile.absolutePath
-            }) { Text("选择目录") }
-            Button(onClick = {
-                try {
-                    Log.i("SetupView 请求打开库 path=$path")
-                    if (File(path).isDirectory) store.openLibrary(path, rescanIfNeeded = true)
-                    else { Log.w("SetupView 打开失败：目录不存在 $path"); store.showToast("目录不存在") }
-                } catch (e: Exception) {
-                    Log.e("SetupView 打开库异常 path=$path", e)
-                    store.showToast("打开失败：${e.message}")
-                }
-            }) { Text("打开这个库") }
-        }
-        Text(
-            "题库直接读取知识库里的 Markdown。计划、Bug 跟踪和共享配置保存在库内的 atlas/ 目录。",
-            fontSize = 12.sp, color = Theme.Muted, lineHeight = 18.sp,
-        )
     }
 }
 

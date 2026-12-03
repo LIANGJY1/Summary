@@ -8,7 +8,7 @@ Glide 4 的请求从目标尺寸和缓存查找开始，到资源交付才完成
 2. **查找与生成：**Engine 先查可复用资源，未命中才按策略读取来源、解码和变换。缓存命中会跳过部分工作。
 3. **交付与显示：**Target 接收资源，ImageView 再参与绘制。`RequestListener.onResourceReady()` 早于 `Target.onResourceReady()`，成功回调不等于图片已出现在显示帧。
 
-依据为 Glide 4《Targets》《Caching》和《RequestListener》。图片缓存、预取和可见时间分析见[加载链路与加载库](../14-performance/01-应用/06-图片加载/03-加载链路与加载库.md)。
+依据为 Glide 4《Targets》《Caching》和《RequestListener》。图片缓存、预取和可见时间分析见[加载链路与加载库](../14-性能优化/01-应用/06-图片加载/03-加载链路与加载库.md)。
 
 **Q2: [learning] Glide.with() 的不同入口如何决定请求绑定到哪个生命周期？选错入口会有什么后果？**
 
@@ -40,7 +40,7 @@ Engine.load 在同一把锁内依次查活跃资源表和内存缓存，命中�
 3. **进行中任务（EngineJob）：**查 jobs 表是否有相同 EngineKey 的任务。有则 addCallback 合并，避免重复下载与解码。无则创建 EngineJob 与 DecodeJob 并登记。
 4. **释放回流：**Target 被清除或被新请求替换时引用计数减一。计数归零触发 Engine.onResourceReleased，把资源从活跃表移出，可缓存资源放回内存缓存，设置了 skipMemoryCache 的资源直接回收。
 
-设置 skipMemoryCache(true) 会跳过前两级查找，资源释放后也不进内存缓存。各缓存层分别省掉哪些工作、命中率如何调优，见[加载链路与加载库](../14-performance/01-应用/06-图片加载/03-加载链路与加载库.md)。
+设置 skipMemoryCache(true) 会跳过前两级查找，资源释放后也不进内存缓存。各缓存层分别省掉哪些工作、命中率如何调优，见[加载链路与加载库](../14-性能优化/01-应用/06-图片加载/03-加载链路与加载库.md)。
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 Engine.loadFromMemory、Engine.getEngineResourceFromCache、Engine.onResourceReleased 与 ActiveResources。
 
@@ -61,7 +61,7 @@ DecodeJob 把取数拆成三个按成本升序排列的生成器，前一个取�
 3. 新建一个 DataCacheGenerator 从缓存文件读取并解码，解码入口因此收敛为 File 一种。
 4. 写入失败或策略不允许缓存时，直接用内存中的数据解码。
 
-先落盘的收益是弱网下载中断后重试不重复下载，且后续不同尺寸的请求可直接命中原始数据缓存。默认策略 DiskCacheStrategy.AUTOMATIC 的规则是：远程数据（DataSource.REMOTE）只写原始数据，本地数据只写变换后的资源，两种缓存都允许读取。各策略如何选择，见[加载链路与加载库](../14-performance/01-应用/06-图片加载/03-加载链路与加载库.md)。
+先落盘的收益是弱网下载中断后重试不重复下载，且后续不同尺寸的请求可直接命中原始数据缓存。默认策略 DiskCacheStrategy.AUTOMATIC 的规则是：远程数据（DataSource.REMOTE）只写原始数据，本地数据只写变换后的资源，两种缓存都允许读取。各策略如何选择，见[加载链路与加载库](../14-性能优化/01-应用/06-图片加载/03-加载链路与加载库.md)。
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 DecodeJob、ResourceCacheGenerator、DataCacheGenerator、SourceGenerator 与 DiskCacheStrategy。
 

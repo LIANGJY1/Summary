@@ -1,6 +1,6 @@
 # Fragment 生命周期与 ViewModel 作用域
 
-> 学习资料（文章模式沉淀）。主线：Fragment 概念与静态/动态添加、返回栈与双向通信、Fragment 实例生命周期与视图生命周期的两段式分离、viewLifecycleOwner 观察契约、show/hide、replace 与 ViewPager2 三种页面切换方式的视图保留与回退语义、FragmentManager 事务的三个 commit 方法边界、ViewModel 的作用域选择与观察者绑定。按 AndroidX Fragment 通用行为描述（视图生命周期自 AndroidX Fragment 1.2.0 起提供），具体异常时点随 AndroidX 版本核对。Activity 生命周期见 [01-Activity生命周期.md](../05-ui/01-Activity生命周期.md)。Q 序列即结构，供 atlas 同源直读。
+> 学习资料（文章模式沉淀）。主线：Fragment 概念与静态/动态添加、返回栈与双向通信、Fragment 实例生命周期与视图生命周期的两段式分离、viewLifecycleOwner 观察契约、show/hide、replace 与 ViewPager2 三种页面切换方式的视图保留与回退语义、FragmentManager 事务的三个 commit 方法边界、ViewModel 的作用域选择与观察者绑定。按 AndroidX Fragment 通用行为描述（视图生命周期自 AndroidX Fragment 1.2.0 起提供），具体异常时点随 AndroidX 版本核对。Activity 生命周期见 [01-Activity生命周期.md](../03-应用框架/09-Activity生命周期.md)。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] Fragment 是什么，静态添加与动态添加各怎样把 Fragment 装入 Activity？**
 

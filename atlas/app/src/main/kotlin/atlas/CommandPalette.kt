@@ -1,10 +1,16 @@
 package atlas
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -13,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -21,28 +28,43 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import atlas.core.Log
 import atlas.ui.Theme
+import atlas.ui.atlasOutlinedTextFieldColors
+import atlas.ui.atlasUiTokens
 
 /** 顶栏搜索与 Ctrl+K 共用的搜索浮层。 */
 @Composable
 fun CommandPalette(store: AppStore, onDismiss: () -> Unit) {
+    val ui = atlasUiTokens()
     var query by remember { mutableStateOf("") }
     var idx by remember { mutableStateOf(0) }
     val searchFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val hits = remember(query) {
         if (query.isBlank()) emptyList()
         else Log.timed("Ctrl+K 即时搜索 q=$query", warnMs = 300, logAlways = false) { store.search(query) }.take(20)
     }
-    Dialog(onDismissRequest = { Log.d("命令面板关闭（点击外部）"); onDismiss() }) {
+    LaunchedEffect(idx, hits.size) {
+        if (hits.isNotEmpty() && idx in hits.indices) {
+            listState.animateScrollToItem(idx)
+        }
+    }
+    Dialog(
+        onDismissRequest = { Log.d("命令面板关闭（点击外部）"); onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         LaunchedEffect(searchFocus) { searchFocus.requestFocus() }
         Surface(
-            Modifier.fillMaxWidth(0.6f).heightIn(min = 120.dp, max = 480.dp)
+            Modifier.fillMaxWidth(0.72f).widthIn(min = 480.dp, max = 680.dp).heightIn(min = 132.dp, max = 520.dp)
                 .onPreviewKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown) {
                         when (e.key) {
@@ -60,29 +82,63 @@ fun CommandPalette(store: AppStore, onDismiss: () -> Unit) {
                     } else false
                 },
             shape = MaterialTheme.shapes.medium,
-            color = Theme.Panel,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)),
-            tonalElevation = 3.dp,
+            color = Theme.Elevated,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)),
+            shadowElevation = 12.dp,
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(ui.spacing.item)) {
                 OutlinedTextField(
-                    query, { query = it; idx = 0 }, Modifier.fillMaxWidth().focusRequester(searchFocus),
-                    placeholder = { Text("搜索全库") }, singleLine = true,
+                    value = query,
+                    onValueChange = { query = it; idx = 0 },
+                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+                    placeholder = { Text("搜索全库") },
+                    singleLine = true,
+                    colors = atlasOutlinedTextFieldColors(),
                 )
-                if (query.isNotBlank() && hits.isEmpty()) Text("库中没有找到相关内容。", color = Theme.Muted, fontSize = 12.sp)
-                LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(hits.withIndex().toList(), key = { it.value.hashCode() }) { (i, h) ->
+                if (query.isNotBlank() && hits.isEmpty()) {
+                    Text("库中没有找到相关内容。", color = Theme.Muted, style = ui.typography.secondary)
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    itemsIndexed(hits, key = { i, h -> "$i:${h.path}:${h.section}" }) { i, h ->
+                        val interaction = remember { MutableInteractionSource() }
+                        val hovered by interaction.collectIsHoveredAsState()
                         Column(
                             Modifier.fillMaxWidth()
-                                .clickable {
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    when {
+                                        i == idx -> Theme.Selected
+                                        hovered -> Theme.Hover
+                                        else -> Color.Transparent
+                                    },
+                                )
+                                .hoverable(interaction)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(interactionSource = interaction, indication = null) {
                                     Log.i("命令面板点击打开 → ${h.path}##${h.section}")
                                     store.requestPreview(h.path); onDismiss()
                                 }
-                                .background(if (i == idx) Theme.Selected else Color.Transparent)
-                                .padding(6.dp),
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text("${h.path}  ##${h.section}", fontSize = 11.sp, color = Theme.Info, fontFamily = FontFamily.Monospace, maxLines = 1)
-                            Text(h.snippet, fontSize = 12.sp, maxLines = 2)
+                            Text(
+                                "${h.path}  ##${h.section}",
+                                style = ui.typography.caption,
+                                color = Theme.Info,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                h.snippet,
+                                style = ui.typography.secondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -94,7 +150,7 @@ fun CommandPalette(store: AppStore, onDismiss: () -> Unit) {
                         store.showToast("已复制问题 + 相关笔记全文，粘贴给 AI 即可")
                         onDismiss()
                     }, enabled = query.isNotBlank()) { Text("复制为上下文包") }
-                    Text("回车打开 · Esc 关闭", fontSize = 11.sp, color = Theme.Muted)
+                    Text("↑↓ 选择 · 回车打开 · Esc 关闭", style = ui.typography.caption, color = Theme.Muted)
                 }
             }
         }

@@ -35,16 +35,11 @@ fun TypographySettingsPage(store: AppStore, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
     ) {
         Column(
-            Modifier.widthIn(max = 980.dp).fillMaxWidth(),
+            Modifier.widthIn(max = 980.dp).fillMaxWidth().align(Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "‹ 返回",
-                    Modifier.clickable(onClick = onBack).padding(horizontal = 4.dp, vertical = 2.dp),
-                    fontSize = 14.sp,
-                    color = Theme.Accent,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsBackButton(onBack)
                 Text("字号与行距", style = ui.typography.pageTitle, color = Theme.MdH1)
             }
 
