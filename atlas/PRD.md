@@ -649,7 +649,7 @@ Markdown 只保留一套“阅读优化”样式，删除“经典样式”及�
 #### 6.4.73 萌宠天气服务联调入口（2026-10-06）
 
 - 「天气服务联调」与 `weather_rain/weather_snow` 状态机直注分开：基于 `tianQ_pull/tq.bat` 实际方法，把本机天气 JSON 模板的 `data.live.weather_code`、`weather_CN` 替换为选定 case，然后按“force-stop 天气 App → 清设备临时文件 → adb push → run-as 写入 `files/weather_backdoor.json` → 校验文件 → `am start -S` 后门 Activity → 清理临时文件”执行。测试 App 数据清理是单独的二次确认操作，不属于默认注入流程。
-- case 代表值覆盖雨 `10`（所给样本原值）、`301`、雨夹雪 `6`、雪 `14`/`302`、暴雪 `17`、非雨雪晴 `0`、未知 `99`；完整映射依据天气现象码表 PDF 与 `project/yadi/pet/entries/SRS_011.md`：雨/雨夹雪 `3–12,19,21–25,301` 映射雨动作，雪 `13–17,26–28,302` 映射雪动作，其他天气不触发。文件只改 `live` 对象字段，保留模板其余数据；本机临时变体在成功、失败或停止后均清理。
+- case 代表值覆盖雨 `10`（所给样本原值）、`301`、雨夹雪 `6`、雪 `14`/`302`、暴雪 `17`、非雨雪晴 `0`、未知 `99`；完整映射依据天气现象码表 PDF 与 `project/yadi/pet/entries/SRS_011-天气状态.md`：雨/雨夹雪 `3–12,19,21–25,301` 映射雨动作，雪 `13–17,26–28,302` 映射雪动作，其他天气不触发。文件只改 `live` 对象字段，保留模板其余数据；本机临时变体在成功、失败或停止后均清理。
 - 联调前提：设备已连接且目标天气 App 包 `com.android.ext.autoweather` 支持 `run-as`（debuggable）与 `WeatherBackdoorActivity`；Launcher 萌宠调试注入开关无需开启，因为这里验证的是天气 App → Weather SDK → Launcher 的服务链。状态机竞合/进程周期单次行为仍用原 100 个 PetDebugInjector case 验证。
 
 #### 6.4.74 输入法修复工具（2026-10-13）
