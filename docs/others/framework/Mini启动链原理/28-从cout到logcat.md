@@ -113,4 +113,4 @@ sleep 2; cat logd.out
 
 ## 延伸
 
-AAOS 的 logd 全貌（含 logd.auditctl、reinit）在 `system/logging/logd/`；《Android分区与镜像》[第 14 章 14.10 节](../Android分区与镜像/14-包扫描：系统怎样认出预置应用.md)讲 zygote/SystemServer，[第 18 章 18.3.2 节](../Android分区与镜像/18-验证手册.md)展示启动期的 boot_progress 事件时间线。
+AAOS 的 logd 全貌（含 logd.auditctl、reinit）在 `system/logging/logd/`；《Android分区与镜像》[第 14 章 14.10 节](../Android分区与镜像/05-应用与数据篇/14-预置应用包扫描.md)讲 zygote/SystemServer，[第 18 章 18.3.2 节](../Android分区与镜像/06-实践与附录/01-端到端验证手册.md)展示启动期的 boot_progress 事件时间线。

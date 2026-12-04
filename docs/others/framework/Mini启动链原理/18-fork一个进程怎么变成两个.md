@@ -198,4 +198,4 @@ pid_t StartService(Service &svc) {
 
 ## 延伸
 
-wait 收割与退出状态见 19 篇；AAOS init 的 fork 前准备（namespace、uid/gid、capabilities）在 `SetProcessAttributesAndCaps`（`system/core/init/service.cpp:221`）——《Android分区与镜像》[附录 A 的 A.4 节](../Android分区与镜像/附录A-Mini对照.md)对照服务监管。
+wait 收割与退出状态见 19 篇；AAOS init 的 fork 前准备（namespace、uid/gid、capabilities）在 `SetProcessAttributesAndCaps`（`system/core/init/service.cpp:221`）——《Android分区与镜像》[附录 A 的 A.4 节](../Android分区与镜像/06-实践与附录/02-附录A-MiniAndroid对照.md)对照服务监管。

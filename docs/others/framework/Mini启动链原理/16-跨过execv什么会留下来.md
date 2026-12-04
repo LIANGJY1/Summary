@@ -113,4 +113,4 @@ AAOS 的 socket 交付（`Descriptor::Publish`）与 Mini 的 `PublishSocket` �
 
 ## 延伸
 
-《Android分区与镜像》[第 11 章 11.14 节](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)（ueventd）与[附录 A 的 A.4.2 节](../Android分区与镜像/附录A-Mini对照.md)（socket 交付）；26 篇把交付链完整拆开。
+《Android分区与镜像》[第 11 章 11.14 节](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)（ueventd）与[附录 A 的 A.4.2 节](../Android分区与镜像/06-实践与附录/02-附录A-MiniAndroid对照.md)（socket 交付）；26 篇把交付链完整拆开。

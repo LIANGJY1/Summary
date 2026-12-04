@@ -176,4 +176,4 @@ void __init prepare_namespace(void)
 
 ## 延伸
 
-AAOS 的第一个用户态程序也是同一个机制选出来的——《Android分区与镜像》[第 11 章 11.1 节与第 12 章](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)讲它的三阶段 execv 接力。
+AAOS 的第一个用户态程序也是同一个机制选出来的——《Android分区与镜像》[第 11 章 11.1 节与第 12 章](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)讲它的三阶段 execv 接力。

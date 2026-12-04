@@ -170,4 +170,4 @@ Mini 的两个 init 都 `-static`（学习记录 01 §2 的对比结论）。代
 
 ## 延伸
 
-execve 的完整换血过程（地址空间、栈、信号）在 13 篇展开；《Android分区与镜像》[第 18 章 18.1.7 节](../Android分区与镜像/18-验证手册.md)的 `unpack_bootimg` 可以直接看真机 ramdisk 里带了哪些库。
+execve 的完整换血过程（地址空间、栈、信号）在 13 篇展开；《Android分区与镜像》[第 18 章 18.1.7 节](../Android分区与镜像/06-实践与附录/01-端到端验证手册.md)的 `unpack_bootimg` 可以直接看真机 ramdisk 里带了哪些库。

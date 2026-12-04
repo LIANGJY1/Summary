@@ -161,4 +161,4 @@ Mini 的两次接力正是这套机制：`first_stage_init.cpp` 末尾把 PID 1 
 
 ## 延伸
 
-AAOS 用两次 `execv` 完成三阶段接力，依次经过 `first_stage`、`selinux_setup` 和 `second_stage`。见《Android 分区与镜像》的[第 11 章 11.1 节与第 12 章](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)。
+AAOS 用两次 `execv` 完成三阶段接力，依次经过 `first_stage`、`selinux_setup` 和 `second_stage`。见《Android 分区与镜像》的[第 11 章 11.1 节与第 12 章](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)。

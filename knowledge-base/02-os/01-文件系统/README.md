@@ -7,4 +7,4 @@
 - [`05-VFS与挂载.md`](05-VFS与挂载.md)（9 题）：文件系统实例与挂载、VFS 概念、虚拟文件系统解析（三个核心特性/v-node 结构/vnode 与 inode 辨析）、fstab、OverlayFS、文件的挂载解析（教材三步与 Linux 流程/bind mount/mount namespace）、mount 系统调用、挂载点遮盖验证与镜像挂载、NFS。三个核心特性、v-node、vnode/inode 辨析并入虚拟文件系统解析；bind mount、mount namespace、教材挂载三步并入文件的挂载解析。
 - [`06-文件系统布局.md`](06-文件系统布局.md)（14 题）：文件系统实现种类（磁盘/伪/网络）、F2FS 与 EROFS、盘上数据结构三件套（超级块/索引节点/目录项分工与按名存取）、层次结构和布局（纵向七层/分层理由/格式化与分区布局/外存与内存结构）、ext4 结构与日志（含超级块魔数与偏移、extent 块映射）、伪文件系统、proc/procfs/devtmpfs、崩溃恢复与快照、WAFL。磁盘与内存信息自 03 移入。
 
-大容量存储（块设备、磁盘调度、RAID）归 [../09-大容量存储/](../09-大容量存储/README.md)。
+大容量存储（块设备、磁盘调度、RAID）归 [输入输出管理](../08-输入输出管理/README.md)。

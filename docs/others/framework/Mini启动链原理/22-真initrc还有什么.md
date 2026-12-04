@@ -189,4 +189,4 @@ Unknown rc line:     start foo
 
 ## 延伸
 
-触发链与 `mount_all` 的关系见《Android 分区与镜像》的[第 12 章 12.12 节与第 13 章](../Android分区与镜像/12-init第二阶段：属性、SELinux与触发链.md)。属性服务可在 Mini 05 阶段实装时对照。
+触发链与 `mount_all` 的关系见《Android 分区与镜像》的[第 12 章 12.12 节与第 13 章](../Android分区与镜像/04-开机与挂载篇/12-init第二阶段与SELinux触发链.md)。属性服务可在 Mini 05 阶段实装时对照。

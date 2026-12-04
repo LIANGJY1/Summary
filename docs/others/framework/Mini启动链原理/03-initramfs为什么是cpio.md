@@ -192,4 +192,4 @@ mkfs.ext4 -d system_root -L system build/system.img 64M
 
 ## 延伸
 
-AAOS 的 ramdisk 也是 newc 格式，内容由构建系统按模块依赖生成。见《Android 分区与镜像》的[第 7 章 引导镜像](../Android分区与镜像/07-校验与签名：镜像怎样获得设备信任.md)与[第 5 章 构建产物](../Android分区与镜像/05-构建期：模块怎样进入分区.md)。
+AAOS 的 ramdisk 也是 newc 格式，内容由构建系统按模块依赖生成。见《Android 分区与镜像》的[第 7 章 引导镜像](../Android分区与镜像/02-构建篇/07-AVB校验与镜像签名.md)与[第 5 章 构建产物](../Android分区与镜像/02-构建篇/05-模块归属与分区暂存.md)。

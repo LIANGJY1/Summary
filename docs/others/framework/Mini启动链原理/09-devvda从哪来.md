@@ -87,4 +87,4 @@ Mounted /dev/vda at /system, /system/bin/init ready.
 
 ## 延伸
 
-真机用 GPT 分区名和 `by-name` 符号链接定位分区。见《Android 分区与镜像》的[第 3 章 块设备与分区名](../Android分区与镜像/03-分区与块设备：存储空间怎样划分.md)和[第 11 章 11.14 节 ueventd](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)。
+真机用 GPT 分区名和 `by-name` 符号链接定位分区。见《Android 分区与镜像》的[第 3 章 块设备与分区名](../Android分区与镜像/01-基础篇/01-块设备与分区.md)和[第 11 章 11.14 节 ueventd](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)。

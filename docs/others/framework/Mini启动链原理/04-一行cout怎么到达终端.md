@@ -210,4 +210,4 @@ write(1, "hello from tiny init, pid = 8192\n", 33) = 33
 
 ## 延伸
 
-真机 Android 弃用 devtmpfs、改用 tmpfs + ueventd 的原因（细粒度权限与 SELinux 标签）——《Android分区与镜像》[第 11 章 11.12 节](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)和[第 11 章 11.14 节](../Android分区与镜像/11-init第一阶段：先让系统分区可读.md)。
+真机 Android 弃用 devtmpfs、改用 tmpfs + ueventd 的原因（细粒度权限与 SELinux 标签）——《Android分区与镜像》[第 11 章 11.12 节](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)和[第 11 章 11.14 节](../Android分区与镜像/04-开机与挂载篇/11-init第一阶段与逻辑分区挂载.md)。
