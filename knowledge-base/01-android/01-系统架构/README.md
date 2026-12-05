@@ -2,7 +2,7 @@
 
 > Android 平台分层、Binder、HAL、ART、包管理、沙箱、私密空间、权限与 SELinux。
 
-1. [Android 系统架构](01-系统架构.md)（18 题）
+1. [Android 系统架构](01-系统架构.md)（19 题）
 2. [Binder](02-Binder.md)（24 题）
 3. [SystemServer](03-SystemServer.md)（9 题）
 4. [HAL](04-HAL.md)（5 题）
@@ -14,4 +14,4 @@
 10. [Android 权限系统](10-权限系统.md)（11 题）
 11. [Android SELinux](11-SELinux.md)（27 题）
 
-共 11 册、162 题。
+共 11 册、163 题。

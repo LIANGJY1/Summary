@@ -1,6 +1,6 @@
 # Room
 
-> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移设计策略与离线优先事务的实战归 [07-应用存储实践.md](07-应用存储实践.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。Q 序列即结构，供 atlas 同源直读。
+> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移设计策略与离线优先事务的实战归 [07-应用存储实践.md](06-应用存储实践.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [learning] @Database 与 @Dao 的实现代码从哪里来？为什么 SQL 写错在编译期就报错？**
 
@@ -56,6 +56,6 @@ suspend DAO 方法由 Room 内部的查询执行器调度，不在调用方线�
 3. **autoMigration**：以编译期导出的相邻版本 schema JSON 为输入，自动推导加列、加表等结构变化；涉及复杂变换（改列类型、拆表）时用 `@AutoMigration(spec = ...)` 的规范类声明删除列的替身或转换逻辑——没有 schema 导出就没有 autoMigration。
 4. **测试锚点**：MigrationTestHelper 依据历史 schema JSON 构造旧版本库、跑迁移、再校验新版本结构——迁移测试能在 JVM 上跑通的前提正是 Q1 的 exportSchema 产物被提交进版本库。
 
-与实战册的分工：迁移设计策略（大表回填、破坏性重建的取舍）见 [07-应用存储实践.md](07-应用存储实践.md) 的迁移题；本题只回答机制上的校验与执行路径。
+与实战册的分工：迁移设计策略（大表回填、破坏性重建的取舍）见 [07-应用存储实践.md](06-应用存储实践.md) 的迁移题；本题只回答机制上的校验与执行路径。
 
 依据：Android Developers《Migrate your Room database》与 autoMigration 文档。

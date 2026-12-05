@@ -14,7 +14,20 @@
 
 挂载会暂时遮蔽挂载点原有内容。例如，原目录中的 `old.txt` 没有被删除，卸载后会重新可见。同一路径指向什么还取决于进程的挂载命名空间；即使文件可见，访问仍需相应权限。
 
-**Q2: [done] VFS 是什么，解决了什么问题？**
+**Q2: [learning] 路径访问怎样按最长匹配挂载点定位到文件系统？**
+
+内核解析一条完整路径时遵循一条铁律：完整路径 = 最长匹配挂载点 + 文件系统内部路径。多个挂载点都能匹配路径前缀时取最长的那个，从它切入对应文件系统，再在其内部继续解析剩余路径。
+
+1. **示例**：
+    - `/system/priv-app/CarService/CarService.apk` → 最长匹配挂载点 `/`（system 分区），内部路径与完整路径相同。
+    - `/vendor/bin/hw/...vehicle-service` → 挂载点 `/vendor` 比 `/` 更长，切入 vendor 分区，内部按 `/bin/hw/...` 查找。
+    - `/data/data/com.android.car/...` → 最长匹配挂载点 `/data`（userdata 分区），内部按 `/data/com.android.car/...` 查找。
+2. **为什么这样设计**：统一单根树屏蔽底层存储拓扑，应用只面向逻辑路径编程，不必关心文件来自哪个分区、哪个 dm 设备还是 tmpfs。
+3. **排查应用**：反查任意路径归属哪个挂载点可用 `findmnt -T <路径>`；跨进程看到的内容不同时，要核对各自挂载命名空间的挂载表，而非只看全局 `/proc/mounts`。
+
+依据：《Android 分区与镜像》第 3 章 3.1 节。
+
+**Q3: [done] VFS 是什么，解决了什么问题？**
 
 VFS（Virtual File System，虚拟文件系统）是内核中的文件系统抽象层。它的主要目的是**统一文件访问接口，并让不同文件系统接入同一目录树**：应用使用 open、read、write 等接口，内核再将操作交给对应的文件系统实现。
 
@@ -34,7 +47,7 @@ VFS 解决的核心问题是：ext4、tmpfs 和 procfs 等文件系统的存储�
 
 依据：Linux 内核 VFS 层结构（内核 Documentation/filesystems）。
 
-**Q3: [done] 虚拟文件系统？**
+**Q4: [done] 虚拟文件系统？**
 
 VFS（Virtual File System，虚拟文件系统）是具体文件系统之上的统一抽象层：向上提供标准接口，向下要求具体文件系统实现规定的函数接口，并在内存中用 v-node 统一表示来自任意文件系统的文件。它解决多种文件系统并存的问题——磁盘的 UFS、移动硬盘的 NTFS、U 盘的 FAT 等函数接口名称与参数格式各不相同，没有统一抽象层，用户程序就得按文件所属类型编写不同的调用代码。
 
@@ -62,7 +75,7 @@ VFS（Virtual File System，虚拟文件系统）是具体文件系统之上的�
 
 依据：《操作系统概念》第 9 版 §11.2.3；Linux 5.15 内核 VFS 层结构（Documentation/filesystems）。
 
-**Q4: [done] 通用 Linux 的 fstab 是什么，系统怎样使用它？**
+**Q5: [done] 通用 Linux 的 fstab 是什么，系统怎样使用它？**
 
 fstab 是 file system table（文件系统表）的缩写。通用 Linux 使用 `/etc/fstab` 保存文件系统的挂载配置：每条配置说明一个文件系统从哪里来、挂载到哪个目录，以及如何挂载。这样，系统启动时就可以根据预先写好的配置安排挂载，不必每次都由用户手动指定。
 
@@ -111,7 +124,7 @@ UUID=41325635-76dd-4a17-a97d-310bd31b54e6 none            swap    sw            
 
 本次观察中 `/` 和 `/boot/efi` 已挂载，交换分区已启用。配置不保证挂载成功，实际结果取决于设备、选项和启动环境。Android 也使用 fstab，但字段和处理流程不同，不能直接套用通用 Linux 的六字段格式。
 
-**Q5: [done] OverlayFS 是什么？如何合并目录，以及处理读写和删除？**
+**Q6: [done] OverlayFS 是什么？如何合并目录，以及处理读写和删除？**
 
 OverlayFS 是 Linux 的联合文件系统：它把一个或多个下层目录与可选的上层目录组合成一个合并视图，应用通过挂载点访问结果。它提供统一的路径视图，不取代存储设备或底层文件系统。
 
@@ -144,7 +157,7 @@ work 与 upper 需要位于同一文件系统。实际实现也可能使用未�
 
 Android 支持该调试机制的设备可以在只读系统分区之上叠加可写 upper，从合并视图进行开发调试。upper 存储在哪里、是否跨重启保留，取决于设备配置和清理流程。不要在运行中的覆盖层背后直接修改 upper 或 lower 并假定结果可靠。
 
-**Q6: [done] 文件的挂载？**
+**Q7: [done] 文件的挂载？**
 
 挂载（又称安装/装载）是把一个新的文件系统接入操作系统使其可被正常访问，日常操作如插入 U 盘就会触发。教材把挂载概括为三步：在 VFS 挂载表中注册、向 VFS 提供函数地址列表、挂载到指定挂载点；只有确定挂载点，用户才能通过路径访问新文件系统。Linux 的实际流程把顺序反过来——函数接口在文件系统类型注册时已经备好。
 
@@ -172,7 +185,7 @@ Android 支持该调试机制的设备可以在只读系统分区之上叠加可
 
 依据：《操作系统概念》第 9 版 §11.2.2；Linux 5.15 内核 register_filesystem 与挂载流程（fs/filesystems.c、fs/super.c）；Linux man-pages 的 mount_namespaces(7)。
 
-**Q7: [done] mount 系统调用的参数怎样决定挂载内容和位置？**
+**Q8: [done] mount 系统调用的参数怎样决定挂载内容和位置？**
 
 `mount()` 把一个文件系统接到已有目录上：`filesystemtype` 和 `source` 决定挂载的内容，`target` 决定挂载的位置。以 `mount("proc", "/proc", "proc", 0, nullptr)` 为例，五个参数各自的作用是：
 
@@ -204,7 +217,30 @@ source 的含义取决于文件系统是否有对应的磁盘设备：
 
 查看 `/proc/mounts` 每行的第一列可以直接验证：设备型文件系统显示设备路径，伪文件系统显示 source 标签。
 
-**Q8: [learning] 挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？**
+**Q9: [learning] mount 系统调用在内核里的完整调用链是什么，块设备与伪文件系统在哪里分叉？**
+
+一次 mount 进入内核后，先校验挂载点、再按类型找驱动、最后由驱动构造文件系统实例挂入命名空间。块设备与伪文件系统在驱动的 get_tree 处分叉。主线如下（Linux 5.15）：
+
+```text
+mount(source, target, type, flags, data)
+  → SYSCALL_DEFINE5(mount)：拷贝用户态字符串进内核
+  → do_mount → user_path_at(target)：解析挂载点，不存在返回 -ENOENT
+  → path_mount：按 MS_REMOUNT / MS_BIND / MS_MOVE 分派
+  → do_new_mount → get_fs_type(type)：查 file_systems 注册表选驱动
+  → vfs_get_tree(fc)：调驱动的 get_tree，在此分叉
+      ├ 块设备（FS_REQUIRES_DEV）：mount_bdev → lookup_bdev 校验 S_ISBLK → 读盘上超级块
+      └ 伪文件系统（nodev）：get_tree_nodev → 忽略 source，纯内存构造
+  → do_new_mount_fc：创建 struct mount，挂入当前挂载命名空间
+```
+
+1. **四个挂载内存对象**：super_block（内存中的文件系统实例，区别于盘上超级块字节）、dentry（路径分量缓存）、vfsmount（一次挂载记录，绑定 mnt_root/mnt_sb/mnt_flags）、path（(vfsmount*, dentry*) 二元组，唯一确定“哪次挂载里的哪个目录”）。
+2. **挂载点必须先存在**：do_mount 第一步解析 target，目录不存在返回 -ENOENT，内核不替你创建挂载点。
+3. **type 决定驱动，source 原样转交**：get_fs_type 按名字匹配 file_system_type，找不到会尝试 request_module 自动加载。source 只作为键值塞进挂载上下文 fs_context，怎么用、用不用全由驱动的 get_tree 决定。
+4. **块设备强校验**：设备型文件系统经 lookup_bdev 检查 S_ISBLK，非块设备节点返回 -ENOTBLK。这就是挂载普通镜像必须 `-o loop`（借 loop 驱动把文件伪装成块设备）的原因。伪文件系统无 FS_REQUIRES_DEV，走 get_tree_nodev 忽略 source、在内存实时生成内容。
+
+依据：《Android 分区与镜像》第 3 章 3.2、3.3 节；Linux 5.15 fs/namespace.c、fs/super.c、fs/filesystems.c、block/bdev.c。
+
+**Q10: [learning] 挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？**
 
 挂载不是合并目录树，而是遮盖：挂载期间，经过挂载点的路径进入新文件系统，原目录内容并未删除，执行 `umount` 后恢复可见。Android 根镜像中的 `/vendor`、`/data` 等空挂载点开机后呈现分区内容，遵循同一机制。
 
@@ -228,7 +264,7 @@ source 的含义取决于文件系统是否有对应的磁盘设备：
 
 依据：Linux man-pages 的 `unshare(1)`、`mount(8)`；某车机项目实测。
 
-**Q9: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
+**Q11: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
 
 ![图１１－１４ ＮＦＳ的安装](./assets/图11-14.png)
 

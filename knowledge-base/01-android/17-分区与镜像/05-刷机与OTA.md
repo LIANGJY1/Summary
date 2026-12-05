@@ -1,6 +1,6 @@
-# Android OTA 与升级包
+# 刷机与 OTA
 
-> Android 系统升级交付知识：整包与差分升级包（patch 包）的生成、内容与设备端应用，版本链、签名与防回滚约束，A/B 设备的在线安装契约与 Virtual A/B 快照合并。镜像本身的辨析与刷写归 `04-系统镜像.md`；源码补丁（.patch）归 Git 主题。Q 序列即结构，供 atlas 同源直读。
+> 差分升级包、`update_engine`、A/B 槽位状态机、Virtual A/B COW 快照与合并、OTA 首启验证、recovery/BCB 与排障边界。
 
 **Q1: [learning] 系统升级语境里的 patch 包（差分升级包）是什么？为什么只装差异也能完成升级？**
 
@@ -41,18 +41,41 @@ A/B 设备的升级由 update_engine 在系统正常运行期间后台写入未�
 
 依据：Android 13 的 frameworks/base/core/java/android/os/UpdateEngine.java 与 UpdateEngineCallback.java（类注释与 applyPayload javadoc）、RecoverySystem.java 的 setupBcb/clearBcb。
 
-**Q3: [learning] Virtual A/B 相比传统 A/B 改变了什么？COW 快照与合并在其中扮演什么角色？**
+**Q3: [learning] [tags:系统启动] A/B 设备的 slot 状态机有哪些状态？重试计数怎么流转？**
 
-传统 A/B 为只读分区物理准备两份，升级把完整内容写入未使用的 slot。Virtual A/B 配合动态分区（system 等只读分区改为 super 内的逻辑分区）取消了预置第二份物理分区的要求：升级时对当前分区建立写时复制（COW，Copy-on-Write）快照，把差异写入快照，重启进入新版本并确认升级成功后再合并、释放快照空间。收益是升级仍全程在线且省去一份大分区预留。代价是 COW 数据占用 /data 空间，且合并完成前系统处于快照状态。
+每个 slot 由三个属性描述：bootable（可尝试）、successful（成功过）、retry_count（剩余尝试次数），由 bootctl HAL 持久保存。OTA 后目标槽是 bootable+非 successful+retry_count=N。每次尝试启动时 bootloader 递减计数。直到系统调用 markBootSuccessful 才置 successful 并停止倒数。计数耗尽仍未成功，槽被标 unbootable，bootloader 回退另一个 successful 槽。
 
-1. **创建快照：**`SnapshotManager.CreateUpdateSnapshots` 按 payload manifest 为目标分区建立快照，在 target_metadata 中创建 cow 分组元数据，并把当前分区将被改写的区域标记为写保护。
-2. **写入差异：**`MapUpdateSnapshot` 为 OTA 客户端映射出可写的目标分区视图，update_engine 向其写入差异。`ro.virtual_ab.compression.enabled` 开启时使用 userspace snapshot（dm-user），接口不再返回 raw snapshot 路径。重启时快照以 dm 设备的形式把合并前的新版本内容呈现给启动路径。
-3. **合并：**`InitiateMerge` 的注释要求只在更新已被标记成功（booting 之后）才发起。`ProcessUpdateState` 应在 /data 挂载后尽早运行，若合并进行中会阻塞直到完成，完成但还需要清理时返回需要重启的状态（MergeNeedsReboot）。合并或更新被取消时，框架会清理对应快照状态。
-4. **空间语义：**快照空间经 fiemap 在 /data 上按需分配，管理接口提供预计占用与查询能力，/data 余量因此成为升级可行性的约束之一。
+1. **流转要点**：只有当前活动槽会被尝试。两个槽都非 successful 时的行为由 bootloader 实现决定（典型为停留在可尝试槽并重试）。
+2. **手工干预**：bootctl 调试接口与 fastboot 的 set_active 可重置标记——OTA 反复回退时先查这组属性，再怀疑系统。
+3. **口径**：状态定义以 AOSP《Implement A/B updates》为准（2026-10 检索）。重试次数默认值随 bootloader 配置，不写死。
 
-依据：Android 13 的 system/core/fs_mgr/libsnapshot/include/libsnapshot/snapshot.h（ISnapshotManager 注释与 fiemap 命名空间）、frameworks/base 的 UpdateEngine.java。传统 A/B 与 Virtual A/B 的总体差异另见 source.android.com 的 A/B（Seamless）System Updates 与 Virtual A/B 文档。
+**Q4: [learning] Virtual A/B 与双份静态 A/B 有什么区别？COW 快照写在哪里、何时回滚或合并？**
 
-**Q4: [learning] U 盘升级与 OTA 是互斥的升级方式吗？**
+传统静态 A/B 在物理存储上为只读系统分区预留两份完整空间，升级时写入非活动槽。Virtual A/B 结合动态分区取消了在 `super` 中常驻双份大系统的要求：OTA 升级时在 `/data` 上创建写时复制（COW，Copy-on-Write）快照写入差异数据，重启验证新系统启动成功后再把快照合并回基础分区并释放空间。
+
+1. **存储布局差异：**bootloader 直接读取的关键物理分区（如 `boot`、`vbmeta`）仍保留静态 A/B 双槽，动态系统分区则通过 `/data` 上的 COW 快照提供新版本块，显著节省 `super` 常驻容量。
+2. **快照创建与写入：**`update_engine` 调用 `SnapshotManager.CreateUpdateSnapshots` 按 payload manifest 建立快照元数据，经 `MapUpdateSnapshot` 映射可写目标视图写入差异；开启 `ro.virtual_ab.compression.enabled` 时经 `dm-user` 与用户态 `snapuserd` 承接压缩快照读写，升级期间旧系统照常运行。
+3. **确认合并与回滚：**重启后系统通过快照 dm 设备读取新版本；确认新槽启动成功并标记成功后，由 `InitiateMerge` 把快照合并回基础动态分区（可跨重启继续，收尾需要清理时返回 `MergeNeedsReboot`）。若新系统启动失败，boot control 会回退到旧槽并丢弃未完成的快照。
+4. **版本与空间约束：**Virtual A/B 自 Android 11 起成为 GMS 新发布设备要求，Android 12 引入压缩快照，Android 13 新设备默认启用压缩快照与 `snapuserd` 用户态合并。快照通过 fiemap 在 `/data` 上按需分配，`/data` 剩余空间不足会直接阻止升级。
+
+依据：Android 13 `system/core/fs_mgr/libsnapshot/include/libsnapshot/snapshot.h`、`frameworks/base` `UpdateEngine.java` 与 AOSP Virtual A/B 文档。
+
+**Q5: [learning] [tags:系统启动] OTA 后的首次开机要经过哪些验证？失败怎么回退？**
+
+A/B 设备 OTA 写入后台槽，重启切到新槽后有一段“待验证”期：update_verifier 服务在启动早期对新槽的关键分区做 dm-verity 校验，同时系统跑完 `sys.boot_completed`（及产品定义的成功标记）之前，bootloader 侧的重试计数一直在倒数。验证通过后调用 bootctl HAL 的 markBootSuccessful，清除计数并把槽标记为 successful。验证失败或计数耗尽，bootloader 将该槽标记 unbootable 并回退旧槽。
+
+1. **关键时点**：markBootSuccessful 之前“能启动”不等于“启动成功”——此刻断电或崩溃会消耗一次重试，而不是留在新槽。
+2. **排障**：OTA 后反复回到旧槽，按“update_verifier 是否运行 → verity 校验是否通过 → boot_completed 是否达成 → bootctl 标记是否写入”四步取证据（AOSP《Implement A/B updates》与 update_verifier.cpp，2026-10 检索）。
+
+**Q6: [learning] [tags:系统启动] recovery 是怎么进入的？BCB（misc 分区）在其中扮演什么角色？**
+
+进入 recovery 有两条路：其一，bootloader 直接挂载 recovery 分区（独立内核+ramdisk）启动。其二，Android 运行中把 BCB（bootloader control message，写在 misc 分区，含 command 字段）写入后重启，bootloader 读 BCB 决定进 recovery 而非正常系统——OTA 安装、恢复出厂、fastbootd 都走这条消息通道。
+
+1. **BCB 的字段**：command（boot-recovery、boot-fastboot 等）+ recovery 正文（如 `--update_package=...` 参数），recovery 的 init 解析后执行对应动作。
+2. **fastbootd 与 bootloader fastboot**：同名不同层——bootloader fastboot 是引导级。fastbootd 是跑在 recovery ramdisk 里的用户态实现，支持动态分区操作。
+3. **排障**：recovery 循环或指令不生效，先 dump misc 内容，确认 BCB 是否被正确写入与清除。
+
+**Q7: [learning] U 盘升级与 OTA 是互斥的升级方式吗？**
 
 不是。U 盘描述升级包的传输和存放介质，OTA 在 Android 工程中也常指系统更新包和更新框架；本地文件同样可能交给 update_engine 处理。实际写入路径由设备升级应用、包格式和平台实现决定。
 
@@ -60,19 +83,13 @@ A/B 设备的升级由 update_engine 在系统正常运行期间后台写入未�
 2. **确认写入对象**：核对 payload、目标分区及 slot，而不是根据“U 盘升级”推断所有存储都会被覆盖。
 3. **确认完成状态**：下载或读取包成功、写入完成、切槽和新系统启动成功是不同阶段，应分别检查。
 
-**Q5: [learning] A/B 升级切换 slot 后，为什么不能断言所有分区都换了一份？**
+**Q8: [learning] A/B 升级切换 slot 后，为什么不能断言所有分区都换了一份？**
 
 slot 是引导和更新使用的逻辑选择，不意味着设备上的每个分区都有两份独立物理副本。分区是否参与更新、如何映射和是否共享，取决于设备布局和更新类型。
 
 传统 A/B 可为部分分区准备两个槽位；动态分区由 super 元数据和 device-mapper 映射，Virtual A/B 对动态分区可使用快照。用户数据及厂商分区的处理也取决于实际方案。排查时应结合当前 slot、payload 清单、逻辑分区元数据和块设备映射，而非只看一个槽位后缀。
 
-**Q6: [learning] 系统镜像更新成功为什么不能证明 OverlayFS 上层已清除？**
-
-更新底层分区和清理 OverlayFS 上层是不同操作。升级可能更新目标系统镜像，但 scratch 的后端及上层目录是否保留取决于升级、启动和清理实现；后续若旧 upper 再次挂载，可能遮蔽新镜像中的同路径文件。
-
-应分别记录升级前后 slot、目标分区内容、scratch 后端、upper 文件哈希和目标进程的挂载视图。若没有上层同路径条目，单凭 overlay 存在不能证明旧文件遮蔽；如果后端已重建或上层已清理，同样不能假定旧文件仍在。
-
-**Q7: [learning] 系统升级成功、切槽成功和启动成功各证明什么？**
+**Q9: [learning] 系统升级成功、切槽成功和启动成功各证明什么？**
 
 它们分别描述更新写入、下次启动目标选择和新系统运行状态，不能互相替代。成功写入目标不保证新系统已经启动，也不保证应用业务正常。
 
@@ -80,7 +97,7 @@ slot 是引导和更新使用的逻辑选择，不意味着设备上的每个分
 2. **切换目标**：启动控制设置下一次启动的 slot；仍需重启并确认实际启动的 slot。
 3. **启动成功**：系统将新槽标记成功有助于后续回退或快照合并决策，但业务界面和应用仍需要各自验证。
 
-**Q8: [learning] 恢复出厂后升级异常消失，为什么不能直接断定哪项数据导致问题？**
+**Q10: [learning] 恢复出厂后升级异常消失，为什么不能直接断定哪项数据导致问题？**
 
 恢复出厂会改变多个设备状态，故恢复正常只能证明这次组合操作后现象消失，不能单独证明 scratch、应用数据或包缓存中的某一项是根因。
 
