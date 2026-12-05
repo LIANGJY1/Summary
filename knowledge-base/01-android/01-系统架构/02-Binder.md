@@ -9,7 +9,7 @@ Binder 调用依次涉及 AIDL 接口、libbinder 用户态运行库和内核驱
 1. **AIDL 接口：**编译期生成 Proxy 和 Stub，约定事务码与 Parcel 参数格式。
 2. **libbinder：**Java Binder 经 JNI 进入这里。ProcessState 管理 Binder 线程池与接收映射，IPCThreadState 把 Parcel 提交给驱动并处理回复。
 3. **servicemanager：**服务端按名字注册，客户端查询后得到目标句柄。查到句柄后的业务事务由驱动直接路由。
-4. **内核驱动：**在对应 Binder 上下文中路由事务、安排唤醒与接收。一笔事务的普通数据在驱动传输阶段直接落到接收端可读的缓冲区。完整路径见 [Binder 驱动](../11-原生层/03-Binder驱动.md) Q1。
+4. **内核驱动：**在对应 Binder 上下文中路由事务、安排唤醒与接收。一笔事务的普通数据在驱动传输阶段直接落到接收端可读的缓冲区。完整路径见 [Binder 驱动](../04-原生层/02-Binder驱动.md) Q1。
 5. **延迟边界：**同步调用还要支付 Parcel 编组、线程排队、上下文切换、访问检查、服务执行及下游依赖的成本。拷贝次数只解释传输阶段。
 
 **Q2: [learning] 为什么“Binder 单次调用可以安全传接近 1MB”是错误结论？**
@@ -221,3 +221,16 @@ AIDL 生成代理与分派样板代码。手写 Binder IPC 时，调用方和服
 **Q24: [learning] 目标进程被冻结时同步与 oneway 事务的内核行为差在哪，为什么 server_dur = 0 查不到 frozen rejection？**
 
 这里的 frozen 指被 Freezer 暂停的 cached process。按 AAOS13 的 UAPI（`bionic/libc/kernel/uapi/linux/android/binder.h`）核对，`BR_FROZEN_REPLY = _IO('r', 18)` 已存在：同步事务发往 frozen 目标会被驱动直接拒绝入队并返回该命令，libbinder 收到后按开关返回 `FROZEN_OBJECT` 或兼容的 `FAILED_TRANSACTION`。oneway 事务允许进入异步队列但报告 pending——材料的 `BR_TRANSACTION_PENDING_FROZEN`（`_IO('r', 20)`）与 `TF_UPDATE_TXN`（frozen 目标同 node 的 pending oneway 可被同参数新事务替换）在 13 的 UAPI 中尚不存在，属于后续内核（r6 语境）新增，引用时必须标注版本。`android_binder_txns` 依赖客户端到服务端的 flow 配对：frozen rejection 没有服务端 receive/reply slice，标准表里通常没有这一行，所以在标准表过滤 `server_dur = 0` 或把 `client_dur > 0 AND server_dur = 0` 计成 frozen 次数都无效。正确做法是保留 raw `binder_return` 事件，把十六进制 cmd 按 UAPI 映射回命令名，再与目标进程状态对齐。排查方向上，前台应用调用 system_server 一般遇不到 system_server 被冻结，更常见的是系统或前台进程访问 cached/frozen 的应用、Provider 或 Service。
+
+**Q25: [learning] C++ Binder、Java Binder 和 hwbinder 是什么关系？**
+
+Java Binder 与 C++ Binder 是 Android Binder IPC 的不同语言接口；它们可以通过 Binder 驱动通信，不代表两套互不相关的 IPC 机制。`hwbinder` 则是历史上供 HIDL HAL 使用的 Binder 设备/上下文，不能把“C++ Binder”等同于 `hwbinder`。
+
+1. **Java Binder：**应用和 Framework Java 代码通常使用 `android.os.Binder`、`IBinder` 与 Java AIDL 生成类。
+2. **C++ Binder：**Native 进程可使用 libbinder 的 C++ 接口；稳定跨分区 AIDL 通信应选择适用的 NDK 或 Rust 后端，遵守对应 API 稳定性要求。
+3. **hwbinder：**存量 HIDL HAL 可能使用专用 Binder 通道；新的 HAL 接口应按当前 AOSP 规则优先采用 Stable AIDL，不能把旧设备行为外推到所有版本。
+4. **数据边界：**例如 AudioTrack 与音频服务之间，Binder 可传控制请求和句柄，PCM（Pulse-Code Modulation，脉冲编码调制）流通常通过共享缓冲区等机制传输，而非把连续音频样本逐次塞入普通 Binder 调用。
+
+分析 Binder 问题时说明进程、语言后端、Binder 设备/上下文和数据通路；只说“原生 Binder 慢”不足以定位故障。
+
+依据：AOSP《AIDL for HALs》《AIDL backends》及对应版本的 Binder 实现。

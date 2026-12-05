@@ -63,3 +63,16 @@ HAL 服务进程由 init 按 `.rc` 配置拉起，进程内再用各自的服务
 依据：AAOS 13 的 hardware/interfaces/automotive/vehicle/aidl/aidl_api 目录结构、impl/vhal/vhal-default-service.xml、VehiclePropConfig.aidl 的默认值写法。
 
 资料来源：AOSP《AIDL for HALs》《VINTF objects》《Debug VHAL》及 `lshal` 命令实现说明。服务注册与接口冻结按 AAOS 13 本地源码核对。
+
+**Q6: [learning] HAL 通常用什么语言实现，Framework 为什么通过 IPC 而不是 JNI 调用独立 HAL 服务？**
+
+HAL 没有唯一实现语言，常见实现使用 C/C++。AIDL 也可生成 Java、C++、NDK 或 Rust 后端，但 vendor 分区必须遵守对应的稳定接口与运行时规则。JNI 只做进程内互调，当 Framework 与 HAL 位于不同进程时，必须使用 Binder 等 IPC。
+
+1. **设备访问：**HAL 常需调用设备节点、驱动接口或厂商库，因此 Native 实现常见；这只是工程惯例，不是 HAL 的定义条件。
+2. **跨分区契约：**system/vendor 之间的 AIDL HAL 使用 Stable AIDL。vendor Native 实现应使用 NDK 后端及稳定的 `libbinder_ndk` 接口，不能依赖不稳定的 C++ `libbinder` API。
+3. **数据通路：**Binder 适合控制命令和结构化元数据；图像、音频等大数据可结合共享内存、DMA-BUF（Direct Memory Access Buffer，直接内存访问缓冲区）、FMQ 和同步栅栏。不能把“使用 Binder”理解为所有媒体数据都复制进 Parcel。
+4. **历史形态：**旧式 passthrough HAL 可在调用方进程中加载；Treble 后 binderized HAL 是跨分区常见方式。具体设备仍要看接口版本、VINTF 声明和实现。
+
+JNI 不提供进程隔离、服务发现或 IPC 权限边界，因此不能用它替代 Framework 与独立 HAL 服务之间的 Binder 通信。
+
+依据：AOSP《AIDL for HALs》《AIDL backends》《HAL overview》。

@@ -106,3 +106,35 @@ WMS 负责窗口策略，SurfaceFlinger 负责图层合成。它们通过接口�
 1. **并发边界**：双锁允许只访问进程状态的操作单独持有 `mProcLock`，而仍涉及 AMS 全局关系的操作继续遵循对应锁契约。它扩大并发空间，不代表所有方法都能拆锁，也不保证消除长临界区。
 2. **优先级提升**：AAOS 13 的 `ThreadPriorityBooster` 在锁保护区内把持锁线程的 nice 提升到 `THREAD_PRIORITY_FOREGROUND`，并在退出最外层临界区时恢复原优先级。这不是把线程切换到 `SCHED_FIFO` 实时调度，也不会解除锁等待。
 3. **锁竞争观测**：Android 17 在 `big_locks` 类别定义 `ams_lock_acquire/held` 与 `proc_lock_acquire/held` 事件。是否可用取决于 `perfettoSdkTracingV3()` 特性。通用锁竞争可从 Perfetto 的 `android.monitor_contention` 轨道检查，具体事件名与采集配置要按目标分支核对。
+
+**Q10: [learning] system_server 中有哪些 Native 代码，它们为什么与 Java 服务同进程？**
+
+`system_server` 是一个进程，不是单一语言运行时：其中运行 ART/Java 服务，也可加载 JNI 库和 Native 组件。JNI 让同一进程内的 Java 与 C/C++ 代码互调；进程内共享意味着它们共享进程故障边界。
+
+1. **JNI 胶水：**`frameworks/base/services/core/jni/` 中的实现为部分 Java 系统服务接入 Native 库和系统能力。
+2. **Native 子系统：**例如 InputManagerService 通过 JNI 创建 Native 输入管理组件，InputReader 和 InputDispatcher 在独立 Native 线程中处理输入；SensorService 在相应 AOSP 配置下可由 SystemServer 的 Native 初始化路径启动。
+3. **服务边界：**Native 组件在 `system_server` 内运行时，与该进程中的 Java 服务共享地址空间和崩溃域；独立 Native 守护进程则有自己的进程边界。
+
+把某组件称为“Native”不表示它一定是独立进程，也不表示它由应用调用。排查时要核对该版本的 JNI 注册、加载入口和实际进程归属。
+
+依据：对应版本 AOSP `frameworks/base/services/core/jni/`、InputFlinger 和 SensorService 实现。
+
+**Q11: [learning] 怎样查看设备上 system_server 当前映射的 .so，为什么它不是固定依赖清单？**
+
+`system_server` 的映射会随 Android 版本、产品配置、启动阶段和按需加载行为变化，因此不存在适用于所有设备的固定 `.so` 清单。`/proc/<pid>/maps` 只能显示采样时刻已映射的对象，适合作为设备现场证据。
+
+在允许读取目标进程 maps 的开发设备上，可用以下命令列出映射路径中包含 `.so` 的条目：
+
+```bash
+adb shell 'pid=$(pidof system_server) && cat /proc/$pid/maps' \
+  | sed -n 's/^[^ ]* [^ ]* [^ ]* [^ ]* [^ ]* //p' \
+  | grep '\.so' \
+  | sort -u
+```
+
+1. **远端采样：**`pidof system_server` 获取设备端 PID（Process Identifier，进程标识符），`cat` 读取该进程 maps。生产设备可能因权限和 SELinux（Security-Enhanced Linux，安全增强型 Linux）限制拒绝读取；仅在获准 root 的 userdebug/eng 等开发环境使用特权方式。
+2. **提取路径：**maps 每行前五项是地址范围、权限、偏移、设备号和 inode；`sed` 去掉这些字段并保留其余路径，避免用固定列号截断带空格的路径。
+3. **筛选去重：**`grep` 只保留路径文本包含 `.so` 的映射，`sort -u` 去重。该筛选是便于阅读的近似清单，不包含所有匿名映射或无 `.so` 路径的 Native 映射。
+4. **解释来源：**把现场路径与该设备版本的 `SystemServer` 显式加载点、`libandroid_servers` 等构建依赖及动态链接关系对照。按需加载库可能尚未出现，库也可能随后卸载。
+
+命令反映的是采样时刻的映射，不等于源码中的完整依赖闭包，也不能直接说明每个库当前正在执行。

@@ -11,4 +11,4 @@
 7. [缓冲区管理](07-缓冲区管理.md)（5 题）。缓冲区定义与作用、单缓冲 Max(C,T)+M、双缓冲 Max(T,C+M) 与通信单双向、循环缓冲区 in/out 指针、缓冲池三队列与四种工作缓冲区、缓冲与缓存辨析。
 8. [中断与下半部](08-中断与下半部.md)（14 题）。中断分发路径、电平与边沿触发、irq_domain、中断共享、上半部与下半部、softirq 执行时机与 ksoftirqd、softirq/tasklet/workqueue 选型、中断上下文的睡眠约束、自旋锁变体、线程化中断、MSI/MSI-X、中断亲和性、/proc/interrupts 与 /proc/softirqs、抢占计数。
 
-Android 专属设备接入见 [Android 原生层](../../01-android/11-原生层/README.md)。
+Android 专属设备接入见 [Android 原生层](../../01-android/04-原生层/README.md)。
