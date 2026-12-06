@@ -14,9 +14,9 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 
 1. [系统架构](01-系统架构/README.md)（10 册、160 题）。平台分层与 AAOS 演进、Binder、SystemServer、HAL、ART、JNI 与 Native、包管理、沙箱、权限与 SELinux。
 2. [系统启动](02-系统启动/README.md)（6 册、121 题）。启动链、init、Zygote 与多进程、系统服务、桌面与启动诊断。
-3. [分区与镜像](03-分区与镜像/README.md)（5 册、55 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
+3. [分区与镜像](03-分区与镜像/README.md)（5 册、66 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
 4. [原生层](04-原生层/README.md)（8 册、110 题）。内核 GKI 与驱动接入、Binder 驱动、共享内存、ELF 与 Bionic 链接器、BPF 与日志服务、平台 Rust 与稳定性。
-5. [构建系统](05-构建系统/README.md)（4 册、41 题）。Soong 与模块构建、产品配置与裁剪、aconfig 特性开关、内核与模块构建。
+5. [构建系统](05-构建系统/README.md)（4 册、46 题）。Soong 与模块构建、产品配置与裁剪、aconfig 特性开关、内核与模块构建。
 
 ### 第二板块：应用框架与交互
 
@@ -39,4 +39,4 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 16. [性能优化](16-性能优化/README.md)（15 册、314 题）。性能分析方法、应用/系统/底层性能调优（全部扁平直达，零嵌套）。
 17. [诊断与监控](17-诊断与监控/README.md)（13 册、256 题）。Perfetto、ftrace、Profiler/Simpleperf、内存剖析、基准与功耗测量、ADB、遥测与线上 APM。
 
-共 17 个专题、147 册、2670 题。
+共 17 个专题、147 册、2676 题。
