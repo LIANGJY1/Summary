@@ -6,15 +6,24 @@
 
 **Q1: [done] [tags:Soong] AAOS 构建中的 Soong 和 Soong 模块分别是什么？**
 
-**Soong 是 Android 的构建系统之一。Soong 模块是它构建图中的基本单元。** `Android.bp` 声明模块，Soong 读取声明并解析依赖与构建变体，生成 Ninja 构建规则。Ninja 再执行具体的编译、链接等命令。
+**Soong 是 Android 的构建系统；Soong 模块是在 Android.bp 中声明的一个构建单元。** 模块告诉 Soong 要用哪些文件构建什么，Soong 生成规则，再由 Ninja 执行编译。
 
-读一个模块定义时，先看这三部分：
+例如，目录中有一个 C++ 程序 `main.cpp`，在同一目录的 `Android.bp` 中声明：
 
-1. **类型**：决定模块要执行哪类构建规则，例如 `cc_binary` 构建 C/C++ 可执行文件，`cc_library_shared` 构建共享库，`java_library` 构建 Java 库。
-2. **属性**：描述模块的输入和构建方式，例如 `name` 是模块名，`srcs` 指定源文件，`shared_libs` 声明共享库依赖。
-3. **依赖**：模块通过依赖属性连接成构建图，Soong 据此确定构建顺序，并为适用的架构、产品配置或分区生成变体。
+```bp
+cc_binary {
+    name: "car_demo",
+    srcs: ["main.cpp"],
+}
+```
 
-模块不一定对应一个最终文件：`cc_defaults` 用于复用构建属性，`filegroup` 用于组织文件。而能产出文件的模块也不一定自动进入产品镜像，是否打包由产品配置决定。
+上面整个 `cc_binary { ... }` 声明就是一个 **Soong 模块**，`car_demo` 是它的模块名。各部分分别表示：
+
+1. **`cc_binary`：**模块类型，表示构建 C/C++ 可执行文件。
+2. **`name`：**模块名为 `car_demo`，供构建系统和其他模块引用。
+3. **`srcs`：**输入源码为同目录下的 `main.cpp`。
+
+选好 AAOS 构建目标后，执行 `m car_demo`，Soong 根据模块声明生成规则，Ninja 执行编译，得到名为 `car_demo` 的可执行文件。**构建成功不等于进入产品镜像**：是否随产品交付，还要看产品配置和安装规则。
 
 **Q2: [learning] Android 构建中 Soong、Kati、Ninja、Android.bp 和 m 各自承担什么角色？**
 
