@@ -351,6 +351,8 @@ Markdown 只保留一套“阅读优化”样式，删除“经典样式”及�
 
 #### 6.4.19 题库搜索栏默认隐藏，Ctrl+Shift+F 召出（2026-09-29）
 
+2026-12-06 修订：桌面窗口在激活时处理 Ctrl+Shift+F，题库搜索跳转后即使页面焦点发生变化，也可再次打开搜索。仅题库页的非 README 文档响应该组合键，弹窗打开时不拦截。
+
 用户要求题库页搜索区（关键词输入框 + 搜索范围行）平时不占版面，快捷键召出：
 
 - 可见性状态 `AppStore.questionSearchVisible`（默认 `false`，跨页签保留）；`Main` 根节点 `onPreviewKeyEvent` 新增 Ctrl+Shift+F 分支——仅在题库页生效，切换可见性（与 Ctrl+K 同一处理层，不依赖页内焦点位置）。
@@ -1357,6 +1359,7 @@ git commit -m "feat(atlas): complete unified visual theme"
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-06 | — | 修复题库搜索结果跳转后 Ctrl+Shift+F 可能失效的问题，快捷键由激活的桌面窗口处理。 |
 | 2026-12-02 | — | **提示词库页面深度重设计**：移除横跨双栏顶部的旧「名称」表单框与生硬的 Material3 方框文本域，重构为左列表右无边框编辑画布的现代双栏工作台——左栏采用微凹底色，提供「+ 新建」按钮、即时筛选框、默认自动选中首条提示词、双行首行预览与悬停快捷「复制」；右栏为无边框大标题直编 + 柔和绿底「复制全文」主按钮 + 宽裕留白的正文写作区 + 底部状态点/字数/行数统计栏；完整保留 500ms 自动保存、离开 flush、`Ctrl+S` 与删除二次确认。`gradle test --offline` 283/284 通过（唯一失败为既有 `PillRenderTest.renderWrappedPills`）。 |
 | 2026-12-02 | — | **全站 UI 审查与全量优化（批次 1–4 全部完成）**：① 底座与壳层：校准 `Theme.InputBg` 表面层级解决与 `Theme.Panel` 重合；`CommandPalette` 与 `PreviewDialog` 补 `usePlatformDefaultWidth = false`、改 `Theme.Elevated` 底色并补齐悬停/滚动跟随/预览相对图片渲染；`WindowChrome` 修复关闭按钮悬停红底灰字与矢量 `×`；`Main.kt` 建库页补缩放热区与 toast，状态栏补顶部分隔线与错误着色；`Common.kt` 抽取 `atlasOutlinedTextFieldColors`、`AtlasDangerButton`、`AtlasSelectChip`，修复 Markdown 引用竖条截断与表格双重粗边框。② 题库页可见升级与核心页修复：`LearningView` 顶栏重构为双行编辑式头部（文档名大标题 + 题数胶囊 + 操作栏 / 等宽路径次行 + 可点击「筛选 · Ctrl+F」入口 + 分隔线），筛选面板升级为 `Theme.Elevated` 卡片 + `AtlasSelectChip` + 一键清除，空状态卡片化，题卡圆角统一为 `10.dp`，并修复隐藏 `+ 标签` 误触、展开底部动作热区、危险色删除、排序字号一致与状态下拉中文化；同步修复设置中心（排版页居中、删除主题对比度与二次确认、透明度棋盘格与游标、按钮间距）、`BugView`（步进器竖分隔线、工单号单行省略、粘贴弹窗防挤压）、`PlanView`（行操作悬停/危险色、弹窗自动聚焦与回车提交）。③ 10 个工具详情子页统一翻新：全工具统一 `AtlasPanel` 容器与可复制输出框 `ToolOutputBox`/`MonoOutputBlock`，3 个 ADB 工具合并 `DeviceSelectorRow`；修复日志解密拖放区运行中禁点与悬停、任务自动化/题库导出/输入法修复动作栏防溢出、提示词库英文标签中文化与删除二次确认、Codex 修复去重冗余按钮、WMS 查看器满高铺展与双栏空态占位、AAOS 输出空态提示，并移除萌宠调试硬编码个人路径。④ 全站矢量图标统一：替换设置二级页返回/箭头、计划/Bug 折叠箭头、AAOS 验收行箭头为统一 `TreeChevronIcon`。`gradle test --offline` 283/284 通过（唯一失败为既有 `PillRenderTest.renderWrappedPills`）。 |
 | 2026-12-02 | — | **工具页 UI 重构（左导航栏 + 右工作区主从分栏）**：移除原三列文字卡片目录与「‹ 返回工具」两级跳板，重构为左侧固定宽工具导航栏（`Theme.Panel` 底色 + 即时筛选框 + 三组轻量化分类导航 + 10 个 16dp 线性矢量图标 + 选中左侧强调竖条 + 后台运行状态圆点 + 一键折叠/展开）+ 右侧精简工具头与工作区；十项工具内部卡片与业务逻辑原样保留。新增 `ui/ToolIcons.kt`，同步调整 `Main.kt` 默认选中首个工具并保持鼠标侧键回溯。`NavigationModelTest` 4/4 通过（全量 `gradle test --offline` 283/284 通过，唯一失败为既有无关的 `PillRenderTest.renderWrappedPills`）。 |

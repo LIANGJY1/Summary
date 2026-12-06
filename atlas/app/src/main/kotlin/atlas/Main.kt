@@ -74,8 +74,11 @@ import java.awt.AWTEvent
 import java.awt.Component
 import java.io.File
 import java.awt.Toolkit
+import java.awt.KeyboardFocusManager
+import java.awt.KeyEventDispatcher
 import java.awt.Window as AwtWindow
 import java.awt.event.AWTEventListener
+import java.awt.event.KeyEvent as AwtKeyEvent
 import java.awt.event.MouseEvent
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
@@ -261,7 +264,21 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
     // Compose Desktop only exposes AWT buttons 4/5 as PointerButtons.Back/Forward.
     // Keep the Compose path below for platforms that report the standard buttons, and bridge
     // X11's extra-button numbering here.
+    val currentTab by rememberUpdatedState(tab)
     DisposableEffect(window) {
+        val keyboard = KeyboardFocusManager.getCurrentKeyboardFocusManager()
+        val searchShortcut = KeyEventDispatcher { event ->
+            if (keyboard.activeWindow === window && event.id == AwtKeyEvent.KEY_PRESSED &&
+                event.keyCode == AwtKeyEvent.VK_F && event.isControlDown && event.isShiftDown &&
+                !event.isAltDown && !event.isMetaDown && currentTab == DesktopPage.QUESTIONS &&
+                store.selectedSourcePath !in store.sourceReadmeDocuments
+            ) {
+                store.questionSearchVisible.value = !store.questionSearchVisible.value
+                Log.d("Ctrl+Shift+F 题库搜索栏 → ${store.questionSearchVisible.value}")
+                true
+            } else false
+        }
+        keyboard.addKeyEventDispatcher(searchShortcut)
         if (System.getProperty("os.name").startsWith("Linux", ignoreCase = true)) {
             val toolkit = Toolkit.getDefaultToolkit()
             val listener = AWTEventListener { event ->
@@ -276,9 +293,12 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                 }
             }
             toolkit.addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
-            onDispose { toolkit.removeAWTEventListener(listener) }
+            onDispose {
+                keyboard.removeKeyEventDispatcher(searchShortcut)
+                toolkit.removeAWTEventListener(listener)
+            }
         } else {
-            onDispose {}
+            onDispose { keyboard.removeKeyEventDispatcher(searchShortcut) }
         }
     }
     WindowResizeBorders(windowState) {
@@ -304,14 +324,6 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                 when {
                     e.type == KeyEventType.KeyDown && e.key == Key.K && e.isCtrlPressed -> {
                         Log.d("Ctrl+K 打开命令面板"); showPalette = true; true
-                    }
-                    // 题库页搜索栏默认隐藏，Ctrl+Shift+F 召出/收起（§6.4.19）；
-                    // 收起时的焦点归位统一由 QuestionSection 的可见性联动负责（覆盖键盘/点击全部路径）
-                    e.type == KeyEventType.KeyDown && e.key == Key.F && e.isCtrlPressed && e.isShiftPressed &&
-                        tab == DesktopPage.QUESTIONS && store.selectedSourcePath !in store.sourceReadmeDocuments -> {
-                        store.questionSearchVisible.value = !store.questionSearchVisible.value
-                        Log.d("Ctrl+Shift+F 题库搜索栏 → ${store.questionSearchVisible.value}")
-                        true
                     }
                     // Ctrl+Shift+F 可能与本机输入法/桌面快捷键冲突；Ctrl+F 提供标准搜索备用键，重复按不收起。
                     e.type == KeyEventType.KeyDown && e.key == Key.F && e.isCtrlPressed && !e.isShiftPressed &&
