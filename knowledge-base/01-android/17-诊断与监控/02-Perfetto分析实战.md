@@ -4,7 +4,7 @@
 
 ## 第一章 CPU 频率与应用埋点
 
-**Q1: [learning] Perfetto 里 CPU 频率数据从哪三条采集路径来？频率轨道开头留白说明什么？**
+**Q1: [learning] Perfetto CPU 频率数据来自哪些采集路径？轨道留白说明什么？**
 
 三条路径互补（配置项按材料核对的 Android 17 Perfetto 文档口径）：
 
@@ -18,7 +18,7 @@
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q11 -->
 
-**Q2: [learning] Perfetto 的 CPU 频率轨能当硬件实测时钟读吗？文档和实现有什么出入？**
+**Q2: [learning] Perfetto CPU 频率轨代表什么？**
 
 不能。`power/cpu_frequency` 记录的是 cpufreq 路径报告的一次频率切换：按材料核对的 Android 17 内核，普通切换完成后写入 `freqs->new`，快速切换路径写入驱动返回的 `freq`，这是软件可见的请求或报告值，不保证硬件在整个区间都精确运行于该频率。轮询路径的口径更有出入：Android 17 的 Perfetto 文档把轮询描述为读取 `cpuinfo_cur_freq`，但同版本 `CpuFreqInfo::ReadCpuCurrFreq()` 实现读取的是 `scaling_cur_freq`。内核文档指出 `scaling_cur_freq` 多数情况下表示 scaling driver 最近请求的 P-state，未必等于硬件瞬时频率——核对某一版本时应以该版本实现为准，并保留文档与实现的差异。
 
@@ -26,7 +26,7 @@
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q12 -->
 
-**Q3: [learning] 怎样用 SQL 把 CPU 频率还原成时间区间并与目标线程的 Running 区间求交？为什么分区键必须用 ucpu？**
+**Q3: [learning] 如何按 ucpu 计算 CPU 频率与线程 Running 时间的交集？**
 
 原始事件是 counter 行：`counter` 连接 `cpu_counter_track`，轨道名 `cpufreq` 的值单位是 kHz，`cpuidle` 的原始值 `4294967295` 表示退出 idle。标准库把原始值转成带 `dur` 的区间：`linux.cpu.frequency` 生成 `cpu_frequency_counters`（同时提供 `ucpu` 与逻辑 `cpu`），`linux.cpu.idle` 生成 `cpu_idle_counters`（`idle = -1` 表示 active）。`dur = -1` 表示区间延续到 trace 末尾，聚合与求交时要按查询目标处理开放区间。之后用 `SPAN_JOIN` 求调度区间与频率区间的交集：
 
@@ -48,7 +48,7 @@ CREATE VIRTUAL TABLE _running_freq USING SPAN_JOIN(
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q20 -->
 
-**Q4: [learning] android.os.Trace/ATrace_\*、Perfetto SDK 的 track_event 与 custom data source 三层埋点怎么选？**
+**Q4: [learning] Android 应用埋点应选 ATrace、TrackEvent 还是 custom data source？**
 
 选择看两个维度：数据表达能力与谁控制采集，编程语言只是条件（SDK 细节按材料转写，Perfetto 源码不在本地树）：
 
@@ -65,7 +65,7 @@ custom data source 写出的私有 protobuf 不会自动变成 PerfettoSQL 表�
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q21 -->
 
-**Q5: [learning] 应用用 Perfetto SDK 起一个 in-process session，有哪些容易踩错的关键点？**
+**Q5: [learning] 应用内 Perfetto SDK session 有哪些关键配置？**
 
 in-process backend 把 tracing service、consumer 与 producer 都放在当前进程，不连接 `/dev/socket/traced_producer`。产物只含注册到该进程内 backend 的数据源，没有 ftrace、Binder、SurfaceFlinger 或其他进程事件（SDK 细节按材料转写）。关键点按次序：
 
@@ -78,7 +78,7 @@ in-process backend 把 tracing service、consumer 与 producer 都放在当前�
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q22 -->
 
-**Q6: [learning] 应用以 system backend 充当 Perfetto producer 时，权限边界在哪里？Android 13 与 Android 17 有什么差别？**
+**Q6: [learning] 应用作为 system backend producer 有哪些权限边界？**
 
 producer 只能向设备上的 `traced` 服务提交数据。采集配置、buffer、输出文件与读取权限都归有 consumer 权限的一方管理，能连接 producer socket 不代表能启动或读取整机 trace。版本差异是关键（本地核对）：Android 13 的 `system/sepolicy/private/app.te` 用 `userdebug_or_eng(\`perfetto_producer({ appdomain })\`)` 门控——`user` 构建上普通应用进程没有 producer 权限。材料核对的 Android 17 已改为无条件 `perfetto_producer(appdomain)`。这直接影响线上方案：Android 13 user 机的 SDK system backend 埋点拿不到数据，应退回 `android.os.Trace`/`ATrace_*` 由具备权限的 consumer 采集。
 
@@ -86,7 +86,7 @@ producer 只能向设备上的 `traced` 服务提交数据。采集配置、buff
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q23 -->
 
-**Q7: [learning] custom data source 的生命周期回调各有什么约束？停止协议为什么要异步确认？**
+**Q7: [learning] custom data source 生命周期回调有哪些约束？**
 
 custom data source 继承 `perfetto::DataSource<T>`，每个活动 trace session 创建独立实例（SDK 细节按材料转写）。四个入口的约束：
 
@@ -108,7 +108,7 @@ custom data source 继承 `perfetto::DataSource<T>`，每个活动 trace session
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q24 -->
 
-**Q8: [learning] Perfetto SDK 的 startup tracing 与 trigger 分别解决什么问题？为什么故障后才启动 trace 看不到故障前？**
+**Q8: [learning] Perfetto SDK startup tracing 与 trigger 各解决什么问题？**
 
 普通 session 只能记录它启动之后的事件。startup tracing 解决“启动最早期也要采到”：先让 data source 写入临时目标缓冲区，等待后续 system session 用匹配的配置接管这些数据（按材料转写的 Android 17 SDK 口径）。边界：默认超时 10 秒，超时、配置不匹配或 service 不接受 producer 提供的共享内存时 startup session 终止。只支持 system backend，in-process 场景应在目标初始化工作前创建普通 session 并等待 `StartBlocking()` 完成。只调用 `SetupStartupTracingBlocking()` 不会生成可读取的系统 trace 文件，还需要外部 consumer 在超时内提交可匹配配置。`on_setup`、`on_adopted`、`on_aborted` 回调用于记录临时数据是否被接管或等待中止。
 
@@ -116,7 +116,7 @@ trigger 解决“条件满足时给已配置 session 发信号”：`ActivateTri
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q25 -->
 
-**Q9: [learning] 应用集成了 Perfetto SDK 后，它的 TrackEvent 会自动出现在 ProfilingManager 的 system trace 结果里吗？**
+**Q9: [learning] 应用内 TrackEvent 会自动进入 ProfilingManager 的 system trace 吗？**
 
 不会。按材料核对的 Android 17 `Configs.java`：`ProfilingManager` 的 system trace 固定配置包含 `linux.process_stats`、`android.packages_list`、目标 App 的 atrace、`linux.ftrace` 与 `android.surfaceflinger.frametimeline`，不请求 `track_event`，也不请求应用自定义 data source——SDK system backend 的 TrackEvent 不会自动进入其结果。APM 需要 SDK 专属事件时，只能由应用管理短时 in-process session 并上传自己的文件。需要系统调度证据时走公开 profiling API 或受控 consumer，两类文件的访问权限、脱敏状态与查询 schema 分别记录。
 
@@ -126,7 +126,7 @@ trigger 解决“条件满足时给已配置 session 发信号”：`ActivateTri
 
 ## 第二章 帧流水线与卡顿
 
-**Q10: [learning] FrameTracer 的 trace 里缺少某个帧事件（如 AcquireFenceSignaled 或 RELEASE_FENCE），能说明什么、不能说明什么？**
+**Q10: [learning] FrameTracer 缺少帧事件能说明什么？**
 
 缺事件有三种彼此独立的原因，都不能直接推断“该动作没有发生”：
 
@@ -138,7 +138,7 @@ trigger 解决“条件满足时给已配置 session 发信号”：`ActivateTri
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q28 -->
 
-**Q11: [learning] FrameTracer 数据经 importer 生成的 APP\_、GPU\_、SF\_、Display\_ 四类 phase 各量什么？哪些误读最常见？**
+**Q11: [learning] FrameTracer 的四类 phase 分别测量什么？**
 
 查询入口是 `gpu_track` 与 `frame_slice`，筛选 `gt.scope = 'graphics_frame_event'`。`Buffer: <bufferId> <layer>` 轨道放原始事件，四类 phase 轨道由 importer 配对起止事件计算 `dur`（表关系按材料核对的 v57.2 importer 转写，Perfetto 源码不在本地树）：
 
@@ -163,7 +163,7 @@ ORDER BY fs.ts;
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q39 -->
 
-**Q12: [learning] 从 Perfetto slice 反查源码时，为什么要先确认 track 和进程？native 层的 trace 宏名怎么对应 slice 名？**
+**Q12: [learning] 从 Perfetto slice 反查源码前应确认什么？**
 
 同名 slice 可以由多个模块产生：`measure` 出现在应用 UI 线程时通常指向 View traversal，出现在工具进程或厂商线程时含义完全不同。搜索源码前先记录 track 名称、进程/线程与 pid/tid、slice 完整名称、起止时间与相邻 slice、启用的数据源与 atrace 类别，以及 args、cookie、flow 等关联信息。
 
@@ -173,7 +173,7 @@ native 层按宏的命名规则反查：`ATRACE_CALL()`/`ATRACE_NAME(x)` 的 sli
 
 <!-- 来源：03-resource-domains/05-cpu-scheduling.md · Q1 -->
 
-**Q13: [learning] 分析 Perfetto 的 CPU 轨道前，为什么要先区分微架构、调度器 capacity、cpufreq policy 与能量模型性能域？**
+**Q13: [learning] 分析 CPU 轨道前为何要区分 CPU 拓扑、调度 capacity 与 cpufreq policy？**
 
 四个概念回答不同问题，且经常重合却不保证一一对应：
 
@@ -198,7 +198,7 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q35 -->
 
-**Q14: [learning] android_jank_cuj 为什么看不到第三方 App 的 CUJ？系统 CUJ 指标的输入和第三方路径分别是什么？**
+**Q14: [learning] android_jank_cuj 为什么看不到第三方 App 的 CUJ？**
 
 因为标准库对输入有明确过滤：CUJ 必须是 `process_track` 上持续时间大于零、名称匹配 `J<*>` 的 slice，且进程名匹配 `com.android.*` 或 `com.google.android*`（工具侧 `android.cujs.base` 的源码行为）——第三方 App 写出同名标记也不会进表。本地 AAOS13 源码可佐证系统侧的产生机制：`InteractionJankMonitor` 用 `J<%s>` 格式写 CUJ 标记，`FrameTracker` 结束时经 `Trace.traceCounter` 写出 `J<CUJ>#totalFrames`、`#missedFrames` 等计数器。
 
@@ -214,7 +214,7 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q30 -->
 
-**Q15: [learning] 统计 FrameTimeline 的 jank 时，为什么应该用 jank_tag 而不是自己解析 jank_type 字符串？Android 13 与 17 的分类有什么差别？**
+**Q15: [learning] FrameTimeline 统计 jank 为何应使用 jank_tag？**
 
 `jank_type` 是 bitmask 转换出的字符串，一帧可以同时带多个原因，用字符串包含关系自行分组容易把多原因帧漏算或重算。v57.2 提供 `jank_tag` 预计算分类（`Self Jank`、`Other Jank`、`Buffer Stuffing`、`SurfaceFlinger Stuffing`、`Dropped Frame`、`Non-perceivable Jank` 等），统计优先用它，并保存原始类型与工具版本，避免把不同 Perfetto 版本生成的字段混进同一基线（表与字段按材料核对的 v57.2 转写）。分类要与 `present_type`、`on_time_finish` 联合判读：`on_time_finish = 0` 只表示工作超出 ready deadline，不能当全部 jank 的过滤条件。Buffer Stuffing 常见 `on_time_finish = 1` 与 `Late Present` 并存。Android 17 的非卡顿集合（材料口径）：Buffer Stuffing、SurfaceFlinger Stuffing、Non Animating 与三个 display 状态位都位于 non-jank bitmask，不增加 severity score，却描述高延迟或显示状态变化，报告应单独统计，不能全部并入 `No Jank`，也不能全部算进应用 jank rate。
 
@@ -229,7 +229,7 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 <!-- 来源：01-user-experience/01-rendering-and-responsiveness.md · Q8 -->
 
-**Q16: [learning] FrameTimeline 单帧归因应按什么顺序取证？**
+**Q16: [learning] 如何按证据顺序归因单帧异常？**
 
 从用户可见帧向上游追溯，避免把恰好重叠的 Binder、GC 或长 slice 写成根因：
 
@@ -245,7 +245,7 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 ## 第三章 线程状态与归因
 
-**Q17: [learning] Perfetto 的线程状态（Running/R/R+/S/D 等）从哪里来？各状态能确认什么？**
+**Q17: [learning] Perfetto 线程状态从哪里来？分别能说明什么？**
 
 Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与“具备运行条件”两种情况，只看内核状态值区分不了 Running 与 Runnable。Perfetto 用调度事件重建时间线：`sched_switch` 把下一个线程记为 `Running`、按 `prev_state` 为被切出的线程打开后续状态区间，`sched_waking` 关闭原阻塞区间、打开 `R` 并尽量记录 `waker_utid` 与 `irq_context`。`R+` 表示这次切出带有抢占标志（内核 tracepoint 在抢占时置位并在文本输出追加 `+`），但不含抢占者身份。
 
@@ -261,7 +261,7 @@ Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q15 -->
 
-**Q18: [learning] 线程处于 D 状态能直接判为磁盘 I/O 慢吗？io_wait 和 blocked_function 什么时候才有值？**
+**Q18: [learning] D 状态能证明磁盘 I/O 慢吗？**
 
 不能。`TASK_UNINTERRUPTIBLE` 只说明等待条件不会被普通信号打断，来源覆盖块 I/O、swap、内存回收、页迁移、驱动等待和内核同步路径。磁盘 I/O 只是常见来源之一。没有进一步证据时应写“Uninterruptible Sleep，原因未由本次 trace 识别”。
 
@@ -272,7 +272,7 @@ Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q17 -->
 
-**Q19: [learning] 线程 Running 区间很长说明什么？中断处理的时间会算到谁的头上？**
+**Q19: [learning] 长时间 Running 能说明什么？中断时间归属谁？**
 
 Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户态执行，也可能在系统调用或异常处理的内核态执行。HardIRQ 会暂停当前任务但不一定发生 `sched_switch`，中断返回路径上执行的 SoftIRQ 同样不切换任务——这些时间都计入外层线程的 Running 区间。把整段 Running 都算成应用函数时间会系统性高估应用开销。
 
@@ -286,7 +286,7 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q18 -->
 
-**Q20: [learning] Runnable 区间变长就是调度器选错了吗？怎么量化“被唤醒到开始运行”的延迟？**
+**Q20: [learning] Runnable 变长能证明调度器选错了吗？**
 
 不是。Runnable（`R`/`R+`）只证明线程具备运行条件却未上 CPU，候选原因要按约束来源排查：
 
@@ -299,7 +299,7 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q19 -->
 
-**Q21: [learning] 主线程关键区间内长时间 Sleeping 怎么追？"Woken by" 是业务源头吗？**
+**Q21: [learning] 主线程长时间 Sleeping 时如何追查唤醒源？**
 
 `S` 是可中断睡眠，常见于 Looper 的 `epoll_wait()`、futex/条件变量、同步 Binder 等回复和定时器。空闲线程长期 Sleeping 是健康的；需要分析的是业务 slice 或帧窗口内的长 `S`。按因果路径追查：
 
@@ -317,7 +317,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q20 -->
 
-**Q22: [learning] 为什么要把线程状态裁进业务区间统计？ANR 判定和 D 状态是什么关系？**
+**Q22: [learning] 如何结合业务窗口解释线程状态与 ANR？**
 
 整条线程生命周期的状态占比会被 Looper 的正常睡眠主导，对一次掉帧或一次启动没有解释力。可靠的统计是把状态裁进边界明确的业务区间——由应用写入的自定义 trace 标记（如 `cold_start`）或 FrameTimeline 帧窗口。
 
@@ -332,7 +332,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q33 -->
 
-**Q23: [learning] Binder 客户端调用耗时长，怎么区分是服务端执行慢还是客户端在等调度？**
+**Q23: [learning] Binder 调用耗时长时如何区分服务端执行与客户端调度等待？**
 
 用 `android.binder` 标准库的两张表拆解（工具侧材料口径）。`android_binder_txns` 配对客户端事务与服务端 reply。同步与 oneway 必须按 `is_sync` 分组——异步事务没有同步等待关系，`client_dur` 语义不同，两组数不能合成一个延迟分布。`android_sync_binder_thread_state_by_txn` 已对同步事务两端区间分别做 `SPAN_JOIN`，按 `thread_state_type` 区分：`binder_txn` 是客户端区间，`binder_reply` 是服务端区间。
 
@@ -344,7 +344,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q36 -->
 
-**Q24: [learning] 分析一帧“慢”，怎么把 doFrame、FrameTimeline、锁与调度证据拼起来？哪些时间不能相加？**
+**Q24: [learning] 如何拼合 doFrame、FrameTimeline、锁与调度证据？**
 
 先定位对象再用区间求交。用 `android.frames.timeline` 的 `android_frames` 取得帧窗口、`doFrame` slice 与 UI/RenderThread 的 `utid`，`android_frames_overrun` 给出 deadline 超额（正值为超期，负值为余量）。`actual_frame_timeline_count`、`draw_frame_count` 等完整性列异常说明时间线关联失败，自动化统计要保留这些列。
 
@@ -358,7 +358,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q4 -->
 
-**Q25: [learning] 火焰图里一个调度函数 cumulative 很宽而 self 很窄，说明什么？火焰图宽度能当执行时长读吗？**
+**Q25: [learning] 火焰图的 cumulative、self 与宽度分别表示什么？**
 
 不能当执行时长。火焰图横向宽度是当前所选指标的聚合值：周期性 `linux.perf` 样本常见是样本数，pprof 可能是 CPU 纳秒或分配字节，Collapsed Stack 是行尾计数。单次持续时间需要 `slice.dur`、方法跟踪或其他区间证据。两个值的含义：
 
@@ -371,7 +371,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q6 -->
 
-**Q26: [learning] Agent 辅助分析 trace 时，为什么 scratchpad 必须把“已验证事实”和“假设”分开存放？**
+**Q26: [learning] 分析 trace 时如何区分已验证事实与假设？**
 
 因为可复查性要求每条结论都能由保存的命令重新执行，而口头判断（“主线程卡在 Binder”“GPU 阻塞”）无法重放。scratchpad 是调查过程中的工作记录，文件名为 trace 文件名追加 `_analysis.md`。trace 目录只读或由外部系统管理时放入获准的工作目录，并记录 trace 散列值与权限受控存储中的文件标识。三张表各有硬约束：
 
@@ -383,7 +383,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q8 -->
 
-**Q27: [learning] 长 slice 的 dur 等于 CPU 执行时间吗？怎样用 thread_state 把可疑长 slice 的调查方向定下来？**
+**Q27: [learning] 如何用 thread_state 诊断长 slice？**
 
 不等。`dur` 是 wall time（经过时间），可能覆盖 CPU 执行，也可能覆盖调度等待、Binder、锁、futex 或 I/O。判断顺序五步：
 
@@ -397,7 +397,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q9 -->
 
-**Q28: [learning] Agent 的开放性 trace 调查按哪六类方向组织？什么时候应该停止归因？**
+**Q28: [learning] 开放式 trace 调查如何组织并确定停止条件？**
 
 六类方向按触发条件选入，避免无边界的全量扫描（每类都是“先查什么、再查什么、常见误判是什么”）：
 
@@ -428,7 +428,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 ## 第四章 调频与图形缓冲案例
 
-**Q29: [learning] 冷启动时关键线程长时间低频 Running，能直接得出“governor 调频响应慢”吗？**
+**Q29: [learning] 冷启动 Running 在低频 CPU 上能证明 governor 响应慢吗？**
 
 不能，低频 Running 只支持“调频响应晚于该段工作”这一假设，归因前要逐项排除替代解释：
 
@@ -442,7 +442,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q14 -->
 
-**Q30: [learning] 连续渲染负载与后台批处理，频率分析的关注点有什么不同？**
+**Q30: [learning] 连续渲染与后台批处理的频率分析关注点有何不同？**
 
 渲染负载按帧切窗、盯相位关系：滑动、动画和游戏的帧循环有重复节奏，应分别观察 UI 线程、RenderThread、GPU 提交线程与 SurfaceFlinger。频率升降总是落后于负载相位可能带来周期性波动，但线程迁往不同 capacity CPU、Runnable 排队或 GPU fence 等待也会产生相似现象。频率高不保证帧按期完成，频率低也不必然异常——帧内工作量少时低频正是能效目标。判断依据是相同设备、相同温度、相同 workload 下的帧时序与频率变化对照。
 
@@ -452,7 +452,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q16 -->
 
-**Q31: [learning] 怎样从 FrameTimeline 选出 Buffer Stuffing 候选帧？为什么 on_time_finish=1 也可能出现 Buffer Stuffing？**
+**Q31: [learning] 如何筛选 Buffer Stuffing 候选帧？**
 
 `actual_frame_timeline_slice` 是 Trace Processor 的内置表（无需 INCLUDE 标准库，按材料核对的 v57.2 口径），按 `jank_type` 筛选并保留身份字段：
 
@@ -479,7 +479,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q17 -->
 
-**Q32: [learning] QueuedBuffer、BufferTX 与 BufferQueueCore::mQueue.size() 三种“积压”信号有什么区别？**
+**Q32: [learning] QueuedBuffer、BufferTX 与队列长度分别代表什么？**
 
 三者分属三层，不能当同一个队列长度读：
 
@@ -491,7 +491,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q18 -->
 
-**Q33: [learning] 判断 BufferQueue 背压为什么必须成组取证？哪四类等待容易被混为一谈？**
+**Q33: [learning] 如何组合证据定位 BufferQueue 背压？**
 
 背压是“下游消费不及使 Producer 拿不到 slot”的因果结论，单一信号只证明积压存在、不证明因果方向。需要同一 layer 上的成组证据在同一时间线吻合——FrameTimeline 的 Buffer Stuffing 分类、BLAST 计数器高位、Producer 等待 slice，以及可解释的 acquire、latch、present、release 时序。四类容易混淆的等待：
 
@@ -504,7 +504,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q19 -->
 
-**Q34: [learning] 多 Surface 页面分析 BufferQueue 阻塞时，为什么必须先理清队列拓扑？thread_state 怎样裁切才可信？**
+**Q34: [learning] 多 Surface 阻塞分析为何要先还原队列拓扑？**
 
 因为不同出图路径的 Producer、Consumer 与队列互不相同，跨队列拼接事件会把“同时发生”写成“因果”。按路径区分：
 
@@ -518,7 +518,7 @@ SQL 侧的核对方法：把 Producer 等待 slice（`dequeueBuffer`、`waitForB
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q29 -->
 
-**Q35: [learning] API 33 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？Android 13 上要注意什么？**
+**Q35: [learning] Android 13 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？**
 
 API 33 即 Android 13（按 AAOS13 源码核对），提供 `postVsyncCallback(VsyncCallback)` 一次性回调：下一帧执行后即移除，连续观测要再次注册并控制日志与分配成本。回调在 `Choreographer` 绑定的 Looper 线程执行。公开方法：`FrameData.getFrameTimeNanos()`、`getFrameTimelines()`（按时间排序的候选数组）与 `getPreferredFrameTimeline()`（平台选中项）。`FrameTimeline.getVsyncId()`（与 HWUI、SF trace 关联的 VSYNC id）、`getExpectedPresentationTimeNanos()` 与 `getDeadlineNanos()`，后两者使用 `System.nanoTime()` 时基（本地核对 javadoc 与实现）。
 

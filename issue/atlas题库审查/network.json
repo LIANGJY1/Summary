@@ -1,0 +1,190 @@
+{
+  "entries": [
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 3,
+      "original_title": "[learning] TLS 握手如何验证服务器并协商密钥？TLS 1.2 与 1.3 的往返次数和 0-RTT 有何差异？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q3",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 4,
+      "original_title": "[learning] TCP 三次握手和连接关闭时，ss 中的状态各表示什么？状态堆积能说明哪些问题？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q4",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 10,
+      "original_title": "[learning] 网络边缘与核心各指什么？C/S、B/S 和 P2P 三种工作方式怎样选择？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q10",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 12,
+      "original_title": "[learning] 因特网的多层 ISP 结构是怎样形成的？IXP 起什么作用？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q12",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 14,
+      "original_title": "[learning] OSI 七层模型各层负责什么，传输单位分别是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q14",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 15,
+      "original_title": "[learning] OSI 参考模型理论上成功、市场上失败，与 TCP/IP 模型的关键差异在哪？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q15",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 16,
+      "original_title": "[learning] RFC 文档系列、正式标准和法定标准之间是什么关系？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q16",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 17,
+      "original_title": "[learning] 速率、带宽、吞吐量和时延怎样区分？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q17",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "original_number": 5,
+      "original_title": "[learning] RESTful 是什么架构风格，六条核心原则各约束什么？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/02-HTTP.md#Q5",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 2,
+      "original_title": "[learning] DNS 的根、顶级、权威服务器各干什么？递归和迭代差在哪？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q2",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 9,
+      "original_title": "[learning] 计算机网络由哪些部分构成？它提供的两类基础能力是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q9",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 13,
+      "original_title": "[learning] 网络协议、服务和接口分别描述什么，为什么网络需要分层？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q13",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 1,
+      "original_title": "[learning] TCP/IP 四层模型怎样分工？一个经 TCP 承载的 HTTPS 请求从车机发往服务器时如何封装与逐跳转发？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q1",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 5,
+      "original_title": "[learning] IP 包超过链路 MTU 时怎样分片？为什么应优先用路径 MTU 与传输层分段避免依赖分片？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q5",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 6,
+      "original_title": "[learning] NAT 到底改了包的什么？conntrack 在其中扮演什么角色？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q6",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 7,
+      "original_title": "[learning] 打开 HTTPS 网页时，网络请求经历哪些阶段？各阶段的延迟应怎样定位？",
+      "review": "modified",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q7",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 8,
+      "original_title": "[learning] 链路、IP、传输层和 TLS 的校验分别保护什么？为什么 TLS 之后仍可能需要应用层校验？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q8",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 11,
+      "original_title": "[learning] 网络常见分类按什么维度划分？局域网、专用网和分组交换能否互相替代？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q11",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "original_number": 18,
+      "original_title": "[learning] MAC 地址是什么，在以太网通信中标识什么？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/01-网络基础.md#Q18",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "original_number": 1,
+      "original_title": "[learning] HTTP 缓存怎样判断新鲜度、验证响应和匹配变体？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/02-HTTP.md#Q1",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "original_number": 2,
+      "original_title": "[learning] HTTP/2 怎样在同一连接复用多个请求，什么情况仍会阻塞？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/02-HTTP.md#Q2",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "original_number": 3,
+      "original_title": "[learning] HTTP/2 为什么同时需要流级和连接级流量控制？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/02-HTTP.md#Q3",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "original_number": 4,
+      "original_title": "[learning] HTTP/3 如何借助 QUIC 改变丢包、迁移与 0-RTT 行为？",
+      "review": "reviewed",
+      "destination": "knowledge-base/03-network/02-HTTP.md#Q4",
+      "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收"
+    }
+  ],
+  "status": "directory_reviewed",
+  "pending": "跨主题查重与全库验收"
+}

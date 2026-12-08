@@ -4,7 +4,7 @@
 
 ## 第一章 早期用户态与 initramfs
 
-**Q1: [done] [tags:具体命令原理不想学没有用] initramfs 的制作和启动流程是什么，哪些步骤可以变化？**
+**Q1: [done] initramfs 的制作和启动流程是什么，哪些步骤可以变化？**
 
 制作流程是准备早期程序及依赖 → 组织文件和路径 → 生成内核支持的归档 → 检查归档 → 交给内核并验证启动。具体程序、压缩方式和加载方式可按环境选择。
 
@@ -141,17 +141,17 @@
 
 **Q13: [done] 怎么把制作好的 system.img 作为 virtio 磁盘交给 QEMU 启动，命令各参数是什么意思，启动后会发生什么？**
 
-QEMU 在模拟一台完整的电脑，每条参数都是往虚拟机上焊硬件或规定行为：`-m` 插内存条，`-kernel` 与 `-initrd` 绕过硬盘引导、直接把内核和初始内存盘交给这台机器，`-append` 写内核启动参数，`-drive` 焊一块盘片为宿主机 system.img 文件的硬盘，其余参数规定输出与退出行为。
+此命令让 x86_64 QEMU 直接加载内核和 initramfs，把 raw 镜像作为 virtio-blk 磁盘，并将虚拟串口接到宿主终端。
 
 例如，Mini_Android 的完整启动命令：
 
 ```bash
-cd /home/liang/Project/MyProject/Mini_Android
+cd /path/to/Mini_Android
 qemu-system-x86_64 \
     -m 1024 \
-    -kernel /home/liang/Project/AAOS13_kernel/common/arch/x86/boot/bzImage \
-    -initrd /home/liang/Project/MyProject/Mini_Android/build/initramfs.cpio.gz \
-    -drive file=/home/liang/Project/MyProject/Mini_Android/build/system.img,format=raw,if=virtio \
+    -kernel "$KERNEL" \
+    -initrd "$INITRAMFS" \
+    -drive file="$SYSTEM_IMG",format=raw,if=virtio \
     -append "earlycon=uart8250,io,0x3f8,115200n8 8250.nr_uarts=1 console=ttyS0,115200n8 rdinit=/init loglevel=8" \
     -display none \
     -serial stdio \
@@ -165,7 +165,7 @@ qemu-system-x86_64 \
 
     1. `file=`：盘片。虚拟机读磁盘第 0 扇区，QEMU 就返回文件的第 0–511 字节。虚拟机写盘，QEMU 就写回这个文件。同一份字节，在宿主机是文件，在虚拟机里是硬盘。
     2. `format=raw`：声明文件是裸字节、没有包装，字节内容即磁盘内容。qcow2 等格式另带元数据层（快照、压缩），mkfs 造出的是裸镜像，与盘 1:1 对应。
-    3. `if=virtio`：interface，即盘插在哪种总线上。virtio 是半虚拟化接口，前端驱动与 QEMU 约定协作，不逐位模仿真实硬件。省略时默认挂到 IDE，guest 看到的是 sd 盘而不是 vd 盘。
+    3. `if=virtio`：interface，即盘插在哪种总线上。virtio 是半虚拟化接口，前端驱动与 QEMU 约定协作，不逐位模仿真实硬件。省略时使用的设备类型取决于机器模型和 QEMU 配置，不能假定 guest 会得到 virtio 盘。
 
 2. **guest 侧的落地链：**
 
@@ -174,7 +174,7 @@ qemu-system-x86_64 \
       → 内核 VIRTIO_PCI 驱动发现总线上的设备
       → 内核 VIRTIO_BLK 驱动认领“这是一块盘”
       → 内核给它登记为块设备，起名 vda
-      → 打出你确认过的那行日志
+      → 注册块设备并输出设备信息
     ```
 
     编内核时开 VIRTIO_PCI 与 VIRTIO_BLK 两个选项，正是为了这条链。vda 即 virtio disk a，第二块是 vdb。SATA 盘叫 sda、老式 IDE 叫 hda，前缀暴露接口类型。

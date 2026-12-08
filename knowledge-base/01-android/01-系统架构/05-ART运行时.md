@@ -19,7 +19,7 @@ ART（Android Runtime）是 Android 的应用运行时：负责 dex 字节码的
 Dalvik（DVM）是 Google 为 Android 专门实现的 Java 语言虚拟机，不按 JVM 规范实现：类文件格式与指令集都不同，针对嵌入式设备低速 CPU、内存受限的特点专门优化。每个应用对应一个独立的 DVM 实例（独立进程空间），由 Zygote fork 快速提供并共享只读系统库内存。
 
 1. **输入与转换**：Java 源码先由标准编译器编成 .class，再由 dx 工具解析、合并多个 .class，转换为基于寄存器的字节码并优化，生成 .dex（Dalvik Executable）。
-2. **.dex 与 .class**：一个 .class 只含一个类，一个 .dex 可含若干个类，各类重复的字符串与常量只保存一次，节省空间——包含相同类的未压缩 dex 通常比已压缩的 jar 还小。
+2. **.dex 与 .class**：一个 .class 只含一个类，一个 .dex 可含多个类，并共享字符串与常量表。实际文件大小还取决于内容与压缩方式。
 3. **寄存器与栈**：JVM 基于操作数栈，出入栈指令多、指令紧凑；DVM 基于虚拟寄存器，显式指定操作数，单条指令更大但指令数量更少。虚拟寄存器存放在运行时栈中，本质是一个数组；每个线程仍有自己的 PC 与调用栈，方法调用以帧为单位保存。
 4. **执行方式**：解释器按取指—解码—执行的循环逐条解释字节码，有 Portable（C）与 Fast（汇编）两种实现；JIT 把热代码编译为 Native Code 安装到内存区，再次执行直接跳转机器码。
 5. **内存与本地交互**：内存分配基于 dlmalloc，GC 用 Mark-Sweep；经 JNI 与 C/C++ 本地代码互调，复用既有本地库并控制硬件。
@@ -28,7 +28,7 @@ Dalvik（DVM）是 Google 为 Android 专门实现的 Java 语言虚拟机，不
 
 **Q3: [learning] 类加载的 define、verify、initialize 三步各做什么？loadClass 与 Class.forName 的差别落在哪一步？**
 
-define/link 把字节流变成运行时 Class 结构并完成验证与链接，initialize 执行 `<clinit>`。`ClassLoader.loadClass` 只做到 define/link、不触发初始化，`Class.forName(name)` 默认 initialize=true 会执行 `<clinit>`。
+类加载建立运行时 Class，链接包含验证、准备和解析，初始化执行 `<clinit>`。`ClassLoader.loadClass` 不触发目标类初始化，也不保证调用返回前已完成全部解析；`Class.forName(name)` 默认会触发初始化。
 
 前提：`<clinit>` 有副作用（静态块、静态字段赋值），触发时机影响行为。机制：ART 的类状态沿 loaded→resolved→verified→initialized 推进，验证失败可软回退解释器。要“只加载不初始化”时用 `Class.forName(name, false, loader)`。结果：反射工具选 API 要明确目的——拿 Class 对象用 loadClass，需要静态初始化副作用才用 forName(true)。
 
@@ -40,13 +40,13 @@ API 37 上 ART 的 `FindClassInBaseDexClassLoader` 对“已知形状”的加�
 
 **Q5: [learning] Android 的系统 ClassLoader 有哪几种，PathClassLoader 与 DexClassLoader 有什么区别？**
 
-Android 的 ClassLoader 加载的是 dex 文件。系统类加载器主要有 BootClassLoader、PathClassLoader、DexClassLoader 三种，后两者都继承 BaseDexClassLoader；ART 下两者能力已无实质区别。
+Android 的 ClassLoader 加载 dex 文件。常见实现包括 BootClassLoader、PathClassLoader 和 DexClassLoader；后两者都继承 BaseDexClassLoader，在 ART 上加载 dex 路径的能力较为接近。
 
 1. **BootClassLoader**：ClassLoader.java 内的包级类（单例），加载 Android Framework 层类，应用无法直接访问。它是 PathClassLoader 等的父加载器，位于委派链顶端。
 2. **PathClassLoader**：应用默认类加载器，加载已安装 APK 中的 classes.dex。
 3. **DexClassLoader**：历史上用于加载任意指定 dex 及 jar/zip/apk 中的 classes.dex，构造需传 optimizedDirectory（dexopt 产出目录）。
 4. **历史差异的由来**：Dalvik 时代 optimizedDirectory 为 null 时默认用 /data/dalvik-cache，应用对该目录无写权限，所以 PathClassLoader 只能加载已安装 APK 的 dex；DexClassLoader 可指定可写目录释放 odex。ART 改为安装期 dex2oat 生成 OAT，加载不到 oat 时回退原 dex，两者都能加载任意 dex。
-5. **差异消失**：optimizedDirectory 自 API 26（Android 8.0）起废弃无效，A13 的 DexClassLoader 构造直接把该参数丢弃、硬编码传 null（按 AAOS13 libcore 源码核对）——两者没有任何区别，新代码不必纠结选型。
+5. **参数变化**：optimizedDirectory 自 API 26（Android 8.0）起废弃无效，Android 13 的 DexClassLoader 构造不再使用它。两者仍是不同类型，构造参数和使用场景也不同，不能据此断言它们完全相同。
 
 **Q6: [learning] 双亲委派模型怎样工作，BaseDexClassLoader 怎样从 dex 中找到类？**
 
@@ -63,7 +63,7 @@ Android 的 ClassLoader 加载的是 dex 文件。系统类加载器主要有 Bo
 
 先按类描述符在 TypeLookupTable 里哈希定位 class_def，未命中再从 type_id 起顺序扫描（不是二分查找）。Startup Profile 是 Baseline Profile 的子集，构建期按它重排 DEX 类布局、把启动路径聚拢，官方口径比只用 Baseline Profile 启动再快 15%–30%。DEX 布局优化从 AGP 8.1 起可用（dexLayoutOptimization）、8.3 起默认开启（已与 developer.android.com 核对）。
 
-DEX 查找成本受目标类在文件中的位置影响，顺序扫描尤其受布局影响。Startup Profile 只能由启动测试生成，库不能直接贡献。启动代码集中在首个 `classes.dex` 时，布局优化更容易影响启动期读取。Baseline Profile 提供 AOT 编译输入，Startup Profile 调整构建期 DEX 布局，两者解决不同问题，可以同时使用。
+DEX 查找成本受目标类在文件中的位置影响，顺序扫描尤其受布局影响。启动代码集中在首个 `classes.dex` 时，布局优化更容易影响启动期读取。Baseline Profile 提供 AOT 编译输入，Startup Profile 调整构建期 DEX 布局，两者解决不同问题，可以同时使用。
 
 **Q8: [learning] 应用侧可用哪几种编译过滤器？speed-profile 没有 profile 时会发生什么？**
 
@@ -207,11 +207,13 @@ ART 运行时属性由 Zygote 创建新虚拟机时读取。AndroidRuntime 会�
 
 **Q20: [learning] oatdump 和 dexlist 是干什么的？**
 
-两者是构建侧（宿主机）工具：oatdump 检查 OAT/boot 镜像内容——`--oat-file=app.odex` dump 应用编译产物、`--symbolize` 从 oat 提取符号表供 perfetto/simpleperf 符号化、`--dump-imt` 看接口方法表冲突。dexlist 按 `class.method` 列出 dex 中的方法。验证“某方法是否真的被 AOT 编译”，就是在 oatdump 输出里查该方法的 dex_pc → oat code 映射。
+oatdump 检查 OAT 或 boot 镜像内容；dexlist 按 `class.method` 列出 DEX 中的方法。Android 13 构建定义包含宿主机和设备端变体，但设备上是否可用取决于构建配置。
+
+oatdump 的 `--oat-file=app.odex` 指定待检查产物，`--symbolize` 输出用于符号化的信息。验证某个方法是否被 AOT 编译时，应在对应产物的输出中检查该方法及其机器码，而不是仅看 OAT 文件是否存在。
 
 **Q21: [learning] ART 的崩溃在 tombstone 里长什么样？Perfetto 里 GC/JIT 线程的轨道怎么读？**
 
-ART 侧 fatal 统一走 Runtime::Abort，tombstone 呈 `Abort message: 'Check failed: …'`。高频类别：CheckJNI 误用（`JNI DETECTED ERROR IN APPLICATION`，如使用已删除的全局引用）、boot 镜像/oat 版本不匹配的 CHECK（换 boot-image 或 APEX 升级残留时）、编译器/JIT 缺陷形态的 `SIGSEGV in art::…`。
+ART 的主动 fatal 检查可能经 Runtime::Abort 留下 `Abort message: 'Check failed: …'`。其他原生故障也可能直接产生信号，例如 `SIGSEGV in art::…`，不能一概归为主动 abort。排查时区分 CheckJNI 误用、boot 镜像或 oat 不匹配，以及编译器/JIT 等原生崩溃，再结合实际栈确认。
 
 1. **Perfetto 判读**：`HeapTaskDaemon` 线程上每个 slice 是一次 GC 任务，slice 密集 = 频繁 GC/内存抖动。`Jit thread pool` 空闲时长期睡在任务队列是正常态，长 slice 才是在编译热点方法。
 2. **因果纪律**：判“GC 导致掉帧”要看 GC slice 与主线程 SuspendAll/慢帧是否重叠。时间相近本身不能证明因果。

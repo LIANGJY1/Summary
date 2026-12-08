@@ -8,16 +8,16 @@ Handler 机制用于发送和处理与线程 MessageQueue 关联的 Message 和 
 
 1. **Handler**：消息的发送者和处理者，一个线程可以有多个 Handler 实例，各负责不同类型的消息。
 2. **Message**：消息载体，可携带少量信息，内部持有发送它的 Handler 引用（target），线程间共享内存传递。
-3. **MessageQueue**：消息队列，按执行时间排列，每个线程只有一个。
-4. **Looper**：维护消息循环，从队列循环读取消息并分发给对应 Handler，每个线程只有一个。
+3. **MessageQueue**：保存待处理消息。每个已准备 Looper 的线程有一个队列。
+4. **Looper**：维护消息循环，从队列取消息并分发给对应 Handler。一个线程至多有一个 Looper，普通线程可以没有。
 
-工作流程：进程创建后准备环境（建队列、建 Looper）→ Handler 发送消息入队 → Looper 无限循环阻塞式取消息（队列空时基于 Linux epoll 休眠，不浪费 CPU）→ 按 Message 的 target 分发回 Handler 处理。一个线程只设一个 Looper 和一个队列，是为了保持消息有序处理与明确的线程间通信边界；同一 Looper 可供多个 Handler 使用。同线程可以投递延迟执行，其他线程也可以向这个队列投递。
+工作流程：线程准备 Looper 和队列 → Handler 发送消息 → Looper 等待并取出可处理消息 → 按 Message 的 target 分发。空闲时消息循环可阻塞等待，退出时循环结束。同一 Looper 可供多个 Handler 使用，消息可由本线程或其他线程投递。
 
 **Q2: [learning] Looper 和 MessageQueue 怎样初始化？**
 
 应用进程创建后进入 ActivityThread.main()，调用 Looper.prepareMainLooper() 准备主线程环境；实际创建走 prepare()：从 sThreadLocal 取当前线程的 Looper，为空则 new 一个并存入，Looper 构造时创建它持有的 MessageQueue。
 
-1. **ThreadLocal 存储**：sThreadLocal 是线程本地存储，每个线程有独立副本，互不影响，避免多线程数据竞争。主线程首次 prepare 时为空，创建后 set 存入。
+1. **线程绑定**：`sThreadLocal` 为每个线程保存独立的 Looper；`myLooper()` 只读取调用线程自己的值。`prepare()` 先检查该值，非空就拒绝重复初始化；为空时创建 Looper 并写回。
 2. **主 Looper 登记**：主线程的 Looper 同时赋给 Looper 类的静态字段 sMainLooper，供 getMainLooper() 全局取用。
 3. **队列随 Looper 创建**：Looper 构造方法私有（单例式，只能经 prepare 创建），构造时 new MessageQueue，Looper 持有队列引用。一个 Looper 对应一个队列。
 4. **重复 prepare 拒绝**：同一线程再次 prepare 时 sThreadLocal 已有值，抛异常，保证每线程至多一个 Looper。
@@ -69,16 +69,7 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()；回调�
 
 工作线程退出时，`quit()` 丢弃待处理消息，`quitSafely()` 保留请求退出时已到期的待处理消息并丢弃未来消息。队列进入退出状态后，新投递可能返回 `false`，调用方要按失败处理。
 
-**Q8: [learning] Looper 对象为什么要存放到 sThreadLocal 中？**
-
-Looper 必须每线程唯一且只被所属线程的消息循环使用，ThreadLocal 提供线程私有存储：sThreadLocal 虽是静态字段，但每个线程访问时拿到的是自己的副本，天然实现“每线程一个 Looper”而无需加锁。
-
-1. **线程隔离**：每个线程有独立变量副本，互不影响，避免多线程环境下的数据竞争与同步开销。
-2. **prepare 的判重**：prepare() 先 get，非空说明本线程已准备过，直接抛异常；为空才 new Looper 并 set。
-3. **myLooper 的语义**：myLooper() 读当前线程的副本，因此任何线程调用都只拿到自己的 Looper，子线程未 prepare 时返回 null。
-4. **与 sMainLooper 的分工**：sMainLooper 是普通静态字段，全局指向主 Looper，供跨线程显式绑定主线程；sThreadLocal 管“当前线程的是谁”，两者不冲突。
-
-**Q9: [learning] HandlerThread 是什么，与普通线程池分别适合什么消息处理需求？**
+**Q8: [learning] HandlerThread 是什么，与普通线程池分别适合什么消息处理需求？**
 
 HandlerThread 是 Android 提供的带消息循环的线程类，继承 Thread 并封装 Looper 准备，用 wait/notify 解决“取 Looper 时线程还没准备好”的并发同步问题。它和普通线程池适合不同的执行模型。
 
@@ -88,7 +79,7 @@ HandlerThread 是 Android 提供的带消息循环的线程类，继承 Thread �
 
 所有者结束时应停止 Looper 或关闭执行器，并取消失效任务。不要把 HandlerThread 当作无限期后台任务容器，也不要仅因为它有消息队列就把耗时任务塞入其中而不评估队列阻塞。
 
-**Q10: [learning] Handler 内存泄漏的原因是什么，怎样解决？**
+**Q9: [learning] Handler 内存泄漏的原因是什么，怎样解决？**
 
 匿名内部类不是泄漏的本质原因，引用链才是：非静态内部类 Handler 持有外部 Activity，待处理 Message 又把 Handler 留在从 GC Root 可达的强引用链上，已销毁的 Activity 因此继续存活。即使 Activity 与 Handler 互相引用，只要根无法到达这组对象，垃圾回收仍可回收它们。
 
@@ -103,7 +94,7 @@ HandlerThread 是 Android 提供的带消息循环的线程类，继承 Thread �
 2. **清空消息队列**：页面销毁时 removeCallbacksAndMessages(null) 移除该 Handler 的待处理工作。Android 13 的队列按目标 Handler 过滤，先摘队首连续匹配项再摘后续匹配项，其他 Handler 的消息保留。共享 Handler 时用同一 token 标记和取消归属页面的任务。移除无法中断已开始运行的回调，也要停止销毁后仍会投递的生产者。
 3. **解耦长任务**：可独立存活的工作与页面实例解耦，不让长生命周期任务持有页面。
 
-**Q11: [learning] Binder 工作线程里用 Looper.myLooper() 创建 Handler 会发生什么？**
+**Q10: [learning] Binder 工作线程里用 Looper.myLooper() 创建 Handler 会发生什么？**
 
 如果服务端方法正在 Binder 线程池线程上执行，且该线程没有显式准备 Looper，那么 `Looper.myLooper()` 返回 null。将它传给要求非空 Looper 的 Handler 构造函数会抛出异常。Binder 线程不是应用主线程，也不保证自带消息队列。
 
@@ -113,7 +104,7 @@ HandlerThread 是 Android 提供的带消息循环的线程类，继承 Thread �
 2. 回调需要串行工作线程时，由服务主动创建并管理带 Looper 的线程。
 3. 异常若未在远端服务端处理，跨进程调用方通常会观察到远端异常，不能假定服务方法会继续正常返回。
 
-**Q12: [learning] Android 17 的 DeliQueue 优化了消息处理链条的哪一段，为什么它不能让界面绘制或业务回调自动变快？**
+**Q11: [learning] Android 17 的 DeliQueue 优化了消息处理链条的哪一段，为什么它不能让界面绘制或业务回调自动变快？**
 
 DeliQueue 优化的是消息入队和出队时的队列管理。生产者不再与 Looper 争用旧实现中的同一把 Java 监视器锁，而是把消息压入无锁栈，再由 Looper 整理进自己独占的最小堆。它不改变 Handler、Looper 和同步屏障的对外语义，也不会加速 `dispatchMessage()` 之后的布局、绘制、数据库或 Binder 调用。
 
@@ -131,17 +122,14 @@ DeliQueue 优化的是消息入队和出队时的队列管理。生产者不再�
 2. 主线程锁竞争耗时降低 15%、掉帧降低 4%、System UI 和 Launcher 交互掉帧降低 7.7%、启动到首帧 P95 缩短 9.1%，都来自 Google 内部测试样本。
 3. 这些数据不能当作每台设备的性能承诺。
 
-**Q13: [learning] 应用要满足什么条件才会启用 DeliQueue？怎样在同一台设备上做出可信的 A/B 对照？**
+依据：Android Developers Blog《Under the hood: Android 17’s lock-free MessageQueue》与 AOSP Android 17 `frameworks/base/core/java/android/os/CombinedDeliMessageQueue/README.md`。
 
-普通应用在 Android 17 上是否默认启用 DeliQueue，取决于 target SDK 和平台兼容性变更。对 target SDK 37 及以上的应用，默认启用。实现选择发生在进程启动、主 Looper 创建之前，因此切换开关后必须强制停止并冷启动进程，才能做有效 A/B。
+**Q12: [learning] 应用要满足什么条件才会启用 DeliQueue？怎样在同一台设备上做出可信的 A/B 对照？**
 
-启用路径和版本边界如下：
+Android 17/API 37 上，target SDK 达到 37 的应用默认使用 DeliQueue；较低 target SDK 可用应用兼容性开关测试。该开关用于开发验证，切换后应重启应用进程，再比较新创建的 Looper 行为。
 
-1. Android 17 `android-17.0.0_r1` 将兼容性变更定义为 `USE_NEW_MESSAGEQUEUE = 421623328L`，并以 `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` 标记。BAKLAVA 对应 API 36，因此默认启用边界是 API 37。
-2. PlatformCompat 先判定变更状态。ProcessList 启动应用进程时将 `--use-deliqueue=<boolean>` 传给 Zygote。`ActivityThread.main()` 在 `Looper.prepareMainLooper()` 前解析该参数并设置状态。
-3. 该选择保存在进程级静态状态，同一进程内的 MessageQueue 使用同一种实现。`CombinedDeliMessageQueue/MessageQueue.java` 保留 DeliQueue 与 legacy 两条路径，由 `next()` 按该状态分支。
-4. 因此，Android 17 源码并非只有 DeliQueue，Android 17 上也并非每个应用都必然使用 DeliQueue。系统进程、测试环境和 feature flag 另有平台内部入口，普通应用不应把它们视为稳定 API。
-5. 按 AAOS 13 源码核对，本地 `frameworks/base/core/java/android/os/` 只有旧版 `MessageQueue.java`，没有 `CombinedMessageQueue` 目录或 `USE_NEW_MESSAGEQUEUE`。DeliQueue 属于 Android 17 行为。
+1. **默认边界**：平台版本为 Android 17 且 target SDK 不低于 37 时启用新实现。
+2. **应用边界**：DeliQueue 是平台内部实现，不是应用可直接调用或依赖的 API。AAOS 13 使用经典 MessageQueue。
 
 A/B 验证使用兼容性命令切换变更，并在每次切换后重启应用进程：
 
@@ -154,7 +142,9 @@ A/B 验证使用兼容性命令切换变更，并在每次切换后重启应用�
 
 兼容性开关适合开发验证与故障隔离，不应成为应用长期依赖的产品配置。
 
-**Q14: [learning] DeliQueue 用什么结构替代“一把锁加一条有序链表”？排序成本转移到了哪里？**
+依据：Android Developers《MessageQueue behavior change guidance》与 Android 17 行为变更文档。
+
+**Q13: [learning] DeliQueue 用什么结构替代“一把锁加一条有序链表”？排序成本转移到了哪里？**
 
 生产者通过 VarHandle CAS 把消息压入共享的 `MessageStack`（Treiber 栈）。Looper 用 `heapSweep()` 将新消息整理到自己独占的两个最小堆：`mSyncHeap` 保存同步消息与屏障，`mAsyncHeap` 保存异步消息。删除消息时，代码先对 `Message.flags` 做 CAS 并设置 `FLAG_REMOVED`，将消息逻辑删除。墓碑节点进入无锁 freelist，再由 Looper 在 `drainFreelist()` 中物理移除。
 
@@ -168,7 +158,9 @@ A/B 验证使用兼容性命令切换变更，并在每次切换后重启应用�
 
 只有 Looper 线程调整堆结构，因此堆操作本身不需要额外 Java 锁。
 
-**Q15: [learning] DeliQueue 为什么禁止在并发路径上复用全局 Message 池？**
+依据：Android Developers《MessageQueue behavior change guidance》与 AOSP Android 17 `CombinedDeliMessageQueue/MessageQueue.java`。
+
+**Q14: [learning] DeliQueue 为什么禁止在并发路径上复用全局 Message 池？**
 
 Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收后再以新消息身份出现正是经典 ABA 的来源。进入并发队列的 Message 可能仍被删除遍历引用，因此 DeliQueue 路径不把它放回共享池。该路径的 `obtain()` 直接 `new Message()`，`recycleUnchecked()` 只清引用字段。
 
@@ -178,7 +170,9 @@ Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收�
 2. **墓碑生命周期：**删除标记节点必须保留到 Looper 物理清理，以免已删除节点又被当作新消息复用。
 3. **分配代价：**不复用全局池会比旧路径产生更多小对象。评估 DeliQueue 时应同时观察锁竞争、对象分配速率和 GC，不能只看队列操作时长。
 
-**Q16: [learning] 官方把 Android 17 的新队列称为“无锁 MessageQueue”，这意味着 MessageQueue 里没有任何锁、CAS 一定比锁快吗？**
+依据：AOSP Android 17 `Message.java` 的 obtain/recycle 分支及 `CombinedDeliMessageQueue/README.md`。
+
+**Q15: [learning] 官方把 Android 17 的新队列称为“无锁 MessageQueue”，这意味着 MessageQueue 里没有任何锁、CAS 一定比锁快吗？**
 
 都不是。“无锁”指核心消息的并发提交、检查与移除不再依赖旧的单一全局监视器锁。它描述的是进展保证，即某个参与线程暂停时，其他线程仍可继续推进。Android 17 的组合实现仍保留多把锁，CAS 与锁的快慢也取决于竞争形态。
 
@@ -191,7 +185,9 @@ Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收�
 
 CAS 也不保证总是更快。低竞争且临界区很短时，锁可能已经足够。高竞争下 CAS 会反复重试，还要处理消息计数、插入序号与唤醒协调。DeliQueue 的收益来自针对队列结构的整体重构，不能简单归结为把每个 `synchronized` 替换为原子变量。
 
-**Q17: [learning] 把依赖 MessageQueue 内部结构的代码迁移到 Android 17 时要注意什么？**
+依据：AOSP Android 17 `CombinedDeliMessageQueue/MessageQueue.java` 与 Android Developers Blog《Under the hood: Android 17’s lock-free MessageQueue》。
+
+**Q16: [learning] 把依赖 MessageQueue 内部结构的代码迁移到 Android 17 时要注意什么？**
 
 DeliQueue 路径不使用遗留私有字段 `mMessages`。官方迁移说明明确该字段在新路径中会保持 `null`，因此反射遍历它的监控、测试或调试工具不再可靠。迁移重点是移除对私有结构的假设，并把测试改为验证公开行为。
 
@@ -210,7 +206,9 @@ DeliQueue 路径不使用遗留私有字段 `mMessages`。官方迁移说明明�
 3. **设备端插桩测试：**使用 `TestLooperManager`。API 36 起可用 `peekWhen()` 和 `poll()`。
 4. **替代断言：**需要判断队列中是否还有待处理工作时，基于 Handler 语义、IdleHandler 或性能轨迹证据重建，而不是寻找新的内部字段。
 
-**Q18: [learning] Android Messenger 与 AIDL Binder 适合什么通信需求？**
+依据：Android Developers《MessageQueue behavior change guidance》与 Android 17 `TestLooperManager` API reference。
+
+**Q17: [learning] Android Messenger 与 AIDL Binder 适合什么通信需求？**
 
 `Messenger` 把 `Message` 封装为 Binder 消息，并交给服务端关联的 Handler/Looper 处理。AIDL 则生成有类型的方法接口。选择取决于是否需要消息队列语义、接口类型约束和并发控制。
 

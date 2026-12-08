@@ -1,0 +1,899 @@
+{
+  "scope": [
+    "knowledge-base/01-android/04-原生层/"
+  ],
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "coverage": {
+    "files_complete": true,
+    "questions_complete": true,
+    "original_questions": 110,
+    "reviewed_questions": 110,
+    "pending_questions": 0,
+    "pending_evidence": 0,
+    "current_questions_after_changes": 109,
+    "readme_declared_questions": 109,
+    "readme_count_matches_current": true,
+    "note": "仅覆盖原生层；未编辑主台账或03-分区与镜像。110 条原题均已逐题核读、检查主题边界及重复，并对版本敏感事实使用官方文档/AOSP/Linux 源码复核；ELF 魔数原 Q6 合并入 Q5，故 110 条原题对应当前 109 题。"
+  },
+  "files": [
+    {
+      "path": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Android 内核、ACK 和 GKI 是什么，厂商如何适配设备？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q1",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 17 一定使用 6.18 内核吗，KMI 稳定意味着什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q2",
+          "validation": "已按 AOSP Android common kernels 兼容矩阵核实 Android 17 支持的 GKI 分支与 QPR1 例外；保留“平台支持范围不等于设备实际内核”的限定。",
+          "review": "reviewed",
+          "evidence": "https://source.android.com/docs/core/architecture/kernel/android-common"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 怎样确认 GKI 设备的内核版本和功能是否启用？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q3",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 怎样确认 GKI 内核提供了某个 vendor hook？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q4",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Linux PSI 的 some、full 和平均值如何解读？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q5",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] GKI 内核和厂商模块如何独立更新？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q6",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 内核源码中存在某项功能，能否证明设备已经启用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q7",
+          "validation": "答案已收窄为设备功能核验方法：源码存在仅证明代码可构建，需分别检查最终配置、硬件条件和运行状态；这与 GKI/内核配置的官方验证边界一致。",
+          "review": "reviewed",
+          "evidence": "https://source.android.com/docs/core/architecture/kernel/android-common; https://source.android.com/docs/core/architecture/kernel/config"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] ARM64 的 KASLR 保护什么，如何判断是否生效？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q8",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ARM64 的 KPTI 做什么，为什么不能只凭 CPU 型号判断是否启用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q9",
+          "validation": "已按 Linux ARM64 kernel-parameters 文档核实 KPTI 默认条件及 kpti=0/1 含义，并保留不同设备需核对实际内核配置与启动参数的限制。",
+          "review": "reviewed",
+          "evidence": "https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ARM64 的 Spectre 缓解针对什么，如何确认设备状态？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q10",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ARM64 的 PAC、BTI、SCS、KCFI、MTE 和 GCS 分别保护什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q11",
+          "validation": "已核实并修正 GCS 按线程 prctl 设置、新线程继承、exec 后关闭等行为；其余保护机制描述保持为高层职责，不宣称目标设备已启用。",
+          "review": "reviewed",
+          "evidence": "https://docs.kernel.org/arch/arm64/gcs.html; https://docs.kernel.org/arch/arm64/pointer-authentication.html; https://docs.kernel.org/arch/arm64/tagged-address-abi.html; https://docs.kernel.org/dev-tools/kcfi.html"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[done] 为什么 Android 启动早期能看到 UART 日志，却无法使用 ADB？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q12",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] AAOS 中 Linux 内核驱动位于系统栈的什么位置，应用是否通常直接读写硬件？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q13",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Android 字符设备节点无法访问时应检查什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q14",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 用用户态小程序验证字符驱动时，测试程序的 ABI 与驱动读写协议要核对什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md#Q15",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/02-Binder驱动.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Binder 驱动怎样用接收映射实现一次拷贝？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q1",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一笔事务的 Binder buffer 如何分配与归还？空间不足时的行为是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q2",
+          "validation": "已核验 Android 17 AOSP drivers/android/binder.c 与 binder_alloc.c：按对齐后的 data/offsets/extra 大小申请、空间/异步预算不足的错误，以及接收方 BC_FREE_BUFFER 释放路径均对应正文；修正“同步回复自动释放原请求 buffer”的错误说法。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Binder 接收窗口分配失败时，怎样判断是地址区、异步预算还是物理内存问题？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q3",
+          "validation": "已核验 Android 17 AOSP drivers/android/binder_alloc.c 与 binder.c：无可用映射、空闲地址块/异步预算耗尽、页面分配失败走不同错误路径；诊断结论限定为该实现。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Binder 驱动的 binder_proc、binder_thread、binder_node、binder_ref 分别代表什么，谁引用谁？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q4",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Framework 的一次 ioctl 到底传了什么，为什么用户态要把“待写数据”和“待读数据”塞进同一个结构体？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q5",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Binder 的引用计数与生命周期是怎样的，为什么会出现“对象已死但句柄还在”？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q6",
+          "validation": "已核验 Android 17 AOSP binder_node_release、binder_transaction 与 binder_thread_read：服务进程退出时 node 失效并排入 BR_DEAD_BINDER；修正此前关于 refs 计数和 BR_DEAD_OBJ 的错误表述。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 进程退出时 Binder 的资源如何回收，binder_flush 与 binder_release 各负责什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q7",
+          "validation": "已核验 Android 17 AOSP binder_fops、binder_flush、binder_deferred_flush、binder_release 与 deferred release：flush 唤醒/标记等待线程，release 进入进程清理。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] servicemanager（ServiceManager）本身是怎么启动和承载的，它和普通服务有什么不同？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q8",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 从“一次拷贝”的角度看，Parcel 里传大对象时的拷贝次数会怎么变？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q9",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 诊断 Binder 问题时，官方工具与内核侧观测点各能回答什么问题？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q10",
+          "validation": "已核验 Android 17 AOSP debugfs 入口、进程/事务/统计输出及事务 tracepoint；删除未证实的 binder_watchdog 和仅凭队列断根因表述，限定工具可用性受构建及权限影响。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Binder 驱动收到事务后，怎样把工作交给服务端线程？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q11",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 从系统调用层重建 Binder 调用语义为什么这么难？BINDER_WRITE_READ 的 ioctl 耗时能当 Binder RPC 耗时吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/02-Binder驱动.md#Q12",
+          "validation": "已核验 Android 17 AOSP BINDER_WRITE_READ ioctl、Binder transaction/received tracepoint；修正为 ioctl 复用读写路径、trace 元数据用于事务关联且不含 Parcel 内容。",
+          "evidence": "Android Common Kernel android17-6.18: drivers/android/binder.c and drivers/android/binder_alloc.c (Binder ioctl, transaction, allocator, release, debugfs and tracepoints)."
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/03-共享内存.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ashmem 的 pin/unpin 和普通共享内存有什么本质区别，“unpin 不释放”为什么反而是它的核心价值？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q1",
+          "validation": "修正答案中的准确性/边界表述，并核对前后题与跨册相邻内容。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] ashmem 内存如何跨进程共享，Binder 以外还能怎样传递 fd？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q2",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 为什么在传统共享内存之外还需要 ashmem 这类机制，普通 memfd_create 不好用吗？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q3",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 内存回收路径上，ashmem、ION 与 cgroup 各自负责哪一段？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q4",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] ION 是什么，它为什么被 DMA-BUF heap 取代？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q5",
+          "validation": "已核验 AOSP《Transition from ION to DMA-BUF heaps》：Android 12 GKI 2.0 的替换动机、分设备节点访问与 UAPI 差异有官方依据；将结论限定为迁移路径，未写成所有设备即时切换。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/kernel/dma-buf-heaps"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] ION 分配一块 buffer 的内核流程大致是怎样的？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q6",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] DMA-BUF 的 exporter 与 importer 分别是谁，缓冲区共享时角色如何确定？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q7",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] GKI 2.0 引入 DMA-BUF heap 的同时关闭了 CONFIG_ION，这中间的分界点在哪？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q8",
+          "validation": "已核验 AOSP ION 迁移文档：android12-5.10 于 2021-03-01 停用 CONFIG_ION，且系统 heap 配置可由 vendor module 提供；答案保留分支/配置条件。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/kernel/dma-buf-heaps"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 跨 Android 版本排查图形共享内存时，需要核对哪些差异？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q9",
+          "validation": "已核验 AOSP ION 迁移文档及其设备节点/权限说明；题面限定为跨版本排查步骤，答案明确升级设备可能保留旧路径。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/kernel/dma-buf-heaps"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 排查“图形内存分配失败”时，按什么顺序区分是分配器、权限、还是内存不足？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q10",
+          "validation": "已核验 AOSP Android 16 QPR2 libdmabufheap BufferAllocator.cpp 的打开失败回退与 ioctl 分配失败路径；修正权限失败时绝不回退的绝对说法，并区分 allocator 与内核资源错误。",
+          "evidence": "AOSP platform/system/memory/libdmabufheap, android16-qpr2-release/BufferAllocator.cpp"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 进程 fd、sysfs、debugfs 三个 DMA-BUF 入口怎么分工？进程 fd 大小总和能当系统物理占用吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/03-共享内存.md#Q11",
+          "validation": "已核验 Linux 6.8 DMA-BUF 文档对 fdinfo、sysfs statistics、debugfs bufinfo 的范围和限制说明；答案区分进程 fd 引用与系统唯一 buffer。",
+          "evidence": "Linux kernel Documentation/driver-api/dma-buf.rst, version 6.8"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 静态链接与动态链接有什么区别？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q1",
+          "validation": "逐题核读题面与完整答案；修正静态链接并非绝对自包含的边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] .a 和 .so 有什么区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q2",
+          "validation": "逐题核读完整答案；未发现与相邻题构成重复，静态/动态库的归档与装载主题清楚。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] Android 中的动态链接器是什么，算程序还是库？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q3",
+          "validation": "逐题核读完整答案；收窄链接器自身依赖和系统分区可用性的绝对表述。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 如何通过编译实测对比静态链接与动态链接的产物差异？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q4",
+          "validation": "核对 GNU readelf/nm 与 ELF gABI 所描述的程序头、动态段和符号检查方式；删除无构建环境记录支撑的体积和节大小数字，答案现不宣称固定实测结果。",
+          "evidence": "https://sourceware.org/binutils/docs/binutils/readelf.html; https://refspecs.linuxfoundation.org/elf/gabi4+/contents.html"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] ELF 是什么，怎样查看它的类型和装载信息？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q5",
+          "validation": "将原 Q6 的 e_ident 字段、格式魔数与可执行性边界并入，删除重复题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 魔数是什么，ELF 魔数怎样标识文件格式？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q5",
+          "validation": "与原 Q5 的格式识别、e_ident 布局和魔数边界重复；保留必要信息并入 Q5，删除重复题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] 为什么两种链接产物都能被内核直接执行，文件名为什么没有后缀，执行过程有什么区别？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q6",
+          "validation": "合并后顺延 Q 编号；逐题核读完整答案，检查与 Q1/Q5 的主题差异。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] Android 本机可执行文件、ELF、Soong 模块名和设备路径分别是什么？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q7",
+          "validation": "合并后顺延 Q 编号；逐题核读完整答案，保留构建模块名与运行产物身份的独立问题。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ldd 的工作原理是什么，与 readelf -d 有什么区别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q8",
+          "validation": "核对 Linux ldd(1) 关于不可信 ELF 执行风险的警告、Bionic linker --list 实现及 linker namespace 配置文档；修正 glibc 内部实现为版本相关，并区分 PT_INTERP 与 NEEDED 加载阶段。",
+          "evidence": "https://www.man7.org/linux/man-pages/man1/ldd.1.html; https://android.googlesource.com/platform/bionic/+/HEAD/linker/linker_main.cpp; https://android.googlesource.com/platform/bionic/+/show/8b95640f2d5dd5f4550ac29f1ee3c1d71831a98b/linker/ld.config.format.md; https://man7.org/linux/man-pages/man2/execve.2.html"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android 可执行文件存在却无法运行，应按什么顺序排查？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md#Q9",
+          "validation": "按 Linux execve 与 AOSP Bionic linker/namespace 文档复核排查路径；区分内核阶段 ELF/PT_INTERP/权限错误与动态链接器阶段 NEEDED 库解析。设备权限和 SELinux 拒绝仍需针对设备日志确认。",
+          "evidence": "https://man7.org/linux/man-pages/man2/execve.2.html; https://android.googlesource.com/platform/bionic/+/HEAD/linker/linker_main.cpp; https://android.googlesource.com/platform/bionic/+/show/8b95640f2d5dd5f4550ac29f1ee3c1d71831a98b/linker/ld.config.format.md"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 动态链接器为什么需要“命名空间”这种机制，glibc 的同名机制解决了什么不同的问题？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q1",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 命名空间的四种类型与两个附加标志分别是什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q2",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] soinfo 是什么，加载一个 so 时它记录了哪些关键字段？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q3",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] is_accessible 为什么有两个重载，路径可达与符号可见为什么必须分开判定？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q4",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] dlopen 加载一个库的查找流程分哪几步，为什么“用绝对路径”能过第一道却过不了第二道？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q5",
+          "validation": "修正答案中的准确性/边界表述，并核对前后题与跨册相邻内容。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] android_dlopen_ext 与 dlopen 有什么区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q6",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 命名空间之间是怎么建立“共享库”关系的，shared_libs 与 allow_all_shared_libs 有何区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q7",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] dlsym 的查找有两条路径吗，RTLD_DEFAULT 与 RTLD_NEXT 的差别是什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q8",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ld.config 是怎么产生的，设备上的哪个文件是真正生效的那份？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q9",
+          "validation": "已核验 AOSP《Linker namespace》Android 11+ 启动生成规则，并对照当前 Bionic linker 配置选择逻辑；修正笼统声称设备唯一使用 /linkerconfig/ld.config.txt 的表述，补充 APEX 独立配置与静态回退边界。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/vndk/linker-namespace; platform/bionic linker/linker.cpp"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 动态链接器自己是怎么被加载并完成自举的，AT_BASE 起到了什么作用？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q10",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 库搜索的优先级顺序是怎样的，LD_LIBRARY_PATH 排第几？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q11",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] public.libraries.txt 与命名空间的 shared_libs 是什么关系，APK 能加载的库由什么决定？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q12",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 链接器 greylist 与 exempt list 是什么关系，能否让应用随意加载私有库？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q13",
+          "validation": "已核验 AOSP Bionic android13-release exempt-list 实现及 namespace 配置；答案明确它是旧 target SDK 的有限兼容例外，不是可供新应用任意加载私有库的公开白名单。",
+          "evidence": "AOSP platform/bionic android13-release linker/linker.cpp and linker/linker.h"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 链接器层面能观测到什么，排查“库加载失败”时应该按什么顺序收集信息？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q14",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Product 分区的接口强制执行与链接器命名空间是什么关系，为什么 Android 11 要把它独立出来？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q15",
+          "validation": "已核验 AOSP《Enforce product partition interfaces》：PRODUCT_PRODUCT_VNDK_VERSION、product variant、native:product build checks 与 runtime linker namespace 边界均有直接依据；按官方规则校准表述。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/partitions/product-interfaces"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 跨 Android 版本排查链接器命名空间时，需要核对哪些差异？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q16",
+          "validation": "已核验 AOSP《Linker namespace》Android 8/8.1/9/11 的版本演进：配置类型、完整隔离默认条件、vendor vndk namespace 与 Android 11 runtime generation；题目改为历史版本差异，不与当前设备配置题重复。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/vndk/linker-namespace"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 用 dlopen 加载一个不在白名单里的库，有哪些“看起来可行”实际上不行的绕法？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q17",
+          "validation": "修正答案中的准确性/边界表述，并核对前后题与跨册相邻内容。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Bionic 的 malloc 最终走到哪个分配器？为什么不同产品行为不同？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q18",
+          "validation": "已核验 AOSP platform/bionic libc/Android.bp 当前 malloc allocator 默认与 malloc_low_memory 条件；答案限定为 AOSP 构建选择，产品配置可能不同。",
+          "evidence": "AOSP platform/bionic main libc/Android.bp"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] linker namespace 怎么判定“这个库能不能加载”？报 not accessible 时按什么顺序排查？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q19",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 为什么说 Bionic 的符号解析全是急切的？一次 dlopen 的耗时应该归到哪些阶段？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q20",
+          "validation": "已核验 Bionic dlfcn.h 对 RTLD_LAZY 的正式契约，以及 linker do_dlopen/load/link/constructor tracing；符号重定位在 dlopen 返回前完成，JNI_OnLoad 属于 ART 加载层。",
+          "evidence": "AOSP platform/bionic main libc/include/dlfcn.h and linker/linker.cpp"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] VNDK 弃用后，framework 与 vendor 的原生库隔离靠什么维持？Android 17 的 16 KB 链接兼容开关有哪些取值？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md#Q21",
+          "validation": "已核验 AOSP VNDK deprecation 文档（Android 15 起）、linker namespace 机制及 Android Developers 16 KB compatibility guidance（Android 17 true/false/fatal）；保留版本和设备配置条件。",
+          "evidence": "AOSP source.android.com/docs/core/architecture/vndk; source.android.com/docs/core/architecture/vndk/linker-namespace; developer.android.com/guide/practices/page-sizes"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 为什么“内核支持 BPF”不能证明设备应用能使用？判定 BPF 可用要检查哪四项条件？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q1",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 镜像中存在 BPF 对象，为什么不代表设备正在采集？怎样沿 bpfloader 链路逐段确认？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q2",
+          "validation": "AOSP system/bpf 与 Connectivity BPF 描述/加载源码核对了对象筛选、自动附着、optional/critical 失败处理及加载完成属性；题面仍注明版本边界。",
+          "evidence": "https://android.googlesource.com/platform/system/bpf/; https://android.googlesource.com/platform/frameworks/libs/net/"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] BPF 程序挂在与 ftrace 相同的 tracepoint 上，Perfetto 会显示 BPF 的聚合结果吗？Android 17 新增的几组 BPF 程序在 Android 13 上能用吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q3",
+          "validation": "依据 Perfetto 官方 Android tracing 与 ftrace 配置文档，将结论收窄为：ftrace 数据源不会自动读取 BPF map/ring buffer；跨版本复用须逐项核对内核能力和权限。",
+          "evidence": "https://android.googlesource.com/platform/external/perfetto/+/refs/tags/android-17.0.0_r1/docs/quickstart/android-tracing.md; https://android.googlesource.com/platform/external/perfetto/+/refs/heads/main/docs/concepts/config.md"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] BPF Arena 与普通键值 map 有什么不同？BPF_MAP_TYPE_ARENA 的地址和映射限制是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q4",
+          "validation": "依据 Android Common Kernel BPF arena 实现，核对 map flag、JIT、max_entries 页数上限及 map_extra 地址对齐/边界约束。",
+          "evidence": "https://android.googlesource.com/kernel/common/+/android-mainline/kernel/bpf/arena.c"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 怎样确认 Android 设备上的 sched_ext 调度器当前正在运行？full 与 partial 模式分别接管哪些任务，错误时怎样回退？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q5",
+          "validation": "依据 Android Common Kernel sched_ext 文档和 ext.c 核实状态节点、full/partial 接管范围与停用回退条件。",
+          "evidence": "https://android.googlesource.com/kernel/common/+/android-mainline/Documentation/scheduler/sched-ext.rst; https://android.googlesource.com/kernel/common/+/android-mainline/kernel/sched/ext.c"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] sched_ext 的 select_cpu()、enqueue() 和 dispatch() 怎样分工？任务最终从哪个 DSQ 被 CPU 执行？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q6",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] sched_ext 怎样通过 CPU performance target 协同 schedutil？这个目标值能否直接证明关键任务性能提升？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q7",
+          "validation": "依据 Android Common Kernel sched_ext CPU performance interface 与 schedutil 路径核实目标值是频率请求输入；答案明确实际频率与性能需要设备测量。",
+          "evidence": "https://android.googlesource.com/kernel/common/+/android-mainline/kernel/sched/ext.c; https://android.googlesource.com/kernel/common/+/android-mainline/kernel/sched/cpufreq_schedutil.c"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 一条 Log.d() 从调用到 logd 经过哪些步骤？native 级别过滤能省掉哪些成本？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q8",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 17 的普通日志风暴会因 logd socket 满而阻塞主线程吗？写入丢弃和缓冲区裁剪有什么区别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q9",
+          "validation": "依据 AOSP liblog Android 17 writer 和 logd buffer 源码核实普通写入 nonblocking/EAGAIN 丢弃、security 独立阻塞 socket；移除了缺乏对应 tag 证据的压缩版本断言。",
+          "evidence": "https://android.googlesource.com/platform/system/logging/+/refs/heads/main/liblog/logd_writer.cpp; https://android.googlesource.com/platform/system/logging/+/refs/tags/android-security-17.0.0_r1/logd/LogBuffer.h"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] MyApp:V *:S 和 --regex 在哪里过滤？如何减少 logd 发送给 logcat 的日志量？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q10",
+          "validation": "依据 AOSP Android 17 logcat.cpp 核实 filter spec、regex、PID/buffer/tail 参数及显示格式说明；区分客户端过滤与 reader 范围条件。",
+          "evidence": "https://android.googlesource.com/platform/system/logging/+/refs/tags/android-17.0.0_r1/logcat/logcat.cpp"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android 日志服务整体如何实现？为什么用集中式 logd 进程与有界缓冲，而不是各进程直接写文件？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md#Q11",
+          "validation": "依据 AOSP Android 17 LogListener、LogReader、main.cpp 和 liblog 核实 logdw 写入、内核凭据、LogBuffer 与 logdr reader 主链路；收窄不具备源码保证的设计优越性断言。",
+          "evidence": "https://android.googlesource.com/platform/system/logging/+/refs/tags/android-security-17.0.0_r1/logd/LogListener.cpp; https://android.googlesource.com/platform/system/logging/+/refs/tags/android-security-17.0.0_r1/logd/LogReader.cpp; https://android.googlesource.com/platform/system/logging/+/refs/tags/android-security-17.0.0_r1/logd/main.cpp"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/07-平台Rust.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 平台为什么引入 Rust？历史漏洞数据能说明什么，不能说明什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q1",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 平台的 Keystore2 等 Rust Binder 服务是否会经 JNI 和 C++ AIDL 中转？应怎样按组件判断语言边界？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q2",
+          "validation": "依据 Android 17 AOSP Keystore2 service entry point 与 Android.bp 核实该服务由 Rust binary 注册 native Binder 服务；答案已删去本批无法逐项核验的 VirtualizationService、DnsResolver、UWB/Bluetooth 版本陈述。",
+          "evidence": "https://android.googlesource.com/platform/system/security/+/refs/tags/android-17.0.0_r1/keystore2/src/keystore2_main.rs; https://android.googlesource.com/platform/system/security/+/refs/tags/android-17.0.0_r1/keystore2/Android.bp"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android Soong 为设备端 Rust 设置了哪些编译参数？每项显式值和省略行为是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q3",
+          "validation": "AAOS 13 Soong Rust global flags、device flags、builder/compiler 与 Rust Reference 对照核实显式值及默认行为；题目限定版本并提醒以最终 rustc 命令为准。",
+          "evidence": "https://android.googlesource.com/platform/build/soong/+/refs/tags/android-13.0.0_r1/rust/config/global.go; https://android.googlesource.com/platform/build/soong/+/refs/tags/android-13.0.0_r1/rust/builder.go; https://android.googlesource.com/platform/build/soong/+/refs/tags/android-13.0.0_r1/rust/compiler.go; https://doc.rust-lang.org/rustc/codegen-options/index.html"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Rust Android 代码未声明 #[global_allocator] 时如何分配？Scudo 与 jemalloc 的适用边界是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q4",
+          "validation": "依据 Rust std::alloc 文档将默认全局分配器限定为 target 实现选择，并按 Android Scudo 官方文档核实 Android 11 起 native allocator 与低内存 jemalloc 例外；删除无来源支持的默认实现断言。",
+          "evidence": "https://doc.rust-lang.org/std/alloc/index.html; https://doc.rust-lang.org/std/alloc/struct.System.html; https://source.android.com/docs/security/test/scudo"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 设备构建使用 panic=abort 时，catch_unwind 为什么不能恢复 FFI 调用？错误应该怎样表达？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q5",
+          "validation": "依据 AAOS 13 Soong 设备 panic=abort 配置及 Rust Reference/catch_unwind 文档核实 abort 无法由 catch_unwind 恢复，并收窄 FFI ABI 描述。",
+          "evidence": "https://android.googlesource.com/platform/build/soong/+/refs/tags/android-13.0.0_r1/rust/config/global.go; https://doc.rust-lang.org/std/panic/fn.catch_unwind.html; https://doc.rust-lang.org/reference/items/functions.html#unwinding"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 评估 Android Rust 系统服务性能时，怎样拆分 Binder、FFI、JNI 和运行时成本？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/07-平台Rust.md#Q6",
+          "validation": "答案改为可验证的测量方法并移除了未对具体设备/构建核实的 Keystore2 linkage 等特例；工具能力依据 Perfetto、Simpleperf 与 Android native memory profiling 文档。",
+          "evidence": "https://perfetto.dev/docs/; https://developer.android.com/ndk/guides/simpleperf; https://developer.android.com/studio/profile/memory-profiler-native"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] android:memtagMode 的四个值在记录口径上有什么区别？为什么事件记录里不能把 default 写成 off？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q1",
+          "validation": "依据 Android MTE 官方配置文档核实 manifest 的 off/default/sync/async 请求语义、进程级覆盖和设备策略；答复明确请求值不能冒充运行时有效模式。",
+          "evidence": "https://source.android.com/docs/security/test/memory-safety/arm-mte; https://source.android.com/docs/security/test/memory-safety/mte-configuration"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] manifest 的 memtagMode 在什么时机生效？为什么不能用业务远程配置切换已运行进程的 MTE 模式？分批启用有哪些可行路径？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q2",
+          "validation": "依据 Android MTE 官方配置说明属性在进程启动时读取、app 模式来自 manifest；将远程配置的边界限定为不能原地改变已运行进程，并作为发布/下次启动控制。",
+          "evidence": "https://source.android.com/docs/security/test/memory-safety/arm-mte; https://source.android.com/docs/security/test/memory-safety/mte-configuration"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] GWP-ASan 的两层抽样怎么理解？“应用启用了 GWP-ASan”或配置 always 意味着所有 malloc 都受保护吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q3",
+          "validation": "按 Android NDK GWP-ASan 指南及 AAOS13 Bionic wrapper 核实进程启动抽样、分配抽样、always 只取消进程抽样和槽位上限；版本差异保留。",
+          "evidence": "https://developer.android.com/ndk/guides/gwp-asan; https://android.googlesource.com/platform/bionic/+/refs/tags/android-13.0.0_r1/libc/bionic/gwp_asan_wrappers.cpp; https://android.googlesource.com/platform/bionic/+/refs/tags/android-13.0.0_r1/libc/platform/bionic/malloc.h"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Recoverable GWP-ASan 是什么？Android 13 上命中 GWP-ASan 会发生什么？两者行为差异有多大？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q4",
+          "validation": "依据 NDK GWP-ASan 指南核实 Android 14+ Recoverable 默认和约 1% 进程抽样；依据 AAOS13 Bionic 与 debuggerd 源码核实 Android 13 致命路径和恢复报告边界。",
+          "evidence": "https://developer.android.com/ndk/guides/gwp-asan; https://android.googlesource.com/platform/bionic/+/refs/tags/android-13.0.0_r1/libc/bionic/gwp_asan_wrappers.cpp; https://android.googlesource.com/platform/system/core/+/refs/tags/android-13.0.0_r1/debuggerd/handler/debuggerd_handler.cpp; https://android.googlesource.com/platform/bionic/+/refs/heads/main/libc/bionic/gwp_asan_wrappers.cpp"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] MTE 错误报告能不能靠吞掉 SIGSEGV 消除？应用崩溃采集器与 debuggerd 协作时要遵守什么边界？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q5",
+          "validation": "依据 AOSP Android 13 debuggerd signal handler 确认 SA_SIGINFO/SA_ONSTACK/SA_EXPOSE_TAGBITS 与 MTE tag 诊断目的；答案要求保持系统 fatal signal/tombstone 流程且不在信号处理器做不安全工作。",
+          "evidence": "https://android.googlesource.com/platform/system/core/+/refs/tags/android-13.0.0_r1/debuggerd/handler/debuggerd_handler.cpp; https://source.android.com/docs/security/test/memory-safety/arm-mte"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 启用 MTE 后崩溃率上升一定是坏事吗？性能收益该怎么评估？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q6",
+          "validation": "依据 Android MTE 官方指南核验模式按 CPU/设备设置且应在目标负载测量；答案将结论限制为同设备、同负载的分布式指标比较，不给通用性能百分比。",
+          "evidence": "https://source.android.com/docs/security/test/memory-safety/mte-configuration; https://source.android.com/docs/security/test/memory-safety/arm-mte"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] PLT/GOT、Inline、Trap 三种 Native Hook 分别改写什么？同样是 Hook malloc，覆盖面差在哪？选型从哪里开始？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q7",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] bionic linker 对 Native Hook 有哪些硬约束？PLT/GOT Hook 为什么不依赖 RTLD_LAZY 的延迟解析？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q8",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] PLT/GOT Hook 安装成功后，哪些调用仍然不会被拦截？为什么“改写成功”不等于“全覆盖”？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q9",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] AArch64 Inline Hook 难在哪里？搬迁指令、发布新指令和页大小各要注意什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q10",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 代理函数的 ABI 约束和 Hook 的生命周期（停用、卸载、兼容）应如何设计？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q11",
+          "validation": "逐题核读题面与完整答案；检查同册相邻题、目录主题边界及已识别的跨册候选。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android 17 对 System.load() 加了什么约束？覆盖哪些加载入口？Android 13 上行为有何不同？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q12",
+          "validation": "核对 Android 17 Runtime.load0() 可写检查、RO_DCL_CHANGE_ID 与 loadLibrary0() 的不同路径，并对照 Android 13 Runtime；答案将覆盖范围限定为该版本 Java 路径而不把它当成 linker 通用规则。",
+          "evidence": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-17.0.0_r1/ojluni/src/main/java/java/lang/Runtime.java; https://android.googlesource.com/platform/libcore/+/refs/tags/android-13.0.0_r1/ojluni/src/main/java/java/lang/Runtime.java; https://developer.android.com/about/versions/14/behavior-changes-14#safer-dcl"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 只读检查通过就代表库可信吗？可信发布至少需要哪四类校验？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q13",
+          "validation": "将签名清单、来源、内容/ABI、私有存储与不可变版本记录明确为应用发布设计建议，而非 Android 自动提供的保证；核对 DCL 官方安全建议和 Play 政策边界。",
+          "evidence": "https://developer.android.com/privacy-and-security/risks/dynamic-code-loading; https://developer.android.com/privacy-and-security/security-tips"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 发布状态机如何隔离半成品？rename 的原子性边界是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q14",
+          "validation": "状态机标为应用侧发布设计；核对同文件系统 POSIX rename 原子语义、覆盖行为及 fsync 文件不保证目录项持久化的边界。",
+          "evidence": "https://man7.org/linux/man-pages/man2/rename.2.html; https://man7.org/linux/man-pages/man2/fsync.2.html; https://developer.android.com/reference/android/util/AtomicFile"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 为什么“先 fchmod 设只读、再用已打开的 fd 写入”是可行的？文件设为 0400 后为什么仍可能被替换或删除？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q15",
+          "validation": "依据 Linux fchmod(2) 与 unlink(2) 核实 fd 权限设置和父目录权限分别控制文件 mode 与路径替换/删除；保留 Android 文件系统语境限定。",
+          "evidence": "https://man7.org/linux/man-pages/man2/fchmod.2.html; https://man7.org/linux/man-pages/man2/unlink.2.html; https://developer.android.com/about/versions/14/behavior-changes-14#safer-dcl"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 只读检查通过后，独立 .so 还可能因为什么加载失败？UnsatisfiedLinkError 应该按什么分类处理？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q16",
+          "validation": "依据 AOSP NDK linker compatibility 文档、Android 16 KB page-size guidance 和 PackageManager ABI API 对照失败类别；将只读错误与 ABI、ELF、依赖、namespace、页大小问题分开。",
+          "evidence": "https://android.googlesource.com/platform/bionic/+/refs/tags/android-17.0.0_r1/android-changes-for-ndk-developers.md; https://developer.android.com/guide/practices/page-sizes; https://developer.android.com/reference/android/os/Process#is64Bit()"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 新版本原生库加载失败后如何回滚？为什么不能在运行中的进程里热切换原生库？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q17",
+          "validation": "答案限定为已执行/注册代码、类加载器与函数引用使进程内热切换缺乏可靠通用协议；回滚状态机是应用侧建议，依据 Java System.load API 与 JNI library lifecycle 说明。",
+          "evidence": "https://developer.android.com/reference/java/lang/System#load(java.lang.String); https://docs.oracle.com/en/java/javase/17/docs/specs/jni/invocation.html#library-and-version-management"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] “接入了一个 SDK”到底意味着什么？为什么“平均 20~40 个 SDK”这类数字不能当项目结论？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q18",
+          "validation": "答案移除无法追溯统计来源的 SDK 数量与代码占比结论；依赖和最终应用责任分别依据 Gradle/制品审查建议及 Google Play SDK 政策。",
+          "evidence": "https://support.google.com/googleplay/android-developer/answer/13323374?hl=en"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] SDK 的 ContentProvider 初始化发生在 Application.onCreate() 之前吗？Jetpack App Startup 能解决什么、不能解决什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q19",
+          "validation": "官方 ContentProvider 文档确认 Provider 在应用启动主线程创建；App Startup 文档确认单 InitializationProvider、依赖顺序和手动初始化入口；AAOS13 ActivityThread 源码核对 Provider 安装早于 Application.onCreate。",
+          "evidence": "https://developer.android.com/reference/android/content/ContentProvider; https://developer.android.com/topic/libraries/app-startup; https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-13.0.0_r1/core/java/android/app/ActivityThread.java"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] SDK 性能归因要遵守什么测量纪律？“启动变慢来自 SDK”的强证据是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q20",
+          "validation": "Macrobenchmark 官方文档核实启动测量、Trace、profileable 条件与编译模式；BaselineProfile Require 的工具和打包前提按 API 文档收窄。因果归因/A-B 纪律明确作为测量建议。",
+          "evidence": "https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview; https://developer.android.com/reference/androidx/benchmark/macro/CompilationMode.Partial"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 为什么同进程内没有可靠的“每 SDK PSS”？内存归因应该怎么做？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q21",
+          "validation": "将 PSS 结论限定为进程指标；Android 官方文档分别描述 PSS/RSS、native heap profiling 与调用栈符号化，不把工具观察结果误写成 SDK 所有权指标。",
+          "evidence": "https://developer.android.com/tools/dumpsys#view-memory-allocations; https://developer.android.com/topic/performance/memory/guide/native-memory"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Java 栈顶出现 SDK 类就能判定 Crash 属于 SDK 吗？为什么符号材料是上线条件而不是可选项？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q22",
+          "validation": "R8 mapping 与 Retrace 的使用及 mapping 覆盖行为依据 Android 官方优化排障文档；native 符号的匹配要求依据官方 native memory profiling 文档。",
+          "evidence": "https://developer.android.com/topic/performance/app-optimization/troubleshoot-the-optimization; https://developer.android.com/topic/performance/memory/guide/native-memory"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] SDK 的退出能力为什么要在接入时设计？应用自有接口和远程开关各自的边界是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q23",
+          "validation": "该题按应用架构治理建议表述，不宣称 Android 平台 API 保证可卸载或远程开关可逆转初始化；自动 Provider 的启动时序由 ContentProvider 官方文档支持。",
+          "evidence": "https://developer.android.com/reference/android/content/ContentProvider"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Android 17 上还能为新应用接入 SDK Runtime（SdkSandbox）吗？Android 14~16 的遗留路径要注意什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md#Q24",
+          "validation": "API 37 的 SdkSandboxManager 官方 API 明确标记 deprecated 且 SDK sandbox 不再受支持；AndroidX sdkruntime 发布说明表明库已废弃且不会继续更新。独立 UID 进程及 sandbox/local 加载模型限定为 API 与库文档描述，要求既有部署按设备/库版本验证。",
+          "evidence": "https://developer.android.com/reference/android/app/sdksandbox/SdkSandboxManager; https://developer.android.com/jetpack/androidx/releases/privacysandbox-sdkruntime; https://developer.android.com/reference/androidx/privacysandbox/sdkruntime/client/SdkSandboxManagerCompat"
+        }
+      ]
+    }
+  ]
+}

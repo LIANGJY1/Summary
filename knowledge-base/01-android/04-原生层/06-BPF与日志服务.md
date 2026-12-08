@@ -33,11 +33,9 @@ Android 平台 BPF 对象由 loader 按描述信息与设备条件筛选、加�
 2. **附着**：核对目标事件和消费方是否完成 attach。AAOS 13 的 GpuMem 会针对迟注册的驱动 tracepoint 重试约 30 秒，仍失败会使相应 GpuMemTracer 数据源缺失。调试构建可用 bpftool 查看程序与 map，量产构建通常没有该工具。
 3. **数据**：检查 /sys/kernel/tracing/events 下的目标 tracepoint 和事件触发情况。map 为空也可能是当前无活跃数据或读取权限不足。需要评估探针影响时，对照同一负载的开启与关闭结果，并记录 ring buffer 丢失计数。
 
-**Q3: [learning] BPF 程序挂在与 ftrace 相同的 tracepoint 上，Perfetto 会显示 BPF 的聚合结果吗？Android 17 新增的几组 BPF 程序在 Android 13 上能用吗？**
+**Q3: [learning] BPF 程序挂在与 ftrace 相同的 tracepoint 上，Perfetto 会显示 BPF 的聚合结果吗？不同 Android 版本的 BPF 对象能直接互用吗？**
 
-不会。Perfetto 采到的是 ftrace 原始事件流。BPF 程序对事件做的聚合或额外输出需要用户态消费者读取 map 或 ring buffer 后自行写入 trace。平台已有的做法可作参照：GpuMemTracer 读 GpuMem 的 BPF map 在采集开始时写初始快照（后续变化仍靠 ftrace 事件），这是模块自己实现的桥接，不代表任意 BPF 程序都有同样集成。Android 17 的 `external/perfetto` 配置协议里也没有内置的 `ebpf` 数据源（材料口径）。自研程序要进 trace，需自建用户态消费者：读 map/ring buffer、保留内核时间戳与线程标识、经自定义 data source 或 TrackEvent SDK 写 packet，并统计读取失败与 buffer 满造成的丢失。
-
-Android 17 的新程序不能外推到 Android 13：材料口径下 `cyclePerUid`（x86_64 的 per-UID cycle 归因，依赖 RAPL 节点）、`dmabufIter`（DMA-BUF 四字段全局快照 iterator）、`kernelWakelockDuration`（全局 active 时间并集）、`bpfLockContention`（白名单内核锁等待聚合）均为 Android 17 tag 内容，受 aconfig flag、架构与内核版本（部分要求 6.1+）限制。UprobeStats（statsd 控制的受控 uprobe 插桩）按材料版本表属 Android 15+ 的 Mainline 模块。AAOS13 树中这些对象均不存在（本地核对），已有的等价物是：GPU 内存走 `gpu_mem.c`、GPU work period 走 `gpu_work.c` 的 `power/gpu_work_period` tracepoint（AAOS13 核对 `DEFINE_BPF_PROG("tracepoint/power/gpu_work_period", ...)`）、DMA-BUF 快照走 `dmabuf_dump` 工具。同理，内核源码里有 sched_ext（BPF 调度器框架）只证明编译能力，设备是否在用还要看 Kconfig、加载的 scheduler 与运行状态——源码、Kconfig、产品启用与活动状态是四项不同证据。
+不会自动显示。Perfetto 的 ftrace 数据源记录内核事件；BPF 对事件做出的聚合结果保存在 map 或 ring buffer 中，必须由用户态消费者读取后另行写入 Perfetto trace。若要跨 Android 版本复用 BPF 对象，需分别核对目标内核的 map、program type、helper、kfunc、attach point、配置和权限。版本号或对象文件相同都不能证明兼容。
 
 **Q4: [learning] BPF Arena 与普通键值 map 有什么不同？BPF_MAP_TYPE_ARENA 的地址和映射限制是什么？**
 
@@ -100,62 +98,32 @@ sched_ext 可为 CPU 设置相对性能目标，Android 17 的 schedutil 路径�
 7. **单条消息上限：**`LOGGER_ENTRY_MAX_PAYLOAD` 为 4068 字节，native 写入超过上限时会截断。Java `Log.printlns()` 会按字节预算把长文本或异常堆栈拆成多条记录。因此长堆栈会增加 JNI 和 `writev()` 次数，应把包名、请求 ID 等稳定识别信息放在较前位置。
 8. **旁路日志：**EventLog 二进制事件写入 events buffer。StatsD atom 从 Android R 起可经独立的 `/dev/socket/statsdw` 送往 statsd，不经过 logd 的普通文本日志链路。
 
-**Q9: [learning] Android 17 的普通日志风暴会因 logd socket 满而阻塞主线程吗？写入丢弃和缓冲区裁剪有什么区别？**
+**Q9: [learning] 普通日志写入遇到 logd 背压会阻塞调用线程吗？写入丢弃和缓冲区回收有什么区别？**
 
-Android 17 的普通日志 buffer 写入使用非阻塞 socket。logd 接收队列满时，普通日志写入会以 `EAGAIN` 返回并丢弃当前消息，不会等 logd 腾出空间。写入端丢弃与 logd 缓冲区满后裁剪旧记录是两个发生位置和时间都不同的机制。
+AOSP liblog 对普通日志使用非阻塞 datagram socket；遇到 `EAGAIN` 时丢弃当前消息并累计丢弃数。`security` 日志使用独立的阻塞 socket，不能把普通日志的行为套用到它。具体设备仍应以对应版本和产品实现为准。
 
-1. **写入端丢弃：**普通 main、system、radio、events、crash 等 buffer 发生 socket 背压时，liblog 遇到 `EAGAIN` 后放弃当前日志并返回。队列恢复后，liblog 可通过 event tag 1006（`liblog`）报告此前累计丢弃数量。不要对 `EAGAIN` 做无间隔重试，重试会加重拥塞。
-2. **安全日志例外：**`security` 是受权限控制的特殊 buffer，liblog 为其使用不同的阻塞 socket。不能把普通 buffer 的非阻塞行为推广到所有 buffer 和所有版本。
-3. **服务端裁剪：**Android 17 默认使用 serialized buffer。日志按 chunk 序列化并在封存后使用 Zstd 1 级压缩。buffer 超过目标容量时，logd 会从最旧 chunk 开始回收空间，因而被覆盖的是历史记录，不一定是刚写入的新记录。
-4. **旧版 chatty 差异：**压缩方案在 Android S 起取代 chatty 重复日志折叠。旧设备看到 chatty 统计不能证明 Android S 及之后的默认实现仍按该方式去重。
-5. **日志风暴的实际代价：**即使 socket 写入不等待，应用仍持续支付参数格式化、JNI 和系统调用成本。大量日志也会遮住关键现场或使旧记录更快被裁剪。logd 接收、压缩、回收和向 reader 分发日志也会增加系统负载。
-6. **控制写入：**用 `adb logcat -g` 查看 logd 各 ring buffer 当前容量，不会改变容量。随后降低产生日志的频率、合并重复事件并只保留诊断必需字段，而不是一味增大 buffer。
+写入端丢弃发生在消息进入 logd 之前；服务端缓冲区达到容量后则按其策略回收旧记录。前者可能丢当前新消息，后者使较早记录不再可读。不要对 `EAGAIN` 立即重试；高频日志仍会消耗格式化和系统调用成本。可用 `adb logcat -g` 查看各 buffer 容量。
 
-**Q10: [learning] MyApp:V *:S 和 --regex 在哪里过滤？如何减少 logd 发送给 logcat 的日志量？**
+**Q10: [learning] `MyApp:V *:S` 和 `--regex` 在哪里过滤？如何减少 logd 发送给 logcat 的日志量？**
 
 tag/priority filter spec 和 `--regex` 都由 logcat 客户端在收到日志后执行，所以主要减少终端输出和后续文本处理，不会自动缩小 logd 已经发来的数据。要缩小传输范围，应先使用 buffer、PID、时间或序号等 logd reader 条件。
 
-1. **客户端 tag/priority 过滤：**filter spec 的形式是 `<tag>[:priority]`。`MyApp:V` 表示对 `MyApp` 标签显示 Verbose 及以上优先级的日志。`*:S` 表示其他标签静默，因此组合后只打印 `MyApp`。这些规则在 logcat 客户端判断。
-2. **客户端正则过滤：**`--regex` 在 logcat 读到并解析消息后对 message 执行 ECMAScript 正则匹配。复杂表达式会增加 logcat 客户端 CPU 开销，不是 logd 服务端匹配正则。
-3. **reader 范围过滤：**`-b main` 只订阅 main buffer。`--pid=<pid>` 让 logd reader 只读取指定进程 ID 的日志。`-t` 或 `-T` 可限制读取的尾部条数或起始时间，非阻塞和 wrap 模式则影响 reader 的等待方式。
-4. **输出格式：**`-v threadtime` 要求 logcat 客户端以 threadtime 格式打印时间、priority、tag、PID 和 TID。它改变输出格式，不会减少 logd 提供的记录。
-5. **组合使用：**先按 buffer 和进程缩小 reader 范围，再用 tag 过滤界面输出：
+1. **客户端过滤：**`MyApp:V *:S` 表示只显示 `MyApp` 标签的 Verbose 及以上日志。`--regex` 在 logcat 收到消息后匹配文本；两者都不减少 logd 已发送的数据。
+2. **reader 范围：**`-b main` 选择 buffer，`--pid=<pid>` 将读取范围限制到进程，`-t`/`-T` 限定尾部记录或起始时间。这些参数比客户端文本过滤更早缩小读取范围。
+3. **输出格式：**`-v threadtime` 只改变 logcat 显示字段，不改变读取范围。
+4. **组合使用：**先限制 buffer 和进程，再用 tag 过滤输出：
 
     ```bash
     adb logcat -b main --pid="$(adb shell pidof -s com.example.app)" \
       -v threadtime 'MyApp:V' '*:S'
     ```
 
-    参数分别承担以下作用：
+示例中的 `--pid` 限制 reader 范围，`-v` 控制显示格式，最后两个参数只控制客户端输出。
 
-    1. `-b main` 选择 main buffer。
-    2. `adb shell pidof -s com.example.app` 在设备上查询该包的一个 PID，外层 `--pid` 把这个 PID 用作 reader 范围条件。
-    3. `-v threadtime` 只改变客户端显示字段。
-    4. `'MyApp:V' '*:S'` 是客户端 filter spec，只打印 MyApp 标签的日志。
+**Q11: [learning] Android 日志服务的主要数据路径是什么？集中式 logd 提供哪些能力？**
 
-多开 logcat 会建立独立 reader，增加 logd 解压和数据发送工作。若 reader 的读取位置落到已被裁剪的日志范围之后，服务端会跳过不再可用的记录并记录警告。
-
-**Q11: [learning] Android 日志服务整体如何实现？为什么用集中式 logd 进程与有界缓冲，而不是各进程直接写文件？**
-
-Android 日志服务由写入端 API、logd 守护进程和读取端三部分组成：所有进程经 liblog 把日志发给同一个 socket，logd 收下后保存在按用途划分的有界内存缓冲中，logcat 等读取端再从 logd 订阅。集中式设计换来的是全系统统一时序、可信的进程凭据、固定的内存预算和崩溃后仍存的现场，这些恰恰是各进程写文件方案给不了的。
-
-三部分的实现与原理：
+写入端经 liblog 向 `/dev/socket/logdw` 发送日志；logd 的 LogListener 接收并交给 LogBuffer；logcat 等 reader 经 `/dev/socket/logdr` 从 logd 读取。缓冲区按用途分类并受容量管理。
 
 ![日志服务架构：写入端进程内的 Log/Slog/EventLog 经 JNI 与 liblog 写入 logdw socket，logd 的 LogListener 接收后存入 LogBuffer，读取端经 logdr 订阅](assets/日志服务架构.png)
 
-图中从左到右依次是写入端进程内的三层 API 与 liblog、内核数据报 socket 与附带的 PID/UID/GID 凭据、logd 的 LogListener 与有界 LogBuffer、读取端的 logcat 与 bugreport。statsd 旁路 socket、kernel 日志与 pstore、security buffer 的阻塞 socket 差异未画，它们都不改变主链路的组成。
-
-1. **写入端分层**：应用侧 android.util.Log 的各级别方法都收敛到 `println_native(LOG_ID_MAIN, priority, tag, msg)`，系统进程的 Slog 复用同一入口但固定写 LOG_ID_SYSTEM，EventLog 的 writeEvent 走 native 写二进制结构化事件。它们最终都进入 JNI 的 `__android_log_buf_write(bufID, priority, tag, msg)`，由 liblog 按 buffer 分发。Java 层定义的 buffer 就有 main、radio、events、system、crash 五种，Android 17 另有受权限控制的 security buffer。
-2. **传输与凭据**：liblog 用 `writev()` 把日志写入 AF_UNIX 数据报 socket `/dev/socket/logdw`。内核在每个数据报上附带发送方的 PID、UID、GID 凭据，logd 记录的进程信息由内核背书，客户端在日志内容里自报的进程身份不可信也不被采用。
-3. **logd 服务端**：init 在其他服务之前启动 logd，init.rc 的注释写明 "Start logd before any other services run to ensure we capture all of their logs"，因此系统服务启动阶段的首批日志不会丢失。logd 的 LogListener 从 socket 收数据报交给 LogBuffer，按 buffer 分别保存在有界内存中，超出容量从最旧记录开始回收。读取端经 `/dev/socket/logdr` 建立 reader 连接，logcat 从这里拿到跨进程按时间排序的完整流。
-
-为什么这样设计，逐项对应各进程写文件方案的缺陷：
-
-1. **为什么集中到独立进程**：日志一经写入 socket 就离开了应用进程，应用崩溃、被杀或 ANR 后现场仍完整保存在 logd 中，bugreport 与 tombstone 因此能拿到崩溃前的日志。各进程写文件时，用户态缓冲里未落盘的日志会随进程一起消失。
-2. **为什么统一入口**：logcat 一个读取端订阅即得全系统按时间交错的日志流，跨进程因果与时序可以直接对照。分散文件需要事后合并 N 个文件，且各进程时间戳来源难以对齐。
-3. **为什么有界环形缓冲**：日志的价值随时间衰减，保留最近一段即可满足排查。固定容量把日志的内存成本封顶，覆盖旧记录而不是拒绝新写入，保证最新现场总能留下。写文件方案则需要每进程自实现轮转，磁盘仍可能被写满。
-4. **为什么用内存而不是磁盘**：写入路径是一次 socket 系统调用加内存操作，没有同步落盘的 I/O 延迟，高频日志不会拖慢主线程。落盘只按需发生，例如 logcat -f 或 bugreport 时才从缓冲导出。
-5. **为什么按用途分 buffer**：电话栈高频日志（radio）、结构化事件（events）、崩溃现场（crash）、系统服务（system）与应用日志（main）分开保存，一类日志的洪流不会冲掉另一类的现场，读取端也可以只订阅关心的 buffer。
-6. **为什么数据报 socket 且普通写入非阻塞**：数据报无需维护连接状态，写入端一次调用即完成。logd 忙或满时普通日志按 EAGAIN 丢弃而不是阻塞所有调用方，用丢日志保护应用的主线程与系统吞吐。
-
-依据：Android 13 本地源码的 Log.println_native 与 LOG_ID 常量、Slog 的 LOG_ID_SYSTEM 写入、EventLog.writeEvent、JNI 的 __android_log_buf_write、init.rc 的 logd 启动时机与注释。logd 内部结构（LogListener、LogBuffer、LogReader、缓冲回收）沿用本册 Android 17 语境，对照 AOSP system/logging/logd 与 liblog 实现。
+该结构统一了日志写入、进程身份记录、按 buffer 管理和 reader 访问。`logdw` 的 Unix datagram 凭据由内核提供；LogBuffer 为 reader 提供缓冲记录，logd 可独立于应用进程运行。具体缓冲回收和压缩策略应以目标系统版本为准。

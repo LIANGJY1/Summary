@@ -17,7 +17,7 @@ setContentView 全链六步：
 5. **挂窗**：把 subDecor 加入框架 decor。
 6. **补边**：处理状态栏与内容边距（applyFixedSizeWindow/updateStatusGuard 路径）。
 
-两条时序边界由此而来：requestWindowFeature 必须在 setContentView 之前调用（subDecor 装好后再改窗口特征直接抛异常）；AppCompatDialog 的面板延迟装配使 setButton/setView 在 show() 后失效，但 setTitle/setMessage 直改 view 仍生效。
+窗口特征应在 setContentView 之前请求；subDecor 安装后再修改不支持的窗口特征会抛异常。
 
 依据：AndroidLibs/androidx（appcompat 1.x，HEAD f38a5e5）AppCompatDelegateImpl 类头与沉淀文档 §1。
 
@@ -30,7 +30,7 @@ setContentView 全链六步：
 1. **switch 未命中也要自造**：即使没有 AppCompat 壳，inflate 也经由 inflater 统一出口创建，保证 android:theme 指定的子主题不丢失——直接放行会丢主题上下文。
 2. **控件壳两段式**：以 AppCompatButton 为样板，构造做三件事——super 构造前用 TintContextWrapper.wrap 包壳、helper 装载兼容属性、着色交 ResourceManagerInternal；“super 先干原活、helper 补兼容”是家族共性。
 3. **家族例外**：ToggleButton 不包壳；AppCompatImageView 的 setImageResource 整个劫持不调 super（要经过自己的资源解析路径）。
-4. **能力搬运的意义**：壳让老平台获得 tint、矢量图、auto-size、emoji 等新版本能力；反之排查“XML 写了属性没生效”时，先确认实际实例类型是不是 AppCompat 壳——被人手动 new 出来的控件不经过调包，壳能力不存在。
+4. **能力搬运的意义**：兼容控件为旧平台补充着色等能力。手动创建平台控件时不会经过 XML 膨胀替换；若手动创建 AppCompat 控件，仍可使用该控件提供的兼容能力。
 
 依据：AndroidLibs/androidx 的 AppCompatViewInflater、AppCompatButton 与沉淀文档 §2。
 
@@ -93,8 +93,8 @@ ViewBinding 是官方视图绑定库，为每个布局在编译期生成一个�
 
 **Q8: [learning] 同一 id 在不同配置布局中类型不同，ViewBinding 怎样确定字段类型，tools:viewBindingType 有什么用？**
 
-同一 id 在不同配置（如 layout 与 layout-land）下对应不同控件类型时，ViewBinding 按这些类型的公共基类生成字段；类型差异较大时可能退化为 View，丢失具体控件 API，可用 tools:viewBindingType 显式指定生成类型：
+同一 id 在不同配置（如 layout 与 layout-land）下对应不同控件类型时，生成的字段可能退化为 View。若各配置中的实际类型都兼容某个父类型，可用 tools:viewBindingType 指定该类型。
 
-1. **公共基类规则**：ViewBinding 比较各配置下该 id 的控件类型，取公共基类作为字段类型。若两个类型只在 View 处汇合，字段就退化为 View，无法直接调用子类方法，需手动强转。
-2. **显式指定**：在某一配置的控件上加 `tools:viewBindingType="TextView"`，告知编译器该字段统一按 TextView 生成，恢复类型安全的 API 访问。
+1. **默认结果**：ViewBinding 不一定能推断不同布局中控件的公共父类型，字段可能生成为 View，不能直接调用子类方法。
+2. **显式指定**：在相关配置的控件上使用 `tools:viewBindingType="TextView"`，要求生成 TextView 类型字段。各配置的实际控件都必须是该类型或其子类。
 3. **边界**：具体退化结果与生成行为随 AGP 版本变化，以实际生成的绑定类为准。需要访问子类 API 时优先用 tools:viewBindingType 对齐类型，而非依赖运行时强转。

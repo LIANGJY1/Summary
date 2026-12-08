@@ -138,7 +138,7 @@ adb shell dmesg | grep -i avc
 5. **处理编译期断言**：撞到 `neverallow` 表示当前设计与平台安全约束冲突。改用公开 API 或受控服务，不要删除断言。
 6. **确认调试环境**：user build 不能切换到 permissive，排障通常需要 userdebug 或 eng 构建。策略改动后要重编对应分区镜像，或在可调试构建中验证。
 
-**Q8: [learning] allow 规则到底该写在哪个文件？为什么在 public/*.te 里加规则会被编译拒绝？**
+**Q8: [learning] SELinux 规则应写在哪个分区的策略目录？public 目录有什么限制？**
 
 sepolicy 目录按接口可见性分层：`public` 暴露供 vendor 策略引用的平台类型、attribute 与宏，`private` 保存平台内部实现规则。`public` 下并非所有 `.te` 都禁止规则。例如 Android 13 的 `public/app.te` 明确禁止在该文件新增 allow、neverallow 或 dontaudit。厂商规则应写入厂商自己的策略目录，并只引用平台 public 接口与自有类型。
 
@@ -192,7 +192,7 @@ Android 13 中，`get_prop(coredomain, system_prop)` 可展开为 `allow coredom
 服务名到安全类型的映射文件取决于服务管理器：`service_contexts` 用于 servicemanager 管理的 Binder 服务及 AIDL HAL，`hwservice_contexts` 用于 hwservicemanager 管理的 HIDL HAL。应用进程域由另一套规则决定，不属于服务名映射。
 
 1. **servicemanager 服务**：普通 Binder 服务和 AIDL HAL 服务按服务名映射。AIDL HAL 常用完整接口描述符与实例名组成的键，例如 `android.hardware.foo.IFoo/default`。
-2. **hwservicemanager 服务**：HIDL HAL 映射使用 `包@版本::接口/实例` 形式的服务名，条目写入 `hwservice_contexts`。
+2. **hwservicemanager 服务**：Android 13 的 `hwservice_contexts` 按不含版本和实例的接口名映射，例如 `android.hardware.automotive.vehicle::IVehicle`。运行时完整 HIDL 服务名与该策略映射键不是同一格式。
 3. **授权与诊断**：映射只确定服务类型。服务进程仍需相应 add 权限，客户端仍需 find 权限。AOSP 的 `hal_attribute_service` 等宏可按 HAL attribute 组合服务端注册和客户端查找规则，宏体需按分支核实。用拒绝记录里的 `scontext`、`tcontext`、`tclass` 和权限名定位缺失的一侧，并用 `ps -Z` 核对进程域。
 
 **Q12: [learning] 三方应用直读自研驱动节点撞上 neverallow 时，怎样调整能力暴露路径？**
@@ -244,7 +244,7 @@ vendor 策略由 `BOARD_VENDOR_SEPOLICY_DIRS` 指定的目录参与构建。同�
 
 **Q16: [learning] tclass=service_manager 的 avc 拒绝为什么在 dmesg 里搜不到？两类 avc 日志各走哪条路径？**
 
-因为 `service_manager` 是 userspace 类：`security_classes` 里它带 userspace 标记，访问检查不在内核 LSM 执行，而由对象管理器（servicemanager 进程）自己做——内核对这次拒绝毫无感知，自然不会产生内核审计记录。要看这条日志得用 `logcat -b events | grep auditd`。
+因为 `service_manager` 是 userspace 类：访问检查由 servicemanager 发起并记录，而不是由内核 LSM 钩子直接拦截。用户态 AVC 可向内核查询已加载策略，因此不能说内核与这次检查无关。排查时可查 `logcat -b events | grep auditd`，具体日志位置取决于设备配置。
 
 两类 avc 的路径对照如下：
 
@@ -377,14 +377,14 @@ vendor 策略由 `BOARD_VENDOR_SEPOLICY_DIRS` 指定的目录参与构建。同�
 
 **Q27: [learning] avc 里的 tcontext=audio_service 是指 audioserver 进程吗？**
 
-不是。audio_service 是 servicemanager 注册条目的标签，真正干活的进程是 audioserver、域为 u:r:audioserver:s0——getService 阶段被查的对象是条目而非进程，所以 role 显示 object_r、类是 service_manager。
+不是。`audio_service` 是 servicemanager 注册条目的类型，不是进程域。在 Android 13 中，`audio` 对应由 system_server 中的 AudioService 发布的服务；audioserver 中的 AudioFlinger 使用另一个服务名 `media.audio_flinger`。
 
 三个东西各有一个标签：
 
 1. **"audio"**：应用传给 getService 的服务名字符串，本身无标签。
 2. **注册条目**：servicemanager 注册表里“名字 → 句柄”的访问点，类型 `audio_service` 来自 `service_contexts`。
-3. **audioserver 进程**：混音服务的主体，域 `u:r:audioserver:s0` 由 init 经 audioserver_exec 的 type_transition 落定。
+3. **服务进程**：`audio` 的 AudioService 位于 system_server。负责音频混合等工作的 audioserver 是另一进程，其 AudioFlinger 服务名为 `media.audio_flinger`，在 Android 13 的 service_contexts 中映射到 `audioserver_service`。
 
-检查分两道门：getService 只到 servicemanager，查的是条目（tcontext=audio_service、tclass=service_manager）。find 通过后发起 binder 调用，对象才变成进程——目标类型用进程域 audioserver、类为 binder，由 binder_call 规则管。
+检查分两道门：getService 先检查注册条目的 `service_manager find` 权限；取得句柄后的 Binder 调用还要检查客户端域对实际服务端进程域的权限。目标域要按具体服务确认，不能从 `audio_service` 推断为 audioserver。
 
-收束：判断 avc 查的是条目还是进程，看 tclass 即可——service_manager/hwservice_manager 对应注册条目，binder/process 对应进程本身。改服务标签去 service_contexts，改进程权限去域的 .te，两套互不相干。
+依据：Android 13 的 AudioService、service_contexts 与对应 SELinux 策略。

@@ -4,7 +4,7 @@
 
 ## 第一章 采集链路与配置
 
-**Q1: [learning] Perfetto 由哪些部分组成，为什么跨线程、跨进程的时间关系问题要优先用它而不是日志和单次堆栈？**
+**Q1: [learning] Perfetto 的组件如何分工，何时适合分析跨线程、跨进程时序？**
 
 Perfetto 是 Google 开源的 tracing 基础设施，包含采集端（data source 与守护进程）、分析引擎 Trace Processor 和可视化 UI 三个模块。它把所选数据源的事件放进同一时间域，日志和单次堆栈只能记录局部状态，很难回答“主线程等待时对端在做什么”这类跨线程、跨进程的时间关系。
 
@@ -24,7 +24,7 @@ tracer 是写入 `current_tracer` 的记录算法，tracepoint 是内核源码�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q3 -->
 
-**Q3: [learning] traced 与 traced_probes 在采集链路中各负责什么？为什么不能说 traced_probes 以 root 运行？**
+**Q3: [learning] traced 与 traced_probes 各自负责什么？**
 
 `traced` 是 Perfetto 的 tracing service，管理采集会话、central buffer（会话级中央缓冲区）与结果交付。`traced_probes` 是系统 probe Producer，代替 service 读取 ftrace、`/proc`、`/sys`、log 与功耗等受权限保护的数据。二者职责不同，权限差异来自进程所属 group、Linux capability 与 SELinux domain 策略，而不是 root 身份。
 
@@ -40,7 +40,7 @@ Android 9/10 的非 Pixel 设备常见需要手动设置 `persist.traced.enable=
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q4 -->
 
-**Q4: [learning] Android 设备上录制 system trace 时，Perfetto UI、record_android_trace 和直接调用 perfetto 怎么选？**
+**Q4: [learning] Android 设备录制 system trace 应选哪种入口？**
 
 三种入口适合不同采集场景：Perfetto UI 适合临时交互式录制，`record_android_trace` 适合用 ADB 快速录制并自动拉取、打开 trace，直接调用设备端 `perfetto` 适合已有配置和脚本化流程需要精确控制时。它们最终都围绕设备上的 Perfetto 采集能力。选择入口不会替代对数据源、缓冲区和采集时长的设计。
 
@@ -52,7 +52,7 @@ Android 9/10 的非 Pixel 设备常见需要手动设置 `persist.traced.enable=
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q5 -->
 
-**Q5: [learning] 从 Android 9 到 Android 12+，向 perfetto CLI 传入采集配置的方式有什么版本差异？**
+**Q5: [learning] 不同 Android 版本如何向 perfetto CLI 传入配置？**
 
 `perfetto` CLI 的 normal mode 接收 protobuf 编码的 `TraceConfig`（设备端不接受 JSON 配置）。差异集中在文本配置的可用性上：Android 9 只接受预先序列化的 binary protobuf，不支持 `--txt`。Android 10 起 `--txt` 可以读取人类可读的 PBTX 文本。Android 12+ 的 `perfetto.rc` 创建 `/data/misc/perfetto-configs/` 专用目录，shell 可推送配置后直接引用。
 
@@ -66,7 +66,7 @@ simple mode 用短参数（如 `-t 10s sched freq idle am wm gfx view`）在 CLI
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q6 -->
 
-**Q6: [learning] TraceConfig 的 fill_policy 与 long trace 写盘字段分别决定什么？**
+**Q6: [learning] TraceConfig 的缓冲区策略与 long trace 写盘字段如何配合？**
 
 `fill_policy` 决定 central buffer 满时保留哪一端，先按目标时间窗选择：
 
@@ -79,7 +79,7 @@ long trace 通过 `write_into_file: true` 让 service 周期性把 central buffe
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q7 -->
 
-**Q7: [learning] 常见 data source 各有哪些版本与权限门槛？user build 上为什么有些能力抓不到？**
+**Q7: [learning] 常见 data source 有哪些版本与权限门槛？**
 
 门槛分两层：平台版本决定 data source 是否存在，目标进程资格决定 profiling 类数据能否采集。常规系统追踪（ftrace/atrace 的调度、gfx、view、input 等）不要求 App 声明任何属性，profiling 类数据则通常要求目标 App 为 `profileable` 或 `debuggable`。
 
@@ -100,7 +100,7 @@ userdebug/eng 调试镜像可以把 profiling 扩大到更多系统进程。遇�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q8 -->
 
-**Q8: [learning] Android 13 的 android.os.Trace 公开 API 有哪些？同步区间、异步区间和 Counter 怎样正确使用？**
+**Q8: [learning] Android 13 的 android.os.Trace 公开 API 如何使用？**
 
 公开 API 只有 6 个方法，AAOS13 的 `frameworks/base/core/api/current.txt` 核对了这一公开面：
 
@@ -116,7 +116,7 @@ userdebug/eng 调试镜像可以把 profiling 扩大到更多系统进程。遇�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q9 -->
 
-**Q9: [learning] 在 Android 13 上，Trace.beginSection() 的事件实际走哪条路径？“每个埋点都双写 ATrace 和 Perfetto”的说法对吗？**
+**Q9: [learning] Android 13 的 Trace.beginSection() 经过什么采集路径？**
 
 AAOS13 上 Java Trace 走单一 libcutils 路径：JNI（`android_os_Trace.cpp`）把各 API 直接转发给 libcutils 的 `atrace_begin/end/async_begin/async_end/instant` 等函数（本地源码核对），经典 `ATRACE_*` 实现在 `trace-dev.cpp` 中打开 `/sys/kernel/tracing/trace_marker`（失败回退 `/sys/kernel/debug/tracing/`），写文本 marker 进 ftrace 的 print 事件，再由 Perfetto 解析成 slice 或 counter。
 
@@ -130,7 +130,7 @@ marker 编码与刷新机制（AAOS13 源码核对）：
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q10 -->
 
-**Q10: [learning] 调大 TraceConfig.buffers.size_kb 为什么不一定解决丢包？stats 表应该怎么查、哪些项容易漏？**
+**Q10: [learning] trace 丢包应如何用 stats 表定位？**
 
 因为丢包可能发生在三层 buffer 的任何一层，`buffers.size_kb` 只作用于第三层：内核 per-CPU ftrace buffer（由 `ftrace_config.buffer_size_kb` 控制且单位是每 CPU）、Producer 与 service 之间的 shared memory、以及 `traced` 的 central buffer。只调大 central buffer 不解决 ftrace overrun，也不解决 producer 突发写满 shared memory。
 
@@ -154,7 +154,7 @@ ORDER BY severity, name, idx;
 
 ## 第二章 查询、指标与符号
 
-**Q11: [learning] 大 trace 怎样可靠解析并保持查询结果可复现？**
+**Q11: [learning] 如何解析大 trace 并复现查询结果？**
 
 先在采集端控制数据量（缩短窗口、减少无关数据源），再用本机原生 Trace Processor 承载解析：Perfetto UI 默认在浏览器内用 WebAssembly 引擎解析，官方文档给出的典型站点内存上限约 2 GB（指运行时内存，不是文件大小）。执行 `./trace_processor server http trace.pftrace`（默认监听 `127.0.0.1:9001`）后 UI 可探测并改用本机后端——它解除浏览器内存限制，但不降低 Trace Processor 自身的完整解析内存需求。
 
@@ -166,7 +166,7 @@ ORDER BY severity, name, idx;
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q12 -->
 
-**Q12: [learning] 某条轨道没有数据时，按什么顺序排查最快？**
+**Q12: [learning] Perfetto 轨道没有数据时如何排查？**
 
 按数据实际经过的路径把问题分成四类，逐层确认：
 
@@ -179,7 +179,7 @@ ORDER BY severity, name, idx;
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q13 -->
 
-**Q13: [learning] slice.dur、thread_dur 与 Self Duration 三种时间分别是什么？为什么 NULL 不能按 0 处理？**
+**Q13: [learning] slice.dur、thread_dur 与 Self Duration 各表示什么？**
 
 三种时长量的是不同对象：
 
@@ -191,7 +191,7 @@ ORDER BY severity, name, idx;
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q16 -->
 
-**Q14: [learning] state track 是什么？在 Android 13 平台上能用吗，等价替代怎么做？**
+**Q14: [learning] Perfetto state track 如何表示状态？Android 13 支持吗？**
 
 state track 是 Perfetto v57.1 引入的单值状态轨道：一条轨道任一时刻至多一个当前值（无值即 idle），适合表达播放器 `Buffering → Playing → Paused` 这类单值状态机。二进制格式上体现为 `TrackEvent.Type` 增加 `TYPE_STATE = 5` 与 `StateDescriptor`，查询侧形成 `state` 表（状态列名为 `value`，持续时长 `dur` 已由分析器维护，`dur = -1` 的开放行要裁到 `trace_bounds.end_ts`，不应再用 `LEAD()` 重算）。
 
@@ -203,7 +203,7 @@ state track 是 Perfetto v57.1 引入的单值状态轨道：一条轨道任一�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q21 -->
 
-**Q15: [learning] Perfetto 的 Flow 能证明什么？读一个同步 Binder 调用要检查哪些环节？**
+**Q15: [learning] Perfetto Flow 能证明什么？如何分析同步 Binder 调用？**
 
 Flow 是 trace 显式记录的跨 track 关联（UI 中的箭头），只表达“数据声明两者相关”，不能自动证明同步阻塞或单一因果。Binder 分析依赖驱动 tracepoint 与 Trace Processor 解析：同步调用可关联客户端 transaction、服务端 transaction 与 reply。oneway 是单向异步调用，没有同步 reply，客户端不等待服务端完成。
 
@@ -218,7 +218,7 @@ Flow 是 trace 显式记录的跨 track 关联（UI 中的箭头），只表达�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q23 -->
 
-**Q16: [learning] Perfetto trace 里怎么找 lmkd 杀进程的证据？有哪些版本差异？**
+**Q16: [learning] 如何在 Perfetto trace 中确认 lmkd 杀进程？**
 
 没有名为 `android_lmk_proc_state` 或 `linux.lowmemorykiller` 的独立 data source。应组合以下证据：
 
@@ -234,7 +234,7 @@ AAOS13 的 `system/memory/lmkd/lmkd.cpp` 在杀进程路径上使用 `ATRACE_INT
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q24 -->
 
-**Q17: [learning] SPAN_JOIN 的输入要满足什么条件？违反约束会怎样？各变体怎么选？**
+**Q17: [learning] SPAN_JOIN 的输入约束与变体如何选择？**
 
 `SPAN_JOIN` 计算两组时间区间的交集，输入要求：两侧都有 `ts` 且至少一侧有 `dur`（做区间分析应两侧都显式提供）。区间为半开形式 `[ts, ts + dur)`。`dur > 0`，`dur = -1` 的开放区间先裁到查询窗口或 `trace_end()`。分区列必须是整数且两侧表达同一实体（`utid` 对 `utid`、`ucpu` 对 `ucpu`），`PARTITIONED` 两侧列名相同，也可以只给一侧分区。
 
@@ -250,7 +250,7 @@ AAOS13 的 `system/memory/lmkd/lmkd.cpp` 在杀进程路径上使用 `ATRACE_INT
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q25 -->
 
-**Q18: [learning] 自定义指标应该选标准库、Trace Summarization 还是 v1 指标？**
+**Q18: [learning] 自定义 Perfetto 指标应选标准库、Trace Summarization 还是 v1？**
 
 按依赖与复用成本选择：
 
@@ -262,7 +262,7 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q26 -->
 
-**Q19: [learning] Perfetto 指标进入 CI 前，怎样区分空值、零值与不可比样本？**
+**Q19: [learning] Perfetto CI 指标如何区分缺失值、零值与不可比样本？**
 
 空表不等于性能为零。空结果应先查数据链上的缺口：
 
@@ -278,7 +278,7 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q27 -->
 
-**Q20: [learning] 把 Perfetto 查询放进 CI 门禁时，怎么避免诊断配置污染测量？埋点开销怎么治理？**
+**Q20: [learning] Perfetto CI 门禁如何隔离诊断开销？**
 
 把“测量”与“诊断”分成两层：门禁数值以 Macrobenchmark 输出的 Benchmark JSON 为准，Perfetto SQL 或 Trace Summarization 只生成诊断指标并保留异常样本的原始 trace。超阈值后用同一提交、更详细的诊断配置复测，但诊断结果不替换门禁样本。每次采集配置变更都重建基线，避免把工具开销变化记成产品性能变化。诊断配置会增加 ftrace 事件、堆采样与埋点频率，观测本身改变被测系统（probe effect），对小于几毫秒的阶段，插桩与调度抖动可能接近差异量级，需要 A/B 对照（不采集/最小配置/候选配置三组）与足够样本。
 
@@ -286,11 +286,11 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 1. **名称：**用稳定、低基数的操作名，动态标识放 cookie、counter 或受控字段。
 2. **敏感数据：**账号、URL、文件路径、token 不进 trace。
-3. **事件量：**高频循环先估算事件速率，再决定采样或缩小范围。开销没有跨设备固定值：官方经验值约为每个区间 5 μs（启用态 ATrace 单事件量级 1–10 μs，材料口径），trace 关闭时走快速检查但不是零开销，应目标设备实测。发布包不要用 `-assumenosideeffects class android.os.Trace` 全局清除——该 R8 规则假定方法无副作用，会删除应用与依赖库的所有调用点并让诊断能力随构建配置漂移。更可控的做法是包装自己的可选埋点，用构建期常量（如 `BuildConfig.ENABLE_APP_TRACE`）让 R8 只移除不可达分支。
+3. **事件量：**高频循环先估算事件速率，再决定采样或缩小范围。开销没有跨设备固定值，应在目标设备上测量；关闭 trace 时也有状态检查等成本，不能视为零开销。发布包不要用 `-assumenosideeffects class android.os.Trace` 全局清除——该 R8 规则假定方法无副作用，会删除应用与依赖库的所有调用点并让诊断能力随构建配置漂移。更可控的做法是包装自己的可选埋点，用构建期常量（如 `BuildConfig.ENABLE_APP_TRACE`）让 R8 只移除不可达分支。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q34 -->
 
-**Q21: [learning] 为什么启动时间不要用 “bindApplication 到第一个 doFrame” 手工拼 slice？标准库提供了什么？**
+**Q21: [learning] Perfetto 标准库如何测量启动时间？**
 
 手工拼接会漏掉 `system_server` 发起阶段、RenderThread 渲染、可见帧判定与温/热启动分支，而且起止 slice 名称随版本漂移。标准库提供两层可复核结果：
 
@@ -301,7 +301,7 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q1 -->
 
-**Q22: [learning] 用 Perfetto 分析卡顿时，原生 system trace、pprof、Simpleperf protobuf 与 linux.perf 四种输入在 Trace Processor 中各落在哪些表，能各自证明什么？**
+**Q22: [learning] Perfetto 中 system trace、pprof、Simpleperf 与 linux.perf 各能证明什么？**
 
 四种入口写入不同的表，SQL 不能混用同一套表名。只有同一次联合录制，调用栈采样才能与帧、调度、Binder 共用一条时间轴。按材料核对的 Android 17 Trace Processor 口径（工具链不在本地 AAOS13 树）：
 
@@ -314,7 +314,7 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q2 -->
 
-**Q23: [learning] 用 Simpleperf 生成 Perfetto 可导入的 protobuf 时，为什么漏掉 --show-callchain 之后火焰图只剩叶节点？**
+**Q23: [learning] Simpleperf 导入 Perfetto 后火焰图只剩叶节点，如何排查？**
 
 因为 `report-sample` 在未指定 `--show-callchain` 时会把调用链地址数组裁成一个元素，导入后每个样本只剩一帧栈，火焰图宽度全部堆在叶节点上（按材料核对的 Android 17 `cmd_report_sample.cpp` 口径转写，simpleperf 源码不在本地树）。完整数据流三步：`app_profiler.py` 在设备上录制二进制采样文件 `perf.data`，`report-sample --protobuf` 把它转成 Perfetto 可识别的 protobuf，Trace Processor 导入为 `cpu_profile_stack_sample`。
 
@@ -339,7 +339,7 @@ GROUP BY thread.utid ORDER BY sample_count DESC;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q3 -->
 
-**Q24: [learning] 为什么“trace 文件能否被新版 Perfetto 打开”和“设备能否录到 linux.perf”是两条独立版本线？Android 13 设备怎么录 CPU 采样？**
+**Q24: [learning] 为什么 trace 分析与 linux.perf 设备采集是两条版本线？**
 
 主机分析端与设备采集端的版本各自演进：Trace Processor 的格式支持（pprof 导入、TrackEvent 附栈等 v53/v54 能力）随新版升级，新 UI 能解析旧 trace。而 `linux.perf` 采集依赖设备侧 traced 与内核 perf 事件支持，按材料口径，Perfetto 官方采集文档把 Android 设备下限标为 Android 15，量产 `user` 构建还要求目标应用声明 `profileable` 或 `debuggable`。Android 13 设备的 traced 没有该数据源，CPU 采样走 Simpleperf protobuf 导入路径（Android 10–17 适用），只在主机端用新版 Trace Processor 打开。
 
@@ -418,7 +418,7 @@ data_sources {
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q5 -->
 
-**Q25: [learning] 录好的 trace 里函数名是地址或混淆名，怎么补 native 符号与 R8 映射？**
+**Q25: [learning] 如何为 trace 补充 native 符号与 R8 映射？**
 
 可读函数名依赖采集产物与构建产物匹配：native 栈需要正确的 ELF、Build ID 和展开信息。Java/Kotlin 混淆栈需要与被测 APK 同一次构建生成的 `mapping.txt`。路径里有同名 `.so` 但 Build ID 不匹配时，不能用它证明线上地址对应某个函数。内联函数会让一个机器码地址对应多层源码调用关系，v53 起 UI 能标出 inline frame，分析应保留这些层级。缺少 DWARF 内联记录时，“火焰图里没有某函数名”推不出“该函数未执行”。
 
@@ -436,7 +436,7 @@ cat raw-trace.perfetto-trace symbols.pb deobfuscation.pb > enriched-trace.perfet
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q7 -->
 
-**Q26: [learning] Agent 写 Perfetto SQL 之前必须固定什么？哪些口径错误会让语法正确的查询给出误导结果？**
+**Q26: [learning] 编写 Perfetto SQL 前应固定哪些环境与查询口径？**
 
 先固定执行环境再写查询：保存 `trace_processor --version` 输出与二进制来源，对实际二进制检查表和列，不凭记忆编造字段。三类入口要分清：`slice`、`thread_state`、`thread`、`process` 等基础表由 Trace Processor 预置。`android.startup.startups`、`android.frames.timeline`、`android.binder`、`slices.time_in_state` 等标准库模块要用 `INCLUDE PERFETTO MODULE` 加载。同名 metric 表不能因为加载了标准库就假定存在（模块清单按材料核对的 Android 17 标签与 v57.2 转写，Perfetto 源码不在本地树）。
 

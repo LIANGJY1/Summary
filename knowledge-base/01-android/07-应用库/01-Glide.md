@@ -2,7 +2,7 @@
 
 **Q1: [learning] Glide 图片请求从创建到显示经过哪些阶段？**
 
-Glide 4 的请求从目标尺寸和缓存查找开始，到资源交付才完成图库工作。图片是否可见还取决于后续绘制与显示：
+Glide 4 的请求从目标尺寸和缓存查找开始，到资源交付才完成加载。图片是否可见还取决于后续绘制与显示：
 
 1. **创建与绑定：**`Glide.with()` 取得与界面生命周期关联的 RequestManager，`load()` 指定来源，`into()` 绑定 Target 并启动请求。Target 提供目标尺寸，尚未布局时可能等待尺寸。
 2. **查找与生成：**Engine 先查可复用资源，未命中才按策略读取来源、解码和变换。缓存命中会跳过部分工作。
@@ -44,15 +44,15 @@ Engine.load 在同一把锁内依次查活跃资源表和内存缓存，命中�
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 Engine.loadFromMemory、Engine.getEngineResourceFromCache、Engine.onResourceReleased 与 ActiveResources。
 
-**Q4: [learning] 内存缓存未命中后，DecodeJob 按什么顺序从磁盘缓存和原始来源取数据？为什么远程数据先写磁盘再解码？**
+**Q4: [learning] 内存缓存未命中后，DecodeJob 如何依次查找磁盘缓存和原始来源？**
 
-DecodeJob 把取数拆成三个按成本升序排列的生成器，前一个取不到才换下一个：变换后资源的磁盘缓存、原始数据的磁盘缓存、原始来源。远程数据取到后不直接解码，而是先写入磁盘缓存再从缓存文件读回解码，让“原始数据落盘”成为必经路径。
+DecodeJob 依次尝试变换后资源缓存、原始数据缓存和原始来源，具体步骤受磁盘缓存策略控制。来源数据允许缓存且写入成功时，会从缓存文件读回并解码；策略不允许或写入失败时可直接解码来源数据。
 
 三个生成器按尝试顺序如下：
 
-1. **ResourceCacheGenerator：**查磁盘中按“原始键、签名、宽高、变换、解码选项”组成的 ResourceCacheKey。命中即跳过下载、解码和变换，是最快通道。只有尺寸与变换完全相同的请求才能命中。
+1. **ResourceCacheGenerator：**按来源键、签名、尺寸、变换和选项查找已变换资源。命中可跳过来源获取与重复变换，但仍需读取并解码缓存文件。
 2. **DataCacheGenerator：**查按“原始键、签名”组成的 DataCacheKey 的原始数据。命中后仍需解码与变换，但省去下载，同一原图的不同尺寸请求都能从这里命中。
-3. **SourceGenerator：**经 Registry 选出 ModelLoader 与 DataFetcher，从网络或本地读取。进入这一步前任务会从磁盘缓存线程池重新排队到源线程池：磁盘缓存线程池只有一个线程，若就地下载会饿死其他请求的缓存读取。
+3. **SourceGenerator：**经 Registry 选出 ModelLoader 与 DataFetcher，从网络或本地读取。进入这一步前任务切换到源线程池，避免来源读取占用磁盘缓存线程。
 
 远程数据的写读回环分四步：
 
@@ -61,7 +61,7 @@ DecodeJob 把取数拆成三个按成本升序排列的生成器，前一个取�
 3. 新建一个 DataCacheGenerator 从缓存文件读取并解码，解码入口因此收敛为 File 一种。
 4. 写入失败或策略不允许缓存时，直接用内存中的数据解码。
 
-先落盘的收益是弱网下载中断后重试不重复下载，且后续不同尺寸的请求可直接命中原始数据缓存。默认策略 DiskCacheStrategy.AUTOMATIC 的规则是：远程数据（DataSource.REMOTE）只写原始数据，本地数据只写变换后的资源，两种缓存都允许读取。各策略如何选择，见[加载链路与加载库](../09-图形与图像/09-图片加载链路.md)。
+成功写入的原始数据可供后续不同尺寸的请求复用，不能据此保证中断的下载可以续传。默认策略 DiskCacheStrategy.AUTOMATIC 会缓存远程原始数据，以及符合条件的本地或替代键数据对应的变换后资源。各策略如何选择，见[加载链路与加载库](../09-图形与图像/09-图片加载链路.md)。
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 DecodeJob、ResourceCacheGenerator、DataCacheGenerator、SourceGenerator 与 DiskCacheStrategy。
 
@@ -144,7 +144,7 @@ load(null) 是合法调用，它走失败路径并优先显示 fallback，用于
 
 **Q9: [learning] AppGlideModule、注解处理器与 GlideApp 如何参与 Glide 初始化？不写任何模块会怎样？**
 
-Glide.get() 首次调用时通过 Class.forName 加载编译期生成的 com.bumptech.glide.GeneratedAppGlideModuleImpl，由它汇总应用的 AppGlideModule 与各库的 LibraryGlideModule：先回调 applyOptions 收集全局配置，再在 GlideBuilder.build() 内回调 registerComponents 注册组件。不写任何模块时 Glide 用全部默认值正常工作，包括 LRU 内存缓存、内部存储磁盘缓存、HttpURLConnection 网络栈和按设备内存计算的池大小。
+Glide.get() 首次调用时尝试加载编译期生成的 GeneratedAppGlideModuleImpl，汇总应用与库模块并调用 applyOptions。Registry 首次构建时再调用 registerComponents 注册组件。不配置模块时仍可使用默认缓存与网络组件。
 
 按初始化顺序，各参与者的职责如下：
 
@@ -173,7 +173,7 @@ RequestManager 构造时经 ConnectivityMonitorFactory 创建网络监听，监�
 
 **Q11: [learning] Glide 的内存缓存与 Bitmap 池默认预算如何按设备计算？**
 
-GlideBuilder 构造时由 MemorySizeCalculator 按“屏数”计量：一屏等于屏幕像素数乘以 4 字节（ARGB_8888），内存缓存目标 2 屏，Bitmap 池目标 4 屏，Android 8.0 及以上降为 1 屏。两者之和不得超过 memoryClass 的 0.4 倍，低内存设备为 0.33 倍，超出时按屏数占比等比缩水。数组池固定 4 MB，低内存设备减半。
+MemorySizeCalculator 按“屏数”计量：一屏等于屏幕像素数乘以 4 字节，内存缓存目标 2 屏。Bitmap 池目标在 Android 8.0 之前为 4 屏，8.0 及以上为 1 屏，低内存的 8.0 及以上设备为 0 屏。预算上限是 memoryClass 的 0.4 倍，低内存设备为 0.33 倍；先预留数组池，再用剩余预算约束内存缓存和 Bitmap 池，超出时按目标比例缩减。数组池默认 4 MB，低内存设备减半。
 
 按预算规则，四个要点如下：
 

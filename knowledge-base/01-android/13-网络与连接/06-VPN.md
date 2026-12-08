@@ -1,10 +1,10 @@
 # Android VPN
 
-> 学习资料（文章模式沉淀）。主线：VpnService 的 tun 数据面、Builder 路由与 DNS 语义、protect 防回环、分应用 VPN、always-on 与 lockdown、平台级 IKEv2 VPN、VPN 与多网卡/多 APN 共存、VPN 应用生命周期与故障。VpnService/Vpn/VpnManager/Ikev2VpnProfile 按本地 AAOS13 源码核对（frameworks/base），行为演进按官方文档与社区经验口径标注（2026-09 检索）。车机多 APN 场景见 [05-多APN与虚拟网卡.md](05-多APN与虚拟网卡.md)。Q 版本说明：本文档为机制沉淀 V1.0（2026-09-28），项目侧 VPN 版本变更记录由项目文档维护。Q 序列即结构，供 atlas 同源直读。
+> 介绍 Android VPN 的数据路径、路由、应用范围、生命周期与诊断。车机多 APN 场景见 [05-多APN与虚拟网卡.md](05-多APN与虚拟网卡.md)。版本和用户范围差异在相关题中说明。
 
-**Q1: [learning] VpnService 的数据面原理是什么？为什么说一个系统同时只有一个活跃 VPN？**
+**Q1: [learning] VpnService 如何转发 IP 包？VPN 实例的作用范围是什么？**
 
-`establish()` 返回的 `ParcelFileDescriptor` 是内核 tun 设备的 fd（VpnService.java 核对）：系统按 Builder 配置改写路由，把命中网段的 IP 包送进 tun，应用从 fd 读原始 IP 包、处理后写回——这是三层（IP 层）转发，没有 TCP/UDP 会话概念，做代理要在应用内自建用户态协议栈（V2EX 流量代理案例口径）。tun 由系统单实例管理：同一时刻只允许一个活跃 VpnService，新 VPN `establish()` 会撤销旧的（旧应用收到 onRevoke），与 Tailscale 类应用天然互斥（社区经验口径）。
+`establish()` 返回的 `ParcelFileDescriptor` 关联 TUN 接口。系统按 Builder 路由把命中的 IP 包送给 VPN 服务，服务从文件描述符读取并处理数据包。Android 按用户/profile 管理 VPN；同一用户范围内的新 VPN 可替换当前 VPN，并通知旧服务撤销，不同用户的 VPN 状态相互隔离。依据：Android SDK `VpnService` 与 Android 多用户 VPN 文档。
 
 **Q2: [learning] Builder 的 addAddress/addRoute/addDnsServer 各决定什么？“DNS 泄漏”是怎么发生的？**
 
@@ -12,11 +12,11 @@ Builder 方法语义（VpnService.java 564–795 行核对）：`addAddress()` �
 
 **Q3: [learning] VPN 应用自己连服务器为什么必须 protect()？漏掉的典型场景是什么？**
 
-`protect(int socket)`（VpnService.java:292 核对，另有 Socket/DatagramSocket 重载）把套接字从 VPN 路由中豁免，走底层物理网络——不加保护，VPN 自身的隧道连接命中自己声明的路由又进 tun，形成回环死循环。两个硬约束：必须在 `connect()` **之前**调用（对已连接 socket 无效）。只对底层 socket 生效。易漏场景（社区经验归纳）：用了连接池/三方网络库（OkHttp 等）时拿不到裸 socket 时机。隧道重建后新 socket 忘了 protect。 protect 了主连接但漏了 DNS 查询 socket，导致解析仍进 tun。
+`protect()` 将指定套接字排除在 VPN 路由之外，供 VPN 自身连接隧道服务器，避免流量再次进入 TUN 形成回环。应在建立底层连接前调用；它不会自动保护后续新建套接字或独立 DNS 查询。使用连接池或网络库时，应确认隧道外连接经过可保护的套接字路径。依据：Android SDK `VpnService.protect()`。
 
 **Q4: [learning] 分应用 VPN 怎么配？有哪些互相矛盾与不自洽的坑？**
 
-`Builder.addAllowedApplication()` / `addDisallowedApplication()` 二选一且互斥——同时用会失败（本地 Builder 方法核对）：白名单模式只接管的 app 进 VPN，黑名单模式这些 app 不进。两者都不调用则接管全部应用。三个坑：VPN 应用自身要显式排除（否则自己的隧道流量进 tun 回环）。白名单模式下系统组件（下载管理器、同步框架）不在名单里，其流量不走 VPN，行为与应用内下载不一致。uid 是按包名当前解析的，应用卸载重装后名单语义随系统实现处理，不能假设长期稳定。
+`addAllowedApplication()` 与 `addDisallowedApplication()` 不能同时使用。设置白名单后，仅列出的应用通过 VPN；设置黑名单后，列出的应用绕过 VPN；不设置则默认所有应用通过 VPN。白名单模式下，未列入的应用会像 VPN 未运行一样使用系统网络，因此系统下载服务的流量可能与应用内请求不同。包安装状态变化后应重新生成配置，不应把 UID 或包清单当作永久不变。依据：Android SDK `VpnService.Builder`。
 
 **Q5: [learning] always-on 与 lockdown 是什么？对 VPN 应用有什么强制要求？**
 
@@ -24,7 +24,7 @@ always-on：用户在设置里指定开机自动拉起的 VPN 应用，系统在
 
 **Q6: [learning] 平台级 VPN（Ikev2VpnProfile/VpnManager）与自研 VpnService 怎么选？**
 
-Android 10 起提供 Platform VPN：应用通过 `VpnManager`（本地 13 源码存在核对）提交 `Ikev2VpnProfile`（ extends PlatformVpnProfile，本地核对），由系统内置 IKEv2 客户端建隧道——应用只提供服务器地址、鉴权凭据等配置，不写协议栈。选型对照：协议恰是 IKEv2 且不需要自定义代理逻辑时选平台 VPN（免维护协议栈、与 always-on/lockdown 原生集成）。需要私有协议、混淆、分流代理时才自研 VpnService，代价是 tun 转发、TCP 代理栈、protect 纪律全要自己做。两者共用同一套系统 VPN 槽位，同样受单活跃 VPN 约束。
+Android 10（API 29）起，平台提供 `VpnManager` 和 `Ikev2VpnProfile`，由系统内置 IKEv2/IPsec 实现管理配置和隧道。适用标准 IKEv2 且无需自定义数据面的场景；需要自定义隧道协议或包处理时才评估 `VpnService`，后者要自行实现数据转发和套接字生命周期。两种方案都受每个 Android 用户范围的 VPN 管理策略约束。依据：Android SDK `VpnManager`、`Ikev2VpnProfile` API。
 
 **Q7: [learning] 车机上 VPN 与多 APN/多网卡怎么共存？谁的路由优先？**
 
@@ -40,4 +40,4 @@ VPN 本身被系统包装成一张“有 VPN transport 的网络”参与统一�
 
 **Q10: [learning] VPN 隧道下“小包通、大包不通”——tun MTU 与分片黑洞怎么破？**
 
-根因是双层封装吃掉了 MTU：应用按接口 MTU（常 1500）发包进 tun，VPN 再加隧道头后超出物理网卡 MTU。若原始包 DF 位置位（TLS/QUIC 常见），中间设备不能分片、ICMP“需要分片”又被策略丢弃，就是静默黑洞——症状精确表现为“ping 小包通、大包不通，网页/握手开一半卡死”。对策链：`Builder.setMtu()` 把 tun MTU 调小给隧道头留余量（不设则用系统默认，javadoc 核对：非正数直接 IllegalArgumentException）。隧道内层做 MSS clamp 或用户态转发时按对端 PMTU 切分。确保 ICMP“目的地不可达-需要分片”能回来（PMNUD 依赖它）。排障先用 `ping -M do -s <size>` 阶梯探测找黑洞尺寸，再按“tun MTU→隧道 overhead→物理 MTU”逐层核对。手机热点给车机做上游、或 clat/v6-only 链路（02 册 Q13）叠加时，有效 MTU 更小，这个坑出现频率显著上升。
+额外封装会使内层包超过外层路径 MTU；若路径 MTU 发现或 ICMP 错误报文被阻断，就可能出现小包可达、大包超时。可按隧道开销配置 `Builder.setMtu()`，并检查外层路径 MTU、分片策略与 ICMP 反馈。探测命令和权限依设备而异；按内层 MTU、隧道开销和外层 MTU 逐层核对。具体默认 MTU 应以目标 Android 版本及 VPN 实现为准。

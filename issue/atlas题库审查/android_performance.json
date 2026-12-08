@@ -1,0 +1,2644 @@
+{
+  "scope": "knowledge-base/01-android/16-性能优化/",
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "writing_guide": "knowledge-base/WRITING-GUIDE.md",
+  "files": [
+    {
+      "path": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md",
+      "review": "reviewed",
+      "original_question_count": 19,
+      "current_question_count": 13,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 性能问题开始分析前，怎样把用户反馈变成可测量的问题？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q1",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一次性能测量需要固定哪些条件，结果才可以比较？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q2",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么性能结果应看分布，而不能只看一个数字？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q3",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 怎样区分性能容量不足与偶发延迟？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q4",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 一次可复查的性能调查应按什么顺序推进？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q5",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 性能报告可以把结论写到什么程度？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q6",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 为什么“App 问题”或“系统问题”还不能作为根因结论？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q13：归因边界是四层跨层归因模型的概述，内容重复。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 怎样安排性能优化优先级并避免收益回退？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q7",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 性能实验最常见的偏差来自哪里？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q8",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 实验室数据与线上数据各自适合回答什么问题？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q9",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 一个长期性能指标的定义需要固定什么？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q10",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 线上分位数和异常样本应该怎样统计？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q11",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 怎样用一次可复查的实验组织 Android 性能学习？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q5：调查步骤与练习完成标准重复。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 性能排查前应固定哪些测试条件和对照证据？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q2：测量条件与对照重复。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] AOSP 把性能问题分为 capacity 与 jitter 两类，这个分类如何决定优化方向和报告口径？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q12",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] “系统问题”和“App 问题”为什么不是归因终点？一份可复查的归因报告应该分哪四层？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/01-性能分析与测量.md#Q13",
+          "validation": "已核对标题、答案、主题边界、同册重复与表达精简。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 应用内的无操作自动跳页机制为什么会污染性能测量？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q8：自动轮播/无操作跳转属于实验扰动。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 内存性能的 A/B 对比实验，怎么做结论才可信？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q2/Q5：单变量、检查点、原始数据和结果核验并入测量合同与调查步骤。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 跨层性能或故障问题应如何定位，怎样避免把调用方误判为根因？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q13：跨层因果链与四层归因报告重叠。",
+          "validation": "与对应现题重复；唯一有效信息已并入目标题。"
+        }
+      ],
+      "validation": "19 道基线题逐题核验；Q7、Q13、Q14、Q17、Q18、Q19 合并，现 13 题，编号连续。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md",
+      "review": "reviewed",
+      "original_question_count": 34,
+      "current_question_count": 33,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 冷启动、温启动、热启动的判定依据是什么，为什么不能凭生命周期日志下结论？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q1",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] TTID 与 TTFD 各量到哪里，reportFullyDrawn() 报早或报晚会怎样？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q2",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么 Application.onCreate() 的耗时不能代表启动耗时，新增自动初始化 Provider 有什么代价？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q3",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 启动任务应按什么完成边界分级？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q4",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 启动任务图的节点为什么必须把“异步完成”建模成一等状态，“SDK init 已提交”与“SDK 已就绪”差在哪？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q5",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 构建启动任务图时必须拒绝哪些无效输入，DFS 与 Kahn 检测环各怎么做？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q6",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 启动任务的超时与失败语义怎么定义，“A 超时就当作完成”会破坏什么？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q7",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Jetpack App Startup 解决什么问题、边界在哪，第三方 ContentProvider 的自动初始化如何处置？",
+          "current_number": 8,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q8",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] App Startup 1.2.0 怎样初始化依赖，动态模块和多进程各有什么边界？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入 knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q8：与 App Startup 自动初始化、依赖和多进程边界重复。",
+          "validation": "将版本行为、动态模块、进程内缓存及 metadata 移除语义并入现 Q8。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] MessageQueue.IdleHandler 的 queueIdle() 在什么条件下被调用，为什么不能当“设备空闲”信号？",
+          "current_number": 9,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q9",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] “首帧已提交”为什么不能靠 view.post() 或 onResume 判断，registerFrameCommitCallback() 有哪些边界？",
+          "current_number": 10,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q10",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 启动线程池为什么“按核数创建 + 无界队列”常常无效，CallerRunsPolicy 会把什么搬回主线程？",
+          "current_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q11",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 多进程应用为什么必须逐进程建初始化清单，在 Application.onCreate() 里按进程名分支漏掉了什么？",
+          "current_number": 12,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q12",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 首帧前同步访问远程 Provider 或同步等待 Binder 会发生什么，MODE_MULTI_PROCESS 和 Application.onTerminate() 为什么不可依赖？",
+          "current_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q13",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] SDK Runtime 退场后广告 SDK 的启动治理应该怎么做，“异步 init”返回后能假设什么？",
+          "current_number": 14,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q14",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] @HiltAndroidApp 的 component 什么时候创建，ContentProvider 与 ViewModel 场景的注入时机差在哪？",
+          "current_number": 15,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q15",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] @Singleton、直接注入、Lazy<T>、Provider<T> 的构造时机差在哪，“图里有 2000 个 binding”等于启动创建了 2000 个对象吗？",
+          "current_number": 16,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q16",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Koin 的启动成本分哪两段，createdAtStart、lazyModules 与 KSP 迁移各要注意什么？",
+          "current_number": 17,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q17",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 哪些“GC 抑制”手段不可用于生产应用，启动期分配治理的正确顺序是什么？",
+          "current_number": 18,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q18",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 启动首帧的可选布局应怎样选择 ViewStub 与 AsyncLayoutInflater？",
+          "current_number": 19,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q19",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 用户点击图标后看到的“启动画面”有哪些可能的实现，热启动会显示 Splash 吗？",
+          "current_number": 20,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q20",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] AndroidX core-splashscreen 在不同系统版本上的能力边界是什么，starting theme 各属性控制什么？",
+          "current_number": 21,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q21",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 自定义 Splash 退出动画必须做什么收尾，旧 windowBackground 与专用 SplashActivity 在 Android 12+ 的问题是什么？",
+          "current_number": 22,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q22",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Compose 的 setContent 到首帧经过哪些阶段，初始组合会执行哪些 composable？",
+          "current_number": 23,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q23",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] Compose 自带的 Baseline Profile 覆盖什么，为什么 Class.forName() 预热不是替代品？",
+          "current_number": 24,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q24",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] Column、Lazy layout 与 SubcomposeLayout 怎么选，什么模式会让“首帧后立刻再来一帧”？",
+          "current_number": 25,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q25",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 线上冷启动 SLA 应该统计哪些启动？ApplicationStartInfo 与 ApplicationExitInfo 怎么关联？",
+          "current_number": 26,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q26",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 启动各阶段耗时为什么要用单调时钟相减，uptimeNanos、elapsedRealtimeNanos、nanoTime、currentTimeMillis 各适合什么？",
+          "current_number": 27,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q27",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 线上启动分位数应该怎么聚合，“TTFD 变好但完成率下降”说明什么？",
+          "current_number": 28,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q28",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 冷启动同步 Binder 等待怎样拆分到服务端与客户端？",
+          "current_number": 29,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q29",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 启动优化为什么要先删任务，再考虑并发？",
+          "current_number": 30,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q30",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] android:initOrder 和 Manifest 书写顺序能表达依赖吗，边界在哪？",
+          "current_number": 31,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q31",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] Baseline Profile、Startup Profile、Cloud Profile 与本地运行时 profile 各由谁生产、被谁消费？",
+          "current_number": 32,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q32",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 为什么“Android 17 上发生”不足以描述性能问题？版本、交付路径与 target SDK 要怎样拆开记录？",
+          "current_number": 33,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/02-应用启动与首帧.md#Q33",
+          "validation": "已核对题面与答案的启动阶段、边界和适用条件；本册合并后编号连续。"
+        }
+      ],
+      "validation": "34 道基线题逐题检查；原 Q9 合并至 Q8，其他题保留并顺延，现 33 题，编号连续。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md",
+      "review": "reviewed",
+      "original_question_count": 28,
+      "current_question_count": 28,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 用户反馈“页面有点卡”，为什么必须先区分渲染 jank、响应延迟与 ANR 三类工程口径，各自动用哪些证据？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q1",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] FrameTimeline 全绿为什么不能证明运动轨迹均匀，“无掉帧卡顿”应该怎样继续拆？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q2",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android vitals 的慢帧与冻结帧阈值为什么不能替代逐帧归因？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q3",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 帧卡顿分析前为什么要先固定出图路径的四个坐标？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q4",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] SurfaceView 视频加半透明控制栏后画面从 DEVICE 变 CLIENT，如何设计单变量实验找出触发属性？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q5",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] SurfaceFlinger 合成变慢时，应用侧怎样确认自己的图层变化是否增加了成本？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q6",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 把同步 Binder 归为某帧卡顿根因需要什么证据，为什么只统计 Binder 次数无效？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q7",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 进入复杂页面时，怎样依据 trace 重排主线程初始化任务？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q8",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 版本升级后线程变多且卡顿上升，怎样证明调度竞争是根因？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q9",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 首屏布局应如何选择 LinearLayout、FrameLayout 与 ConstraintLayout，怎样验证压平层级确有收益？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q10",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 压平一个首屏布局前应优先识别哪三类结构性成本，为什么 View.GONE 子节点被 measureChildren 跳过却仍建议延迟创建？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q11",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] View 属性动画里每个 tick 用 updateLayoutParams 改宽度为什么会持续掉帧，scaleX 这类变换属性能替代到什么程度？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q12",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Compose 页面滚动掉帧，应先用哪些工具区分重组、布局和绘制瓶颈？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q13",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Compose 编译器报告里 skippable=1 且 unstable 数量下降，能据此宣布重组性能改善吗？各报告文件分别能回答什么？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q14",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Compose 里 Animatable、Transition 与 animate*AsState 的动画值逐帧更新时，重组范围由什么决定，主线程卡一下动画会怎样？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q15",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 列表滑动的拖动阶段与 fling 阶段驱动方式有何不同，RecyclerView 留在 trace 里的三组线索分别指向什么？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q16",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] OverScroller 的 fling 轨迹里藏着哪三种离散化，120 Hz 下 8/9 ms 交替是随机抖动吗？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q17",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 怎样量化一段滚动的步幅波动，为什么不能对减速 fling 直接计算 Δx 方差？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q18",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 自有动画应该用什么时间基准，为什么 EMA 平滑和 Android 17 的 Buffer Stuffing Recovery 都不是通用修复？",
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q19",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 游戏性能分析为什么不能从 UI 线程 doFrame 开始？60 FPS 能推出输入延迟只有一帧吗？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q20",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] Unity 的 Gfx.WaitForPresentOnGfxThread 变长能直接判定 GPU bound 吗？Perfetto 里为什么看不到 PlayerLoop？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q21",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 游戏的 CPU、GPU、pacing 与 display 瓶颈分别有什么证据？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q22",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 长时间游戏后帧率波动，什么样的证据链才能把原因落到温控而不是巧合？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q23",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 同一应用内启动 Activity 的成本为什么随目标状态变化？",
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q24",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] Fragment 的 commit() 与 commitNow() 怎样影响页面切换时序？",
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q25",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] ViewPager2 保留邻页时怎样权衡响应速度与内存？",
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q26",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 实时搜索的延迟应怎样分段，旧结果怎样避免覆盖新查询？",
+          "current_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q27",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 课程完成后先显示反馈再提交数据，在什么条件下能改善感知延迟？",
+          "current_number": 28,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/03-界面渲染与响应.md#Q28",
+          "validation": "逐题核对量化口径、证据链、平台边界及与图形/系统合成专题的分工；无需合并。"
+        }
+      ],
+      "validation": "28 道基线题逐题复核；无同义重复需合并，现 28 题，编号连续。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md",
+      "review": "reviewed",
+      "original_question_count": 10,
+      "current_question_count": 8,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Java OOM 的崩溃栈为什么不能直接指出内存占用者？线上堆样本怎样取证？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q1",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] TLAB 让分配很快，为什么高频分配仍然会拖慢帧？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q2",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 常见的 Java 分配热点有哪些？各自怎么证实和修？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q3",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Compose 的内存抖动怎么治理？remember、strong skipping、derivedStateOf 各解决什么？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q4",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 内存排查怎样先区分故障类型，再解读曲线形态？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q5",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 对象已经释放、堆占用不高，进程 PSS 为什么仍降不回冷启动值？",
+          "current_number": 6,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q6",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 怎么判定 PSS 的高位平台是一次性高水位，还是持续泄漏？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q7",
+          "validation": "项目样本数字与设备/应用特例已移除；通用诊断要点并入目标题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 判断应用的 PSS 水位是否真的过高，为什么需要分场景基线和同机横向对比？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q7",
+          "validation": "项目样本数字与设备/应用特例已移除；通用诊断要点并入目标题。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] dumpsys meminfo 里 Heap Size 与 Heap Alloc 的差值说明什么，为什么 native 堆占用在对象释放后不立即下降？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q6：Heap Size/Alloc 与分配器保留页解释对象释放后 PSS 不降。",
+          "validation": "项目样本数字与设备/应用特例已移除；通用诊断要点并入目标题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 同一字体资源为什么会在进程内存里出现多份字节相同的副本，怎么判定与修复？",
+          "current_number": 8,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/04-应用内存与分配.md#Q8",
+          "validation": "已核对故障类别、因果机制、生命周期边界与操作建议。"
+        }
+      ],
+      "validation": "10 道基线题逐题核验；原 Q7/Q8 合并至现 Q7，原 Q9 合并至现 Q6，现 8 题。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md",
+      "review": "reviewed",
+      "original_question_count": 23,
+      "current_question_count": 23,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 用户反馈应用掉电快，三层功耗证据各能回答什么？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q1",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] WakeLock 的 tag 为什么必须稳定且不能包含用户信息？用 WorkSource 把锁记到别的 UID 名下可行吗？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q2",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 客户端 isHeld() 返回 true 的 WakeLock，为什么在系统侧可能根本不生效？WakeLockStateListener 观察到的又是什么？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q3",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 应用没有调用过 newWakeLock()，Android vitals 里为什么仍会出现归因到它的锁？excessive partial wake lock 指标怎么算、超了会怎样？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q4",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 深色模式与省电模式的续航收益为什么不能直接写成固定百分比？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q5",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Doze、App Standby Bucket 与用户“后台受限”分别约束什么？待机桶有哪些档位？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q6",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Battery Saver、Data Saver 与 Low Power Standby 分别限制什么？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q7",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] JobScheduler 从 schedule() 到 onStartJob() 经过什么？JobService 回调有哪些必须遵守的生命周期约定？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q8",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] WorkManager、JobScheduler、UIDT、expedited、FGS 与 exact alarm 怎么选？各有什么 API 版本边界？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q9",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] App Hibernation 与待机桶、应用归档有什么区别？应用进入休眠后发生了什么、怎么恢复？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q10",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android 上有哪几条端侧推理路径？为什么混用会误判成本？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q11",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 推理后端的单次 kernel 更快，为什么真实页面未必更省时省电？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q12",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 端侧推理的内存由哪些部分组成？“模型文件 100 MB 所以最多占 100 MB”错在哪？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q13",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 端侧 LLM 推理的 TTFT 和 TPOT 应该怎么定义与测量，为什么平均 TPOT 不足以描述生成体验？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q14",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] LLM decode 阶段 CPU 与 GPU 利用率都不高，TPOT 却很差，可能有哪些原因？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q15",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 普通应用在端侧 LLM 能效上能做什么、不能做什么？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q16",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 应用如何用 PerformanceHintManager 为 LLM decode 建立性能提示，Android 13 与 Android 17 的 API 差异是什么？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q17",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 传感器批处理（batching）到底省了哪部分电，为什么它不能减少采样？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q18",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] registerListener 的 samplingPeriodUs 与 maxReportLatencyUs 分别控制什么，请求 50 Hz 加 5 秒延迟会不会变成 0.2 Hz？",
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q19",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] BLE 扫描的能耗由哪些参数决定？ScanFilter 与 setReportDelay() 分别省的是什么，SCAN_MODE_LOW_LATENCY 能长期开着吗？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q20",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 进程可能被回收时仍要发现 BLE 设备，应该用什么方案？周期用 Job/Alarm 启动扫描、连续 start/stop 为什么都被系统限制？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q21",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] GATT 连接已经建立，为什么蓝牙功耗仍然很高？连接优先级、MTU、notification 与轮询应该怎么组合？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q22",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 普通 App 在 Android 13/17 上还能从系统读到哪些功耗相关数据？哪些路径走不通？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/05-功耗与硬件能效.md#Q23",
+          "validation": "逐题核对功耗归因边界、任务接口分工、版本条件与能效测量口径；无同义题需合并。"
+        }
+      ],
+      "validation": "23 道基线题逐题核对；无重复需合并，现 23 题，编号连续。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md",
+      "review": "reviewed",
+      "original_question_count": 26,
+      "current_question_count": 23,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] BACKGROUND_RESTRICTED 能由系统自动打上吗？“耗电豁免”是什么性质的东西？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q1",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 应用侧怎样降低厂商后台策略差异造成的任务丢失？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q2：任务中断后的持久化、幂等恢复和用户设置边界是后台任务评审条件。",
+          "validation": "重复入口已合并，具体边界保留在目标题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 评审一个后台任务应该连续回答哪些问题？Doze、待机分组与任务接口为什么不能互相替代？",
+          "current_number": 2,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q2",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 从 startForegroundService() 到真正以前台服务运行，要过哪三道互相独立的检查？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q3",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] startForegroundService() 之后迟迟不调 startForeground() 会发生什么？怎么避免晋升超时？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q4",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 前台服务到底“买到”了什么？FGS 与后台启动 Activity（BAL）是什么关系？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q5",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] WakeLock 和 Alarm 分别解决什么问题？为什么说它们都不是保活接口？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q6",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] AlarmManager 的各 API 怎么选？时间基准与 PendingIntent 身份有哪些坑？",
+          "current_number": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q7",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 17 的 Listener 版 setExactAndAllowWhileIdle() 适合什么场景、边界在哪？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q7：API 37 Listener 版 allow-while-idle 的进程内寿命与回调限制并入 Alarm API 边界题。",
+          "validation": "重复入口已合并，具体边界保留在目标题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] WorkManager 的唯一工作、任务链与 Data 传参各有哪些边界？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q8",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Job 一直不执行，怎么按“WorkManager 层 → 系统层 → Worker 层”取证？Pending reasons 怎么读？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q9",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] setExpedited() 与长时 Worker（setForeground()）的使用边界是什么？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q10",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] FusedLocationProvider 的请求参数哪些是承诺、哪些只是请求条件？批量交付要注意什么？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q11",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 一次性定位、地理围栏还是被动定位，怎么按业务选并守住退出条件？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q12",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 传感器采集会话的注册、交付与注销有哪些必须守住的纪律？（批处理机制之外）",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q13",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Wi-Fi RTT 与 BLE 测距会话怎么治理功耗与失败？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q14",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Android 17 的后台音频硬化分哪两级？失败为什么是静默的？怎么取证？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q15",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 声音已经停了，但网络、解码、WakeLock 还在跑——“僵尸播放”怎么治理？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q16",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Hybrid 页面的功耗都花在哪？为什么不能按“一个页面一个进程”估内存？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q17",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] “原生比 Web 省电”的论文结论能直接推出某个 Hybrid 页面必须原生化吗？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q19：研究对象与外推限制用于约束 WebView/原生方案决策。",
+          "validation": "重复入口已合并，具体边界保留在目标题。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] WebView 的生命周期与 renderer 异常应该怎么接？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q18",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 原生化与保留 WebView 的取舍怎么落地成可执行规则？",
+          "current_number": 19,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q19",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 应用退后台一段时间后 WebSocket 心跳超时被服务端断开、解冻后定时任务瞬间连发，甚至后台“无故”死亡——缓存进程冻结（Freezer）下发生了什么？怎么治理长连接？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q20",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Android 14 强制的 foregroundServiceType 有哪些？从 BOOT_COMPLETED 能拉起哪几种前台服务？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q21",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 蜂窝网络请求为什么要批量处理？哪些请求不能延迟？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q22",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 后台消息为什么优先用推送，而不是常驻轮询？FCM 优先级有哪些边界？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/06-后台与前台治理.md#Q23",
+          "validation": "逐题核对后台执行语义、系统策略边界、适用版本与题目聚焦；目标题号已复核。"
+        }
+      ],
+      "validation": "26 道基线题逐题核验；Q2→现Q2、Q9→现Q7、Q20→现Q19 合并，修正失效链接标签，现23题。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md",
+      "review": "reviewed",
+      "original_question_count": 35,
+      "current_question_count": 29,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 主线程发起网络会抛 NetworkOnMainThreadException，但“主线程等待后台网络结果”为什么同样危险？BlockGuard 覆盖哪些入口？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q1",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 为什么整个进程要共享一个 OkHttpClient？连接池默认的“5 和 5 分钟”是什么口径，一次连接复用要满足什么条件？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q2",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] OkHttp 的 callTimeout、connectTimeout、readTimeout、writeTimeout 分别约束哪一段？弱网下把超时一律调大或调小各有什么问题？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q3",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 判断“失败后能不能自动重试”的依据是什么？“请求体已发出后连接中断”为什么最危险？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q4",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 用 OkHttp EventListener 做网络监控要注意什么？NetworkCallback 的 VALIDATED 能证明业务域名可达吗？",
+          "current_number": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q5",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] HTTP cache 与业务离线数据各管什么？onlyIfCached() 在缓存缺失时返回什么？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q6",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 网络性能日志怎样保留归因能力并控制隐私与开销？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q7",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] OkHttp、Cronet 与平台 HttpEngine 应按什么边界选型？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q8",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 网络质量监控为什么要同时保留客户端、接入层、系统网络状态三层观察？接入层没有这条请求记录时能丢弃客户端样本吗？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q9",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] OkHttp EventListener 和 Cronet Metrics 的阶段事件为什么不能假设序列固定？连接复用时“阶段为空”为什么不能记成 0 ms？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q5：OkHttp EventListener 与 Cronet Metrics 的事件序列、缺失阶段及字节口径重复。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] TrafficStats 的字节数为什么必须按相邻差值使用？registerDefaultNetworkCallback() 之后应该在哪一步读网络属性？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q10",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 一次 HTTPS 请求应该按哪些分段计时？TTFB 为什么不能单独证明服务端慢？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q11",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] HTTP/2 与 HTTP/3 在同连接并发与丢包处理上的本质区别是什么？“上了 HTTP/3 就一定更快”错在哪？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q12",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] TLS 1.3 的 0-RTT early data 为什么只能承载能容忍重放的操作？QUIC 连接迁移是无条件的吗？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q13",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] HTTP 连接复用、TLS 会话恢复与 TLS 1.3 0-RTT 三者有什么区别？客户端持有 session ticket 就一定能恢复吗？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q14",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 应用 CPU 偏高时，怎样区分计算、调度等待和阻塞？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q15",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 应用进程怎么用公开 API 采样自己的 CPU？“等效占用核数”怎么算？/proc 解析有哪些陷阱？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q16",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] ThreadPoolExecutor.execute() 的三段决策顺序是什么？为什么\"workers = availableProcessors()\"这类公式不能当工程规则？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q17",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 有界计算线程池为什么常配 AbortPolicy？CallerRunsPolicy 在什么条件下危险？线程工厂里 Process.setThreadPriority() 为什么必须写在新线程体内？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q18",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] scheduleAtFixedRate 与 scheduleWithFixedDelay 语义差在哪？任务抛出未处理异常后周期任务会怎样？Android 16 起补跑行为有什么变化？",
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q19",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] “CPU 占用不高但用户等很久”指向锁竞争时，应该按什么顺序优化？为什么不能假设 synchronized 固定“自旋后休眠”？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q20",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Dispatchers.Default 与 Dispatchers.IO 是什么关系？limitedParallelism() 视图承诺什么、不承诺什么？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q21",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 多线程分别更新相邻计数器导致变慢，怎样判断是不是 false sharing，缓解的优先顺序是什么？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q22",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] C/C++ 数据布局中 AoS（结构体数组）与 SoA（分字段数组）怎么选？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q23",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 把热循环里的 List<Float> 换成 FloatArray，收益来自哪里，什么时候值得做？",
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q24",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 用 Jetpack DevicePerformance 读 MPC 有什么兼容性坑？业务分级为什么不能用 mpc >= 34 这类比较？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "并入现 Q28：DevicePerformance 与 MPC 的库版本兼容性并入公开能力信号题。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] MPC 与运行时能力查询怎样组合决策？值为 0 或低等级的设备怎么设计体验？",
+          "current_number": 25,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q25",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] getThermalHeadroom() 返回的数值怎么解读？应用侧降载策略要满足什么条件？",
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q26",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] ADPF 的 HintSession 是反馈回路还是升频开关？Android 13 上能用到哪些 API？",
+          "current_number": 27,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q27",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] target duration 应该填整帧周期吗？事后上报 actual 能修复已经掉的那一帧吗？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q27：target/actual 的时长口径与事后反馈边界并入 HintSession 题。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] Performance Hint、CPU/GPU Headroom 与 Thermal 状态三类信号怎么分工？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q27：HintSession、headroom 与 thermal 信号分工并入统一决策题。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 设备分级为什么要把“稳定能力画像、工作负载策略、会话期压力”分成三层，而不是给整机算一个高/中/低总分？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q25：稳定能力、策略和会话压力分层并入设备画像题。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 设备能力评估应该用哪些公开 API 信号？它们各自的版本边界和常见误读是什么？",
+          "current_number": 28,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q28",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 远端下发的设备策略为什么必须能离线启动？验证分级收益时要注意哪些陷阱？",
+          "current_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/07-网络与并发优化.md#Q29",
+          "validation": "核对阶段事件/能力信号的含义、测量边界与适用版本；标题与现锚点已复核。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] 做机型分层时为什么应保存分项能力向量而不是一个综合档位？Media Performance Class 能当作档位标准吗？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q25：能力向量和 MPC 不等于总分并入设备画像题；修正 Android 17 MPC 37 等级事实。",
+          "validation": "同主题入口已合并；唯一结论并入目标题。"
+        }
+      ],
+      "validation": "35 道基线题逐题检查；合并 EventListener/Cronet 阶段记录、设备分级画像与 HintSession 信号重复，现 29 题。Android 17 CDD 核对后修正 MPC 37 为有效等级。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md",
+      "review": "reviewed",
+      "original_question_count": 35,
+      "current_question_count": 34,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ContentProviderClient.setDetectNotResponding() 配置后，检测是如何运行的？为什么普通应用不能把它当通用超时？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q1",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] SharedPreferences.apply() 已经返回，哪些组件边界还会替它等待写盘？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q2",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 慢消息日志与 ANR 时间差了 52 秒，为什么不能据此归因？",
+          "current_number": 3,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q3",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] am_process_start_timeout 能证明 Application.onCreate() 太慢吗？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q4",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] NotificationListenerService 的回调跑在哪个线程？在回调里查数据库会怎样？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q5",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Android 应用未捕获异常到达线程顶层后经过怎样的默认处理链？自定义 UncaughtExceptionHandler 为什么必须委托？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q6：默认 RuntimeInit crash handler 上报与终止链是自定义 handler 委托要求的原因。",
+          "validation": "平台链路并入自定义处理器的实施题，避免重复解释。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 自定义致命异常处理器的最小正确结构是什么？致命路径上哪些工作不能做？",
+          "current_number": 6,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q6",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Thread.getAllStackTraces() 为什么不是原子快照？跨线程取栈的真实成本是什么？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q7",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Kotlin 协程异常在什么条件下会变成 Java Crash？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q8",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 应用 SafeMode 怎样识别 crash loop 并决定降级？为什么启动标记缺失不能直接计为启动失败？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q9",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 应用自研 Native 信号处理器有哪些安全边界？接入多个崩溃采集器为什么会互相破坏？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q10",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 广播 ANR 的时间窗口怎么算？goAsync() 会延长它吗？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q11",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] ANR 治理中主线程预算怎么建立？“已经异步”为什么不能证明预算达标？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q12",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 同步 Binder 调用为什么没有通用超时？调用方和服务端各应怎样控制等待？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q13",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 应用侧 ANR Watchdog 怎样设计才能避免探针互相确认或误报？它的能力边界在哪里？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q14",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 偶现崩溃为什么应先检查时序和状态，再怀疑稳定的功能逻辑？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q15",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 取消、超时和提前返回分支为什么容易留下偶现崩溃或流程卡死？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q16",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 页面销毁后迟到回调怎样导致崩溃？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q17",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 长驻进程的回调订阅失效后，怎样避免静默丢更新？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q18",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 多个事件源同时更新 UI 时，怎样避免状态横跳和旧值回滚？",
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q19",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 应用长期停留在 Loading 或同步中时，应怎样找出缺失的终态？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q20",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 怎样为偶现问题选择压力复现手段？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q21",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 监控 SDK 为什么必须“主线程只入队”？普通 App 能采到哪些系统层信号，哪些采不到？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q22",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 远程日志与动态日志级别要控制哪三类成本？哪些字段永远不该进日志？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q23",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 诊断命令通道的安全设计要点是什么？为什么不能通过它下发可执行代码？",
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q24",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 一次“打开页面卡住”要建哪些存储观测事件？为什么 wall time 与 CPU time 必须分开记录、事件必须带 scope？",
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q25",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 线上 I/O 采集为什么优先公开 API 回调而不是 Native Hook？直接 Hook libc 的 read/write 要逐项验证什么？",
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q26",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 一个 DAO 方法耗时 300 ms，怎么分层定位慢在 SQL 本身、连接等待还是结果映射？验证查询计划时要注意什么？",
+          "current_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q27",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] SQLite 报错按 message 搜 \"corrupt\" 为什么不可靠？发现损坏后的恢复策略要区分什么？远程清理要满足什么条件？",
+          "current_number": 28,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q28",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 用户报障“闪退、卡死、白屏”时，为什么必须先区分故障事件与进程结局，怎样据此选择第一手证据？",
+          "current_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q29",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 团队内部崩溃指标为什么必须写清分子、分母、时间窗与去重键？“UV 崩溃率”这类缩写为什么不够？",
+          "current_number": 30,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q30",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 崩溃聚类为什么要同时生成 exact 与 family 两层指纹？哪些字段不应直接进入指纹？",
+          "current_number": 31,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q31",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 故障归因为什么比较发生率而不是原始计数？first observed 与 introduced 为什么必须区分？",
+          "current_number": 32,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q32",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 分位数为什么不能跨分片求平均？线上采样为什么必须区分基线样本与异常触发样本？",
+          "current_number": 33,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q33",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] 一套线上监控系统分哪三层？ANR 相关的线上事件至少要分成哪三类，为什么不能互相替换？",
+          "current_number": 34,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/08-应用稳定性与故障.md#Q34",
+          "validation": "逐题核对事件定义、证据来源、适用版本与应用可见边界。"
+        }
+      ],
+      "validation": "35 道基线题逐题复核；原 Q6 平台异常处理链并入现 Q6，原 Q3 泛化为时间窗口证据原则，现34题。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md",
+      "review": "reviewed",
+      "original_question_count": 13,
+      "current_question_count": 12,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 体积治理要先固定哪四种口径？为什么“下载少 1 MB，安装空间未必同步少 1 MB”？",
+          "current_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q1",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] “64K 限制”到底限制什么？Defined Methods 与 Referenced Methods 差在哪？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q2",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] R8 的 keep 规则为什么容易膨胀？怎么找到“是谁保留了这段代码”并安全放宽？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q3",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] minSdk ≥ 21 的应用还需要 multidex 兼容处理吗？DEX 个数多会拖慢启动吗？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q4",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Native SO 的 strip 与节区分析怎么做？哪些字节删了会出问题？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q5",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 安装期系统怎么为一个包选择 ABI？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q6",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Android 15 的 16 KB 页设备上，Native 库要满足哪两层对齐？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q7",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Android 17 的 Safer Native DCL 对动态加载 .so 增加了什么要求？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q8",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 资源体积优化中，“删”与“换”分别要守住哪些边界？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q9",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] on-demand 动态特性模块的工程边界有哪些？为什么 base 不能引用 feature 的实现类？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q10",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 非 Play 渠道怎么替代 AAB 能力？为什么“运行时下载 DEX/SO”不能当体积方案？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q11",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] debuggable=false 的 release 包会自动删除 Log.d() 吗？R8 按级别删除日志怎么配置？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/09-应用包体与交付.md#Q12",
+          "validation": "逐题核对制品口径、构建边界、平台版本与可测量影响。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 竞品包体积对比前为什么要先选定“包”的对象？哪些数字不能混用？",
+          "current_number": null,
+          "review": "merged",
+          "destination": "合并入现 Q1：上传制品、单APK、设备split集合与下载估算的对象/口径比较属于包体测量主契约。",
+          "validation": "对比制品和大小口径已吸收入总览，保留动态模块、split及ABI等对照条件。"
+        }
+      ],
+      "validation": "13 道基线题逐题复核；原 Q13 的交付对象/文件大小对照并入现 Q1，现12题。"
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md",
+      "review": "reviewed",
+      "original_question_count": 11,
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] FrameTimeline 用什么结构记录一帧，surface_frame_token 与 display_frame_token 为什么不能互换？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q1",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] JankType 位标志怎样指引 App、SurfaceFlinger 与显示侧归因？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q2",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] dequeueBuffer 或 queueBuffer 变长为什么不能直接写成“SurfaceFlinger 正在合成”，buffer 背压如何传播延迟？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q3",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] dequeueBuffer 长时间等待时，为什么不能直接得出「队列深度不够、应该加 buffer」的结论？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q3（合并）",
+          "validation": "Q3；与原Q3、Q5合并：等待原因、容量判断与调队列代价集中说明。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 13 上 App 窗口的 dequeueBuffer 什么时候会等？一条长 dequeue slice 应该怎么读？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q3（合并）",
+          "validation": "Q3；与原Q3、Q4合并：Android 13 版本实现和 trace 读法并入。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] FrameTimeline 的 Expected slice 宽度等于刷新周期吗？Android 13 是怎么计算唤醒时间的？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q4",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] AOSP 的 Game Mode 给了系统什么信号、没给什么？“游戏事件在 InputDispatcher 有专属优先级”为什么不成立？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q5",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] App 侧没有长任务、SurfaceFlinger 的 GPU 合成区间却变长，这类卡顿在 Android 17 语境下如何重建证据链？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q6",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 通知面板掉帧时怎样确认是否由 SystemUI 出图？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q7",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 车机设置页从半透明改为不透明后，能直接按窗口面积计算节省的每帧带宽吗？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q8",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android 13 的窗口背景模糊为什么可能增加下层合成成本？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/10-系统合成与输入.md#Q9",
+          "validation": "已核对题干、答案、主题边界、版本限定和重复项；必要时按目标 Android 版本源码复核。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md",
+      "review": "reviewed",
+      "original_question_count": 17,
+      "current_question_count": 15,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 并发 GC 时代 GC 还会拖慢启动吗，HeapTaskDaemon 在 Perfetto 里 Running 就等于在 GC 吗？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q1",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 应用进程 fork 后 ART 对启动期堆做了什么，这等于“关闭了两秒 GC”吗？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q2",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 的 lmkd 基线是怎样工作的？AppFlow 式的“预测哪个应用可杀”在现平台上缺什么？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q3",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 想借鉴 AppFlow，普通应用、特权 framework 原型、产品级 OS 三种权限下分别能做什么、不能做什么？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q4",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] LowMemDetector 和 lmkd 都消费 PSI，它们的分工是什么？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q5",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 全局内存压力会直接改变前台应用的 GC 行为吗？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q6",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 内存抖动、泄漏、缓存增长在曲线上怎么区分？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q7",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 普通应用为什么读不了 /proc/stat 和 /proc/loadavg？“CPU 使用率”的核等价口径与整机占比口径差在哪？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q8",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ProcessCpuTracker 是什么、谁能用？自建采样器从它身上要避开哪些坑？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q8（合并）",
+          "validation": "与原Q8合并：统一说明普通应用自身采样、/proc 限制及框架内部全进程采样器的边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] JVMTI/ART TI 在 Android 上从哪个版本可用、谁能 attach agent？agent 的生命周期入口有哪些？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q9",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 在 ART 上启用 JVMTI 事件和类重定义会改变什么？“任意 agent 都会让全进程永久解释执行”对吗？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q10",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Java 未捕获异常、系统 ANR、Native 致命信号、进程已退出四类现场，为什么不能共用一套采集代码？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q11",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] ART 收到 SIGQUIT 后怎样生成全线程 dump？为什么普通应用拿不到等价的 monitor 持有关系？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q12",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] kswapd 活跃、App 频繁 GC、进程被 lmkd 杀掉，这三者之间能直接推出因果吗？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q6（合并）",
+          "validation": "与原Q6合并：共同校准 PSI、GC、回收与 lmkd 的因果边界。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] lmkd kill 之后的性能损失怎么量化？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q13",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 低内存拖慢冷启动的证据链怎么建？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q14",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] ActivityManagerService 怎样巡检并终止 CPU 使用过量的缓存进程？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/11-系统启动与ART.md#Q15",
+          "validation": "已核对题干、答案、主题边界、版本条件和重复项；公开 API、权限与源码结论均限定其适用范围。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md",
+      "review": "reviewed",
+      "original_question_count": 16,
+      "current_question_count": 15,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 用户空间怎么把进程状态翻译成调度约束？task profile、nice 与 UClamp 能互相替代吗？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q1",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 17 的 cgroup 是纯 v2 统一层级吗？一个进程的 CPU 组和冻结组分别写在哪里？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q2",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] libprocessgroup 和 task profile 把什么抽象掉了？SetClamps 为什么不能用？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q3",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] framework 的 schedGroup 如何落到 cgroup？为什么短时间内可能看到新 schedGroup 与旧 cgroup 路径并存？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q4",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Power HAL 的 setMode/setBoost 和性能提示会话能保证频率吗？GameManager 的 GAME_LOADING 有什么限制？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q5",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Android 的温控为什么分“控制平面”和“报告平面”？ThermalManagerService 与 Thermal status 是什么关系？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q6",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] NPU 加速的收益取决于什么？Android 17 的 NPU 声明与调度控制面是做什么的？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q7",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] power_profile.xml 在功耗估算里承担什么角色？为什么用 AOSP 默认值算真机耗电没有意义，PMIC rail 的电流能直接填进去吗？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q8",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 13 与 Android 17 把组件耗电归因到 UID 的管线有什么不同？设备提供 screen energy consumer 时，屏幕耗电怎么分给应用？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q9",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 设置页里“某应用耗电占比 20%”能当作应用的精确耗电量吗？它与库仑计、燃料计的读数是什么关系，统计什么时候会自动重置？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q10",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] “亮度 50%”为什么不是跨设备可比的物理量？比较屏幕耗电时有哪几种口径，Android 13 与 17 的显示归因有什么差别？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q10（合并）",
+          "validation": "与原Q10合并：统一解释电量统计边界、屏幕耗电口径、亮度映射与版本差异。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 同一个传感器被多个应用以不同参数请求时，硬件最终采用谁的配置？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q11",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Android 12 起的高采样率限制是什么，为什么声明了 HIGH_SAMPLING_RATE_SENSORS 还可能被限？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q12",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] OEM 后台限制的排查为什么要从 AOSP 状态开始？具体按什么顺序取证？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q13",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 主线程长时间处于 Runnable 应该按什么顺序归因？“全核满载”和“整机利用率低”分别会误导什么判断？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q14",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] BatteryStats 里能看到几十个应用 wakelock tag，内核 /sys/kernel/debug/wakeup_sources 里却对不上号——应用 tag、suspend blocker 与内核 wakeup_source 三层为什么不一一对应？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/12-系统调度与温控.md#Q15",
+          "validation": "已核对题干、答案、主题边界、重复项和版本限定；设备差异以实机配置为准。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md",
+      "review": "reviewed",
+      "original_question_count": 28,
+      "current_question_count": 27,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 的 ANR 为什么不能概括为“主线程卡 5 秒”？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q1",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] execute-service ANR 的“前台 20 秒”和前台服务（FGS）是什么关系？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q2",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 前台服务相关的超时有哪几类结果？shortService 和 dataSync 超时算 ANR 吗？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q3",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] JobService 有哪几条互相独立的时间线？job 被系统停止本身算 ANR 吗？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q4",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] ContentProvider 的 10 秒、20 秒、3 秒、23 秒分别计什么？哪一条会真正产生 ANR？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q5",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] system_server 的 Watchdog 与应用 ANR 有什么区别？AAOS13 的 pre-watchdog 抓栈发生在什么时刻？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q6",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] system_server 处理一条应用 ANR 经过哪几层？为什么报告处理要异步排队、可能只转储目标进程自身？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q7",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] am_anr、ANR trace 与 DropBox 分别提供什么证据？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q8",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] “系统发 SIGQUIT、ART 写 traces.txt”的说法现在还准确吗？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q9",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ANR trace 里出现的进程都是 Binder 对端吗？什么情况下采集范围会缩小？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q10",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 同一段线程栈里的 ART 状态、Linux 状态和 Java 栈怎么区分解读？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q11",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ANR 根因结论怎样按证据强度分级？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q12",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 怎样从两段线程栈判断死锁？ART 的 tid 和 Perfetto 的 TID 有什么区别？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q13",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 主线程栈停在 nativePollOnce 能证明它空闲吗？为什么要用采集延迟校准？",
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q14",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] ANR 报告里的 CPU 百分比、Load 和 PSI 分别能说明什么、不能说明什么？",
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q15",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] “A 调 B、B 回调 A”为什么不算死锁？看到 15 条 Binder 线程能断定线程池耗尽吗？",
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q16",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] NotificationManager.notify() 是异步的吗？发布线程在等 system_server 做什么？",
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q17",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Android 17 的 ANR 预警回调提供什么信息？有哪些边界？AAOS13 能用吗？",
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q18",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Android 17 的预警覆盖为什么小于 AnrTypes 的 11 个枚举？no-focused-window 的预警时刻怎么算？",
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q19",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] warning 的 anrId 与最终 ANR 如何关联？多进程应用为什么会收到重复通知？",
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q20",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] AAOS13 中 Native Crash 从致命信号到 tombstone 经过哪些系统组件？为什么不经过 Java UncaughtExceptionHandler？",
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q21",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 为什么只凭 SIGSEGV、SIGABRT 的信号编号不能完成 Native 崩溃归因？",
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q22",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] tombstone 里的 pc 是绝对地址吗？解读一份 tombstone 应按什么顺序？",
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q23",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 疑似系统负载导致的 ANR 怎样识别与过滤，才不会变成“甩锅”？",
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q24",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 同一个 APK 在两台设备上启动、掉帧或后台行为不同，怎样把差异归因到具体层而不是笼统的“ROM 优化”？",
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q25",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 一轮 AOSP 平台性能优化开始前，怎样判断问题属于平台而不是单个应用？结论需要哪三类证据共同约束？",
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q26",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 跨应用、框架和设备服务的故障应怎样划分归因边界？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q26（合并）",
+          "validation": "与原Q26合并：保留跨应用、框架/服务、设备/驱动的归因边界与修复归属。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Android 框架内部的 SQLite 诊断信息（OperationLog、语句缓存统计、慢查询开关）能搬进普通 App 吗？AAOS13 与 Android 17 有什么差异？",
+          "current_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/13-ANR与系统诊断.md#Q27",
+          "validation": "已核对题干、答案、知识边界、相邻诊断主题和版本条件；缺少本地源码处注明材料来源与核验范围。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md",
+      "review": "reviewed",
+      "original_question_count": 13,
+      "current_question_count": 13,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 从 CFS 到 EEVDF，公平调度“记账”和“选人”分别怎么工作？nice 值改变的是什么？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q1",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] EAS 的选核在什么条件下生效？它管的是不是所有任务迁移？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q2",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] fits_capacity 预留了多少余量？温控为什么会让“冷机能装下的任务”变成 misfit？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q3",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] schedutil 把哪些信号合成为目标频率？“CPU 百分比 × 最高频率”错在哪？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q4",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Linux CPUFreq 分几层？scaling_cur_freq 是硬件实频吗？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q5",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 一个线程实际能运行在哪些 CPU 上？为什么“把 RenderThread 绑到大核”不是默认优化？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q6",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] DVFS 的节能依据是什么？为什么“降频一定省电”不成立？",
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q7",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 从应用持有 WakeLock 到系统挂起，中间经过哪些层？“CPU idle 比例接近 100%”能证明系统已挂起吗？",
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q8",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 厂商内核 hook 与 EAS 是什么关系？一段“多核同时升频”的 trace 怎样查证来源？",
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q9",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] MUSCHED 的 VIP 是什么机制？它证明了什么，又有哪些不能外推成 Android 17 默认行为？",
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q10",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 线程迁移到另一个 CPU 后会发生什么，cpu-migrations 上升能说明什么？",
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q11",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] SoC 型号能预测流畅度吗？跨 SoC 分析要把哪三层证据分开，CPU 分析的四个概念怎样区分？",
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q12",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Android 的 CPU time-in-state 统计（timeInState）观测什么？它的 attach 点和 map 路径在 Android 13 与 17 之间有什么差异？",
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/14-内核调度与频率.md#Q13",
+          "validation": "已核对题干、答案、与系统调度主题的边界、重复项及版本限定；目标内核实现需按设备版本确认。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md",
+      "review": "reviewed",
+      "original_question_count": 6,
+      "current_question_count": 6,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] AppFlow 论文把 GB 级应用冷启动当成什么问题？为什么“只加文件预读”可能反而变慢？",
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q1",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 低内存的性能损失为什么没有固定顺序？不同页面的回收成本差在哪？",
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q2",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] ZRAM、MGLRU 和回收事件观测有哪些设备与版本边界？",
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q3",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] minor fault 和 major fault 的计数边界在哪？为什么不能用 Δfaults × 4 KB 估算分配字节？",
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q4",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] IPowerStats 能提供什么能耗读数，硬件轨道有哪些边界？",
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q5",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 灭屏后 non-wake-up 传感器事件缺失，是 HAL 丢包吗？wake-up 传感器又是怎么工作的？",
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/16-性能优化/15-内存回收与功耗.md#Q6",
+          "validation": "已核对题干、答案、与 ART、功耗和传感器主题的边界、版本限定及重复项。"
+        }
+      ]
+    }
+  ],
+  "status": "in_progress",
+  "updated": "2026-12-08"
+}

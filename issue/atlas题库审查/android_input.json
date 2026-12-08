@@ -1,0 +1,2163 @@
+{
+  "scope": "Atlas input-system questions",
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "writing_guide": "knowledge-base/WRITING-GUIDE.md",
+  "status": "completed",
+  "validation": "10 册逐题审查完成；题目台账逐条映射到保留、修改或合并后的锚点；README 计数、题号连续性与内部链接已检查。",
+  "files": [
+    {
+      "path": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md",
+      "review": "reviewed",
+      "original_question_count": 20,
+      "current_question_count": 19,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 输入系统解决什么问题？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一次车机输入一定经过 Linux evdev 吗？",
+          "original_line": 13,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 输入可以来自哪些设备或来源？",
+          "original_line": 20,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 触摸屏、触控板、鼠标和触控笔的输入有什么区别？",
+          "original_line": 31,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 游戏手柄、键盘和车机旋钮如何表达操作？",
+          "original_line": 41,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 真实设备、虚拟设备和输入注入有什么区别？",
+          "original_line": 49,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 输入无响应应怎样确定排查范围？",
+          "original_line": 59,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Instrumentation、UiAutomation、adb shell input、无障碍 dispatchGesture() 四类注入入口有什么差异？应用能用 source 判断事件是注入的吗？",
+          "original_line": 70,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 鼠标、触控板与触摸屏的事件语义有什么区别？指针捕获有哪些模式？",
+          "original_line": 83,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 翻盖、皮套、耳机插拔这类开关（Switch）输入走哪条路？车机为什么不该用它传整车信号？",
+          "original_line": 95,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] VHAL 的三个输入属性分别怎么定义？int32Values 各个位置是什么含义？",
+          "original_line": 103,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] InputHalService 在转换时做了哪些加工与防御？",
+          "original_line": 113,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] input 命令、uiautomator、Instrumentation、monkey 四种注入怎么选？",
+          "original_line": 124,
+          "current_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q13",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 想在设备上构造一个虚拟输入设备做自动化，有什么现成命令？",
+          "original_line": 135,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 自动化回归里输入相关的用例为什么“偶现不过”？注入侧有哪些稳定性坑？",
+          "original_line": 143,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 蓝牙/USB 外设（键鼠、手柄）接入后输入异常，排查入口有哪些？",
+          "original_line": 156,
+          "current_number": 16,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q16",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] adb shell input 命令族有哪些成员？各适合什么验证？",
+          "original_line": 167,
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q17",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 异步输入注入的调用返回能当作交互响应终点吗？",
+          "original_line": 184,
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q18",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] USB、蓝牙输入设备连接后怎样确认是连接问题还是输入识别问题？",
+          "original_line": 196,
+          "current_number": 16,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q16",
+          "validation": "重复的 USB/Bluetooth 外设诊断内容并入 Q16。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 游戏手柄的方向键、摇杆和扳机怎样识别与排查？",
+          "original_line": 207,
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md#Q19",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md",
+      "review": "reviewed",
+      "original_question_count": 30,
+      "current_question_count": 25,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Linux 输入子系统的事件从设备到用户态经过哪些环节？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] evdev 和输入设备节点是什么，为什么有多个节点？",
+          "original_line": 22,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] Linux input_event 用于哪些组件通信，包含哪些信息？",
+          "original_line": 34,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] Linux 输入状态、输入事件和同步包分别是什么？",
+          "original_line": 49,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] virtio-input 的 wire 事件是什么？",
+          "original_line": 75,
+          "current_number": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q5",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] virtio-input 如何接入客体系统？",
+          "original_line": 85,
+          "current_number": 5,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q5",
+          "validation": "virtio-input 接入与事件格式并入 Q5。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] Android 的 getevent 是什么，怎样读取和解析输入事件？",
+          "original_line": 91,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] getevent 和 EventHub 同时读取设备，为什么通常不会互相抢走事件？",
+          "original_line": 103,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 输入设备已经可读，为什么读取线程仍可能没有运行？",
+          "original_line": 113,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 为什么不能直接比较 getevent 和 Perfetto 中的时间？",
+          "original_line": 123,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 输入无响应时，怎样区分设备未上报和 Android 未处理？",
+          "original_line": 133,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 触摸采样率 240 Hz 与屏幕刷新率 120 Hz 是什么关系？高采样率的价值由什么决定？",
+          "original_line": 145,
+          "current_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q11",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 一个触摸/按键事件从硬件到 InputReader 经过内核哪些环节？",
+          "original_line": 151,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q1; knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q3; knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q11",
+          "validation": "通用硬件到 InputReader 路径拆并至 Q1、Q3、Q11。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] input_event 的 type/code/value 各自什么语义？一帧触摸由哪些事件组成？",
+          "original_line": 159,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 多点触控协议 Type A 与 Type B 有什么区别？Android 怎么判断驱动用的是哪种？",
+          "original_line": 167,
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q13",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] SYN_DROPPED 是什么？出现时系统会怎样、该查什么？",
+          "original_line": 175,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 充电或特定充电器插入时触摸乱跳（鬼触摸），原因与对策链是什么？",
+          "original_line": 186,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 边缘滑动断触、干手指没反应，是同一类问题吗？怎么分？",
+          "original_line": 194,
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q16",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 触控 IC 与驱动联调有哪些标准入口？",
+          "original_line": 202,
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q17",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 想看到触控 IC 的原始电容数据（热力图），有什么现成管道？",
+          "original_line": 210,
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q18",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 输入链路中的 input core、evdev 和 /dev/input/eventX 分别是什么？",
+          "original_line": 218,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q2; knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q7",
+          "validation": "input_core/evdev/设备节点概述并入 Q2、Q7。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] uinput 是什么？怎么用它创建一个虚拟按键设备？",
+          "original_line": 233,
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q19",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] getevent 有哪些参数？测触控上报率用哪个组合？",
+          "original_line": 241,
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q20",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 没有第三方工具时，/proc/bus/input/devices 和 sysfs 能回答什么问题？",
+          "original_line": 259,
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q21",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 整机触摸“完全没反应”，通用 Android 设备上的分层决策树是什么？",
+          "original_line": 267,
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q22",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] “屏幕乱跳/自动乱点”（鬼触摸类）现场怎么取证才能定位到硬件还是软件？",
+          "original_line": 279,
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q23",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 触控采样率与刷新率分别能缩短哪段输入反馈延迟？",
+          "original_line": 290,
+          "current_number": 11,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q11",
+          "validation": "采样率与刷新率延迟口径并入 Q11。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] virtio-input 事件包含什么，怎样从虚拟设备到达客体输入系统？",
+          "original_line": 299,
+          "current_number": 5,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q5",
+          "validation": "virtio-input 事件格式与接入链重复内容并入 Q5。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 触摸屏和触控板的设备类型如何配置与排查？",
+          "original_line": 318,
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q24",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 触控笔的压力和悬停异常怎样分层检查？",
+          "original_line": 329,
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/02-Linux输入与虚拟设备.md#Q25",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md",
+      "review": "reviewed",
+      "original_question_count": 18,
+      "current_question_count": 14,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Android 的 EventHub 是什么，在输入链中负责什么？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] EventHub 和 InputReader 如何配合？",
+          "original_line": 20,
+          "current_number": 1,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q1",
+          "validation": "EventHub 与 InputReader 协作概述并入 Q1。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 如何识别输入设备及其能力？",
+          "original_line": 26,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 触摸坐标怎样与显示屏对应？",
+          "original_line": 32,
+          "current_number": 10,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q10",
+          "validation": "显示绑定概述并入具体视口绑定题 Q10。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 阅读 EventHub 与 InputReader 源码从哪里开始？",
+          "original_line": 38,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] RawEvent 中的事件时间和读取时间有什么区别？",
+          "original_line": 44,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] EventHub 等待输入时，怎样同时发现设备变化和响应唤醒？",
+          "original_line": 54,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] InputReader 怎样把多条原始触摸记录转换成 Android 触摸事件？",
+          "original_line": 64,
+          "current_number": 6,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q6",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] EventHub 怎么发现和增删设备？热插拔依赖什么机制？",
+          "original_line": 76,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android 怎么判断一个 /dev/input 设备是触摸屏、键盘还是旋钮？",
+          "original_line": 84,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 设备分类之后由谁来处理？mapper 族是怎么对应的？",
+          "original_line": 95,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 触摸屏怎么绑定到具体哪块屏幕？车机仪表屏/副驾屏的触控为什么不能接反？",
+          "original_line": 103,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 触摸坐标从驱动原始值到应用屏幕坐标经过哪些变换？",
+          "original_line": 111,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] EventHub 的设备增删标记和内核输入事件有什么区别？",
+          "original_line": 119,
+          "current_number": 7,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q7",
+          "validation": "EventHub 设备生命周期标记并入设备增删题 Q7。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] InputReader 为什么要使用 QueuedInputListener 转交事件？",
+          "original_line": 129,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 触摸映射器中的原始状态和转换后状态有什么区别？",
+          "original_line": 135,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q6",
+          "validation": "触点原始与转换状态说明并入状态转换题 Q6。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] InputReader 中的事件 ID 能否与触点 ID 或通道序号混用？",
+          "original_line": 145,
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q13",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] trace 中同一事件 ID 出现多次 notifyMotion，是否代表设备重复上报？",
+          "original_line": 155,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/03-事件读取与转换.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md",
+      "review": "reviewed",
+      "original_question_count": 28,
+      "current_question_count": 24,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] InputDispatcher 在输入链中负责什么？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 输入通道和 Binder 各起什么作用？",
+          "original_line": 13,
+          "current_number": 4,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q4",
+          "validation": "输入通道与 Binder 的概述并入传输机制题 Q4。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 车机 VHAL 输入怎样进入系统处理？",
+          "original_line": 19,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 输入 ANR 与无焦点窗口 ANR 有什么区别？",
+          "original_line": 25,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q6",
+          "validation": "输入连接与无焦点窗口 ANR 概述并入超时细节题 Q6。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 13 系统分发的源码入口在哪里？",
+          "original_line": 34,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 窗口输入事件为什么走 AF_UNIX SOCK_SEQPACKET 套接字而不是 Binder？Binder 在输入路径里还承担什么？",
+          "original_line": 42,
+          "current_number": 4,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q4",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] InputDispatcher 中一条事件的 iq/oq/wq 三段队列如何迁移？wq=1 是否说明应用即将 ANR？",
+          "original_line": 50,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 输入 ANR 的 5 秒从哪个时刻开始计时？哪些配置会改变它？“无焦点窗口 ANR”又是什么？",
+          "original_line": 58,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 过期事件（stale event）的判定阈值是什么？它与 ANR 检查、事件丢弃是什么关系？",
+          "original_line": 72,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 分发链上的误触抑制与事件分类组件是干什么的？没有分类硬件会怎样？",
+          "original_line": 80,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] CarInputService 收到按键后的分发顺序是什么？哪一步可能“吃掉”按键？",
+          "original_line": 88,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] CustomInputEvent 是什么？为什么 OEM 自定义键“没人接收就直接丢弃”？",
+          "original_line": 100,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 应用或系统服务怎么“捕获”车机按键？捕获的仲裁规则是什么？",
+          "original_line": 108,
+          "current_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q11",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 应用收不到旋钮或自定义按键事件，车机输入事件经什么系统通道分发？",
+          "original_line": 116,
+          "current_number": 11,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q11",
+          "validation": "CarInputManager 车机专用输入通道概述并入捕获机制题 Q11。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] dumpsys input 的输出怎么分段阅读？",
+          "original_line": 125,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] iq/oq/wq 之外，dump 里的 RecentQueue、PendingEvent、AppSwitch 是什么？",
+          "original_line": 136,
+          "current_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q13",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 输入 ANR 的“输入侧”证据链怎么取？",
+          "original_line": 150,
+          "current_number": 14,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q14",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 防误触（口袋模式、来电黑屏）是怎么实现的？车机的手套模式属于哪一层？",
+          "original_line": 161,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 输入 ANR 的五类经典根因，各自的输入侧表象是什么？",
+          "original_line": 171,
+          "current_number": 16,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q16",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Input connection ANR 从哪个动作开始计时？报告里的“队首事件”能当作触发超时的那条事件吗？",
+          "original_line": 183,
+          "current_number": 17,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q17",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] \"Application does not have a focused window\" 指向什么问题？为什么不能按“点击事件处理超过 5 秒”来排查？",
+          "original_line": 189,
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q18",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 怀疑进程被 Cached Apps Freezer 冻结导致输入 ANR，证据链怎么建？",
+          "original_line": 195,
+          "current_number": 16,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q16",
+          "validation": "Freezer 证据并入常见 ANR 根因题 Q16。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] InputDispatcher 的 iq、oq、wq 队列计数器在 trace 里长什么样？怎么把采样点变成区间？",
+          "original_line": 206,
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q19",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 分析输入 ANR 时，为什么 android_input_events 里可能没有卡住的那个事件？正确的证据组合是什么？",
+          "original_line": 225,
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q20",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] InputFilter 会怎样改变事件进入 InputDispatcher 队列的路径？",
+          "original_line": 236,
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q21",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 一次输入事件为什么可能分发给多个连接？",
+          "original_line": 246,
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q22",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 应用回执已经发出，为什么系统的等待队列可能稍后才减少？",
+          "original_line": 256,
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q23",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 怎样判断 InputDispatcher 的队列变化是否能解释输入延迟？",
+          "original_line": 262,
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md#Q24",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md",
+      "review": "reviewed",
+      "original_question_count": 18,
+      "current_question_count": 16,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 系统怎样为触摸和按键选择窗口？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 输入焦点与界面上看到的控件焦点是什么关系？",
+          "original_line": 16,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 多屏设备怎样决定输入送往哪块屏幕？",
+          "original_line": 20,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 窗口焦点异常应该先检查什么？",
+          "original_line": 26,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] “点到谁就永远给谁”成立吗？DOWN 之后哪些情况会改变触摸目标并产生 ACTION_CANCEL？",
+          "original_line": 32,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] InputFilter、InputMonitor（监视窗口）、无障碍按键过滤三类旁路拦截的权限边界分别是什么？普通应用能注册吗？",
+          "original_line": 44,
+          "current_number": 6,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q6",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 按键事件的目标窗口怎么确定？焦点的记账单位为什么是令牌而不是窗口句柄？",
+          "original_line": 54,
+          "current_number": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q7",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 窗口属性变化时焦点怎么重算？“焦点被别的窗口抢走”发生在什么条件下？",
+          "original_line": 65,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 一条触摸事件怎么选中目标窗口？命中测试按什么顺序？",
+          "original_line": 73,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] slippery 窗口是什么？“手指滑出窗口边界后事件跟出去”是怎么实现的？",
+          "original_line": 81,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 多指按下落在两个窗口上，窗口级触摸拆分怎么工作？",
+          "original_line": 89,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 监视窗口（spy window / InputMonitor）有哪些真实用户？它与普通窗口接收事件有什么区别？",
+          "original_line": 97,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q6",
+          "validation": "监视窗口权限与用户示例并入旁路拦截边界题 Q6。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 窗口级指针捕获（pointer capture）和应用级有什么关系？窗口失焦会怎样？",
+          "original_line": 107,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 每块屏幕的焦点是独立的吗？setFocusedDisplay 改变什么？",
+          "original_line": 115,
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q13",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] “这个点被谁接走了”——事件流向的窗口级排查怎么做？",
+          "original_line": 123,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 副驾屏/仪表屏的触摸“完全没反应”，分发侧有哪些可能原因？",
+          "original_line": 134,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 焦点请求是持久化的——这个语义会带来什么反直觉行为？",
+          "original_line": 145,
+          "current_number": 7,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q7",
+          "validation": "焦点请求持久化行为并入焦点令牌与请求类型题 Q7。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 副驾触屏被锁或后排屏输入异常，显示触控设置与输入类型声明如何配合？",
+          "original_line": 153,
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/05-窗口与焦点.md#Q16",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md",
+      "review": "reviewed",
+      "original_question_count": 39,
+      "current_question_count": 37,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 系统发给窗口的触摸事件怎样到达 View？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 点击事件传递的 U 型流转是什么，为什么说是责任链模式？",
+          "original_line": 13,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] View 消费触摸事件意味着什么？",
+          "original_line": 23,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] MotionEvent 中的坐标与指针标识如何理解？",
+          "original_line": 29,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 应用处理输入慢与画面反馈慢怎样区分？",
+          "original_line": 35,
+          "current_number": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q5",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 输入处理完成为什么不代表画面已经显示？",
+          "original_line": 41,
+          "current_number": 5,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q5",
+          "validation": "输入处理完成与反馈帧呈现的重复说明并入 Q5。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 不同输入设备在应用侧都产生触摸事件吗？",
+          "original_line": 47,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] MotionEvent.getEventTime() 代表什么时间？为什么“eventTime 到回调结束”不等于端到端触摸延迟？",
+          "original_line": 55,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 应用收到的 MotionEvent 为什么会包含历史样本？批处理在 Perfetto 上如何识别？",
+          "original_line": 69,
+          "current_number": 8,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q8",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 触摸重采样（resampling）以什么时间为目标？有哪些边界条件？",
+          "original_line": 86,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] requestUnbufferedDispatch 与前缓冲渲染分别解决什么问题？轨迹预测（MotionPredictor）的可用边界是什么？",
+          "original_line": 94,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Choreographer 一帧内输入回调排在什么位置？缓冲与无缓冲的消费分支如何选择？",
+          "original_line": 105,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 一次点击在应用内的完整方法调用链是什么？Activity、Window、DecorView、ViewGroup、View 各自负责什么？",
+          "original_line": 111,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] onTouchListener 与 onTouchEvent 谁先执行？为什么 View 被 disable 后 onTouch 也收不到事件？",
+          "original_line": 126,
+          "current_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q13",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 为什么 ACTION_DOWN 不返回 true，后续的 MOVE/UP 就都收不到了？",
+          "original_line": 136,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] onClick 在哪个 action 里触发？onTouch 返回 true 后 onClick 还会执行吗？",
+          "original_line": 144,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 长按的计时与取消由谁驱动？onLongClick 返回 false 时为什么 UP 还能触发 onClick？",
+          "original_line": 152,
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q16",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 一次手势里 onInterceptTouchEvent 会被调用多少次？什么情况下一次都不会被调用？",
+          "original_line": 160,
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q17",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] ViewGroup 怎样寻找目标子 View，后续事件为什么能 O(1) 分发？",
+          "original_line": 171,
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q18",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] TextView 和 Button 都没设 listener，为什么 Button 有按压反馈而 TextView 点了没反应？",
+          "original_line": 183,
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q19",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 多指按下时 getAction() 和 getActionMasked() 有什么区别？action 值里的 index 怎么解读？",
+          "original_line": 191,
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q20",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] pointer id 和 pointer index 有什么区别？为什么滑动手势必须用 pointer id 跟踪手指？",
+          "original_line": 199,
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q21",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] getX() 与 getRawX() 有什么区别？多点触控时分别怎么取？",
+          "original_line": 207,
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q22",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 两根手指按在同一个 ViewGroup 的不同孩子上，事件怎么分发？什么情况下不拆分？",
+          "original_line": 215,
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q23",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 收到 ACTION_CANCEL 时，应用必须清理哪些状态？",
+          "original_line": 223,
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q24",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] filterTouchesWhenObscured 防的是什么？开启后什么场景会误伤？",
+          "original_line": 234,
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q25",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] “按钮点了没反应”，应用侧的系统排查顺序是什么？",
+          "original_line": 242,
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q26",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 控件太小点不中，不改布局怎么扩大它的可点击区域？",
+          "original_line": 254,
+          "current_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q27",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] “点击浮窗外部关闭浮窗”是什么机制？为什么拿不到外部点按的位置？",
+          "original_line": 266,
+          "current_number": 28,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q28",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 怎样让点击事件穿透上层 View 到达下层 View？",
+          "original_line": 274,
+          "current_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q29",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] Perfetto 里输入相关的轨道有哪些？怎么用它定位一次卡顿是输入侧还是渲染侧？",
+          "original_line": 287,
+          "current_number": 30,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q30",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 触摸重采样的 5 ms 回退与 8 ms 外推上限各是什么语义，“等于触摸固定慢 5 ms”错在哪？",
+          "original_line": 299,
+          "current_number": 31,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q31",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] android_input_events 与 android.input.inputevent 的三张原始视图是什么关系？为什么不能桥接？",
+          "original_line": 307,
+          "current_number": 32,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q32",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] android_input_events 的四段延迟和 end_to_end_latency_dur 分别怎么定义？怎么解读分段异常？",
+          "original_line": 317,
+          "current_number": 33,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q33",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] 标准库把输入事件关联到帧的规则是什么？哪些情况会给出“不可信”的帧关联？",
+          "original_line": 330,
+          "current_number": 34,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q34",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] 应用主线程如何收到 InputChannel 的输入事件？",
+          "original_line": 340,
+          "current_number": 35,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q35",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 37,
+          "original_title": "[learning] InputStage 在应用输入处理中有什么作用？",
+          "original_line": 350,
+          "current_number": 36,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q36",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 38,
+          "original_title": "[learning] InputEventReceiver 为什么要维护事件序号映射？",
+          "original_line": 356,
+          "current_number": 37,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q37",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 39,
+          "original_title": "[learning] InputConsumer 合批和 InputReader 逐条处理有什么区别？",
+          "original_line": 362,
+          "current_number": 9,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/06-应用事件分发.md#Q9",
+          "validation": "InputConsumer 合批与 InputReader 逐条处理并入 MotionEvent 历史样本题 Q9。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/07-手势与返回.md",
+      "review": "reviewed",
+      "original_question_count": 17,
+      "current_question_count": 15,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 手势与单个触摸事件是什么关系？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 父子 View 的滑动冲突怎样产生？",
+          "original_line": 11,
+          "current_number": 10,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q10",
+          "validation": "父子滑动冲突概述并入仲裁与 requestDisallowInterceptTouchEvent 题 Q10。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 系统返回手势和应用手势如何共存？",
+          "original_line": 17,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 长按、双击和滑动阈值应怎样处理？",
+          "original_line": 23,
+          "current_number": 8,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q8",
+          "validation": "系统阈值选择概述并入 TouchSlop/Fling 运行时参数题 Q8。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 边缘返回手势如何做到“先并行观察、条件成立再接管”？应用分别会看到什么？",
+          "original_line": 29,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Predictive Back 的回调接口有哪几层？android:enableOnBackInvokedCallback 在不同版本语义有何差异？",
+          "original_line": 37,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 预测性返回为什么要求“进度阶段只做可撤销的视觉更新”？提交边界是什么？",
+          "original_line": 49,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] setSystemGestureExclusionRects 申请的排除区一定生效吗？限制是什么？",
+          "original_line": 57,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] VelocityTracker 有哪些容易出错的使用细节？默认拟合策略是什么？",
+          "original_line": 65,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] TouchSlop 与 Fling 速度阈值应该怎么取值？硬编码源码常量有什么问题？",
+          "original_line": 75,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] GestureDetector 的 onDown 返回值为什么重要？长按与双击有哪些机制细节？",
+          "original_line": 84,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 父子容器的手势冲突如何仲裁？requestDisallowInterceptTouchEvent 有什么边界？",
+          "original_line": 92,
+          "current_number": 10,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q10",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 滑动冲突的经典场景有哪几类？外部拦截和内部拦截分别怎么做？",
+          "original_line": 100,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 用 scrollTo() 实现跟随手指滑动时，为什么内容往反方向跑？惯性滚动怎么续？",
+          "original_line": 117,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 物理返回键在 Activity 层的默认行为是什么？重写 onKeyDown 拦截 BACK 要注意什么？",
+          "original_line": 125,
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q13",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 拖放（drag and drop）在框架层是怎么实现的？谁在驱动事件？",
+          "original_line": 133,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] RecyclerView 怎样从触摸移动进入滚动，再请求下一帧？",
+          "original_line": 141,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/07-手势与返回.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md",
+      "review": "reviewed",
+      "original_question_count": 37,
+      "current_question_count": 35,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 扫描码、Android 按键码和字符有什么区别？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] kl、kcm 和 idc 文件分别负责什么？",
+          "original_line": 15,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 车机旋钮怎样操作界面？",
+          "original_line": 25,
+          "current_number": 28,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q28",
+          "validation": "旋钮操作概述并入操作模型题 Q28。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 外接键盘、遥控器和游戏手柄应如何适配？",
+          "original_line": 31,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 物理键盘按键从硬件到应用经过哪些阶段？按键重复（key repeat）由谁合成？",
+          "original_line": 39,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 虚拟按键（virtual keys）是什么？怎么定义与排查？",
+          "original_line": 45,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 旋钮作为 Linux 输入设备怎么接入？与 VHAL 旋钮是同一条链路吗？",
+          "original_line": 53,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 内核的按键重复与 Android 的 key repeat 是什么关系？为什么会“双份重复”？",
+          "original_line": 61,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 滚轮、悬停这类“没有按下”的事件，View 层怎么接收？旋钮事件会走到哪里？",
+          "original_line": 69,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 一条 KeyEvent 里 downTime、eventTime、scanCode、keyCode、metaState、repeatCount 分别是什么？为什么说按键信息有三层？",
+          "original_line": 83,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 扫描码到按键码的映射文件按什么顺序查找？目录优先级是怎样的？",
+          "original_line": 91,
+          "current_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q10",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] .kl 按键布局文件的语法是什么？flags 列能写什么？",
+          "original_line": 99,
+          "current_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q11",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] .kcm 字符映射文件与 .kl 怎么分工？type 声明影响什么？",
+          "original_line": 113,
+          "current_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q12",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] .idc 输入设备配置文件是干什么的？哪些场景必须配？",
+          "original_line": 121,
+          "current_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q13",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 新增一个车机物理硬键，从内核到应用响应要改哪些地方？",
+          "original_line": 136,
+          "current_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q14",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 为什么有的按键黑屏时能点亮屏幕？唤醒判定发生在哪一层？",
+          "original_line": 147,
+          "current_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q15",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 方向盘按键接 Android 有哪两条路线？各自适合什么情况？",
+          "original_line": 155,
+          "current_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q16",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 蓝牙耳机的播放/暂停键为什么前台应用经常收不到？媒体键的路由有什么特殊之处？",
+          "original_line": 164,
+          "current_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q17",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] HOME 键为什么应用层拦不到？哪些按键会被系统“吃掉”？",
+          "original_line": 172,
+          "current_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q18",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 方向键在电视/车机这类无触摸设备上怎么移动焦点？应用要怎么配合？",
+          "original_line": 180,
+          "current_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q19",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] downTime 和 eventTime 为什么分开？长按判定和 repeat 判定分别用哪个？",
+          "original_line": 188,
+          "current_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q20",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] fallback 合成键是什么机制？为什么按键没人处理时会“变成”另一个键？",
+          "original_line": 196,
+          "current_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q21",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] “按了某个物理键没反应”或“按 A 出 B”，排查路径怎么走？",
+          "original_line": 204,
+          "current_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q22",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 两个键同时按的组合逻辑（如截屏）在哪实现？要做“HOME+某键进工程模式”怎么定制？",
+          "original_line": 216,
+          "current_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q23",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 已弃用的 ACTION_MULTIPLE 表示什么？兼容代码还要考虑吗？",
+          "original_line": 224,
+          "current_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q24",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 触摸模式（touch mode）是什么？为什么旋钮/按键界面要关心它？",
+          "original_line": 230,
+          "current_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q25",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 语音键和通话键的长按逻辑在哪实现？短按/长按分别做什么？",
+          "original_line": 238,
+          "current_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q26",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 车机旋钮有哪两条接入链路？事件类型与消费方有什么区别？",
+          "original_line": 249,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q6",
+          "validation": "VHAL 与 Linux 两条旋钮链路并入具体链路题 Q6。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] RotaryService 是什么？为什么实现成无障碍服务？",
+          "original_line": 258,
+          "current_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q27",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 旋钮交互的三种基本操作与直接操作模式分别是什么？",
+          "original_line": 266,
+          "current_number": 28,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q28",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 旋转事件怎么决定“移动焦点还是滚动内容”？加速策略是什么？",
+          "original_line": 274,
+          "current_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q29",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 应用适配旋钮要遵守哪些布局契约？",
+          "original_line": 282,
+          "current_number": 30,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q30",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 仪表（cluster）屏能接收按键吗？两条路由分别是什么？",
+          "original_line": 292,
+          "current_number": 31,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q31",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 车机输入有哪些专用调试命令？",
+          "original_line": 301,
+          "current_number": 32,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q32",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] “旋钮/按键没反应”的车机分层排查怎么做？",
+          "original_line": 312,
+          "current_number": 33,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q33",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] 定制旋控体验前，RotaryService 有哪些内部机制必须知道？",
+          "original_line": 324,
+          "current_number": 34,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q34",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 37,
+          "original_title": "[learning] 应用怎样兼容不同游戏手柄的按键和模拟轴？",
+          "original_line": 335,
+          "current_number": 35,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md#Q35",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md",
+      "review": "reviewed",
+      "original_question_count": 9,
+      "current_question_count": 7,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 输入法输入文本为什么不一定产生物理按键事件？",
+          "original_line": 7,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 软键盘显示涉及哪些对象？",
+          "original_line": 13,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 车机输入法与旋钮输入如何配合？",
+          "original_line": 19,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q6",
+          "validation": "原车机旋钮输入法概述并入现 Q6。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 中文输入丢字应从哪里开始排查？",
+          "original_line": 23,
+          "current_number": 7,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q7",
+          "validation": "基础中文丢字排查并入深入的组合文本诊断题 Q7。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] showSoftInput() 返回 true 意味着什么？应用如何可靠确认软键盘可见？",
+          "original_line": 31,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 软键盘显示慢，系统侧的完整链路和等待点是什么？3 秒重连阈值说明什么？",
+          "original_line": 37,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 软键盘打出的字为什么不会走 onKeyDown？文本是怎么进入 EditText 的？",
+          "original_line": 45,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 车机的输入法有什么特殊性？旋钮怎么输入文本？",
+          "original_line": 58,
+          "current_number": 6,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q6",
+          "validation": "车机旋钮输入法与基础问法并入现 Q6。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 中文输入“丢字/字母被吞”怎么排查？组合输入的时序坑在哪？",
+          "original_line": 66,
+          "current_number": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/10-输入系统/09-输入法与文本.md#Q7",
+          "validation": "题面与答案已复核并做了边界/表达优化；保留原题目的学习状态标记。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md",
+      "review": "reviewed",
+      "original_question_count": 9,
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 一次点击“没有反应”，输入事件从硬件到 View 树要经过哪些阶段，排查时按什么顺序分段定位？",
+          "original_line": 5,
+          "current_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q1",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 点击无响应时，WMS、InputFlinger 和应用各自可能的责任段是什么？",
+          "original_line": 19,
+          "current_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q2",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 车机物理按键从按下到应用响应的完整链路是什么？",
+          "original_line": 23,
+          "current_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q3",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 复现一个输入问题，一次到位的采集清单是什么？",
+          "original_line": 31,
+          "current_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q4",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 点击与拖动的输入到反馈延迟怎样定义起止点？",
+          "original_line": 43,
+          "current_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q5",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 触摸 ACK 很快，为什么画面仍可能迟迟没有反馈？",
+          "original_line": 53,
+          "current_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q6",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 分析输入延迟时，怎样把事件时间、通知、分发和应用处理分段？",
+          "original_line": 64,
+          "current_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q7",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 看到主线程 Sleeping 或 Runnable 很久，能直接断定输入卡在应用执行吗？",
+          "original_line": 75,
+          "current_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q8",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 一次输入通知到分发相差约 35 ms，为什么不能直接归因于 Dispatcher 排队？",
+          "original_line": 85,
+          "current_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md#Q9",
+          "validation": "逐题复核题面、答案、相邻重复与知识边界；内容可保留。"
+        }
+      ]
+    }
+  ],
+  "evidence_gaps": [
+    {
+      "path": "knowledge-base/01-android/10-输入系统/01-输入设备与来源.md",
+      "questions": [
+        11,
+        12
+      ],
+      "issue": "VHAL 属性字段布局与 InputHalService 转换按 AAOS13 接口描述；尚未对某一目标车厂分支的 AIDL/实现逐字段复核。"
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/04-系统事件分发.md",
+      "questions": [
+        9,
+        10,
+        11
+      ],
+      "issue": "CarInputService 路由、输入捕获及 Android 13/14/15/17 监听链属于版本/车厂分支实现；需在实际目标分支复核后再直接用于产品排障。"
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/08-按键与旋钮.md",
+      "questions": [
+        6,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "issue": "RotaryService、car-ui-lib 资源、CarService 调试命令和仪表路由按 AAOS13 具体实现描述；未对其他 AAOS 版本或厂商分支逐项映射。"
+    },
+    {
+      "path": "knowledge-base/01-android/10-输入系统/10-输入链路总览.md",
+      "questions": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "issue": "Perfetto 标准库/调试数据源与 trace 事件字段随 Perfetto/Android 版本变化；文中单次测量数值只适用于原采集样本，表字段需在目标 Trace Processor 版本复核。"
+    }
+  ],
+  "source_checks": [
+    "核对 Android Developers API 37 POINTER_CAPTURE_MODE_ABSOLUTE/RELATIVE 文档",
+    "核对 AOSP Android 17 KeyEventDispatcher 的 500 ms 超时源码",
+    "核对 Linux Kernel MT Protocol 对 Type A 过时状态的说明",
+    "核对 Perfetto 当前 android.input 标准库表字段定义"
+  ]
+}

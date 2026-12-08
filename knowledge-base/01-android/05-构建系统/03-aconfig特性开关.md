@@ -123,7 +123,7 @@ adb shell aflags unset <package>.<flag_name>
 1. **list：**列出设备当前可见的 flag 及其生效状态（包含本地覆盖，不等同于源码默认值）。
 2. **enable / disable：**将指定完整限定名的可写（`READ_WRITE`）flag 在设备侧覆盖为启用或禁用，不修改源码或镜像默认值，对 `READ_ONLY` 标志无效。
 3. **unset：**清除本地覆盖，恢复由镜像存储与系统配置决定的生效值。
-4. **立即生效选项：**在支持 `-i`/`--immediate` 的版本中可要求立即应用覆盖，省略时按版本默认策略（通常需重启）生效，具体以 `adb shell aflags <子命令> --help` 为准。
+4. **立即生效选项：**Android 17 的 `aflags` 默认要求重启后生效；支持 `-i`/`--immediate` 的 enable/disable/unset 命令可要求立即应用覆盖。旧分支的参数与默认行为以设备端 `aflags <子命令> --help` 为准。
 
 **Q10: [learning] aconfig 跨版本演进（Android 14–17）与整数型 flag 支持现状是什么？**
 
@@ -133,7 +133,7 @@ aconfig 的 schema、模板与存储格式随 Android 版本快速演进，跨�
     1. **Android 14（API 34）：**AOSP 引入 aconfig 特性发布基础设施。
     2. **Android 15（API 35）：**持续完善新存储与工具链，具体能力按目标分支核对。
     3. **Android 17（API 37）源码快照：**存储格式升级至 v4，新增 `ReadWriteInt64`、`ReadOnlyInt64`、`FixedReadOnlyInt64` 类型与 `FlagValueType` 枚举，同时将 system 侧 `aconfigd` 演进为 Rust 实现并合并 legacy DeviceConfig 模板。
-2. **整数型 flag 现状：**Android 17 的 schema 与存储层已引入布尔/整数区分，并提供 `RELEASE_ACONFIG_ENABLE_INT_FLAG` 构建门控，但面向普通业务代码的生成访问器链路尚未完整接通。产品代码只能依赖目标分支已生成并受支持的 API，`aflags` 调试可见不代表业务代码可直接读取。
+2. **整数型 flag 现状：**Android 17 源码快照已出现整数型 schema/存储类型和 `RELEASE_ACONFIG_ENABLE_INT_FLAG` 门控。它们是否能从业务模块声明、经 Soong 生成并由目标语言访问器读取，取决于目标分支完整工具链；不能仅凭 schema、存储格式或 `aflags` 可见性推断业务 API 已可用。
 
 **Q11: [learning] 自建 Android 镜像维护 aconfig flag 时，有哪些运行期治理风险？**
 

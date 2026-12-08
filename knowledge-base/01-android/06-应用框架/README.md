@@ -2,15 +2,15 @@
 
 > 四大组件、Activity 生命周期与任务栈、Fragment 与页面架构、Handler、异步调度与后台任务、线程与 IPC 稳定性、Parcel 与 ContentProvider、集合与注解及 Android 测试。
 
-1. [Android 四大组件：职责、启动方式与生命周期](01-四大组件.md)（11 题）
+1. [Android 四大组件：职责、启动方式与生命周期](01-四大组件.md)（10 题）
 2. [Activity 生命周期与 Lifecycle](02-Activity与Lifecycle.md)（23 题）
 3. [Activity 启动、任务栈与 Intent 匹配](03-Activity启动与任务栈.md)（40 题）
-4. [Fragment、ViewModel 与页面架构](04-Fragment与页面架构.md)（13 题）
-5. [Handler 消息机制与 MessageQueue 实现](05-Handler消息机制.md)（18 题）
-6. [异步调度、后台任务与主线程缺陷](06-异步调度与后台任务.md)（35 题）
+4. [Fragment、ViewModel 与页面架构](04-Fragment与页面架构.md)（12 题）
+5. [Handler 消息机制与 MessageQueue 实现](05-Handler消息机制.md)（17 题）
+6. [异步调度、后台任务与主线程缺陷](06-异步调度与后台任务.md)（34 题）
 7. [稳定性治理：线程、协程与 IPC](07-线程与IPC稳定性.md)（17 题）
-8. [Parcel 与 ContentProvider](08-Parcel与ContentProvider.md)（15 题）
+8. [Parcel 与 ContentProvider](08-Parcel与ContentProvider.md)（9 题）
 9. [集合与注解的框架契约](09-集合与注解.md)（9 题）
 10. [Android 测试实践](10-Android测试.md)（5 题）
 
-共 10 册、186 题。
+共 10 册、176 题。

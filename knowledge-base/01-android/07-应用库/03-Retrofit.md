@@ -6,10 +6,10 @@
 
 Retrofit 是 RESTful 风格的 HTTP 网络请求接口封装库，构建在 OkHttp 之上：OkHttp 负责底层通信，Retrofit 只负责把网络请求抽象成 Java/Kotlin 接口。应用经 Retrofit 接口层封装请求参数、Header 与 URL，交给 OkHttp 完成请求；响应回来后 OkHttp 交还 Retrofit，按声明的返回类型解析。
 
-1. **设计思想三条**：同一应用的请求绝大多数指向同一域名——配置 baseUrl 根路径后接口只写相对路径；服务器接口可按功能归类——同类接口定义在同一个接口文件（惯例以功能名开头、Service 结尾），用注解声明对应的服务器接口与参数；开发者习惯“调接口拿返回值”——调用接口方法即自动发请求，并把响应解析成返回值声明的类型。
+1. **接口定义**：配置 baseUrl 后，用接口方法和注解描述相对路径、参数及返回类型。调用方法时先创建调用对象，实际执行时才发起请求。
 2. **优点**：接口定义、回调、参数三者解耦；可配置不同 HTTP 客户端；支持同步、异步与 RxJava；可配置不同 Converter 解析 JSON/XML 等数据。
-3. **构建**：Retrofit.Builder 创建实例，`baseUrl()` 与 `addConverterFactory()` 必须调用；序列化能力由 Converter 工厂提供（如 converter-gson）。
-4. **create 与调用**：`create(Service.class)` 返回接口的动态代理对象；方法返回值声明为 `Call<T>`，泛型指定响应解析类型，`Call<ResponseBody>` 拿原始数据。`enqueue()` 异步执行：内部子线程发请求，回调切回主线程。
+3. **构建**：Retrofit.Builder 创建实例时必须设置 `baseUrl()`。需要转换自定义数据类型时，再注册对应 Converter 工厂；原始 ResponseBody 等内置类型无需额外注册。
+4. **create 与调用**：`create(Service.class)` 返回接口的动态代理。以 `Call<T>` 为返回类型时，`enqueue()` 异步执行；Android 上默认 Call 适配器通常将回调派发到主线程，其他适配器或自定义执行器可能不同。
 5. **与 OkHttp 的对照**：OkHttp 用构建者模式组装 Request，Retrofit 用注解描述请求，再由动态代理把注解翻译成 HTTP 请求。
 
 边界：文章按 Retrofit 2.6.1 描述基本用法，本册机制题按 3.0 系源码锚点核对，上述使用语义两代一致。
@@ -72,9 +72,10 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 1. **按方法跳过**：@SkipCallbackExecutor 让单个方法退出切线程，回调留在 OkHttp 线程；suspend 函数被框架自动注入该标记。
 2. **按调用形态**：只有返回 Call\<T\> 的方法走 DefaultCallAdapterFactory 的包装；返回 Observable、CompletableFuture 等形态时由对应 CallAdapter 决定回调线程（如 RxJava 默认在 OkHttp 线程发射）。
-3. **取消语义**：已取消的调用，ExecutorCallbackCall 会模拟 OkHttp 行为向回调投递 IOException("Canceled")，而不是静默不回调。
+3. **自定义执行器**：Builder.callbackExecutor 可替换普通 Call 回调使用的默认执行器。
+4. **取消语义**：已取消的调用，ExecutorCallbackCall 会向回调投递 IOException("Canceled")，而不是静默不回调。
 
-排查回调线程问题时先问两个问题：该方法最终由哪个 CallAdapter 适配、是否带 @SkipCallbackExecutor——两问的答案完全决定回调线程，不需要读框架源码逐层验证。
+排查时核对方法使用的 CallAdapter、是否跳过回调执行器，以及 Retrofit 配置的执行器。
 
 依据：AndroidLibs/retrofit 的 Platform、DefaultCallAdapterFactory、ExecutorCallbackCall 与沉淀文档 §7。
 

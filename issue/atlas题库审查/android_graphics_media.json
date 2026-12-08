@@ -1,0 +1,2975 @@
+{
+  "scope": "knowledge-base/01-android/09-图形与图像/；16 册全题审查，逐题记录准确性、知识边界、去重及验收。",
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "files": [
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/01-渲染管线与VSync.md",
+      "review": "reviewed",
+      "current_question_count": 37,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 屏幕显示一帧的全流程？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] Android 硬件渲染与软件渲染有何区别，如何选择？",
+          "original_line": 16,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 同一界面里普通 View、TextureView 视频、SurfaceView 地图各自的内容画到哪个 Surface 上，选型边界是什么？",
+          "original_line": 46,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 说「VSync」时到底指哪个：VBlank、TE、HWC 回调，还是 App 收到的 VSync？",
+          "original_line": 50,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 一帧没有显示出来，如何用证据链区分是 App 没画、SurfaceFlinger 没合成，还是显示没翻转？",
+          "original_line": 54,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 从 Android 3.0 到 Android 17，哪些版本节点真正改变了渲染性能模型？",
+          "original_line": 58,
+          "review": "edited",
+          "destination": "现 Q6：纠正 Android 3.0 默认硬件加速的错误说法，区分 API 11 引入与 API 14 起的默认行为，并删去未证实的 ANGLE/WebGPU 里程碑。",
+          "validation": "Android Developers Hardware acceleration (Views) 与 manifest 文档核实 API 11 引入、target API 14 起默认开启。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 同一台设备上 HWUI 何时走 SkiaGL、何时走 SkiaVulkan，由什么决定，怎么复现对比？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 引入 BLAST 之后，BufferQueue 及其 slot 状态机还存在吗，三缓冲是固定的吗？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] FPS 达到 60 就等于流畅吗，FPS、刷新率、present 间隔、输入延迟各度量什么？",
+          "original_line": 70,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] MRR、ARR、VRR、LTPO 四个词分别指什么，最容易混淆的点在哪？",
+          "original_line": 74,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 视频播放器如何用 Surface.setFrameRate 让系统选对刷新率，参数怎么选？",
+          "original_line": 78,
+          "review": "reviewed",
+          "destination": "Q11：合并原 Q38 的刷新率请求/实际显示频率边界；改写 API 兼容性、清理与非保证语义。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] UI 内容的运动速度如何影响刷新率，Android 15 到 17 加了哪些速度类 API？",
+          "original_line": 82,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 多个图层投票冲突时，SurfaceFlinger 如何裁决最终刷新率？",
+          "original_line": 86,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 刷新率从 desired 到 active 要经过哪些状态，上线后用什么计数器验证切换生效？",
+          "original_line": 90,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Android 17 的 VSync 预测由哪些组件组成，各组件的边界条件是什么？",
+          "original_line": 94,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] App 与 SurfaceFlinger 的 VSync 唤醒点为何不在同一时刻，workDuration/readyDuration 如何参与计算？",
+          "original_line": 98,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Choreographer 一帧内按什么顺序执行回调，多次 post 为什么只请求一次 VSync？",
+          "original_line": 102,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Choreographer.doFrame 里除执行回调外还做哪些诊断，buffer stuffing 卡住后如何恢复？",
+          "original_line": 106,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] frameTimeNanos、deadline、expectedPresentationTime、vsyncId 各是什么语义，线上如何采集？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "现 Q19（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] UI 线程与 RenderThread 如何分工，什么情况下 UI 线程会被「晚解锁」拖住？",
+          "original_line": 114,
+          "review": "reviewed",
+          "destination": "现 Q20（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 20
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] RenderThread 的 waitOnFences 在等什么，一帧缓冲池到底有几个 buffer？",
+          "original_line": 118,
+          "review": "reviewed",
+          "destination": "现 Q21（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 21
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 什么样的属性动画能完全不经过 UI 线程运行，边界条件是什么？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "现 Q22（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 22
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 「layer」在渲染语境里有哪几种含义，setLayerType 的三个值分别做什么？",
+          "original_line": 126,
+          "review": "reviewed",
+          "destination": "现 Q23（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 23
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 没有设置 LAYER_TYPE_HARDWARE 的 View 什么情况下会被自动晋升成硬件层？",
+          "original_line": 130,
+          "review": "reviewed",
+          "destination": "现 Q24（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 24
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 硬件层的成本模型是什么，Compose 的 graphicsLayer 对应什么语义？",
+          "original_line": 134,
+          "review": "edited",
+          "destination": "现 Q25：移除 HWUI 64 像素取整规则和 graphicsLayer 与 View 硬件层“同构”表述，明确实现/版本边界。",
+          "validation": "保留离屏成本模型；删除无通用平台契约的对齐常量。",
+          "current_number": 25
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 开发者选项里的过度绘制颜色各代表什么，这个可视化是怎么实现的？",
+          "original_line": 138,
+          "review": "reviewed",
+          "destination": "Q26：澄清 overdraw 可视化是诊断覆盖图，不是 GPU fragment 计数；收窄颜色与实现断言。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收",
+          "current_number": 26
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 过度绘制该在哪个层面度量，为什么有些 overdraw 不值得优化？",
+          "original_line": 142,
+          "review": "reviewed",
+          "destination": "Q27：更正 quickReject 版本表述，移除把诊断图等同 GPU fragment 的错误近似。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收",
+          "current_number": 27
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 常见的过度绘制来源有哪些，哪些修复手法是安全的？",
+          "original_line": 146,
+          "review": "reviewed",
+          "destination": "Q28：删除“最常见”“零风险”等无证据概括，补充主题/状态/透明窗口验证前提。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收",
+          "current_number": 28
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] TextView 的 measure/layout 何时走 BoringLayout、DynamicLayout、StaticLayout？",
+          "original_line": 150,
+          "review": "reviewed",
+          "destination": "现 Q29（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 29
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 一次 TextView 绘制背后文本引擎做了什么，LayoutCache 为什么有时不命中？",
+          "original_line": 154,
+          "review": "reviewed",
+          "destination": "现 Q30（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 30
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] PrecomputedText 预计算了什么、没预计算什么，setTextFuture 有什么坑？",
+          "original_line": 158,
+          "review": "reviewed",
+          "destination": "现 Q31（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 31
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 不同类型的 Span 对 TextView 性能影响差别在哪，emoji 处理走哪条路径？",
+          "original_line": 162,
+          "review": "reviewed",
+          "destination": "现 Q32（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 32
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 判定一个页面属于「标准 HWUI 页面」还是混合或独立管线，应该核对哪四个条件？",
+          "original_line": 166,
+          "review": "reviewed",
+          "destination": "现 Q33（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 33
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 「软件渲染」和「离屏渲染」是同一维度的两种选择吗，常见路径如何按「生产方式 × 结果去向」分类？",
+          "original_line": 177,
+          "review": "reviewed",
+          "destination": "现 Q34（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 34
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] 关闭硬件加速后普通 View 树的一次绘制走什么链路，它与标准 HWUI 路径的本质差异是什么？",
+          "original_line": 183,
+          "review": "reviewed",
+          "destination": "现 Q35（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 35
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] Surface.lockCanvas 的 lock、draw、post 三段各有哪些成本，「软件渲染不携带 fence」为什么是错的？",
+          "original_line": 189,
+          "review": "reviewed",
+          "destination": "现 Q36（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 36
+        },
+        {
+          "original_number": 37,
+          "original_title": "[learning] software Canvas 的小脏区更新为什么可能反而变慢，AAOS13 的 copyback 在什么条件下执行？",
+          "original_line": 195,
+          "review": "reviewed",
+          "destination": "现 Q37（保留）。",
+          "validation": "逐题通读并检查同册重复、知识边界及表达；版本敏感细节见文件级 evidence_gaps。",
+          "current_number": 37
+        },
+        {
+          "original_number": 38,
+          "original_title": "[learning] 应用请求 120 Hz 就等于面板运行在 120 Hz 吗？Android 的刷新率由谁决定，Surface.setFrameRate() 承诺了什么？",
+          "original_line": 201,
+          "review": "merged",
+          "destination": "并入现 Q11：Surface.setFrameRate 是请求提示，提交帧率与面板刷新率需分开测量。",
+          "validation": "重复目标已消除；现 Q11 保留 API 选择与实际显示模式边界。"
+        },
+        {
+          "original_number": 39,
+          "original_title": "[learning] 应用进程常见线程角色有哪些，点击到显示通常经过哪些执行环节？",
+          "original_line": 209,
+          "review": "merged",
+          "destination": "图形线程内容并入现 Q20；Binder 与后台线程通用职责迁移到 06-应用框架/07-线程与IPC稳定性.md 的相邻主题。",
+          "validation": "删除重复的 UI/RenderThread 说明和非图形线程概览；现 01 册编号连续。"
+        }
+      ],
+      "evidence_gaps": [
+        "Q6 版本时间线中 API 级别已核对官方硬件加速文档；RenderThread、BLAST/FrameTimeline 与 ARR 仍需对应 Android tag 的完整历史核对。",
+        "Q10–Q16 精确刷新率 selector、ARR 与 Android 17 API 行为依赖 AOSP/OEM 版本；Q15 的 predictor 常量已有 Android 17 源码锚点，其他项仍需逐项复核。",
+        "Q29–Q32 LayoutCache 容量/旁路阈值、TextView 布局选择、EmojiCompat fallback 依平台或 AndroidX 版本；发布验收应对照目标 tag。",
+        "Q25 Compose graphicsLayer 对齐策略属于 Compose UI 版本契约，正文已删除实现相关常量；仍需按项目锁定版本验收。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/02-GPU合成与显示.md",
+      "review": "reviewed",
+      "current_question_count": 36,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 设置窗口顶部透明时，为什么看到桌面不代表设置窗口的 buffer 包含桌面像素？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] Android 13 的 WMS 遮挡判断与 SurfaceFlinger 逐帧可见区域为什么可能不同？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "现 Q2（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 13 的窗口 Surface 和 buffer 如何分别到达 SurfaceFlinger？",
+          "original_line": 19,
+          "review": "reviewed",
+          "destination": "现 Q3（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android 的图形 buffer 是什么，与窗口和屏幕画面是什么关系？",
+          "original_line": 30,
+          "review": "reviewed",
+          "destination": "现 Q4（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 屏幕上仍显示的静止页面一定每帧重新绘制和 GPU 合成吗？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "现 Q5（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 一帧从 UI 线程结束到屏幕显示要经过哪些彼此独立的完成边界？看到 GPU busy 升高时第一步应该确认什么？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "现 Q6（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] “第一次进入某个效果卡顿、第二次就流畅”能直接定性为 shader compilation jank 吗？Vulkan 用 SPIR-V 能消除它吗？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "现 Q7（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 已在 OpenGL ES 上稳定运行的项目，什么条件下才值得迁移到 Vulkan？",
+          "original_line": 59,
+          "review": "reviewed",
+          "destination": "现 Q8（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 17 的 Vulkan 能力要求分哪几层？“设备是 Android 17 就可以跳过 capability query”为什么是错的？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "现 Q9（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ANGLE 是什么？Android 17 应用如何表达“想用 ANGLE”？表达后一定会用上吗？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "现 Q10（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] SystemHealthManager.getGpuHeadroom() 应该怎样正确调用？为什么不能放在 UI 线程或游戏 render loop 里？",
+          "original_line": 71,
+          "review": "reviewed",
+          "destination": "现 Q11（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] acquire、release、present 三类 fence 分别约束什么？同一条 fence 为什么会有不同名字？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "现 Q12（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] BufferQueue 的 slot 状态机里，\"FREE\"和“可以安全写入”是两个时间点吗？为什么 releaseBuffer() 不先等 fence signal？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "现 Q13（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] “这个 Surface 是三缓冲的”在 Android 17 上为什么不是固定结论？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "现 Q14（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 标准 App Window 的 dequeueBuffer() 变长时，Android 17 有哪几种不同的等待原因？各返回什么？",
+          "original_line": 87,
+          "review": "reviewed",
+          "destination": "现 Q15（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] queueBuffer() 返回之后到画面显示之间还剩哪些步骤？“BufferTX 增加”能证明新内容被显示了吗？",
+          "original_line": 91,
+          "review": "reviewed",
+          "destination": "现 Q16（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 一张 1080×2400 的 RGBA_8888 buffer 能按 1080×2400×4 字节计算占用吗？跨进程传 GraphicBuffer 会复制像素吗？",
+          "original_line": 95,
+          "review": "reviewed",
+          "destination": "现 Q17（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Android 17 的 SurfaceFlinger 主循环为什么读成 commit/composite？“没有 composite slice”能判为丢帧吗？",
+          "original_line": 99,
+          "review": "reviewed",
+          "destination": "现 Q18（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] SurfaceFlinger FrontEnd 的五个对象分别管什么？“transaction 已进入 RequestedLayerState / buffer 已 latch / display 已 present”三句话为什么不能互换？",
+          "original_line": 103,
+          "review": "reviewed",
+          "destination": "现 Q19（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] LocklessQueue 的“无锁”到底覆盖 Android 17 SurfaceFlinger 的哪一段？它解决了什么、没解决什么？",
+          "original_line": 107,
+          "review": "reviewed",
+          "destination": "现 Q20（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 20
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] SurfaceFlinger 的事务按 applyToken 分桶后，什么会让同一桶的后继事务全部停在队首？\"NotReadyUnsignaled\"是忽略 fence 吗？",
+          "original_line": 111,
+          "review": "reviewed",
+          "destination": "现 Q21（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 21
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] HWC 的 validate 与 presentOrValidate 是什么关系？DEVICE composition 为什么不代表“零 GPU”？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "现 Q22（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 22
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 一个 RGBA_1010102 的 buffer 被误标成 sRGB 会怎样？Dataspace 和 PixelFormat 是一回事吗？",
+          "original_line": 126,
+          "review": "reviewed",
+          "destination": "现 Q23（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 23
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] “这个 layer 是 HDR”和“显示器当前运行在 HDR 输出模式”是一回事吗？输出色彩模式由谁决定？",
+          "original_line": 130,
+          "review": "reviewed",
+          "destination": "现 Q24（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 24
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] RenderEngine 在 GPU 合成路径上的 HDR tone mapping 有哪几条实现分支？看到 AGTM trace 能证明硬件没有做 tone mapping 吗？",
+          "original_line": 134,
+          "review": "reviewed",
+          "destination": "现 Q25（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 25
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 应用想让一段 Ultra HDR 图片获得更多高光余量，正确做法是什么？Window 的 headroom 设置会影响 SurfaceView 吗？",
+          "original_line": 138,
+          "review": "reviewed",
+          "destination": "现 Q26（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 26
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 平均 FPS 达标为什么画面还可能“发颤”？queue-stuffing 如何放大延迟？Android 17 提供了什么新开关？",
+          "original_line": 142,
+          "review": "reviewed",
+          "destination": "现 Q27（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 27
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Swappy 的 Auto 模式是“90/45/30 FPS 三档阈值表”吗？它的提交链比一次 eglSwapBuffers() 多做了什么？",
+          "original_line": 146,
+          "review": "reviewed",
+          "destination": "现 Q28（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 28
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 只用 Choreographer 对齐节拍能提供完整 frame pacing 吗？frame-rate vote 与 pacing 是什么关系？",
+          "original_line": 150,
+          "review": "reviewed",
+          "destination": "现 Q29（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 29
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] Android 17 的 VK_EXT_present_timing 能查询哪些显示阶段？设备是 Android 17 就一定能用吗？",
+          "original_line": 154,
+          "review": "reviewed",
+          "destination": "现 Q30（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 30
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] FrameTimeline 覆盖哪些出图路径？“App track 没有 slice”能证明应用没有提交 buffer 吗？",
+          "original_line": 158,
+          "review": "reviewed",
+          "destination": "现 Q31（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 31
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] FrameTimeline 的 surface_frame_token 和 display_frame_token 如何从应用到达 SurfaceFlinger？一个 token 对应多行记录该怎么处理？",
+          "original_line": 162,
+          "review": "reviewed",
+          "destination": "现 Q32（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 32
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] SurfaceFrame 的 Actual end 和 DisplayFrame 的 Actual slice 分别在哪里结束？on_time_finish、present_type、prediction_type 各回答什么？",
+          "original_line": 166,
+          "review": "reviewed",
+          "destination": "现 Q33（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 33
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] SurfaceFrame 和 DisplayFrame 上的 gpu_composition 标志分别是什么粒度？\"DisplayFrame gpu_composition=false\"能证明应用没用 GPU 吗？",
+          "original_line": 170,
+          "review": "reviewed",
+          "destination": "现 Q34（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 34
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] FrameTracer 和 FrameTimeline 是同一个数据源吗？为什么不能把 frame_number 和 surface_frame_token 直接 join？",
+          "original_line": 174,
+          "review": "reviewed",
+          "destination": "现 Q35（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 35
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] acquire fence、release fence、present fence 分别回答什么问题？queueBuffer 传输的是整帧像素吗？",
+          "original_line": 178,
+          "review": "merged",
+          "destination": "并入现 Q12：补充 queueBuffer 仅传递 slot/句柄/元数据/fence，不复制像素。",
+          "validation": "重复问法已合并；对应概念保留在目标题中。"
+        },
+        {
+          "original_number": 37,
+          "original_title": "[learning] queueBuffer、BufferTX、latch、present fence 四个信号各证明什么，为什么其中任何一个都不能单独当作「画面已显示」的证据？",
+          "original_line": 182,
+          "review": "reviewed",
+          "destination": "现 Q36（保留；与 fence 定义题不同，聚焦各阶段信号能证明什么）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 36
+        },
+        {
+          "original_number": 38,
+          "original_title": "[learning] 标准 App Window 里 RenderThread queueBuffer 之后，buffer 是怎样变成 SurfaceFlinger 收到的事务的，为什么这条路径不复制整帧像素？",
+          "original_line": 188,
+          "review": "merged",
+          "destination": "并入现 Q3：补充 BLAST 传递 buffer 句柄而非像素拷贝，并保留提交到 SF 的过程。",
+          "validation": "重复问法已合并；对应概念保留在目标题中。"
+        }
+      ],
+      "evidence_gaps": [
+        "Q1–Q5、Q12–Q25 的若干 SurfaceFlinger/BufferQueue/FrontEnd 结论引用 Android 13 或 Android 17 类/方法，但本轮未逐条在对应 tag 上复核；上线题库前宜对照题内源码锚点。",
+        "Q6、Q7、Q9–Q11、Q26–Q30、Q32–Q34 的 Android 17 行为、Vulkan/ANGLE gates、Headroom 与 present timing API 需按最终 Android 17 SDK/AOSP tag 再核对，部分内容来自非稳定接口或设备能力。",
+        "Q8 Vulkan 版本与首发设备要求、Q10 ANGLE 上线路径依 CDD、VP requirements 与设备实现；答案已提示区分平台基线和运行时查询，本轮未独立复核所有版本表。",
+        "Q31–Q35 的 FrameTimeline/FrameTracer event producer 及 proto 行为对 Android tag 敏感；题中说明缺失事件不能据此反推状态，但仍需目标 tag 的发射调用点复核。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/03-显示服务与多形态.md",
+      "review": "reviewed",
+      "current_question_count": 11,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] DisplayManagerService 在显示系统中管什么、不管什么？外接屏黑屏时 dumpsys display 里存在 LogicalDisplay 能证明什么？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q1（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 物理屏 hotplug 之后 DMS 这条链上发生什么？与 VirtualDisplay 的 token 创建有何不同？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "现 Q2（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] DMS 为什么用 mSyncRoot 一把大锁？哪些慢工作已经被移出锁外？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "现 Q3（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] DisplayManager.DisplayListener 与 Choreographer 的 VSync 是什么关系？双屏设备能拿到两路独立硬件 VSync 吗？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "现 Q4（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 刷新率切换时 DMS、SurfaceFlinger 和应用各做什么？mode 变了 BufferQueue 会重建吗？",
+          "original_line": 74,
+          "review": "reviewed",
+          "destination": "现 Q5（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 折叠展开瞬间为什么会黑一下？500 ms 超时是什么？",
+          "original_line": 86,
+          "review": "edited",
+          "destination": "Q6：吸收原 Q8 的两阶段状态机及 wake/sleep 条件，缩短重复解释。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] DeviceState 从哪里来？display layout 配置在哪些文件、能配什么？",
+          "original_line": 100,
+          "review": "reviewed",
+          "destination": "现 Q7（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 折叠切换的两阶段具体是什么？为什么“合盖必休眠、展开必亮屏”不是平台保证？",
+          "original_line": 108,
+          "review": "merged",
+          "destination": "并入本册现 Q6；删除重复的两阶段折叠切换问答。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] SystemUI 折叠展开动画如何把传感器角度转成窗口变化，为什么不代表 App 每帧都出帧？",
+          "original_line": 116,
+          "review": "reviewed",
+          "destination": "现 Q8（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 8
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android XR 兼容型应用、Jetpack XR、Unity/OpenXR 和投影眼镜应用分别怎样出图？",
+          "original_line": 128,
+          "review": "reviewed",
+          "destination": "现 Q9（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 9
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android XR 空间环境的 80 MB、每块 10,000 vertices、200 m 和 1.5 m 分别表示什么？环境资产成本怎样估算？",
+          "original_line": 139,
+          "review": "reviewed",
+          "destination": "现 Q10（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 10
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android XR 质量指南中的 11.1 ms、13.8 ms 和每眼分辨率怎样解读？启用 SpaceWarp 后是否还要每个显示帧都渲染？",
+          "original_line": 155,
+          "review": "reviewed",
+          "destination": "现 Q11（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 11
+        }
+      ],
+      "evidence_gaps": [
+        "Q1–Q7 的 DisplayManager/WMS 折叠屏实现锚定 AAOS13；Q10–Q11 的 Android XR 空间资产限制和 Q12 的性能/SpaceWarp 指南依赖 Android XR 文档发布版本，本轮未独立核对文档版本及原始出处。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/04-图形API与驱动.md",
+      "review": "reviewed",
+      "current_question_count": 18,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] EGL 的 EGLDisplay、EGLContext、EGLSurface 各管什么，「应用在用 GLES」能推断它写到哪个 Surface 吗？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] AOSP 平台层在 eglSwapBuffers 里做哪些事，swap 耗时长能直接归因 GPU 慢吗？",
+          "original_line": 18,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] ANGLE 在 Android 上如何分层，为什么不能把每个 GLES 调用一一映射成同名同数量的 Vulkan 命令？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ANGLE 路径上 swap 阶段做哪些工作，为什么 vkQueuePresentKHR 返回仍不能当作上屏证据？",
+          "original_line": 44,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 上 Vulkan 的 swapchain image 与 BufferQueue 是什么关系，acquire 与 present 如何与 ANativeWindow 的 fence 交接？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Vulkan 的 semaphore、fence、pipeline barrier 各解决什么问题，把 stage mask 一律放宽为 ALL_COMMANDS 会怎样？",
+          "original_line": 68,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Android 的 Vulkan present mode 集合与桌面 Vulkan 有何不同，选 MAILBOX 就一定时延最低吗？",
+          "original_line": 80,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] HWUI 的 Vulkan 后端用什么 queue 结构，Android 13 与 Android 17 的描述有何差异，queue 数量能推导硬件并行吗？",
+          "original_line": 92,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Swappy、Frame Rate API、ADPF Hint Session、Game Mode、Game State 各管什么？哪些能力在 Android 13 上还没有？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ASurfaceControl_createFromWindow 创建的是什么，它与 parent window 的 BufferQueue 是什么关系？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ASurfaceTransaction 的原子性保证覆盖到哪里，OnCommit、OnComplete 与 API 36 的 OnBufferRelease 各能证明什么？",
+          "original_line": 118,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] setBuffer 传入 acquire fence fd 后所有权归谁，API 29–35 与 API 36–37 的「buffer 可复用依据」为何不同？",
+          "original_line": 130,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] HardwareBufferRenderer 适合什么问题，它与 lockHardwareCanvas 的边界在哪，AAOS13 上能用吗？",
+          "original_line": 141,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Jetpack WebGPU 是 Android 17 的系统组件吗？它与 WebView 里的 navigator.gpu 是同一条路径吗？",
+          "original_line": 153,
+          "review": "edited",
+          "destination": "现 Q14：删除 alpha05 和“截至 2026 年 10 月”临时版本陈述。",
+          "validation": "以 Android Developers 官方 WebGPU 入门页核对最低 API 24、Vulkan 1.1+ 优选及随 AAR 发布；release 页面确认版本处于持续更新的 alpha 通道。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] WebGPU 的 Core/Compatibility 与 Vulkan/OpenGLES 是同一组分类吗？使用 subgroup 这类能力前要查什么？",
+          "original_line": 162,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] WebGPU 的 surface.present() 返回表示上屏了吗？AndroidExternalSurface 与 AndroidEmbeddedExternalSurface 差在哪？",
+          "original_line": 174,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] app 实际用的 GPU 驱动由谁决定？GraphicsEnvironment 的选择链优先级是什么？",
+          "original_line": 195,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Android 17 应用在 manifest 中请求 ANGLE 时，哪些设备会接受该偏好？",
+          "original_line": 210,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 18
+        }
+      ],
+      "evidence_gaps": [
+        "Q18 的 ro.vendor.api_level >= 202604、essential-tier/low-RAM gate 是 Android 17 GraphicsEnvironment 实现细节；本批仅核对题目边界，未独立复核该源码锚点。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/05-相机管线.md",
+      "review": "reviewed",
+      "current_question_count": 6,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Camera2 一次 capture request 的 preview、record、analysis 多路输出共用同一块 buffer 吗？收到 metadata 能证明图像输出就绪吗？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Camera 输出流的 BufferQueue 容量由什么决定？加大 maxBuffers 能解决消费慢吗？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Camera 输出 buffer 从 HAL 写入到消费方读取，fence 按什么顺序交接？HAL 没等 acquire fence 就出错返回时怎么办？",
+          "original_line": 24,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Camera3BufferManager 与 HAL buffer management 是同一个机制吗？requestStreamBuffers() 返回的 buffer 预先绑定某个 request 吗？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] CONTROL_ENABLE_ZSL 与应用自管 ZSL（ring buffer 加 reprocess）机制差在哪？为什么 ZSL 照片的回调顺序看起来“乱”？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Camera 不同输出流的时间戳可以直接相减吗？Android 13 的 timestamp base 机制是怎样的？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        }
+      ],
+      "evidence_gaps": [
+        "题内 AAOS13 的 HAL buffer 数量及 timestamp-base 分支依赖 CameraService 源码；当前答案给出类/方法名，但最终验收需在 AAOS13 tag 上重核。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/06-视频播放.md",
+      "review": "reviewed",
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 用了 SurfaceView 的视频就一定走硬件 overlay 吗？怎么确认目标帧的实际合成路径？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] MediaCodec.releaseOutputBuffer(index, renderTimestampNs) 返回后帧就显示了吗？BufferQueue 怎样处理“还没到点”的帧？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] tunneled playback 需要哪些条件？AAOS13 源码里 sideband 是怎样建立的，SIDEBAND 与 DEVICE 有何不同？",
+          "original_line": 24,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Media3 的 ABR 会因为解码掉帧或视频 layer 不是 DEVICE 而降码率吗？1.10.1 的选档逻辑看什么？",
+          "original_line": 36,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 设备运行 Android 17 就能播放 VVC 吗？“平台支持”要拆成哪三层理解？",
+          "original_line": 46,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] APV 是什么定位？“Android 支持 APV”包含哪几层含义？422-10 码流能保证解码输出还是 P210 吗？",
+          "original_line": 56,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 视频播放的内存大头在哪，怎么用 LoadControl 给缓冲设预算？",
+          "original_line": 68,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 同分辨率的两段视频体积差 4 倍，怎么定位并压缩？",
+          "original_line": 80,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ExoPlayer 的 pause 与 release 内存差异有多大？页面退后台应该怎么选？",
+          "original_line": 93,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        }
+      ],
+      "evidence_gaps": [
+        "Media3 1.10.1/ExoPlayer 2.19.1 选档阈值与播放内存数字属于特定库版本/样本；正文已有版本标签，但数值尚未逐项回溯官方发布源码。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/07-图片格式与体积.md",
+      "review": "reviewed",
+      "current_question_count": 17,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 位图是什么？",
+          "original_line": 3,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 矢量图形是什么？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] 栅格化是什么？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] JPEG、PNG、GIF 和 SVG 有什么区别？",
+          "original_line": 19,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] Android 应用图片资源有哪些类型，分别适合什么场景？",
+          "original_line": 28,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] 图片像素尺寸与文件大小有什么关系？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] 降低 JPEG 质量会怎样影响文件大小、画质和内存？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 图片交付时为什么先确定尺寸，再选择格式和质量？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] PNG 怎样减小体积并保留画质？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] JPEG 怎样压缩照片并控制画质损失？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] WebP、HEIF 和 AVIF 怎样选择与回退？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 短动画和长动画分别适合什么格式？",
+          "original_line": 113,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 何时用 VectorDrawable、ShapeDrawable 或 NinePatch 替代位图？",
+          "original_line": 125,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Drawable 密度缩放怎样影响 Bitmap 尺寸和内存？",
+          "original_line": 136,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 宽色域、HDR 和增益图怎样影响图片优化？",
+          "original_line": 148,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 上传图片时怎样控制编码体积和运行时内存？",
+          "original_line": 159,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 怎样验证图片格式优化的实际收益？",
+          "original_line": 172,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 17
+        }
+      ],
+      "evidence_gaps": [
+        "HEIF、AVIF 设备兼容性及 Bitmap.compress 的格式行为依 Android 版本和设备实现；题内已提示查询能力，尚未逐一核验版本表。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/08-图片解码与内存.md",
+      "review": "reviewed",
+      "current_question_count": 24,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 压缩文件很小，为什么解码后仍可能占大量内存？",
+          "original_line": 3,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 怎样减少 Bitmap 解码临时缓冲区的重复分配？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] Bitmap 复用为什么可能保留较大的分配容量？",
+          "original_line": 22,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] Android Studio Memory Profiler 怎样判断 Bitmap 由谁持有？",
+          "original_line": 32,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] 如何限制或清理过大的 Bitmap 闲置对象？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] Bitmap 像素数据为什么放在 Native Heap，而不是 Java Heap？",
+          "original_line": 52,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] BitmapFactory 怎样在分配像素前完成尺寸采样？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Fit 与 Crop 怎样影响采样倍率？",
+          "original_line": 76,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Exif 方向怎样影响解码、裁切与缓存？",
+          "original_line": 88,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 怎样选择 Bitmap 像素配置，而不是盲目使用 RGB_565？",
+          "original_line": 100,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 预乘 alpha 为什么会影响透明边缘与像素处理？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ImageDecoder 怎样一次确定尺寸、可变性与分配方式？",
+          "original_line": 127,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Hardware Bitmap 何时能降低成本，何时必须禁用？",
+          "original_line": 140,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] inBitmap 和 BitmapPool 怎样减少分配，又避免复用错误？",
+          "original_line": 152,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 超大图怎样通过区域解码和瓦片控制内存？",
+          "original_line": 164,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 动图解码为什么要按播放工作集计算内存？",
+          "original_line": 177,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 同页多图怎样建立峰值内存预算？",
+          "original_line": 189,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 图片内存怎样区分泄漏、缓存驻留和分配抖动？",
+          "original_line": 203,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] byteCount、allocationByteCount 与进程内存有什么区别？",
+          "original_line": 215,
+          "review": "reviewed",
+          "destination": "现 Q19（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 现代 Android 怎样回收闲置图片而不依赖低内存通知？",
+          "original_line": 226,
+          "review": "reviewed",
+          "destination": "现 Q20（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 20
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 图片 OOM 怎样定位并验证修复？",
+          "original_line": 238,
+          "review": "reviewed",
+          "destination": "现 Q21（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 21
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] ViewPager2 设置 offscreenPageLimit 为 1 后，为什么可能驻留三张整屏位图？",
+          "original_line": 250,
+          "review": "reviewed",
+          "destination": "现 Q22（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 22
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 页面只是退到后台（Home）而未销毁，位图为什么不释放？手动触发内存裁剪为什么也无效？",
+          "original_line": 259,
+          "review": "reviewed",
+          "destination": "现 Q23（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 23
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 同一张 Bitmap 资源在高密度屏幕上占用变大，怎样判断是资源密度缩放造成的？",
+          "original_line": 269,
+          "review": "reviewed",
+          "destination": "现 Q24（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 24
+        }
+      ],
+      "evidence_gaps": [
+        "现代 Android 低内存回调变化和 BitmapRegionDecoder 格式支持依目标 API 版本；正文标出 Android 14/15 与 Android 13 边界，发布验收前应对照对应 SDK reference。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/09-图片加载链路.md",
+      "review": "reviewed",
+      "current_question_count": 16,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 图片从请求到可见，应该怎样划分性能链路？",
+          "original_line": 3,
+          "review": "reviewed",
+          "destination": "现 Q1（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Glide 怎样确定目标尺寸，override 又保证了什么？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "现 Q2（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Glide 的缓存层分别省掉什么工作？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "现 Q3（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 缓存键怎样同时保证命中率与内容正确？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "现 Q4（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 固定地址图片怎样处理更新、账号切换与失效？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "现 Q5（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 怎样选择磁盘策略，而不是默认缓存所有结果？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "现 Q6（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 图片库磁盘缓存为什么不能等同于 HTTP 缓存？",
+          "original_line": 78,
+          "review": "reviewed",
+          "destination": "现 Q7（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 图片请求怎样绑定页面和列表目标，避免错图与泄漏？",
+          "original_line": 90,
+          "review": "reviewed",
+          "destination": "现 Q8（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 本地相册列表怎样避免读取并解码每张原图？",
+          "original_line": 102,
+          "review": "reviewed",
+          "destination": "现 Q9（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 预取怎样缩短等待，而不挤占首屏资源？",
+          "original_line": 114,
+          "review": "reviewed",
+          "destination": "现 Q10（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 占位图、缩略图与主图怎样避免额外工作和视觉倒退？",
+          "original_line": 126,
+          "review": "reviewed",
+          "destination": "现 Q11（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Coil 3 怎样配置共享加载器并避免重复资源？",
+          "original_line": 138,
+          "review": "reviewed",
+          "destination": "现 Q12（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 加载失败怎样有限回退，避免重试风暴？",
+          "original_line": 150,
+          "review": "reviewed",
+          "destination": "现 Q13（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 怎样定位图片加载慢发生在哪一段？",
+          "original_line": 162,
+          "review": "reviewed",
+          "destination": "现 Q14（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 怎样设计可复现的图片性能验收？",
+          "original_line": 174,
+          "review": "reviewed",
+          "destination": "现 Q15（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 整屏大图的解码内存怎么省：为什么按 View 边界降采样、怎么落地？",
+          "original_line": 187,
+          "review": "merged",
+          "destination": "删除独立大图降采样题；目标尺寸原则留在本册 Q2（Glide 请求尺寸）及 08-图片解码与内存.md Q7（BitmapFactory 采样）。一次性 Android 13 样本数据未保留为通用结论。",
+          "validation": "已检查对应现题编号连续；待全册交叉引用与最终 diff 验收"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Glide 的内存缓存和 BitmapPool 为什么会占内存，怎么设上限？",
+          "original_line": 195,
+          "review": "reviewed",
+          "destination": "现 Q16（逐题复核保留）。",
+          "validation": "逐题审查事实边界、版本限定、同册及跨册重复与表达；未发现需再合并或迁移的内容。",
+          "current_number": 16
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/10-图片显示与渲染.md",
+      "review": "reviewed",
+      "current_question_count": 12,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 显示缩放为什么不能代替按目标尺寸解码？",
+          "original_line": 3,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 图片到达后怎样避免列表跳动和重复布局？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Compose 怎样让图片按布局尺寸异步加载？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 圆角、裁切和着色何时预生成，何时绘制时处理？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 软件 Bitmap 解码完成后，首次绘制为什么还会卡？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] drawWithCache 和 graphicsLayer 缓存了什么？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 淡入、透明叠加与模糊为什么可能增加图形内存？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 软件 Canvas 和图片变换怎样避免拖慢主线程？",
+          "original_line": 87,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Bitmap 能解码成功，为什么仍可能无法绘制？",
+          "original_line": 99,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 怎样确认主图第一次进入了哪一帧？",
+          "original_line": 111,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 热缓存下滚动仍卡，怎样排查图片显示成本？",
+          "original_line": 123,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 面试中怎样完整分析图片列表慢、卡和内存高？",
+          "original_line": 135,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 12
+        }
+      ],
+      "evidence_gaps": [
+        "prepareToDraw 的异步纹理准备版本边界、Coil 3 size resolver 与 Compose 合成策略依赖库版本；题内已有实现边界，未逐个对照最新依赖。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/11-YUV图像处理.md",
+      "review": "reviewed",
+      "current_question_count": 14,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] YUV 是图片格式吗，为什么适合相机与视频？",
+          "original_line": 3,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] YUV 4:4:4、4:2:2、4:2:0 怎样计算内存？",
+          "original_line": 14,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] I420、YV12、NV12、NV21 的区别是什么？",
+          "original_line": 26,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] YUV_420_888 为什么不能直接拼成 NV21？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] rowStride、pixelStride 和 cropRect 怎样决定读取位置？",
+          "original_line": 54,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么 YUV 转 RGB 后会偏色、发灰或黑位不对？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] YUV 转 Bitmap 怎样减少转换、复制与临时分配？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 相机帧怎样裁切、旋转并把检测框画回预览？",
+          "original_line": 92,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Image 和 ImageProxy 为什么必须及时关闭？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] CameraX 背压怎样在低延迟与逐帧处理间取舍？",
+          "original_line": 117,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] CameraX 的 YUV、RGBA、NV21 输出怎样选择？",
+          "original_line": 130,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] YUV 预览为什么优先走 Surface，“零拷贝”有什么边界？",
+          "original_line": 142,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 10 位 P010 为什么不能套用 8 位 YUV 的内存公式？",
+          "original_line": 155,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] YUV 分析卡顿、绿屏或花屏怎样建立排查顺序？",
+          "original_line": 167,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）；逐题复核未发现需合并或迁移的同目标题。",
+          "validation": "已通读题目与答案，检查事实边界、冗长和同册/跨册重复；版本敏感点按文件级 evidence_gaps 留待最终源码验收。",
+          "current_number": 14
+        }
+      ],
+      "evidence_gaps": [
+        "CameraX 输出 NV21 与 ImageProxy/底层 Image 差异依赖 CameraX 1.5+ 版本契约；题内有版本锚点，待最终以该版本官方 API 文档核验。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/12-页面渲染实践.md",
+      "review": "reviewed",
+      "current_question_count": 19,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Choreographer.FrameCallback、JankStats、FrameMetrics、SurfaceControl.JankData 四类监控入口各自覆盖渲染路径的哪一段？为什么 queueBuffer() 返回不能证明该帧已显示？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] JankStats 的 isJank、API 31+ 的 frameOverrunNanos 与“冻结帧”为什么是三套不能合并的口径？服务端要分开保存哪些指标？",
+          "original_line": 11,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 在 Android 13 上 FrameMetrics 有哪些字段可用、哪些没有？getMetric() 读到不支持的指标返回什么，为什么各阶段时长不能相加去解释 TOTAL_DURATION？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android 13 能用 Choreographer.VsyncCallback 拿到帧时间线吗？Android 17 材料描述的 buffer-stuffing recovery 在 Android 13 上存在吗？",
+          "original_line": 23,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] FragmentTransaction.commit() 返回后页面为什么常常还没开始创建 View？为什么 Fragment 切换卡顿经常“不在 doFrame 里”？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] setReorderingAllowed(true) 为什么被官方建议用于每个事务？它开启后哪些可观察行为会变？",
+          "original_line": 35,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Predictive Back 的开始、进度、取消、完成四类回调各该做什么？Android 13 设备上进度回调能拿到连续手势进度吗？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Fragment 的返回动画要按手势进度控制需要什么版本组合？为什么旧的 Animation 走不了这条路？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Navigation Compose 转场期间为什么离开页与进入页会同时参与组合与绘制？转场中 entry 的生命周期上限由什么决定？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 窗口尺寸类别的断点是多少？为什么不能按“平板/手机”或启动时记录的宽度决定布局？跨断点之内拖动窗口为什么仍持续产生布局成本？",
+          "original_line": 59,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 自适应布局为什么要把尺寸决策集中在页面入口、BoxWithConstraints 只用于组件级？窗格切换时怎么保住用户状态？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 调整窗口大小时“窗口几何、应用 buffer、显示呈现”为什么是三个时间点？queueBuffer() 按时返回能证明新尺寸画面已显示吗？",
+          "original_line": 71,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Android 16/17 忽略固定方向限制的行为变化是什么？这条结论在 Android 13 设备上适用吗？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 内容帧率、应用渲染速率与显示刷新率三个量有什么区别？ARR 能修复应用掉帧吗？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 应用表达帧率偏好的各 API 分别在哪个版本可用？“能力查询不可用”意味着设备不支持吗？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] View 的帧率“投票”是怎样汇总的？为什么不该给根 View 长期请求 HIGH，触摸升帧又为什么默认保留？",
+          "original_line": 95,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）。",
+          "validation": "Q16 答案列表重排，区分 View 局部投票、Surface 视频偏好和游戏帧节奏；编号连续。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Android 17 材料描述的 SurfaceFlinger 帧率选择链在 Android 13 上是什么形态？setFrameRate() 调用成功能证明屏幕切到了目标刷新率吗？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] CameraX PreviewView 与 Media3 PlayerView 默认选哪种 Surface 承载？什么条件会切到 TextureView，切换后要重新验证什么？",
+          "original_line": 107,
+          "review": "merged",
+          "destination": "并入 13-媒体混合渲染.md Q14（Media3 PlayerView）与 Q18（CameraX PreviewView）。",
+          "validation": "当前书册连续编号已检查；两处主题细节保留在对应媒体专题。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] SurfaceView 黑屏时按什么顺序逐项排查？setSecure(true) 能当黑屏修复手段吗？",
+          "original_line": 113,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 18
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 在 Compose 的 AndroidView 里包装 SurfaceView 或播放器时，哪些写法会导致重复切换 Surface 或资源泄漏？为什么重组不会自动重建 Surface？",
+          "original_line": 119,
+          "review": "reviewed",
+          "destination": "现 Q19（保留）。",
+          "validation": "全文已通读；未发现需合并的重复题。平台/AndroidX 版本敏感项记录于文件级 evidence_gaps。",
+          "current_number": 19
+        }
+      ],
+      "evidence_gaps": [
+        "Q2/JankStats、Q5–Q11 AndroidX versions, Q13–Q17 Android 16/17 API and selector details remain version-sensitive; cited versions appear in prose, but should be verified against the exact release/source tag during final evidence audit."
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/13-媒体混合渲染.md",
+      "review": "reviewed",
+      "current_question_count": 33,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Vulkan 应用首次绘制某个状态组合时卡顿，为什么增加图形队列和观察 FrameMetrics.GPU_DURATION 都无法解释或缓解它？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 标准 View/Compose 应用想降低“某效果第一次出现”的管线成本，哪些手段有效？为什么“冷启动绘制一个不可见的 1×1 View”和“加入 Baseline Profile”都不算 GPU 管线预热？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "现 Q2：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 原生 Vulkan 引擎要求渲染线程永不现场编译管线，应怎样用管线创建缓存控制做“仅缓存查询”？返回 VK_PIPELINE_COMPILE_REQUIRED 之后到管线可用之前，任务调度与降级要满足什么条件？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "现 Q3：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 把 vkGetPipelineCacheData() 的结果存成文件、下次启动灌回 pInitialData：缓存文件该用什么身份校验和命名？哪些保存与失效做法会让缓存白白失效或把损坏数据反复交给驱动？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "现 Q4：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Flutter 的着色器已在构建期由 impellerc 编译打包，为什么设备上首次使用某个合成状态仍可能出现 Raster 尖峰？FragmentProgram.fromAsset() 的 await 和框架的 ShaderWarmUp 能当管线预热用吗？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "现 Q5：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] H5 页面里 onPageFinished() 已经回调，为什么仍不能把这一刻当成“首屏可用”？onPageCommitVisible()、postVisualStateCallback() 与页面自报的可用信号各适合回答什么问题？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "现 Q6：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 用 WebViewCompat.startUpWebView() 做异步启动初始化后，为什么回调到达前访问 WebView API 仍可能阻塞 UI 线程？两段式配置与多进程的数据目录后缀要注意什么顺序？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "现 Q7：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 预创建一个空白 WebView 与维护“用完归还”的 WebView 池，各自需要什么所有权与状态边界？clearCache(true) 与 clearHistory() 为什么不能当作“把页面清干净”？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "现 Q8：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] addJavascriptInterface() 注入对象的方法在哪个线程执行？页面包含第三方 iframe 时为什么校验当前 URL 不足以保护 Bridge？evaluateJavascript() 为什么不能用 CountDownLatch 改成同步等待？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "现 Q9：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 在 shouldInterceptRequest() 里接离线包：哪些边界会让实现“看起来没生效”或把加速变成安全问题？provider 的预取（prefetch）与离线拦截同时开启时，主 HTML 应该归谁管？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "现 Q10：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Media3 播放诊断里同时出现 AsynchronousMediaCodecAdapter、MediaCodec 异步模式、BufferQueue asyncMode 和 EGL swap interval——这四个“异步”分别在哪一层控制什么？把强制同步/异步 adapter 当常规优化合适吗？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "现 Q11：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 把 Media3 的 dropped 计数与 skipped 计数加总成一个“丢帧率”、再把 onRenderedFirstFrame() 当作“用户看到首帧”的时刻，这两种读法错在哪？joining 的 5 秒窗口为什么不是首帧超时？",
+          "original_line": 93,
+          "review": "reviewed",
+          "destination": "现 Q12：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] MediaFormat.KEY_ALLOW_FRAME_DROP 控制的是哪一层的丢帧？为什么 Media3 只在启用视频效果且条件命中时才写 0，而“怕掉帧就设 0”不是通用建议？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "现 Q13：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] PlayerView 默认 surface_type 是 surface_view：普通视频优先 SurfaceView 的理由是什么？什么需求才值得换 TextureView？“用 TextureView 才能加视频特效”为什么不成立？",
+          "original_line": 109,
+          "review": "reviewed",
+          "destination": "现 Q14：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] CameraX 里 Preview 单独能开的分辨率，加上 ImageCapture、ImageAnalysis 后绑定失败——为什么逐个用例调参解决不了？SessionConfig 与 isSessionConfigSupported() 各解决什么？",
+          "original_line": 117,
+          "review": "reviewed",
+          "destination": "现 Q15：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] ImageAnalysis 用默认的 STRATEGY_KEEP_ONLY_LATEST 时，Builder 里配置的队列深度为什么被忽略？什么时候才值得换 STRATEGY_BLOCK_PRODUCER？Analyzer 里漏调 imageProxy.close() 的后果会扩散到哪里？",
+          "original_line": 125,
+          "review": "reviewed",
+          "destination": "现 Q16：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] CameraX 1.6.1 里 isZslSupported() 返回 true 后，哪些条件仍会让一次拍照静默降级成普通拍照？“ZSL 缓存 3 帧”中的 3、9、1 三个数字分别约束什么？",
+          "original_line": 133,
+          "review": "reviewed",
+          "destination": "现 Q17：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 把 PreviewView.ImplementationMode 设为默认的 PERFORMANCE，能保证预览走 SurfaceView 吗？getPreviewStreamState() 报告 STREAMING 时画面已经可见了吗？",
+          "original_line": 141,
+          "review": "reviewed",
+          "destination": "现 Q18：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] AppWidget 的 updateAppWidget() 已经返回，桌面为什么可能还没变？RemoteViews 传给宿主的是一棵 View 树吗？宿主执行 apply() 还是 reapply() 由谁决定？",
+          "original_line": 149,
+          "review": "reviewed",
+          "destination": "现 Q19：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] partiallyUpdateAppWidget() 第一次调用没有生效、notifyAppWidgetViewDataChanged() 被标弃用——这两种“更新不动/不能用”的正确解法分别是什么？集合项的更新成本应该花在哪个方法里？",
+          "original_line": 157,
+          "review": "reviewed",
+          "destination": "现 Q20：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 20
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 把 updatePeriodMillis 配成 1 分钟、往 RemoteViews 里塞一张相机原图，分别会撞上什么系统约束？content:// 和 file:// 的图片 URI 为什么待遇不同？",
+          "original_line": 165,
+          "review": "reviewed",
+          "destination": "现 Q21：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 21
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 应用想接入系统取色：ACTION_OPEN_EYE_DROPPER 返回的 EXTRA_COLOR 是什么格式？secure 窗口区域的像素返回什么？接入要覆盖哪几条失败分支？Android 13 上有这个 API 吗？",
+          "original_line": 173,
+          "review": "reviewed",
+          "destination": "现 Q22：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 22
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 调用方没有申请任何屏幕捕获权限，AOSP EyeDropper 内部却拿到了整屏截图——权限与隐私边界是怎样闭合的？它支持多显示器，等于支持把取色结果同步到另一台设备吗？",
+          "original_line": 181,
+          "review": "reviewed",
+          "destination": "现 Q23：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 23
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] EyeDropper 返回的 0xFFRRGGBB 能当成“这块屏幕该位置的物理颜色”来用吗？为什么把同一个整数同步到另一台设备后颜色看起来仍可能不同？它与 PixelCopy、MediaProjection 的适用边界差在哪？",
+          "original_line": 189,
+          "review": "reviewed",
+          "destination": "现 Q24：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 24
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] Flutter 3.32 stable+ 在 Android 上 Dart UI 工作与平台回调共用哪条线程？诊断卡顿前为什么要记录 engine revision 而不是只看 SDK 版本？",
+          "original_line": 195,
+          "review": "reviewed",
+          "destination": "现 Q25：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 25
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] Flutter 的 RenderMode.surface、texture、image 三种 root 输出路径分别写入什么 Android 对象？FlutterActivity 默认如何选择？",
+          "original_line": 199,
+          "review": "reviewed",
+          "destination": "现 Q26：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 26
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] Flutter 在 Android 上如何接入 VSync？Perfetto 中 PlatformVsync 已出现但 Dart 迟迟不跑时，应沿什么顺序检查？",
+          "original_line": 203,
+          "review": "reviewed",
+          "destination": "现 Q27：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 27
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Flutter 在 Android 上没有 Vulkan 时一定回退到 Skia 吗？Impeller 的 shader 与 pipeline cache 机制能消除所有卡顿吗？",
+          "original_line": 207,
+          "review": "reviewed",
+          "destination": "现 Q28：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 28
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] Flutter 的 TLHC、HC、HCPP 三种 PlatformView 策略数据流差在哪？HCPP 需要什么条件才会真正生效？",
+          "original_line": 211,
+          "review": "reviewed",
+          "destination": "现 Q29：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 29
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] WebView 渲染问题为什么必须同时记录平台版本与 provider 版本？provider 在 Android 13 中怎样装入宿主进程？",
+          "original_line": 215,
+          "review": "reviewed",
+          "destination": "现 Q30：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 30
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 标准 WebView 的网页像素怎样进入宿主窗口？\"DrawAndSwapOnViz\"能证明 App Window 已向 SurfaceFlinger 提交吗？",
+          "original_line": 219,
+          "review": "reviewed",
+          "destination": "现 Q31：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 31
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] WebView 的 SurfaceControl overlay 等于整页独立出图吗？Android 13 平台侧的开启条件是什么？",
+          "original_line": 223,
+          "review": "reviewed",
+          "destination": "现 Q32：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 32
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] WebView 网页进入全屏靠什么协议？renderer 进程消失后原 WebView 实例还能复用吗？",
+          "original_line": 227,
+          "review": "reviewed",
+          "destination": "现 Q33：保留正文，压缩标题以聚焦单一问题。",
+          "validation": "正文已通读，检查同册与本主题其他题册的重复、版本边界和证据表述；外部框架/AOSP 17 未核证细节见文件级 evidence_gaps。",
+          "current_number": 33
+        }
+      ],
+      "evidence_gaps": [
+        "Q5、Q25–Q29 的 Flutter engine/Impeller/PlatformView 细节依 Flutter 具体 engine revision，正文标注部分来源未本地核对；需逐项对照对应 release tag。",
+        "Q11–Q18 的 Media3 1.11.0、CameraX 1.6.1 内部阈值和 fallback 条件属于外部库实现；正文有版本号，最终验收需核对 release source。",
+        "Q20–Q21 的 AppWidget API 35/37 强制校验、URI 策略属 Android 17 框架实现；需在对应 AOSP tag 复核。",
+        "Q22–Q24 的 ACTION_OPEN_EYE_DROPPER 与 AOSP EyeDropper 特权实现属 Android 17 新 API，需目标 tag/source 锚定。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/14-GPU诊断工具.md",
+      "review": "reviewed",
+      "current_question_count": 22,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 一次 draw API 调用返回后，这一帧还要经过哪些时间节点？怎么用这些节点判断“是不是 GPU 瓶颈”？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] profileable 和 debuggable 有什么区别？帧捕获工具为什么通常要求 debuggable，性能基线又该怎么取？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] AGI Frame Profiler 是怎么把 GraphicsSpy 注入目标进程的？平台侧的注入条件是什么？",
+          "original_line": 35,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] AGI 能直接捕获 OpenGL ES 应用吗？选 OpenGL on ANGLE 模式抓到的内容应该怎么理解？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Adreno、Mali/Xclipse 的架构名称与厂商 NPU 百分比能说明什么？GPU 或内存数据缺失时怎么避免误判？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么图形内存没有一个统一数字？四类工具各回答什么、为什么不能相加？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] dumpsys meminfo 的 Graphics 摘要由什么组成？Graphics 为 0 说明没有 GPU 内存吗？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] dumpsys gpu --gpumem 显示的每个进程 GPU 内存从哪里来？AAOS13 上这条链路的实现是什么样的？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Perfetto 里 android.gpu.memory 数据源和 ftrace 的 gpu_mem/gpu_mem_total 事件各提供什么？只开其中一个会缺什么？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] dumpsys gpu --gpustats 里的统计和 GpuMem 是什么关系？这条链路在 Android 13 和 Android 17 之间有什么实现差异？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] dumpsys gpu --gpumem 显示某进程 GPU 内存持续增长，下一步怎么定位？GpuMem、memtrack、DMA-BUF 几个数字能互相换算吗？",
+          "original_line": 109,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 图形内存“泄漏”为什么先要排除三类延迟释放？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] SurfaceView 和 TextureView 谁更省内存？BufferQueue 的 buffer 数是固定的吗？",
+          "original_line": 130,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 像 renderD128 映射增长这类 GPU 驱动侧 OOM，排查方法有什么可迁移的？",
+          "original_line": 136,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）。",
+          "validation": "全文通读；案例数据已限定为特定设备/驱动样本且明确不可外推。源码细节需目标版本核对。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Camera 的预览卡顿、拍照慢、录像丢帧、内存上涨四类问题分别要观测什么？HAL3 的 request/result 模型是什么形状？",
+          "original_line": 144,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Perfetto 里 Camera 相关的关键 slice 有哪些？frame capture 和 Stream N: first full buffer 分别能证明什么、不能证明什么？",
+          "original_line": 150,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 用 SQL 量化 Camera 预览帧间隔时有哪些陷阱？怎么保证算出来的 fps 是可信的？",
+          "original_line": 156,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Camera 预览链路上 consumer 持有 buffer 不还，会造成什么后果？maxBuffers、maxImages 和“固定三缓冲”分别是什么关系？",
+          "original_line": 184,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Camera 拍照延迟怎么分段度量？SENSOR_TIMESTAMP 能直接和 elapsedRealtimeNanos() 相减吗？内存侧 CameraMetadataNative 为什么要单独看？",
+          "original_line": 190,
+          "review": "reviewed",
+          "destination": "现 Q19（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Winscope 是什么工具？在 Android 13 上它的采集形态和 Android 15+ 有什么本质区别？",
+          "original_line": 200,
+          "review": "reviewed",
+          "destination": "现 Q20（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 20
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 读 Winscope 的 layer tree 前为什么要先判断出图拓扑？SurfaceView 和 TextureView 在 SurfaceFlinger 里分别长什么样？",
+          "original_line": 206,
+          "review": "reviewed",
+          "destination": "现 Q21（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 21
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 用 Winscope 排查黑屏或几何错位时，正确的证据顺序是什么？requested 和 calculated 有什么区别？",
+          "original_line": 212,
+          "review": "reviewed",
+          "destination": "现 Q22（保留）。",
+          "validation": "全文已通读，检查工具职责、诊断边界和同册重复；版本/设备证据缺口见文件级记录。",
+          "current_number": 22
+        }
+      ],
+      "evidence_gaps": [
+        "Q3–Q5 AGI/厂商架构与 GPU 数据源行为、Q8–Q10 GpuService/BPF 的跨版本常量、Q14 renderD128 案例数据、Q15–Q19 Camera trace 细节及 Q20 Winscope 15+ 数据源名均为版本或设备相关；本批按正文已有源锚点审查，未逐项在对应 release tag 复核。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/15-应用绘制与图形效果.md",
+      "review": "reviewed",
+      "current_question_count": 11,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 波形图这类持续刷新的自绘 View 应怎样组织绘制对象与失效调用，invalidate()、requestLayout()、postInvalidateOnAnimation() 各承担什么？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Compose 的 Canvas 没有独立 Surface，一次 drawRect 从 Kotlin 调用到 GPU 经过了哪几段，哪些绘制对象需要应用自己管理？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] drawWithCache 缓存什么、什么时候失效，drawWithContent 里不调用 drawContent 会发生什么？",
+          "original_line": 28,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 用 rememberTextMeasurer 在 drawWithCache 里绘制文本时，TextMeasurer 的缓存键包含哪些内容，容量怎么设置才合理？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 图表、粒子、手写这类持续绘制的场景什么时候该离开 Compose Canvas 转 SurfaceView，绘制回调的线程边界是什么？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Compose 外层动画请求高帧率后，内嵌 AndroidView 里的视频为什么不会跟着提帧，混合树里帧率请求按什么边界传播？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Compose 的每个 LayoutNode 都对应一个 Android RenderNode 吗？Modifier.graphicsLayer 一定创建离屏纹理吗？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 共享元素过渡的 Lookahead 布局是不是“第二次 GPU 渲染”，GraphicsLayer 是不是 Bitmap 缓存，元素数量有平台阈值吗？",
+          "original_line": 76,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] View.setRenderEffect 做模糊时 GPU 成本从哪来，它与窗口背景模糊是同一套机制吗？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] RuntimeShader 更新 uniform 后画面不动是什么原因，AGSL 着色器的构造与使用有哪些硬约束？",
+          "original_line": 100,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 按 Android 13 设备开发时，RuntimeColorFilter、RuntimeXfermode、getGpuHeadroom、HardwareBufferRenderer 这些效果相关 API 的可用状态是什么？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 11
+        }
+      ],
+      "evidence_gaps": [
+        "Compose 1.12.0、SurfaceView alpha、RuntimeShader/GPU headroom API 版本细节需以锁定 AndroidX/SDK 版本复核。"
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/09-图形与图像/16-花屏与显示异常.md",
+      "review": "reviewed",
+      "current_question_count": 20,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 花屏图案像紫蓝色法线贴图时，怎样确认包内资源是不是运行时显示的那张图？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "现 Q1（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 1
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 用户说“花屏”时，为什么不能直接判断是 GPU 或屏幕硬件故障？",
+          "original_line": 20,
+          "review": "reviewed",
+          "destination": "现 Q2（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 2
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 花屏复现记录至少需要哪些条件，为什么“偶发一次”不能直接交给某一层修复？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "现 Q3（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 3
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 花屏排查如何按“像素从哪里产生到哪里显示”建立故障边界？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "现 Q4（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 4
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 系统截屏正常而肉眼或外部录像可见花屏，能直接判定面板坏了吗？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "现 Q5（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 5
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么排查局部花屏前要先区分 View/Compose、TextureView 与 SurfaceView 的出图拓扑？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "现 Q6（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 6
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 应用窗口或游戏只有部分区域随机错块，怎样区分绘制错误、缓冲复用错误与合成错误？",
+          "original_line": 73,
+          "review": "reviewed",
+          "destination": "现 Q7（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 7
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 图像出现隔行错位、斜纹或绿紫色块时，怎样检查像素格式、stride 与 crop 契约？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "现 Q8（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 8
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 花屏伴随旧帧残影或画面撕裂时，acquire fence 与 release fence 分别该怎样检查？",
+          "original_line": 94,
+          "review": "reviewed",
+          "destination": "现 Q9（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 9
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 短暂出现错误裁剪、重影或露底时，如何判断是 layer transaction 与 buffer 更新不同步？",
+          "original_line": 104,
+          "review": "reviewed",
+          "destination": "现 Q10（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 10
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 只有特定图层组合花屏时，为什么要检查 HWC 的 DEVICE/CLIENT 合成选择？",
+          "original_line": 117,
+          "review": "reviewed",
+          "destination": "现 Q11（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 11
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 画面颜色异常但形状完整时，如何区分 YUV 转换、dataspace、HDR 与面板色彩问题？",
+          "original_line": 127,
+          "review": "reviewed",
+          "destination": "现 Q12（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 12
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 视频或相机预览区域花屏而应用其他 UI 正常，排查入口为何不同于普通 View？",
+          "original_line": 138,
+          "review": "reviewed",
+          "destination": "现 Q13（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 13
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 横向断裂与间歇卡一下怎样区分，FrameTimeline 能证明哪一种？",
+          "original_line": 152,
+          "review": "reviewed",
+          "destination": "现 Q14（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 14
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 花屏只在旋转、分辨率或刷新率切换时出现，应该核对哪些跨层状态？",
+          "original_line": 162,
+          "review": "reviewed",
+          "destination": "现 Q15（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 15
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 系统截屏正常但整块物理屏持续彩线或噪点，如何把问题推进到显示控制器与面板链路？",
+          "original_line": 173,
+          "review": "reviewed",
+          "destination": "现 Q16（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 16
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] AAOS 多屏或仪表出现花屏时，为什么必须先确定异常画面是否由 Android 渲染？",
+          "original_line": 184,
+          "review": "reviewed",
+          "destination": "现 Q17（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 17
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 花屏修复后怎样证明根因已消除，而不是只把画面暂时藏起来？",
+          "original_line": 195,
+          "review": "reviewed",
+          "destination": "现 Q18（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 18
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 花屏只在完全下电冷启动出现，Launcher 重启不出现，而且复现概率不稳定，能据此判断什么？",
+          "original_line": 206,
+          "review": "reviewed",
+          "destination": "现 Q19（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 19
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 替换一张法线贴图后，异常页面图案也跟着变化，能证明什么？为什么 Kanzi 会把法线贴图显示出来？",
+          "original_line": 223,
+          "review": "reviewed",
+          "destination": "现 Q20（保留）。",
+          "validation": "已通读题目与答案，未发现需去重或迁移的同目标题；待最终 cross-reference/diff 验收。",
+          "current_number": 20
+        }
+      ],
+      "evidence_gaps": [
+        "Q1/Q19/Q20 涉及 Kanzi 资源和运行时场景，最终根因需项目自身的包、材质、shader 与实机帧证据；题库按假设/证据边界表述，不能替代项目排查。"
+      ]
+    }
+  ],
+  "status": "in_progress",
+  "last_update": "2026-12-08：01 册逐题复核完成，合并刷新率重复题并删除重复线程概览；修订历史时间线与硬件层边界。当前专题共 307 题。"
+}

@@ -67,9 +67,10 @@ service 选项决定单个进程的退出、重启和分组启动行为。`class
 1. **critical**：服务在配置的崩溃窗口内反复退出时可触发 fatal 重启。Android 13 对应实现的默认窗口为 4 分钟，累计达到阈值后触发，具体阈值和开机完成前后的行为应以目标分支为准。支持 `window`、`target` 的新语法也需按目标 init 版本核实。
 2. **oneshot**：进程退出后不自动重启。省略时按常驻服务的默认重启策略处理。
 3. **disabled**：服务不随所属 class 的批量启动命令启动，仍可由显式 `start <name>` 拉起。bootanim 采用 `disabled` 与 `oneshot`，由 SurfaceFlinger 按需启动，窗口管理器在显示就绪后请求退出。
-4. **class 命令**：`class_start` 启动该类中可启动的服务。`class_stop` 停止并禁用该类服务。`class_reset` 停止该类服务但保留后续重新启动资格。
-5. **版本演进**：`writepid` 已由 init 文档标记为过时，应按目标版本迁移到 `task_profiles`。Android 14 起相关 task profile 可作用于整个进程。`updatable` 允许 APEX 中的同名服务定义覆盖基础定义，并会延迟该服务直到 APEX 激活。
-6. **排查入口**：`getprop | grep init.svc` 可查看服务状态属性。调试时可按目标分支支持情况使用 `init.svc_debug.no_fatal.<name>`，不要把调试属性留在量产配置中。
+4. **身份和资源**：`user`、`group`、`seclabel` 设置进程身份与安全上下文，`socket` 声明由 init 创建并传递的 socket，`oom_score_adjust` 等选项控制资源策略。`onrestart` 声明重启时执行的命令。
+5. **class 命令**：`class_start` 启动该类中可启动的服务。`class_stop` 停止并禁用该类服务。`class_reset` 停止该类服务但保留后续重新启动资格。
+6. **版本演进**：`writepid` 已由 init 文档标记为过时，应按目标版本迁移到 `task_profiles`。Android 14 起相关 task profile 可作用于整个进程。`updatable` 允许 APEX 中的同名服务定义覆盖基础定义，并会延迟该服务直到 APEX 激活。
+7. **排查入口**：`getprop | grep init.svc` 可查看服务状态属性。调试时可按目标分支支持情况使用 `init.svc_debug.no_fatal.<name>`，不要把调试属性留在量产配置中。
 
 
 **Q5: [learning] [tags:系统启动] 服务崩溃后 init 的 Reap 裁决按什么顺序处理？哪些情况会放大成整机重启？**
@@ -100,7 +101,7 @@ Android Init Language 有五种语句：Actions、Commands、Services、Options�
 3. **Imports**：`import <path>` 引用其他配置文件，是独立 section 而不是 action 内的命令。path 为目录时解析其中每个文件，不递归嵌套子目录。
 4. **LoadBootScripts 顺序**：ro.boot.init_rc 属性非空时只解析它指向的脚本。否则先解析 `/system/etc/init/hw/init.rc`，再依次解析 `/system/etc/init`、`/system_ext/etc/init`、`/vendor/etc/init`、`/odm/etc/init`、`/product/etc/init` 目录，同一目录内按文件名排序。厂商与 OEM 通过把自己的 rc 放进对应目录插入启动逻辑，而不是改主文件。
 5. **late_import 兼容**：目录解析失败（如分区尚未挂载）时记入 late_import_paths 供后续补加载。该机制只服务 Android Q 及更早的兼容场景，system_ext 不走 late_import。
-6. **解析产物与覆盖**：Service 实例存入 ServiceList，Action 实例存入 ActionManager。同名服务后加载覆盖先加载（OEM 定制入口）。命令执行顺序由触发器与 action 的解析顺序决定。
+6. **解析产物与覆盖**：Service 实例存入 ServiceList，Action 实例存入 ActionManager。同名服务默认被拒绝，后声明的服务只有显式使用 `override` 且满足 APEX 与 Treble 边界等条件时才能替换已有定义。命令执行顺序由触发器与 action 的解析顺序决定。
 
 语法细节以 AOSP `system/core/init/README.md` 为准。加载路径与 late_import 按 AAOS 13 `system/core/init/init.cpp` 的 LoadBootScripts 核对。
 
@@ -109,7 +110,7 @@ Android Init Language 有五种语句：Actions、Commands、Services、Options�
 
 一个 Action 可以有多个 property 触发器，但最多一个 event 触发器，多个触发器用 && 连接、须同时满足才入队。事件到来时，命中的 Action 按解析顺序追加到待执行队列尾部，命令随队列依次执行——因此同一触发器的多个 Action 的命令按文件顺序交错推进，而不是按触发器复杂度排序。
 
-1. **组合语法**：`on boot && property:true=true` 表示 event 触发器 boot 与 property 触发器 true=true 同时成立。property 触发器支持 = 与 != 两种比较。event 触发器是命名事件字符串，如 boot、late-init。
+1. **组合语法**：`on boot && property:true=true` 表示 event 触发器 boot 与 property 触发器 true=true 同时成立。Android 13 使用 `property:名称=值`，值可使用 `*` 通配；不能把 `!=` 当作受支持的比较语法。event 触发器是命名事件字符串，如 boot、late-init。
 2. **入队时机**：event 触发器经 QueueEventTrigger 入事件队列，property 触发器经属性变化回调 QueuePropertyChange 入队。匹配到的 action 追加到待执行队列尾部，不立即执行，已在队列中的 action 不重复入队。
 3. **顺序示例**：rc 中依次写 `on boot`（setprop a 1、setprop b 2）、`on boot && property:true=true`（setprop c 1、setprop d 2）、`on boot`（setprop e 1、setprop f 2）。boot 发生且 true=true 时执行顺序为 a、b、c、d、e、f。true 不为 true 时为 a、b、e、f。示例中 a–f 是为观察顺序而设的占位属性名，值仅作标记，无实际语义。
 4. **执行粒度**：队列中每个 action 的命令逐条执行，init 在相邻命令之间处理设备事件、属性设置与服务重启。长命令会推迟同队列后续 action 的命令。
@@ -129,16 +130,7 @@ rc 的解析产物落在四个类里：Service 与 Action 是"一条配置"的�
 定位 init 行为时按"配置条目 → 登记表 → 执行队列"三层找：服务不重启看 Service 的 flags 与 Reap，命令不执行看 ActionManager 的队列与触发器匹配。字段按 AAOS 13 service.h、service_list.h、action.h、action_manager.h 核对。文章（android-14.0.0_r9）把 Action 的 oneshot_ 误注为服务重启开关，已按源码纠正。
 
 
-**Q9: [learning] [tags:系统启动] service 声明里最常用的选项有哪些？init 的重启策略是怎样的？**
-
-常用选项：`critical`（关键服务）、`oneshot`（一次性，退出不重启）、`disabled`（不随 class 启动，需显式 start）、`user`/`group`（运行身份）、`seclabel`（SELinux 域）、`socket`（由 init 代建 socket 并传 fd）、`onrestart`（本服务重启时执行的命令）、`ioprio`/`oom_score_adj` 等资源属性。
-
-1. **重启策略**：非 oneshot 服务退出后 init 默认自动重启。`onrestart` 允许声明“重启前要做的事”（如 stop 依赖服务）。
-2. **关键约束**：critical 服务按“窗口期内的崩溃次数”判定（默认 4 分钟 4 次），超限触发整机重启——这是 boot loop 的机制源头。
-3. **实践**：服务“起来又立刻退、反复重启”时，先读 init 日志里的退出码与 onrestart 执行记录，再查它依赖的前置服务是否就绪。
-
-
-**Q10: [learning] [tags:系统启动] init.rc 中 oneshot 服务退出后会发生什么？**
+**Q9: [learning] [tags:系统启动] init.rc 中 oneshot 服务退出后会发生什么？**
 
 oneshot 的含义只有一句话：退出后不重启。AAOS13 `system/core/init/README.md` 对它的定义是 "Do not restart the service when it exits"。省略 oneshot 的服务退出后由 init 自动重启，两者的差别全在退出这一刻。
 
@@ -152,16 +144,16 @@ oneshot 的含义只有一句话：退出后不重启。AAOS13 `system/core/init
 oneshot 标志还能在运行时切换：ctl.oneshot_on 和 ctl.oneshot_off 属性可打开或关闭指定服务的 oneshot，lazy HAL 按需实例化服务用的就是这个机制。
 
 
-**Q11: [learning] [tags:系统启动] init 对 critical 服务的“4 分钟 4 次”判定是怎么实现的？进入重启前后发生什么？**
+**Q10: [learning] [tags:系统启动] init 对 critical 服务的“4 分钟 4 次”判定是怎么实现的？进入重启前后发生什么？**
 
-init 为每个 critical 服务维护崩溃计数与时间窗：服务意外退出时计数加一，init 会等待一个退避间隔（指数增长）再重启。若计数在窗口内达到阈值（默认 4 分钟内 4 次），init 判定系统进入不可恢复状态，执行有序重启流程——同步属性、通知关键进程，最后触发整机重启（reboot），并在下次开机继续监督。
+Android 13 为 critical 服务维护退出计数与时间窗。开机完成后，窗口内退出超过 4 次（第 5 次）可触发 fatal；开机完成前也需超过 4 次，但不按窗口重置。实际重启目标和是否跳过 fatal 还受服务声明及调试配置影响。
 
-1. **与 boot loop 的关系**：每次开机同一 critical 服务都崩满 4 次，就会形成“开机几分钟即重启”的循环——这就是 boot loop 判据的 init 侧机制（现象层的分层判断见本册 boot loop 题）。
+1. **与 boot loop 的关系**：若每次开机都触发 critical 服务 fatal，设备可能形成反复重启，应结合实际退出次数与 init 日志判断。
 2. **排障**：init 日志中 "critical process ... exiting" 与 "rebooting because critical process" 是直接证据。崩溃服务自身的 tombstone 说明根因。
-3. **边界**：阈值是 init 编译期/属性口径，不随服务声明变化。非 critical 服务崩溃不会触发整机重启，只按策略重启自身。
+3. **边界**：窗口和重启目标可由 `critical` 选项配置。非 critical 服务也可能因显式 `reboot_on_failure` 等策略触发设备重启。
 
 
-**Q12: [learning] [tags:系统启动] 属性服务（property service）是怎么实现的？谁能写哪些属性由什么决定？**
+**Q11: [learning] [tags:系统启动] 属性服务（property service）是怎么实现的？谁能写哪些属性由什么决定？**
 
 属性是 init 维护的一块共享内存区域（属性域）加一个 Unix 域 socket 服务：读取方直接 mmap 共享内存零拷贝读取。写入方（任何进程）把写请求发到 init 的属性 socket，由 init 校验后统一写内存并持久化。权限模型由 SELinux 决定——每个属性前缀对应可写的域（`ctl.*` 控制命令、`ro.` 不可改、`persist.*` 落盘、vendor 前缀归 vendor 域），策略不允许时写入被静默拒绝。
 
@@ -170,16 +162,16 @@ init 为每个 critical 服务维护崩溃计数与时间窗：服务意外退�
 3. **边界**：persist 属性的落盘与开机恢复是独立机制，见本册 persist 题。
 
 
-**Q13: [learning] [tags:系统启动] on property 触发器如何编排启动时序？late_start 为什么是经典案例？**
+**Q12: [learning] [tags:系统启动] on property 触发器如何编排启动时序？late_start 为什么是经典案例？**
 
-init 在属性变化时检查所有以 `on property:<name>=<value>` 声明的 action，满足则把其中的命令入队执行——启动时序因此可以完全用属性当“就绪信号”来编排。经典案例是 `late_start`：加密设备开机时 /data 尚不可用，vold 完成解密后设置属性，init 命中对应触发器执行 `class_start late_start`，一次性拉起所有依赖 /data 的服务（网络、UI 服务群等）。
+init 在属性变化时匹配 `on property:<name>=<value>` 声明，满足条件的 action 进入队列。属性可作为启动条件，但不能代替服务自身的就绪与失败处理。`late_start` 的触发与 class 组成因 Android 版本和产品配置而异，FBE 设备不必等待用户解锁 CE 存储才启动完整框架。
 
 1. **编排价值**：服务声明成 class，用属性触发批量启动，比在 rc 里硬编码先后关系更可组合。
-2. **排障**：某类服务“开机不启动”，先查它所属 class 是否已被 class_start（加密分支漏触发是最常见根因），再看属性链是否走到。
+2. **排障**：某类服务未启动时，先查所属 class 是否被 `class_start`、服务是否 disabled，以及相关触发条件是否满足。
 3. **边界**：属性触发是启动编排手段，不是通用 IPC——高频通知应走 Binder 或 socket，而非刷属性。
 
 
-**Q14: [learning] [tags:系统启动] vendor 分区的 init 脚本与属性是怎么注入启动的？vendor_init 是什么？**
+**Q13: [learning] [tags:系统启动] vendor 分区的 init 脚本与属性是怎么注入启动的？vendor_init 是什么？**
 
 init 会加载 `/vendor/etc/init` 等目录中的厂商脚本，按相同的 rc 模型处理服务与触发器。**vendor_init 是受限的 init 子进程及其 SELinux 域**，用于限制厂商脚本对系统内部资源的访问，并非早期厂商属性加载机制的名称。
 
@@ -190,7 +182,7 @@ init 会加载 `/vendor/etc/init` 等目录中的厂商脚本，按相同的 rc 
 服务由哪个触发器启动取决于设备配置，不能假定所有厂商 HAL 都在 Zygote 之前启动。依据：Android Vendor init 文档及 AAOS 13 `system/core/init/subcontext.cpp`。
 
 
-**Q15: [learning] [tags:系统启动] init 的关键触发阶段（early-init → boot）各对应什么动作？**
+**Q14: [learning] [tags:系统启动] init 的关键触发阶段（early-init → boot）各对应什么动作？**
 
 init 的内置触发器构成启动的“主干时间轴”，rc 里所有 action 都挂在这些阶段上：
 
@@ -200,13 +192,13 @@ init 的内置触发器构成启动的“主干时间轴”，rc 里所有 actio
 4. **post-fs**：分区就绪后的目录与链接整理。
 5. **late-fs**：挂载 /data 的前置阶段（加密设备在此等待密钥准备）。
 6. **post-fs-data**：/data 可用后，创建数据目录、装载 persist 属性、启动依赖数据的服务。
-7. **zygote-start**：`class_start main` 拉起 zygote（含加密分支的延迟语义）。
+7. **zygote-start**：Android 13 的对应动作按加密状态条件显式执行 `start zygote` 等命令；具体配置依设备版本而变。
 8. **boot**：启动收尾的非关键服务与剩余 class（late_start 语义在该阶段补齐）。
 
 把卡点定位到“某个阶段”是开机排障的第一步：读 init 日志的 "processing action (early-init)" 等行即可画出时间轴。
 
 
-**Q16: [learning] [tags:系统启动] persist.* 属性是怎么持久化的？开机后什么时候恢复可用？**
+**Q15: [learning] [tags:系统启动] persist.* 属性是怎么持久化的？开机后什么时候恢复可用？**
 
 `persist.*` 属性可由属性服务持久保存，Android 13 在 `/data` 准备好后加载已保存的值。加载之前，早期代码可能读到默认值、先前设置的值或空值，不能假定持久值已经恢复。
 
@@ -217,7 +209,7 @@ init 的内置触发器构成启动的“主干时间轴”，rc 里所有 actio
 依据：AAOS 13 `system/core/rootdir/init.rc` 和 `system/core/init/property_service.cpp`。
 
 
-**Q17: [learning] [tags:系统启动] init 代建的 socket 是怎么用的？为什么很多守护进程的通信入口由 init 创建？**
+**Q16: [learning] [tags:系统启动] init 代建的 socket 是怎么用的？为什么很多守护进程的通信入口由 init 创建？**
 
 Android 13 的 service 声明可以让 init 在启动服务时创建 `/dev/socket/` 下的 Unix 域 socket，并把描述符传给服务。这样 socket 的名称和权限可由 init 配置，服务无须自行创建同一个入口。
 
@@ -226,251 +218,3 @@ Android 13 的 service 声明可以让 init 在启动服务时创建 `/dev/socke
 3. **排查时序**：socket 在服务启动时创建，并不保证任意更早的连接都会成功。连接失败或排队取决于入口是否创建、是否监听及服务状态，应结合实际 rc 声明与日志判断。
 
 依据：AAOS 13 `system/core/init/README.md` 中的 service socket 选项。
-
-
-**Q18: [learning] [tags:Android.bp] system/core/init/Android.bp 中的 defaults、soong_config_module_type 和构建变量如何改变模块配置？**
-
-defaults 模块集中保存多个模块共用的编译属性与依赖。`soong_config_module_type` 则把指定类型的属性开放给 Soong 配置变量。`init_defaults` 让 init 相关模块共享安全编译选项、库依赖和按构建变体调整的宏定义。
-
-下面摘出原文件中的配置类型、构建变体和 Soong 配置变量。为突出属性关系，默认编译参数和部分宏列表已省略：
-
-```bp
-soong_config_module_type {
-    name: "libinit_cc_defaults",
-    module_type: "cc_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: ["PRODUCT_INSTALL_DEBUG_POLICY_TO_SYSTEM_EXT"],
-    properties: ["cflags"],
-}
-
-libinit_cc_defaults {
-    name: "init_defaults",
-    // sanitize、依赖、visibility 和 uml 分支等属性省略
-    cflags: ["-DINSTALL_DEBUG_POLICY_TO_SYSTEM_EXT=0"],
-    product_variables: {
-        debuggable: {
-            cppflags: [
-                "-UALLOW_FIRST_STAGE_CONSOLE",
-                "-DALLOW_FIRST_STAGE_CONSOLE=1",
-                // 其他调试宏省略
-            ],
-        },
-        eng: {
-            cppflags: ["-USHUTDOWN_ZERO_TIMEOUT", "-DSHUTDOWN_ZERO_TIMEOUT=1"],
-        },
-    },
-    soong_config_variables: {
-        PRODUCT_INSTALL_DEBUG_POLICY_TO_SYSTEM_EXT: {
-            cflags: [
-                "-UINSTALL_DEBUG_POLICY_TO_SYSTEM_EXT",
-                "-DINSTALL_DEBUG_POLICY_TO_SYSTEM_EXT=1",
-            ],
-        },
-    },
-    bootstrap: true,
-}
-```
-
-1. **定义可配置 defaults 类型**：`libinit_cc_defaults` 包装 `cc_defaults`，将配置命名空间设为 `ANDROID`，允许布尔变量 `PRODUCT_INSTALL_DEBUG_POLICY_TO_SYSTEM_EXT` 修改 `cflags`。实例 `init_defaults` 列出警告选项、`-Werror`、线程安全检查、若干安全相关宏及 signed-integer-overflow 检查。它把 `static_libs` 与 `shared_libs` 分开声明，例如静态依赖含 `libavb`、`libxml2` 和 sysprop 库，共享依赖含 `libbase`、`libcutils`、`liblog` 和 `libselinux`。`bootstrap: true` 允许该模块使用非 APEX 版本的库，适用于 APEX 激活前启动的程序。defaults 本身仅对子包可见。
-2. **应用产品构建变量**：`debuggable` 变体通过先 `-U` 再 `-D` 的编译参数重新定义宏，启用首阶段控制台、本地属性覆盖、宽松 SELinux、panic 后重启 bootloader、可写 kmsg 等调试行为。`eng` 变体启用零超时关机宏。`uml` 变体定义 `USER_MODE_LINUX`。这些是编译期选择，不是设备运行时动态开关。
-3. **应用 Soong 配置变量**：当 `PRODUCT_INSTALL_DEBUG_POLICY_TO_SYSTEM_EXT` 为真时，`cflags` 先取消默认的 `INSTALL_DEBUG_POLICY_TO_SYSTEM_EXT=0`，再定义为 `1`。该属性能否生效还取决于产品配置是否为 `ANDROID` 命名空间提供了对应值。
-4. **控制首阶段安装**：`init_first_stage_cc_defaults` 包装另一个 `cc_defaults` 类型，只开放 `installable`。当 `BOARD_BUILD_SYSTEM_ROOT_IMAGE` 或 `BOARD_USES_RECOVERY_AS_BOOT` 为真时，将 `init_first_stage_defaults` 的 `installable` 设为 `false`。源码注释说明这是为了避免 system-as-root 时覆盖已有符号链接。
-5. **通过 defaults 复用**：模块在 `defaults` 中引用相应 defaults 实例后，才继承其中允许配置的属性。具体模块仍可在自己的属性或 `target` 分支中添加变体专属配置。阅读时应分别追踪 defaults 定义、实例覆盖条件和消费模块，不能把 defaults 名称误当成可执行模块。
-
-首阶段的安装条件由另一个自定义 defaults 类型表达，源码关键部分如下：
-
-```bp
-soong_config_module_type {
-    name: "init_first_stage_cc_defaults",
-    module_type: "cc_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: ["BOARD_BUILD_SYSTEM_ROOT_IMAGE", "BOARD_USES_RECOVERY_AS_BOOT"],
-    properties: ["installable"],
-}
-
-init_first_stage_cc_defaults {
-    name: "init_first_stage_defaults",
-    soong_config_variables: {
-        BOARD_BUILD_SYSTEM_ROOT_IMAGE: { installable: false, },
-        BOARD_USES_RECOVERY_AS_BOOT: { installable: false, },
-    },
-}
-```
-
-**Q19: [learning] init_first_stage 与 init_second_stage 在 system/core/init/Android.bp 中如何区分源码、链接方式和安装目标？**
-
-两个模块都生成名为 `init` 的不同构建变体产物，但承担不同启动阶段：`init_first_stage` 是放入 ramdisk 根目录的静态可执行文件，`init_second_stage` 则以 `main.cpp` 和 `libinit` 组成，并按 platform 或 recovery 目标选择附属文件与依赖。
-
-下面是首阶段链接与安装属性，以及第二阶段 recovery 分支的源码摘录。源码列表、静态库清单和其他属性为突出差异而省略：
-
-```bp
-cc_binary {
-    name: "init_first_stage",
-    stem: "init",
-    defaults: ["init_first_stage_defaults"],
-    static_executable: true,
-    system_shared_libs: [],
-    required: ["adb_debug.prop"],
-    ramdisk: true,
-    install_in_root: true,
-}
-
-cc_binary {
-    name: "init_second_stage",
-    recovery_available: true,
-    stem: "init",
-    static_libs: ["libinit"],
-    srcs: ["main.cpp"],
-    target: {
-        recovery: {
-            cflags: ["-DRECOVERY"],
-            exclude_static_libs: ["libxml2"],
-            exclude_shared_libs: ["libbinder", "libutils"],
-            required: [
-                "init_recovery.rc",
-                "ueventd.rc.recovery",
-                "e2fsdroid.recovery",
-                "make_f2fs.recovery",
-                "mke2fs.recovery",
-                "sload_f2fs.recovery",
-            ],
-        },
-    },
-}
-```
-
-1. **首阶段源码与链接**：`init_first_stage` 使用首阶段挂载、设备发现、SELinux 标签和切换根目录等源码。将多项底层库列入 `static_libs`，设置 `static_executable: true`，并将 `system_shared_libs` 设为空列表，以构建不自动链接系统默认共享库集合的静态可执行文件。
-2. **首阶段安装位置**：模块设置 `ramdisk: true` 和 `install_in_root: true`，将产物放在 ramdisk 根目录。`stem: "init"` 使文件名为 `init`。它还将 `adb_debug.prop` 设为必需模块，并在调试 ramdisk 注释所述场景中提供 adb root 支持。
-3. **首阶段变体配置**：`debuggable` 与 `eng` 分支按前述宏配置改变编译行为。`sanitize` 启用 signed-integer-overflow 检查并关闭 hwaddress 检查，源码注释给出的原因是首阶段运行环境可能没有标准输出、标准错误或 `/proc`。
-4. **第二阶段及 recovery**：`init_second_stage` 声明 `recovery_available: true`。platform 目标要求 `init.rc`、`ueventd.rc`、`e2fsdroid`、`extra_free_kbytes.sh`、`make_f2fs`、`mke2fs` 和 `sload_f2fs`。recovery 目标增加 `-DRECOVERY`，排除 `libxml2`、`libbinder` 和 `libutils` 等指定依赖，并改用 `init_recovery.rc`、`ueventd.rc.recovery` 及带 `.recovery` 后缀的文件系统工具。`libinit` 自身也提供 recovery 变体，并在该变体排除 `libxml2`、`apex-info-list`、`libbinder` 和 `libutils`。
-5. **文件名与模块名**：Soong 模块名分别是 `init_first_stage` 和 `init_second_stage`，两者的 `stem` 都是 `init`。模块名用于构建图和依赖引用，`stem` 用于产物文件名。不能仅凭产物文件名判断它属于哪个阶段。
-
-分析这类属性时要区分“模块可在哪种变体构建”“编译成什么形态”和“安装到哪个镜像位置”：`recovery_available`、`target.recovery`、`static_executable` 与 `ramdisk`/`install_in_root` 分别回答不同问题。
-
-**Q20: [learning] system/core/init/Android.bp 如何构建 init 测试、主机校验工具和生成文件？**
-
-该文件把设备测试、基准测试、测试辅助库、主机校验程序与生成规则声明为不同模块。它们复用部分 init 源码或 defaults，但目标平台、依赖和用途不同，不能把它们都当作设备启动程序。
-
-先看测试模块和生成规则的实际声明。以下代码保留关键字段，测试源码清单以及主机 defaults 的其他属性与依赖项有所省略：
-
-```bp
-cc_test {
-    name: "CtsInitTestCases",
-    defaults: ["init_defaults"],
-    require_root: true,
-    compile_multilib: "both",
-    multilib: {
-        lib32: { suffix: "32", },
-        lib64: { suffix: "64", },
-    },
-    static_libs: ["libinit"],
-    test_suites: ["cts", "device-tests"],
-}
-
-genrule {
-    name: "generated_stub_builtin_function_map",
-    tool_files: ["host_builtin_map.py"],
-    out: ["generated_stub_builtin_function_map.h"],
-    srcs: ["builtins.cpp", "check_builtins.cpp"],
-    cmd: "$(location host_builtin_map.py) --builtins $(location builtins.cpp) --check_builtins $(location check_builtins.cpp) > $(out)",
-}
-```
-
-主机侧模块共享的配置和消费者如下：
-
-```bp
-cc_defaults {
-    name: "init_host_defaults",
-    host_supported: true,
-    generated_headers: [
-        "generated_stub_builtin_function_map",
-        "generated_android_ids",
-    ],
-    target: {
-        android: { enabled: false, },
-        darwin: { enabled: false, },
-    },
-}
-
-cc_binary {
-    name: "host_init_verifier",
-    defaults: ["init_host_defaults"],
-    srcs: init_common_sources + init_host_sources,
-}
-```
-
-1. **设备测试**：`CtsInitTestCases` 是 `cc_test`，继承 `init_defaults`，声明 `require_root: true`，并用 `compile_multilib: "both"` 和 `multilib` 为 32 位、64 位变体设置后缀。它编译多项 init 单元测试，静态依赖 `libinit`，并登记到 `cts` 与 `device-tests` 测试套件。
-2. **基准测试与辅助库**：`init_benchmarks` 是静态依赖 `libinit` 的 `cc_benchmark`。`libinit_test_utils_libraries_defaults` 集中测试辅助库的共享依赖。`libinit_test_utils` 复用通用源码和测试服务工具源码，整合 `libcap`，导出 `test_utils/include`，供测试代码使用。
-3. **生成头文件**：`generated_stub_builtin_function_map` 是 `genrule`，以 `host_builtin_map.py` 为工具、以 `builtins.cpp` 和 `check_builtins.cpp` 为输入，运行命令生成 `generated_stub_builtin_function_map.h`。命令中的 `$(location ...)` 引用已声明输入/工具路径，`$(out)` 指向声明的输出。主机 defaults 再通过 `generated_headers` 消费生成头文件。
-4. **主机 defaults 与工具**：`init_host_defaults` 设置 `host_supported: true`，集中指定主机编译选项、依赖、Lite Proto 配置和生成头文件，并在 `target.android`、`target.darwin` 中禁用对应目标。`host_init_verifier` 复用通用源码与主机校验器源码。`libinit_host` 则构建可复用的主机静态库、导出当前目录头文件，并将 Proto 头文件导出给可见消费者。
-5. **可见性与脚本模块**：`libinit_host` 的 `visibility` 限定其可被 `system/apex/tools` 子树引用。`init_second_stage` 的可见性另行允许 Virtualization 的 microdroid 子树使用。`extra_free_kbytes.sh` 通过 `sh_binary` 声明为 Shell 脚本模块，其 `src` 指向源码脚本。
-
-阅读生成链路时，应从 `genrule` 的输入、工具、命令和输出追到消费它的 `generated_headers`。阅读主机工具时，则继续检查 host defaults、目标禁用分支和 `visibility`，以判断它构建在哪个平台以及哪些模块能依赖它。
-
-**Q21: [learning] 阅读 system/core/init/Android.bp 时，源码变量、libinit、phony 模块和 init_second_stage 如何组成模块依赖图？**
-
-这个文件先定义可复用的源码集合和许可，再由具体 Soong 模块组合成库、可执行文件与别名目标。变量本身不是模块。只有被模块的 `srcs`、`defaults` 等属性引用后，才参与相应模块的构建图。
-
-先看包许可和源码集合怎样进入静态库。下面保留了原文件的关键声明，源码数组中的其他项目用注释标出。模块其余属性也未列出：
-
-```bp
-package {
-    default_applicable_licenses: ["system_core_init_license"],
-}
-
-license {
-    name: "system_core_init_license",
-    visibility: [":__subpackages__"],
-    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
-    license_text: ["NOTICE"],
-}
-
-init_common_sources = [
-    "action.cpp",
-    "action_manager.cpp",
-    // 其余通用源码项省略
-]
-init_device_sources = [
-    "block_dev_initializer.cpp",
-    "bootchart.cpp",
-    // 其余设备源码项省略
-]
-
-cc_library_static {
-    name: "libinit",
-    defaults: ["init_defaults", "selinux_policy_version"],
-    srcs: init_common_sources + init_device_sources,
-    generated_sources: ["apex-info-list"],
-    whole_static_libs: [
-        "libcap",
-        "com.android.sysprop.apex",
-        "com.android.sysprop.init",
-    ],
-}
-```
-
-再看入口二进制和 phony 目标的关键字段：
-
-```bp
-phony {
-    name: "init",
-    required: ["init_second_stage"],
-}
-
-cc_binary {
-    name: "init_second_stage",
-    stem: "init",
-    static_libs: ["libinit"],
-    srcs: ["main.cpp"],
-    symlinks: ["ueventd"],
-    // recovery_available、defaults、target 和 visibility 等其他属性省略
-}
-```
-
-1. **包与许可**：`package` 将 `system_core_init_license` 设为默认适用许可。`license` 模块登记 Apache-2.0 类型和 `NOTICE` 文本，并将可见范围限制在子包。
-2. **源码集合**：`init_common_sources` 保存解析器、服务、属性、事件和通用工具等共享源码。`init_device_sources` 保存设备启动、挂载、属性服务和设备事件等实现。`init_host_sources` 保存主机侧导入解析与校验器源码。Soong 列表表达式可将这些集合与额外文件拼接。
-3. **设备静态库**：`libinit` 是 `cc_library_static`，把通用源码与设备源码编成静态库，并通过 `defaults` 继承 `init_defaults` 和 `selinux_policy_version`。`generated_sources` 加入生成的 `apex-info-list`。`whole_static_libs` 整合 `libcap` 与两个 sysprop 静态库。`header_libs` 引用 `bootimg_headers`。Proto 配置使用 Lite 实现并导出生成头文件。恢复模式有单独的依赖和生成源码排除配置。
-4. **可执行模块**：`init_second_stage` 是 `cc_binary`，用 `main.cpp` 作为入口源码并静态依赖 `libinit`。模块名用于 Soong 构建依赖，`stem: "init"` 指定产物文件名。`symlinks: ["ueventd"]` 声明安装时关联的符号链接。
-5. **phony 别名**：名为 `init` 的 phony 模块通过 `required` 声明构建目标需关联 `init_second_stage`。`init_system` 也以 `required` 关联它。`required` 是模块构建/安装关联，不是 C++ 链接依赖。phony 自身不编译源码或产生可执行文件。
-
-因此，查看 Soong 依赖时要从具体模块的属性向外追踪：例如请求 `init` 会关联到 `init_second_stage`，后者再依赖 `libinit`，而 `libinit` 的 `srcs` 和 defaults 决定参与编译的源码与公共配置。

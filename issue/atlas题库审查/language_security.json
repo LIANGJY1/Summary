@@ -1,0 +1,4024 @@
+{
+  "status": "in_progress",
+  "scope": "04-language except Java serialization coordinated with root; 09-security except already edited digital signature chapter",
+  "files": [
+    {
+      "path": "knowledge-base/04-language/C++/01-语言基础.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；合并重复的头文件副本题至内部链接题，后续编号顺延。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] C++ 命名空间如何组织名称、区分同名实体并控制名称查找？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] C++ 的翻译单元是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] 内部链接是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] static 关键字在不同位置分别起什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 什么是词法记号（token）？标识符与它是什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 字符串字面量在翻译中如何处理？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 注释在翻译中如何处理？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] int carrots; 是声明还是定义？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] carrots = 25; 做了什么，赋值表达式还有什么结果？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 编程范式是什么，C++ 支持哪些范式？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] C++ 中的类和对象分别是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 为什么 <iostream> 与 <unistd.h> 的扩展名不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] C 头文件在 C++ 中有哪些对应写法？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q13",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] C 程序通常如何生成机器码？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q14",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] C/C++ 程序运行时通常依赖哪些支持？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q15",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] C++ 程序的可移植性如何体现，与 Java 有何差异？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q16",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] int main()、int main(void) 和 void main() 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q17",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] main() 需要显式写 return 0; 吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q18",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] freestanding C++ 程序必须定义 main() 吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q19",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] _tmain() 是什么，能否用于标准 C++ 程序？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q20",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] Linux hosted 程序如何从 ELF 入口执行到 main？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q21",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] std::cout 是对象吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q22",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] std::cout 输出字符串和整数时有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q23",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 流插入运算符为什么可以连续使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q24",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[done] std::cerr 与 std::endl 如何刷新输出？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q25",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[done] std::cout 输出后程序阻塞，如何确保内容已刷新？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q26",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] std::cin.get() 放在程序末尾有什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q27",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 头文件中的独立副本是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q3",
+          "validation": "每题题干与答案已复核；合并重复的头文件副本题至内部链接题，后续编号顺延。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 外部链接是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q28",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] C++ 的作用域是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q29",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 声明与定义有什么区别，extern 一定只是声明吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q30",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] C++ 的内部链接、外部链接和无链接分别是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q31",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 作用域、链接性、存储期和生命周期如何区分？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q32",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] const、extern 和 inline 如何影响命名空间作用域变量的链接性？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q33",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] 未命名命名空间与 static 如何限制跨文件名称？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q34",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] 单一定义规则是什么，头文件保护宏能防止哪些重复定义？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q35",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 37,
+          "original_title": "[learning] 头文件中的 inline 函数和 inline 变量为什么可以被多个源文件包含？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q36",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 38,
+          "original_title": "[learning] 名称隐藏是什么，如何访问被隐藏的外层名称？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q37",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 39,
+          "original_title": "[learning] 自动、静态、线程和动态存储期各表示什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q38",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 40,
+          "original_title": "[learning] 跨文件编译时，未声明、未定义和重复定义分别会发生什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q39",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 41,
+          "original_title": "[learning] extern \"C\" 与变量声明中的 extern 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q40",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 42,
+          "original_title": "[learning] C++20 模块链接与内部链接、外部链接有什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/01-语言基础.md#Q41",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/02-编译与链接.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；头文件保护宏题并入重复包含题，删去重复章节并同步编号。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] C++ 源代码如何经过构建阶段变成可执行文件？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] C++ 源文件扩展名由谁决定？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 编译器 listing 与构建源文件清单有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] 多文件的 C++ 工程为什么需要头文件？声明在编译和链接阶段各起什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] C++ 预处理器由谁运行，#include <iostream> 会做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] #include \"util.h\" 与 #include <util.h> 的搜索范围有何不同，项目头文件应该用哪种？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] 头文件中的 #pragma once 是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] 头文件中的 #ifndef、#define、#endif 有何作用？#pragma once 能否替代？",
+          "review": "merged",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q7",
+          "validation": "每题题干与答案已复核；头文件保护宏题并入重复包含题，删去重复章节并同步编号。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] C++ 的 #include 与 Java 的 import 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] 如何用 g++ 编译 C++ 程序并运行生成的可执行文件？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[done] 用 g++ 编译并静态链接多个源文件时，各选项做什么？为什么产物通常比动态链接的大？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] file 和 ldd 能否证明程序可作为 initramfs 的 /init 启动？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/02-编译与链接.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/03-POSIX接口.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；pause 与 SIGCHLD 回收题并入 pause/wait 对比题。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] POSIX 接口是什么？C++ 程序何时使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] C++ 调用 POSIX 函数需要包含什么头文件、链接什么库？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] mode_t 是什么，如何表示套接字文件权限？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] POSIX mkdir() 如何创建目录并处理权限与已存在路径？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] fork 是什么？C++ 程序如何使用它创建子进程？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] exec 家族如何选择参数、环境和路径策略？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 如何用 fork 和 execv 创建服务进程？何时可以不 fork 直接 execv？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 什么时候使用 exit()，什么时候使用 _exit()？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 什么是僵尸进程，如何消除？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] wait() 解析？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[done] pause() 解析？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] pause() 和 wait() 有什么区别，分别什么时候使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] pause() 配合信号处理函数能替代 wait() 回收子进程吗？",
+          "review": "merged",
+          "destination": "knowledge-base/04-language/C++/03-POSIX接口.md#Q12",
+          "validation": "每题题干与答案已复核；pause 与 SIGCHLD 回收题并入 pause/wait 对比题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/04-函数与类型.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 函数有返回值与 void 返回类型有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] char **argv 与 char *argv[] 形参为何等价？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么调用函数前必须让编译器看到它的声明？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 为什么 C++ 函数链接名可能和源码函数名不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] C++ 为什么提供多种整型以及有符号、无符号类型？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] short、int、long 为什么不是固定字节数，如何查询取值范围？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] int a{7}、int b = {12} 和 int c{} 分别表示什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 函数内的 int value; 未初始化就读取会怎样，Java 又如何处理？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] C++ 如何确定整数字面量的类型？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] char 一定表示 ASCII 字符吗，为什么不用 int 存字符？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] C++ 数字转义怎样书写？\\0x8 为什么错误？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 码点、编码与通用字符名有何关系？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] wchar_t、char16_t、char32_t 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q13",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 'M' 和 \"MM\" 的类型与内容有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q14",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 为什么定义常量时通常用 const 或 constexpr，而不是 #define？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q15",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 浮点数通常如何表示，为什么十进制小数可能不精确？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q16",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] float、double 和 long double 的精度有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q17",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 为什么 float 运算 11.17f + 50.25f 可能显示近似值？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q18",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 运算符优先级和结合性分别决定什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q19",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 什么是窄化转换，列表初始化如何阻止它？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q20",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] auto 如何根据初始化表达式推导类型？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q21",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[done] static_cast 和 reinterpret_cast 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/04-函数与类型.md#Q22",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/05-数组与字符串.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 内建数组有哪些基本特征？如何声明和初始化？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 何时可以省略数组长度？字符串数组为什么常用这种写法？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么 long values[] = {25, 92, 3.0}; 会编译失败？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] std::vector 和 std::array 与内建数组有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] C 风格字符串如何区别于字符数组与字符串字面量？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] 如何使用 std::strcmp() 比较 C 风格字符串？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] sizeof 与 std::strlen() 分别测量字符串的什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] char*、字符数组和字符串字面量在 std::cout 中如何输出？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 为什么通常优先使用 std::string，它如何赋值和拼接？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] C++ 原始字符串的 R\"(...)\" 和自定义定界符有什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 如何用 std::cin.getline() 和 std::cin.get() 安全地读取一行？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 为什么先用 std::cin >> year 再用 getline，会读到空行？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 如何用 std::istringstream 解析字符串中空白分隔的多个值？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q13",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 如何使用 std::atoi 把 C 风格字符串转换成 int？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q14",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[done] std::strtol 如何将字符串按指定进制转换为整数？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q15",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] std::memcpy 的参数和使用边界是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/05-数组与字符串.md#Q16",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/06-自定义类型.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 如何解析一个 C++ struct 定义？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 结构体与数组如何组织数据？定义结构体类型会创建对象吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 函数内外定义结构体类型有何作用域差异？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] C++ 的结构体可以定义成员函数和构造函数吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] C++ 中 struct 与 class 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 结构体的列表初始化有什么规则，何时会拒绝初始化？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 能否在定义结构体时同时定义对象？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 标准 C++ 支持匿名结构体吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 链表节点为什么用指针自引用，而不能直接包含同类型成员？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 结构体前向声明之后、完整定义之前，能用这个类型做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 结构体位字段能否保证成员按指定比特布局？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 结构体作为函数参数，应该按值传递还是按 const 引用传递？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 什么是标准布局结构体，它有什么实际用途？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q13",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] union 与 struct 的存储和使用方式有什么不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q14",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 匿名共同体如何让成员直接出现在外层作用域？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q15",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 枚举项的值如何确定？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q16",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 枚举与整数之间有哪些隐式转换规则？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q17",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 整数可以显式转换为枚举吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q18",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] sockaddr_un addr{}; 是什么语法，初始化后如何使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/06-自定义类型.md#Q19",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/07-指针与内存.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 变量和指针分别表示什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] int *ptr 的声明如何理解，星号对多个变量声明有何影响？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] int* ptr = &value; 初始化了指针还是指针所指对象？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 未初始化的指针为什么不能读取或解引用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 为什么不能直接把整数地址赋给对象指针？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么动态结构体指针用 -> 访问成员？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 自动、静态和动态存储期有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] C++ 的 new 与 C 的 malloc 有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] delete 释放什么，new/delete 应如何配对？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 内建数组与动态数组的长度分别何时确定？new int[n] 如何安全使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 指针移动到数组中间后，为什么不能用它释放整个动态数组？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 数组与指针有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 指针加一为什么不是地址数值简单加一？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q13",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] tell 和 &tell 起始地址相同，类型与指针步长为何不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q14",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 结构体数组与指针数组的存储布局有何不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q15",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] const Item* 数组退化后是什么类型？auto 如何推导？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q16",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 什么时候使用引用，如何与指针和按值传递区分？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/07-指针与内存.md#Q17",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/08-容器.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] C++ vector 解析：vector 是什么，怎么用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] size 和 capacity 分别表示什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] vector 扩容时会发生什么？为什么容量按倍数增长？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] reserve 和 resize 分别改变什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 为什么放进 vector 的类应把移动构造函数声明为 noexcept？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 哪些操作会使 vector 的迭代器、指针和引用失效？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] push_back 和 emplace_back 有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] push_back 存入记录后，如何用 back() 修改最后一条？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] clear 之后 capacity 为什么不缩小，怎样才能真正释放内存？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 删除 vector 中所有满足条件的元素，为什么常用 erase-remove 惯用法？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] operator[] 与 at() 越界访问的行为有何不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] vector 的 bool 特化与其他 vector 有什么本质区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/08-容器.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/C++/09-文件流.md",
+      "review": "complete",
+      "validation": "每题题干与答案已复核；内容保留。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ifstream 与 ofstream、fstream 有什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q1",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 打开文件有哪些写法，六个打开模式各自控制什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q2",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 打开模式的不同组合会带来哪些截断与创建差异？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q3",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 如何判断 ifstream 打开文件成功，失败后流处于什么状态？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q4",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 用 >> 提取数据时按什么规则解析，失败后为什么会持续失败？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q5",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 成员 getline、std::getline 与 >> 读文件时有什么行为差异？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q6",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] failbit、eofbit、badbit 分别表示什么，检查和清除状态的接口有哪些？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q7",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] while (file >> x) 为什么能作循环条件，结束后如何区分读完与中途出错？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q8",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 用 ifstream 读二进制数据时如何使用 read 和 gcount？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q9",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] seekg 和 tellg 如何实现随机读取，有哪些状态与平台限制？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q10",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 如何把整个文件读进一个 string？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q11",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ifstream 什么时候关闭文件，什么时候必须显式调用 close()？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/C++/09-文件流.md#Q12",
+          "validation": "题干与完整答案已核读，知识边界与结论可保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/01-面向对象基础.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 实例方法与构造器中的 this 指向什么？为什么静态方法里不能用 this？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/01-面向对象基础.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] final 修饰变量、方法和类分别限制什么？为什么 final 引用指向的对象仍然可能被修改？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/01-面向对象基础.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 需要共享实现或定义能力契约时，抽象类与接口应该怎样选择？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/01-面向对象基础.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 接口的 default 方法解决了什么演化问题？实现类继承到两个同签名默认方法时怎么办？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/01-面向对象基础.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 非静态内部类为什么能访问外部实例的私有成员？this$0 与内存泄漏有什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/01-面向对象基础.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/02-字符串与集合.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 数组与 ArrayList 在容量与类型检查上有什么区别？各自适合什么场景？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Java 的二维数组在内存中是什么结构？每行长度必须一致吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 比较两个数组内容相等用什么？==、Arrays.equals 和 deepEquals 差别在哪？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ArrayList 的扩容机制是怎样的？为什么建议预估容量？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] ArrayList 与 LinkedList 的增删查成本为什么取决于操作位置？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 字符串字面量与 new String 用 == 比较为什么会得到不同结果？判断内容相等应该用什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] String 是怎样做到不可变的？final 引用为什么不够？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 循环中拼接字符串为什么可能变慢？何时必须换 StringBuilder？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/02-字符串与集合.md#Q8",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/03-注解.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Java 注解声明了什么？注解会自动改变程序行为吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Retention、Target 和 Inherited 分别控制什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 注解处理器与运行时反射读取注解有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 用 @interface 声明注解类型时，语法上有哪些强制规则？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 为注解定义元素并传值时，元素类型限制、default 默认值与 value 简写各遵循什么规则？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 运行时反射读不到自定义注解，通常与 @Retention 的什么设置有关？三个保留级别分别由谁消费？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] @Inherited 元注解的确切语义是什么？哪些场景下它不生效？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/03-注解.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/04-泛型.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Java 为什么需要泛型，泛型有什么用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Java 泛型如何在复用代码时保留编译期类型检查？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么静态成员不能引用泛型类的类型参数？泛型方法为什么可以？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 为什么 List<Integer> 不能赋值给 List<Number>？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Java 泛型中的上界和下界通配符分别适合怎样的操作？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么 Java 不能直接创建泛型类型的数组？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 类型擦除后，泛型方法重载为什么可能发生名称冲突？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Java 泛型中的 List<?> 与原始类型 List 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q8",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Java 泛型擦除后为什么还能通过反射看到部分泛型信息？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q9",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Java 泛型方法的类型推断怎样确定类型实参？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q10",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Java 泛型上界与多重边界限制了什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q11",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 声明泛型 Person<T> 再以 Person<Student> 使用时，类型参数与类型实参有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q12",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Java 泛型为什么采用编译期擦除实现，而不在运行时保留类型实参？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q13",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 泛型可变参数（T...）为什么会带来堆污染？@SafeVarargs 解决什么问题？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/04-泛型.md#Q14",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/05-反射.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 反射中的 Class、Field、Method、Constructor 各表示什么？同一个类能有几个 Class 对象？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 反射怎样创建实例？Class.newInstance 为什么被标记废弃？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] getField 与 getDeclaredField 的查找范围差在哪？为什么“查不到”不能断定成员不存在？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] setAccessible(true) 之后反射调用私有成员为什么仍可能失败？Java 9 模块封装改变了什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] MethodHandle 与核心反射的差别是什么？为什么说前者的访问检查时机更有利？取舍在哪？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 热点路径上反复做反射调用，性能特征是怎样的？HotSpot 的“膨胀”机制是怎么回事？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/05-反射.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/06-并发与Stream.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] volatile 能保证线程看到最新值吗？它能让 i++ 变成原子操作吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] volatile 的可见性在底层怎样实现？内存屏障起什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 双重检查锁定的单例为什么要求实例字段使用 volatile？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Thread、Runnable、Callable 和 ExecutorService 分别承担什么角色？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Java 的平台线程与虚拟线程有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Java ThreadLocal 如何为不同线程保存各自的值？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Java 线程状态能否直接说明线程为什么卡住或是否消耗 CPU？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] happens-before 解决什么问题？它与代码书写顺序有什么不同？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q8",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] synchronized、ReentrantLock 和原子类应怎样选择？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q9",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] AQS 为什么能支撑锁、Semaphore 和 CountDownLatch？FIFO 队列是否保证公平？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q10",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 怎样从集合、数组与零散数据生成 Stream？基本类型数组直接传给 Stream.of 会怎样？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q11",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ConcurrentHashMap 的单次操作线程安全，为什么 get 后再 put 仍会丢更新？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q12",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Java Stream 的中间操作为什么不立即遍历数据？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q13",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Stream 的 reduce、collect 和 forEach 应如何区分？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/06-并发与Stream.md#Q14",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/07-异常与IO.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 受检异常为什么强制调用方处理？RuntimeException 与 Error 为什么不受此约束？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] try-catch 的执行流怎样走？多个 catch 的顺序有什么约束？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] throw 抛出异常后，异常沿调用栈发生什么？未捕获时谁来处理？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] File 对象存在不代表文件存在——路径抽象与内容传输如何分工？新代码为什么改用 Path 与 Files？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 字节流、字符流与缓冲流分别解决什么问题？处理文本为什么必须显式指定字符集？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 输出流构造时对已存在的文件做了什么？续写开关在哪里？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 字节流拷贝文件为什么要 write(b, 0, len) 而不是 write(b)？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 为什么流必须在确定路径上关闭？try-with-resources 在异常与关闭失败时各做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/07-异常与IO.md#Q8",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/java/09-JVM运行时.md",
+      "review": "complete",
+      "validation": "逐题复核题干、答案、准确性、主题边界、重复与表达；版本修正及连续编号已核对。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] JVM 规范中的运行时数据区如何按线程共享边界划分？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q1",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一次 Java 方法调用在虚拟机栈里对应什么？栈帧由哪几部分组成？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q2",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] HotSpot 的永久代和元空间为什么不能当作 JVM 规范固定区域？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q3",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 类在什么条件下才会被卸载？为什么元空间泄漏常与类加载器有关？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q4",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] JVM 创建对象时，哪些步骤由规范定义，哪些布局细节依实现决定？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q5",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Java 垃圾回收怎样判断对象可回收？引用计数为何不是唯一判据？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q6",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 强、软、弱和虚引用分别表达什么保留意图？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q7",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 对象不可达之后会被立刻回收吗？finalize 的两阶段标记是怎么回事？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q8",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 标记清除、复制和标记整理各自会付出什么成本？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q9",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Minor GC、Major GC、Mixed GC 和 Full GC 各指什么回收范围？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q10",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 对象在分代堆里怎样流动？大对象、年龄阈值和分配担保各起什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q11",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] CMS 为什么只应作为历史收集器理解？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q12",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Serial、Parallel 与 CMS 三代收集器各追求什么目标？现代 JDK 默认用什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q13",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] JDK、JRE 和 JVM 分别包含什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q14",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] JVM 规范中的运行时数据区与 Java 内存模型有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q15",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] JVM 的主要组成部分怎样协作执行 Java 程序？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q16",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Java 源文件从编译到 JVM 执行要经过什么过程？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q17",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 每运行一个 Java 程序就有一个 JVM 进程，Android 的 ART 也是按进程存在的吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q18",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 为什么同一份 .class 字节码可以跨平台运行，也能运行 Kotlin、Groovy 等语言编译出的程序？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q19",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 对象一定在堆上分配吗？HotSpot 的 TLAB、逃逸分析与标量替换各自优化了什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/java/09-JVM运行时.md#Q20",
+          "validation": "已核读题干与完整答案，必要事实和版本边界已修正；保留原题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/kotlin/01-语法基础.md",
+      "review": "complete",
+      "validation": "逐题核读完成；当前文件 19 题，编号连续 Q1–Q19；保留原有状态标记",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Kotlin API 使用 (Boolean) -> Unit 作为回调时，Java 为什么需要返回 Unit.INSTANCE，什么时候应改用 fun interface？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 读到 StringBuilder.() -> Unit 时应该怎样理解？它与 (StringBuilder) -> Unit 有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "标题和说明压缩，保留函数参数型与接收者型的语法、调用及 JVM 表示区别"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 看到 return interrupted + if (cond) a() else b() 这样的写法时，if/else 为什么能作为一个值参与 + 运算？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Kotlin 中 val 与 var 分别限制什么？为什么 val 不代表对象不可变？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Kotlin 的 when 什么时候需要 else？把它作为表达式时，分支覆盖如何影响编译？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 遍历集合时应该选 for 还是 while？Kotlin 的 for 如何处理范围端点和循环控制？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Kotlin 普通字符串、原始多行字符串和模板表达式分别怎样处理转义与插值？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 看到 private fun vehicleService(): VehicleService = BaseManager.getInstance(VehicleService::class.java)!! 时，应该怎样拆解语法，vehicleService 又是不是通用命名？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 调用最后一个参数为函数类型的函数时，为什么 lambda 可以移到圆括号外，甚至省略圆括号？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 创建可变 Map 时，mutableMapOf、linkedMapOf 与 HashMap 分别是否保证遍历顺序，应该怎样选择？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 使用列表大小生成下标区间时，为什么 0..list.size 会多遍历一次并导致越界？",
+          "review": "merged",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md#Q6",
+          "validation": "与原 Q6 合并：补入 0..size 越界例，消除范围端点重复题"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Kotlin 的区间是什么？有什么用？Java 中有对应物吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 接收者可能为 null，调用结果也可能为 null 时，如何用安全调用与 Elvis 运算符统一提供默认值？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 循环处理多个元素时，为什么不应在每轮都执行与循环变量无关的 filter？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 用 object : 实现单方法 Java 接口时，为什么 IDE 建议转换为 lambda？转换有什么前提？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] listOf 返回的集合为什么不能调用 add？Kotlin 的只读 List 是否等于不可变集合？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 可空表达式后面的 !! 是什么意思，值为 null 时会发生什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 使用 Int 计算百分比时，为什么 battery / total * 100 可能得到 0，应该怎样保留正确精度？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 判空或类型检查通过后，为什么有些变量能 smart cast，而成员 var 仍不能直接按收窄后的类型使用？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 分别校验调用参数、对象状态和终止当前逻辑时，应该怎样选择 require、check 与 error？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/01-语法基础.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+      "review": "complete",
+      "validation": "逐题核读完成；当前文件 7 题，编号连续 Q1–Q7；保留原有状态标记",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 单例创建时需要注入依赖并控制初始化时序，应该选择 DCL、object，还是避免全局单例？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] object 不写名字直接实现接口时每次都会创建实例，写名字时却表示单例——同一个关键字如何区分两种含义？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 对象表达式写成 object : 父类型 { ... } 时，为什么父类后面要传构造参数，而接口后面没有 ()？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 声明类级别的字符串或基本类型常量时，const val 可以放在哪里，为什么不能放在函数或普通实例中？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 建模一组数量有限、形态不同的状态或结果时，sealed 类型如何限制子类型并让 when 获得穷尽性检查？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 使用 when 处理 sealed 类型的全部分支时，为什么添加 else 会让新增子类型逃过编译器检查？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 无法修改第三方类却想提供成员式调用时，扩展函数是否真的给类增加了方法，它的分派边界是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/02-对象与类型.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+      "review": "complete",
+      "validation": "逐题核读完成；当前文件 8 题，编号连续 Q1–Q8；保留原有状态标记",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 高频高阶函数或 reified 类型参数为什么需要 inline？它会带来哪些代码体积和 API 兼容性代价？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 在 inline 函数的 forEach lambda 中，裸 return 为什么会退出外层函数？只想跳过当前元素时该怎样写？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] runCatching { ... }.onFailure { ... } 把异常存在哪里？为什么它不等于 try/catch 已经处理异常？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ids.forEach { id -> service.get(id)?.let { value -> handle(value) } } 中两个 lambda 各在什么时候执行？?.let 和 let 的返回值是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] runTest、TestScope 与 TestCoroutineScheduler 各负责什么，为什么测试中的 Dispatcher 应共享调度器？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] StandardTestDispatcher 与 UnconfinedTestDispatcher 怎样选择，为什么立即执行可能掩盖并发缺陷？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] runCurrent、advanceTimeBy 与 advanceUntilIdle 分别推进什么，怎样避免用 sleep 制造偶然通过的测试？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 冷 Flow、SharedFlow 与 StateFlow 应怎样测试，哪些断言会误读热流语义？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/03-函数式与并发.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/04-language/kotlin/04-生态与Android.md",
+      "review": "complete",
+      "validation": "逐题核读完成；当前文件 4 题，编号连续 Q1–Q4；保留原有状态标记",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android KTX 的 SharedPreferences.edit {}、lifecycleScope 和 viewModelScope 除了缩短写法，还分别管理什么行为？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/04-生态与Android.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Kotlin 的扩展函数和扩展属性在 Android JVM 项目中怎样暴露给 Java？它们会修改原有 Android 类吗？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/04-生态与Android.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] const val SOUND_RES_CLICK = R.raw.pet_sound_click 为什么会编译失败？R 字段是否总是编译期常量？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/04-生态与Android.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] kotlin-compiler-embeddable 下载缓慢时，手动把 JAR 放进 Gradle 缓存为何不可靠？如何处理依赖缓存和离线构建？",
+          "review": "retained",
+          "destination": "knowledge-base/04-language/kotlin/04-生态与Android.md",
+          "validation": "题目与完整答案已核读，主题边界正确，无需合并"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 密码通信中有哪些角色？发送者与接收者怎样界定？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 加密、解密、破译各指什么？密码保证什么性质？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] 对称密码与公钥密码怎样区分？混合密码系统是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 单向散列函数保证什么性质？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q2",
+          "validation": "散列函数的完整性结论并入散列册 Q2。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 消息认证码保证什么性质？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 数字签名防哪三种威胁？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 伪随机数生成器为什么与密码强度相关？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 密码学家的工具箱是哪六件？各应对什么威胁？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 隐写术与密码有什么区别？数字水印能保密吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] 恺撒密码是什么？怎样加解密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 暴力破解是什么？恺撒密码为什么脆弱？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 简单替换密码是什么？密钥空间有多大？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 频率分析怎样破译简单替换密码？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Enigma 是什么？构造怎样？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Enigma 的加密通信流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 每日密码与通信密码各是什么？为什么两重加密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 通信密码为什么要连续输入两次？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Enigma 的解密流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Enigma 有哪些弱点？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Enigma 是怎样被破译的？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q19",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 为什么要把密码算法和密钥分开？算法为什么应当公开？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q20",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[done] 关于密码的三条反直觉常识是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q21",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 收官：导论与古典密码的易错点有哪些？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q21",
+          "validation": "收官易错点归并至导论中的反直觉常识题 Q21。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/02-对称密码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 编码与加密有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] XOR 为什么能用于加解密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 一次性密码本为什么理论上不可破却几乎不用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] DES 是什么？为什么现在不应再使用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Feistel 网络为什么加解密能用同一结构？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 差分分析与线性分析怎样破译分组密码？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 三重 DES 为什么采用加密-解密-加密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] AES 是怎样选拔出来的？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Rijndael 的加解密流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 现在应该选用哪种对称密码？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 对称密码的密钥要多长才够？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 收官：对称密码的保证与遗留问题是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/02-对称密码.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 分组密码与流密码有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 什么是模式？五种主要模式的全称是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 明文分组、密文分组与主动攻击者各指什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ECB 模式是什么？为什么不应使用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 对 ECB 模式的攻击怎样做到\"不破译而操纵明文\"？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] CBC 模式是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] CBC 的初始化向量（IV）是什么？为什么每次必须不同？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] CBC 的错误传播有什么特点？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 对 CBC 的比特反转攻击怎样进行？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 填充提示攻击是什么？怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] CBC 的 IV 可预测性问题与典型应用是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Alice 的\"仿 CBC\"为什么等同 ECB？CTS 模式是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] CFB 模式是什么？为什么说它是用分组密码实现流密码？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] CFB 解密要注意什么？重放攻击怎样混入旧电文？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] OFB 模式是什么？与 CFB 的唯一区别在哪？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] CTR 模式是什么？计数器怎样生成？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] CTR 的特点与错误性质是什么？GCM 是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 应该使用哪种模式？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 收官：模式选择的易错点是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/03-分组密码的模式.md#Q19",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 密钥配送问题是什么？为什么对称密码绕不开它？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 事先共享密钥能解决密钥配送问题吗？局限在哪？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 密钥分配中心（KDC）怎样工作？有什么局限？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Diffie-Hellman 密钥交换凭什么不怕窃听？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q12",
+          "validation": "DH 七步与离散对数安全性并入密钥管理 Q12。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 公钥密码怎样解决密钥配送问题？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 公钥通信的完整流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 公钥密码有哪些术语别名？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 公钥密码解决不了什么问题？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] mod 运算是什么？时钟加法怎样对应？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 时钟运算里减法怎样做？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 时钟运算里乘法怎样做？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 时钟运算里除法怎样做？哪些数才有倒数？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 时钟上的乘方怎样算？为什么中间步骤求 mod 结果不变？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 离散对数是什么？为什么困难？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] RSA 的加密与解密公式是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] RSA 密钥对怎样生成？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 用小数字完整走一遍 RSA：p=17、q=19 时加解密各是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 破译 RSA 时，攻击者知道什么、不知道什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 能否由密文直接反求明文？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 暴力破解私钥 D 可行吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q19",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 能否由公钥 (E, N) 求出私钥 D？质因数分解攻击是怎么回事？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q20",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 中间人攻击怎样进行？为什么公钥密码防不了？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q21",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 选择密文攻击是什么？RSA-OAEP 怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q22",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 除 RSA 外还有哪些公钥密码？各基于什么困难问题？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q23",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 公钥密码比对称密码更安全吗？密钥长度怎样比较？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q24",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 有了公钥密码，对称密码会消失吗？质数会用光吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q25",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] RSA 的 N 要多长才安全？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q26",
+          "validation": "RSA 模数长度题保留，现对应当前 Q26；收官题是原 Q28。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 收官：公钥密码与对称密码的思路分野是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q25",
+          "validation": "收官中公钥与对称密码的思路对照并入 Q25。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 为什么需要混合密码系统？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 混合密码系统的本质与组成是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 会话密钥的双重性指什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 混合密码系统的加密流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 混合密码系统的解密流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 怎样才是高强度的混合密码系统？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 密码技术组合还有哪些例子？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 收官：混合密码系统的易错点是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q4",
+          "validation": "收官题的加密、密钥封装和解密要点由 Q4/Q5/Q6 覆盖，以加密流程 Q4 为主锚点。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 完整性是什么，与机密性有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 单向散列函数是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 单向散列函数必须具备哪四条性质？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 弱抗碰撞性与强抗碰撞性有什么区别？为什么碰撞必然存在？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 单向性指什么？散列值是加密后的密文吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 「哈希」是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 散列值有哪些别名？常见算法各输出多少比特？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 把文件和它的散列值存在同一块盘上，为什么防不了篡改？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 怎样用单向散列函数检测下载的软件是否被篡改？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 单向散列函数在其他密码技术里各扮演什么角色？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 盐是什么？为什么不需要保密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 一次性口令怎样利用单向散列函数？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] MD4 和 MD5 现在还能用吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] SHA-1 与 SHA-2 家族是什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] RIPEMD-160 是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] SHA-3 为什么重新征集，怎样选出来？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] SHA-3 规定了哪些版本？什么是 XOF？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Keccak 的海绵结构怎样工作？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Keccak 的双工结构是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q19",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Keccak 的内部状态长什么样？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q20",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] Keccak-f[b] 的宽度与轮数怎样确定？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q21",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Keccak-f 每轮的五个步骤各做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q22",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 为什么针对 SHA-1 的攻击对 Keccak 无效？缩水版竞赛是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q23",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 应该选哪种单向散列函数？自制\"校验和式\"算法行不行？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q24",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 对单向散列函数的暴力破解怎样进行？要试多少次？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q25",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 生日攻击是什么？为什么强度只有散列值位数的一半？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q26",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 单向散列函数辨别不了什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q27",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 收官：单向散列函数保证什么、不保证什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/06-单向散列函数.md#Q2",
+          "validation": "收官题对散列能力与边界的归纳并入定义及保证范围 Q2。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 消息认证码是什么？与单向散列函数有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 消息认证码的使用步骤是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 消息认证码有密钥配送问题吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 只用对称密码加密消息能代替消息认证码吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 消息认证码有哪些现实应用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 消息认证码有哪些实现方法？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 认证加密（AEAD）是什么？三种组合方式有何区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] HMAC 的七步是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 重放攻击是什么？序号、时间戳、nonce 各怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 对消息认证码的密钥推测攻击怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 为什么消息认证码无法对第三方证明？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 为什么消息认证码无法防止否认？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 收官：消息认证码的能力与边界是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q1",
+          "validation": "收官题概括的 MAC 能力边界并入 Q1；第三方证明和否认边界由 Q11/Q12 具体说明。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 公钥证书是什么？认证机构是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 证书怎样用于公钥通信？完整流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 认证机构怎样确认\"本人\"身份？CPS 是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 实际生成一张证书的流程是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q7",
+          "validation": "旧版厂商证书申请实操并入已改写为通用签发流程的 Q7。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] X.509 证书包含哪些要素？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] PKI 是什么？为什么难以整体理解？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] PKI 的三个组成要素各做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 认证机构的具体工作有哪些规范？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 证书怎样作废？CRL 是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 证书的层级结构怎样验证？根 CA 与自签名是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 全世界的证书都归于唯一根 CA 吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 怎样在公钥注册之前攻击证书？如何防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 基于 ID 的密码（IBE）怎样绕开证书？代价是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 注册相似人名怎样攻击证书？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 窃取 CA 私钥或伪装成 CA 会怎样？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 钻 CRL 空子的两种攻击是什么？OCSP 解决什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Superfish 事件说明了什么信任问题？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 为什么需要证书？为什么要相信认证机构？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 自研保密的认证方法比公开技术更安全吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 收官：证书与 PKI 的能力与信任前提是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q17",
+          "validation": "收官题的证书用途及信任前提并入证书与 CA 信任问题 Q17。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 密钥是什么？为什么密钥空间比数字本身重要？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 密钥与明文为什么等价？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 机密性应依赖密码算法还是密钥？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 四种密码技术各用什么密钥？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 会话密钥与主密钥有什么区别？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] CEK 与 KEK 是什么？两段式加密有什么好处？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 怎样生成密钥？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 密钥配送有哪些方法？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 密钥更新怎样保护过去的通信？后向安全是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 怎样保存密钥？为什么\"加密密钥\"虽不彻底却有效？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 怎样作废密钥？密钥丢了会怎样？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Diffie-Hellman 密钥交换是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Diffie-Hellman 密钥交换的七步是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q12",
+          "validation": "DH 七步并入 Q12。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Eve 拿到全部公开信息为什么算不出共享密钥？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q12",
+          "validation": "离散对数抗窃听理由并入 Q12。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 生成元是什么？为什么 A 不能取 P−1？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 用小数字走一遍 Diffie-Hellman：P=13、G=2、A=9、B=7 时共享密钥是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Diffie-Hellman 防得了中间人攻击吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 椭圆曲线 Diffie-Hellman 与普通 DH 有何不同？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q16",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] PBE 是什么？它怎样解开\"密钥保管死循环\"？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q17",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] PBE 加密的三步与输出是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q18",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] PBE 解密的三步是什么？与加密有何不对称？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q19",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 盐怎样防御字典攻击？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q20",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 口令生成的 KEK 强度不够怎么办？拉伸是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q21",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 怎样生成安全的口令？8 位字母数字口令够吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q22",
+          "validation": "口令生成题保留，现对应当前 Q22；原 Q25 收官题已合并至 Q1。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 收官：密钥在密码技术中是什么角色？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q1",
+          "validation": "收官题关于密钥角色的归纳并入密钥定义 Q1。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/11-随机数.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 随机数在密码技术里用在哪？为什么它是\"不可预测性的源泉\"？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 随机数的三个性质与三类随机数是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 随机性是什么？为什么密码技术只靠它不够？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 不可预测性是什么？靠什么实现？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 不可重现性是什么？软件为什么生成不了真随机数？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] PRNG 的结构是什么？种子为什么等同密钥？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 把算法写得混乱复杂能生成密码用随机数吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 线性同余法为什么不能用于密码技术？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 单向散列函数法 PRNG 怎样保证不可预测性？Alice 的改法错在哪？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 密码法 PRNG 怎样保证不可预测性？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ANSI X9.17 方法的结构与安全依据是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 选随机数算法要看什么？哪些常见库不能用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 对 PRNG 的攻击有哪两种？怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 收官：随机数在密码技术中的角色与易错点是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/11-随机数.md#Q1",
+          "validation": "收官题对随机数作用的归纳并入随机数用途 Q1。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/12-PGP.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] PGP 是什么？OpenPGP 与 GnuPG 是什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] PGP 具备哪些功能？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] PGP 怎样生成密钥对？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] PGP 的加密流程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] PGP 的解密流程是什么？私钥怎样保护？为什么先压缩后加密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] PGP 怎样生成数字签名？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] PGP 怎样验证数字签名？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] \"签名并加密\"与\"解密并验证\"怎样组合？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 信任网是什么？场景 1 怎样确认公钥合法性？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 所有者信任级别有哪些？场景 2、3 怎样判定合法性？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 公钥合法性与所有者信任为什么是两回事？信任网为什么因人而异？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 收官：PGP 的易错点有哪些？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/12-PGP.md#Q1",
+          "validation": "收官易错点由 PGP 流程与信任题覆盖，以 PGP 功能概览 Q1 为主锚点。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] SSL/TLS 是什么？要解决哪三个问题？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] SSL/TLS 还能承载哪些协议？密码套件是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] SSL 与 TLS 的版本史是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] TLS 的层次结构是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] TLS 记录协议的处理过程是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] TLS 握手协议的完整消息序列是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 密码规格变更、警告、应用数据三个子协议各做什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 主密码是什么？怎样生成六种密钥素材？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] TLS 各协议分别用了哪些密码技术？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 为什么\"某个密码技术被破\"不等于 SSL/TLS 被破？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Heartbleed（心脏出血）是什么漏洞？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] POODLE 攻击利用了什么漏洞？怎样防御？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] FREAK 攻击与密码出口管制有什么关系？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q13",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 对 SSL/TLS 伪随机数生成器的攻击是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q14",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] SSL/TLS 用户要注意哪些\"保护不到\"的地方？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q15",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 收官：SSL/TLS 的易错点有哪些？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q1",
+          "validation": "收官题对 TLS 目标与常见误解的归纳并入 Q1；密码技术、PRNG 与用户边界分别见 Q9/Q14/Q15。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 六件工具箱各自的现状与局限是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 为什么认证与密码同等重要？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 框架化为什么能应对未来的技术弱点？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 为什么说密码技术都是压缩技术？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 为什么\"理论完美\"不等于\"现实完美\"？生物识别完美吗？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] \"防御必须天衣无缝，攻击只需突破一点\"指什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 攻击实例 1：怎样不破解 PGP 而读到加密邮件？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 攻击实例 2：怎样不破解 SSL/TLS 而拿到信用卡号？DoS 起什么作用？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 收官：本书的最终结论是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/14-密码技术与现实社会.md#Q5",
+          "validation": "全书现实局限结论并入理论完美与现实边界 Q5。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 比特币是什么？单位与法律地位如何？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 比特币的 P2P 网络与地址是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 钱包是什么？公钥私钥各用于什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 区块链是什么？支付的本质是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 区块结构怎样防篡改？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 比特币交易怎样创建与成立？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 挖矿与工作量证明是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 区块链分支怎样确认？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 比特币的\"匿名\"应怎样正确理解？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] \"信任比特币\"其实是哪三种不同的信任？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 量子密码为什么能让通信不可窃听？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 量子计算机威胁什么？后量子密码是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q12",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 收官：比特币用到了哪些密码技术？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/15-比特币与量子密码.md#Q6",
+          "validation": "收官题对交易签名、区块链散列与工作量证明的归纳并入交易流程 Q6；区块和工作量证明细节见 Q5/Q7。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md",
+      "review": "complete",
+      "validation": "逐题映射已对照原题序号、合并去向与当前 Markdown 题号核验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 椭圆曲线密码是什么？为什么密钥短却强度高？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q1",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 椭圆曲线上的加法怎样定义？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q2",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 二倍运算与正负取反运算怎样定义？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q3",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 无限远点 O 是什么？为什么 A+(−A)=O？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q4",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 椭圆曲线上的离散对数问题（ECDLP）是什么？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q5",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 有限域上的椭圆曲线为什么是一堆散点？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q6",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 基点倍点序列长什么样？p 取多大才难解？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q7",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 椭圆曲线 Diffie-Hellman 密钥交换（ECDH）怎样进行？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q8",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 前向安全性（PFS）是什么？ECDHE 为什么能提供？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q9",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 椭圆曲线 ElGamal 密码怎样加解密？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q10",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ECDSA 怎样生成与验证数字签名？",
+          "review": "retained",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q11",
+          "validation": "题目保留；已按实际删并后的连续编号重新核对 live anchor。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 收官：ECC 三件套与 RSA/有限域 DH 怎样对照？",
+          "review": "merged",
+          "destination": "knowledge-base/09-安全/01-密码技术/16-椭圆曲线密码.md#Q1",
+          "validation": "ECC 与 RSA/DH 的收官对照并入 ECC 概览与强度对照 Q1。"
+        }
+      ]
+    }
+  ]
+}

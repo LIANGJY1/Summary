@@ -1,0 +1,394 @@
+{
+  "scope": [
+    "knowledge-base/01-android/05-构建系统/"
+  ],
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "coverage": {
+    "files_complete": true,
+    "questions_complete": true,
+    "original_questions": 50,
+    "reviewed_questions": 50,
+    "pending_questions": 0,
+    "pending_evidence": 0,
+    "current_questions_after_changes": 50,
+    "readme_declared_questions": 50,
+    "readme_count_matches_current": true,
+    "note": "逐题阅读题面与完整答案，检查题册边界、同册/跨册重复候选并以本地 AAOS 13 源码及官方 AOSP 文档核验版本性机制。修改 6 题，无合并/移动，目录现有 4 册、50 题。未编辑主台账或其他主题目录。"
+  },
+  "files": [
+    {
+      "path": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] [tags:Soong] AAOS 构建中的 Soong 和 Soong 模块分别是什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q1",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 构建中 Soong、Kati、Ninja、Android.bp 和 m 各自承担什么角色？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q2",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android.mk 与 Android.bp 的语法和条件配置有什么区别？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q3",
+          "validation": "修正 Android.mk/Android.bp 变量语义；与本地 AAOS 13 build/blueprint/parser/parser.go 对照。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 如何通过 version_defaults.mk 与 version_util.mk 判断 AOSP 平台版本？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q4",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 什么时候需要修改 Android.bp，模块声明与产品打包如何区分？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q5",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Soong 中 cc_binary 与 cc_library 的依赖声明和安装闭包如何工作？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q6",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Soong 导入预编译二进制和共享库（cc_prebuilt_*）有哪些注意事项？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q7",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] android_app 的核心属性（依赖、API、签名、特权与分区）如何配置？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q8",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] android_library、java_library 与预编译 import 模块如何选型，可执行 JAR 如何运行？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q9",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 修改或新增 Soong 模块后，如何构建、同步到设备并验证生效？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q10",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] AutoFDO 与 PGO、Baseline Profile 有何区别，Soong 模块如何接入与验证？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q11",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:Android.bp] system/core/init/Android.bp 中的 defaults、soong_config_module_type 和构建变量如何改变模块配置？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q12",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] init_first_stage 与 init_second_stage 在 system/core/init/Android.bp 中如何区分源码、链接方式和安装目标？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q13",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] system/core/init/Android.bp 如何构建 init 测试、主机校验工具和生成文件？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q14",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 阅读 system/core/init/Android.bp 时，源码变量、libinit、phony 模块和 init_second_stage 如何组成模块依赖图？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q15",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong、frameworks/base 与 ART 源码。Soong/产品属性以分支实现为准。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] AOSP 中 Product、Device/Board 与构建变体分别决定什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q1",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] envsetup.sh、lunch 与 AndroidProducts.mk 如何确定构建目标并进入编译？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q2",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] inherit-product 如何合并产品配置，单值与列表变量有何区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q3",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 如何新增或定制一个 AOSP/AAOS 产品配置？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q4",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] PRODUCT_PACKAGES 如何选包与裁剪预置应用？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q5",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] PRODUCT_COPY_FILES 的格式是什么，适合复制哪些文件？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q6",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] PRODUCT_PACKAGE_OVERLAYS 与 DEVICE_PACKAGE_OVERLAYS 有什么作用？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q7",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] Android 构建如何将模块放入目标分区镜像？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q8",
+          "validation": "压缩与 Q9/Q10 重复的分区属性细节，改为选包—暂存—镜像—设备生效链路；与本地 build/make/build/soong 产品构建流程核对。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[done] Soong 模块如何定义安装到哪个分区？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q9",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] Android 预置 APK 落在 app/ 还是 priv-app/ 由什么决定？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q10",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android 的 user、userdebug 和 eng 构建变体有什么区别，如何选择？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q11",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android 中 adb root 的生效条件和权限边界是什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q12",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 使用 Cuttlefish 模拟器与真机验证 AOSP 改动的边界是什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q13",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[done] Launcher APK 构建链路（1/5）：Android.bp 如何定义模块？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q14",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[done] Launcher APK 构建链路（2/5）：产品配置如何决定是否纳入镜像？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q15",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[done] Launcher APK 构建链路（3/5）：模块属性如何决定安装分区与目录？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q16",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[done] Launcher APK 构建链路（4/5）：暂存目录如何打包成系统镜像？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q17",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[done] Launcher APK 构建链路（5/5）：系统镜像如何挂载到设备并使 APK 生效？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/02-产品配置与裁剪.md#Q18",
+          "validation": "完整核读题面与答案；对照本地 AAOS 13 build/make、build/soong 的产品继承、选包、安装与分区属性实现；Q1/Q2 lunch 格式另核对 AOSP 官方构建文档。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] aconfig 是什么，与构建期宏或 build flag 有何本质区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q1",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 声明一个 aconfig 标志需要哪些字段，package、container 和 namespace 分别管什么？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q2",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] aconfig 构建期如何接入 Soong 并生成各语言访问器？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q3",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] aconfig 代码生成模板有哪些，只读标志优化如何减小包体并提升性能？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q4",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] aconfig 的 release config 是什么，trunk_staging 与正式发布有何区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q5",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 一个 aconfig 标志从声明到运行生效经过哪几步，如何逐层排查？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q6",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] aconfig 标志运行时从哪里读取值，storage 与 purpose 有何区别？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q7",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 设备端 aconfig 存储如何生成与初始化？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q8",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] aflags 是什么，如何在设备上查看或修改标志值？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q9",
+          "validation": "按 Android 17 ConfigInfrastructure aflags 实现核对默认重启及 -i/--immediate；旧分支行为注明以设备 help 为准。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] aconfig 跨版本演进（Android 14–17）与整数型 flag 支持现状是什么？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q10",
+          "validation": "收窄 Android 17 整数型 flag 表述，明确 schema/存储不代表完整业务访问器支持；核对 AOSP release config、Soong 与 aconfig 源码快照。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 自建 Android 镜像维护 aconfig flag 时，有哪些运行期治理风险？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/03-aconfig特性开关.md#Q11",
+          "validation": "完整核读题面与答案；逐项核对 AOSP 官方 aconfig 文档、Android 17 release config/Soong/ConfigInfrastructure 源码；跨版本行为均限定到相应分支。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 定制 Android 内核时，如何确定与目标镜像匹配的源码版本与兼容性？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q1",
+          "validation": "修正内核镜像无法保证反推出唯一 commit 的断言，改为查 manifest/发布记录/构建元数据并检查 KMI 配套。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 如何获取 Android 内核配置（.config）并正确配置 LLVM 构建参数？",
+          "status": "modified",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q2",
+          "validation": "修正 Kbuild 架构名：x86/x86_64 均为 ARCH=x86，AArch64 为 arm64；与 Kbuild 约定核对。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 为什么编译 AOSP 平台不等于编译内核，Android Common Kernel 如何单独构建？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q3",
+          "validation": "完整核读题面与答案；对照 Android 官方 Kleaf/内核构建文档、ACK kernel.afdo README、simpleperf ETM/AutoFDO 文档；内核 commit 与 ABI 以目标设备构建记录为准。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] GKI 内核的 kernel.afdo 如何采样生成，收益评估有哪些边界？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q4",
+          "validation": "完整核读题面与答案；对照 Android 官方 Kleaf/内核构建文档、ACK kernel.afdo README、simpleperf ETM/AutoFDO 文档；内核 commit 与 ABI 以目标设备构建记录为准。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 外部内核模块如何构建、部署与验证？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q5",
+          "validation": "完整核读题面与答案；对照 Android 官方 Kleaf/内核构建文档、ACK kernel.afdo README、simpleperf ETM/AutoFDO 文档；内核 commit 与 ABI 以目标设备构建记录为准。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 外部内核模块 .ko 编译成功却无法在 Android 设备加载，常见原因有哪些？",
+          "status": "retained",
+          "destination": "knowledge-base/01-android/05-构建系统/04-内核与模块构建.md#Q6",
+          "validation": "完整核读题面与答案；对照 Android 官方 Kleaf/内核构建文档、ACK kernel.afdo README、simpleperf ETM/AutoFDO 文档；内核 commit 与 ABI 以目标设备构建记录为准。"
+        }
+      ]
+    }
+  ]
+}

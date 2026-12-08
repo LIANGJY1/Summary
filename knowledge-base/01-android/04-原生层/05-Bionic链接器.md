@@ -133,7 +133,7 @@ find_loaded_library_by_soname(ns, name, ...)
     未找到则遍历所有 linked 命名空间，先 is_accessible 权限检查再找
 
 load_library(ns, name, ...)
-    extinfo != NULL（来自 Java System.loadLibrary）→ 该 so 已加载，走重载路径
+    extinfo != NULL（来自某些扩展加载入口）→ 有扩展加载参数；是否复用已加载 so 仍由后续查找规则决定
     extinfo == NULL（native 层直接 dlopen）→ open_library
         绝对路径 → 直接 open 文件
         否则 → 依次试 ns->get_ld_library_paths()、ns->dt_runpath()
@@ -146,24 +146,16 @@ find_library_in_linked_namespace(ns_link, name, ...)
 
 第三步“链接关系不传递”是最容易踩的一条：A 链接 B、B 链接 C，C 里的库对 A 不可见。官方注释在描述 namespace 链接时用的是“链接的链接器命名空间”这一措辞，而查找实现里 `find_library_in_linked_namespace` 只在传入的那一个 `ns_link` 上查找。判断规则：`dlopen` 失败日志里若同时出现“已找到文件”和“权限不足”，那就是第②步的 `is_accessible` 拦住了——此时把绝对路径换成相对路径、改搜索路径、加 `permitted.paths` 都无效，唯一的解法是把该库声明为本命名空间的 `shared_libs` 或修正 `links` 关系。
 
-**Q6: [learning] dlopen_ext 与 dlopen 在实现上差在哪，为什么这个差别会导致“库已加载”与“需要加载”两种路径？**
+**Q6: [learning] android_dlopen_ext 与 dlopen 有什么区别？**
 
-`dlopen` 是 `dlopen_ext` 的特化：前者的 `extinfo` 恒为 `nullptr`，后者可携带 `android_dlextinfo`。这个差别决定了加载流程走“已加载重载”还是“先 open 再加载”。
+`dlopen` 是不提供扩展参数的加载接口；`android_dlopen_ext` 额外接受 `android_dlextinfo`，可指定 fd、文件偏移、固定映射地址或命名空间等加载条件。传入扩展参数不代表库已经加载，也不保证链接器会直接复用已加载对象。
 
-```cpp
-// bionic/linker/dlfcn.cpp
-void* __loader_dlopen(const char* filename, int flags, const void* caller_addr) {
-    return dlopen_ext(filename, flags, nullptr, caller_addr);
-}
+1. **普通 `dlopen`：**扩展参数为空，链接器按调用方命名空间解析路径并打开库文件。
+2. **扩展加载：**只有设置对应 flags 时，链接器才使用 `android_dlextinfo` 中的字段。例如 `ANDROID_DLEXT_USE_LIBRARY_FD` 让链接器从指定 fd 读取，`ANDROID_DLEXT_USE_LIBRARY_FD_OFFSET` 指定文件内偏移。
+3. **已加载对象复用：**链接器会依据名称、路径或文件身份等规则检查是否已有可复用的 `soinfo`；复用与否由加载查找逻辑决定，不由 `extinfo != nullptr` 单独决定。
+4. **Java 加载边界：**`System.loadLibrary` 可通过 Android 的扩展加载路径携带 ClassLoader 关联的命名空间信息，因此它与某个 native 调用点的 `dlopen` 可能落在不同命名空间。排查“Java 加载成功、native 再加载失败”时，应比较两次调用的命名空间和目标库可达性。
 
-void* __loader_android_dlopen_ext(const char* filename, int flags,
-        const android_dlextinfo* extinfo, const void* caller_addr) {
-    return dlopen_ext(filename, flags, extinfo, caller_addr);
-}
-```
-
-差别体现在 `load_library` 的第一个分支上：只有 Java 层 `System.loadLibrary` 触发的加载才携带 `extinfo`，此时 so 文件已经由 ClassLoader 加载进内存，所以走重载路径直接复用。native 层直接调 `dlopen`/`android_dlopen_ext` 时 `extinfo` 为空，必须先 `open_library` 真正打开文件。`do_dlopen` 在 `extinfo != NULL` 时同样直接尝试 `load_library` 重载。判断规则：从 Java 侧 `System.loadLibrary` 成功但随后 `dlopen` 同一库失败，说明两者落在了不同的命名空间——前者是 ClassLoader 映射的命名空间，后者是调用方 so 所属的命名空间。这类“能加载但找不到”的典型根因就是调用方 so 与 Java 代码不在同一命名空间。
-
+依据：Android 13 Bionic `linker/dlfcn.cpp`、`linker/linker.cpp` 与 `libdl` 的 `android_dlextinfo` 定义。
 **Q7: [learning] 命名空间之间是怎么建立“共享库”关系的，shared_libs 与 allow_all_shared_libs 有何区别？**
 
 命名空间之间通过 `links` 建立单向回退关系、通过 `link.<ns>.shared_libs` 声明哪些库允许跨边界被找到。`allow_all_shared_libs` 是更宽松的开关，一旦为真则该命名空间的所有库都可被链接方访问，不再逐个比对共享库清单。
@@ -226,16 +218,9 @@ static const ElfW(Sym)* dlsym_linear_lookup(android_namespace_t* ns,
 
 **Q9: [learning] ld.config 是怎么产生的，设备上的哪个文件是真正生效的那份？**
 
-Android 11 起链接器配置在**启动时按运行时环境生成**，落到 `/linkerconfig` 下，而不是使用源码树里的纯文本文件。生成逻辑是解析命名空间之间的依赖关系——例如某个 APEX 模块上出现依赖项更新，配置就会随之重新生成。
+Android 11 起，linkerconfig 会在启动时根据设备分区、VNDK 设置和已安装 APEX 生成链接器配置，通常位于 `/linkerconfig/ld.config.txt`。APEX 进程可能使用各自的 `/linkerconfig/<apex>/ld.config.txt`；链接器也可能按进程路径和配置选择静态兼容文件，因此不能仅凭一个路径判断所有进程。
 
-```text
-配置文件名对应不同隔离等级
-ld.config.legacy.txt          Android 7.x 及更早设备
-ld.config.txt                 有运行时命名空间隔离的设备
-ld.config.vndk_lite.txt       有 VNDK-SP 命名空间隔离的设备
-```
-
-VNDK 配置与 VNDK Lite 配置的区别在于隔离彻底程度：VNDK 配置创建 `default`、`vndk`、`sphal`、`rs` 四个命名空间且全部隔离，确保 `system` 分区的模块不依赖 `vendor` 分区的库，反之亦然。供应商进程侧则是 `default`（隔离，装供应商库）、`vndk`（装 VNDK 与 VNDK-SP）、`system`（装 LL-NDK 及其依赖）三个命名空间。Android 8.1 起 VNDK 配置是默认配置，官方建议把 `BOARD_VNDK_VERSION` 设为 `current` 以启用完整隔离。Android 9 的变化是给供应商进程也加入了 `vndk` 命名空间、把 VNDK 库与默认命名空间隔离，并把 `PRODUCT_FULL_TREBLE` 换成更具体的 `PRODUCT_TREBLE_LINKER_NAMESPACES`，同时新增 `product` 与 `odm` 分区。判断规则：排查命名空间问题时，第一步是读设备上实际的 `ld.config`（在 `/system/etc/linkerconfig/` 一带），而不是源码树里的模板——两者可能因设备配置而不同，源码树里的那份不代表设备实际加载的隔离策略。
+排查时先确认目标进程实际加载的配置路径与命名空间，再查看其中的 `search.paths`、`permitted.paths` 和 namespace links。设备生成配置才反映当前运行环境；源码树中的模板只能说明生成输入，不能代替设备上的实际结果。Android 8 到 11 的配置类型和命名空间演进见 Q16。
 
 **Q10: [learning] 动态链接器自己是怎么被加载并完成自举的，AT_BASE 起到了什么作用？**
 
@@ -315,18 +300,15 @@ dlopen("/apex/com.android.runtime/lib/libart.so") → 失败
 
 最后那句括号里的说明是整套机制的核心：**“文件在某个命名空间里已加载”不等于“本命名空间有权加载它”**，还得看链接方向上的 `shared_libs` 声明。判断规则：把平台内部库从绝对路径改成 soname 调用不会改变结果——`find_loaded_library_by_soname` 对绝对路径直接返回 false，正是为了让“用绝对路径绕过 soname 匹配”这条路也必须过 `is_accessible`。真正的解法只有两条：走系统公开接口，或在自己进程里创建 `REGULAR` 类型的自定义命名空间（需满足 `visible` 与链接关系）。
 
-**Q13: [learning] greylist 在命名空间可达性判定中处于什么位置，它现在还有效吗？**
+**Q13: [learning] 链接器 greylist 与 exempt list 是什么关系，能否让应用随意加载私有库？**
 
-`greylist` 曾是 `is_accessible` 未通过时的一条例外通道：不在允许范围内但在灰名单里的库仍可加载。**在当前 AOSP 中这条路径已经失效**——中文社区的源码分析明确记录“权限检查失败后判断是否在 greylist 灰名单中，**（现在已经失效）**”。
+不能。早期源码把兼容例外称为 greylist；后续 Bionic 使用 exempt list 等实现承接旧应用兼容，但它不是供新应用任意加载私有库的通用白名单。是否启用取决于命名空间配置、目标 SDK 和所请求的库。
 
-```text
-is_accessible 失败
-  └─ is_greylisted 命中 → soinfo_alloc 正常分配（历史行为，现已失效）
-  └─ 未命中           → 打印错误日志，无权限
-```
+1. **旧称与现行实现：**早期 linker 源码有 `is_greylisted()` 与 greylist 开关；Android 13 及当前 AOSP 源码使用 exempt-list 兼容路径，配置由 `ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED` 控制。
+2. **适用范围：**AOSP exempt-list 代码仅对目标 SDK 低于 Android N（API 24）的应用保留相应兼容例外，并限制可豁免的库名或依赖场景。目标 SDK 达到 API 24 及以上时，该路径不提供例外。
+3. **排查方式：**遇到历史应用加载行为与新应用不同，应核对设备 linker 分支、namespace 配置和应用 target SDK；不能把旧称“greylist”当作当前任意私有库都可加载的规则。
 
-这意味着“某库历史上是灰名单库所以能加载”这类经验在今天的 AOSP 上不再成立。判断规则：遇到“这个库以前能用现在不能用”的加载失败，不要去找灰名单配置（该机制已移除），应改为核对当前命名空间的 `shared_libs` 与 `permitted.paths` 声明——把历史经验当现状是这类问题最常见的误判来源。
-
+依据：AOSP Android 13 Bionic `linker/linker.cpp`、`linker/linker.h` 的 exempt-list 路径与 namespace flag。
 **Q14: [learning] 链接器层面能观测到什么，排查“库加载失败”时应该按什么顺序收集信息？**
 
 按“失败发生在哪一步”收集：文件是否存在、命名空间是否覆盖、共享库是否声明、是否命中 greylist（已失效）、是否为 SELinux 拒绝。每一步的日志特征不同。
@@ -366,7 +348,7 @@ product_specific + vendor_available       core、vendor       产品、vendor
 
 `hidl_interface` 有个隐含行为：它同时隐含 `product_available: true` 与 `vendor_available: true`，但未在 `Android.bp` 中显式写出，因此无论是否带 `system_ext_specific: true` 都对所有分区可用。迁移时最常见的构建错误是"任何带 `product_specific: true` 的 `hidl_interface` 模块都不适用于系统模块"，官方给的修法是把它改成 `system_ext_specific: true`。判断规则：接口强制执行带来的构建错误分两类——链接类型错误说明 Java 模块的 `sdk_version` 范围不匹配（修法是扩展应用的 `sdk_version` 或收紧库的），运行时链接失败说明原生侧跨分区依赖（修法是改模块属性而不是加 `PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS` 之类的绕过开关）。
 
-**Q16: [learning] 这几层机制的版本差异会让结论失效吗，跨版本迁移时必须重新核对什么？**
+**Q16: [learning] 跨 Android 版本排查链接器命名空间时，需要核对哪些差异？**
 
 会。命名空间配置文件名、供应商进程命名空间集合、`PRODUCT_TREBLE_LINKER_NAMESPACES` 取代 `PRODUCT_FULL_TREBLE`、`/linkerconfig` 改为运行时生成——这些都是随版本变化的实现细节，不是稳定契约。
 
@@ -376,7 +358,7 @@ product_specific + vendor_available       core、vendor       产品、vendor
 
 常见的三种绕法都不可行：改用绝对路径、改 `LD_LIBRARY_PATH`、换一个已加载的等价库。三种都绕不开 `is_accessible` 这一关。
 
-绝对路径只跳过“是否已加载”的查找（`find_loaded_library_by_soname` 对全路径直接返回 false），第②步的 `open_library` 之后仍要过 `is_accessible`。`LD_LIBRARY_PATH` 虽然优先级最高，但在命名空间路径列表上搜到的库同样要走可达性判定——代码注释说得很明确：搜 `ld_library_paths` 时“无需检查可达性”，但这只意味着**不再额外拒绝**，不意味着放宽命名空间的整体约束。而命名空间的 `default_library_path` 之外的文件能否加载，取决于该命名空间的 `search.paths` 与 `permitted.paths` 覆盖。找等价库替换则违反版本一致性，接口不兼容会在运行期以更难的形式失败。唯一正规的路径有两条：改用平台的公开 API。或在自己的进程里创建自定义命名空间并正确配置 `links` 与 `shared_libs`。判断规则：看到“绕过命名空间隔离”的需求，先问一句这个库为什么不在公开清单里——多数情况下真正缺的是一个公开接口，而不是一条加载技巧。
+绝对路径只跳过“是否已加载”的查找（`find_loaded_library_by_soname` 对全路径直接返回 false），后续仍受命名空间加载规则约束。`LD_LIBRARY_PATH` 优先级虽高，但 Android 是否接受该环境变量及其目录取决于调用上下文和设备配置；不能把它当成通用隔离绕过手段。命名空间自身的搜索路径则是配置授权的一部分。而命名空间的 `default_library_path` 之外的文件能否加载，取决于该命名空间的 `search.paths` 与 `permitted.paths` 覆盖。找等价库替换则违反版本一致性，接口不兼容会在运行期以更难的形式失败。合规做法有两种：改用平台公开 API，或在自有进程中创建并正确配置自定义命名空间及其 `links`、`shared_libs`。判断规则：看到“绕过命名空间隔离”的需求，先问一句这个库为什么不在公开清单里——多数情况下真正缺的是一个公开接口，而不是一条加载技巧。
 
 **Q18: [learning] Bionic 的 malloc 最终走到哪个分配器？为什么不同产品行为不同？**
 

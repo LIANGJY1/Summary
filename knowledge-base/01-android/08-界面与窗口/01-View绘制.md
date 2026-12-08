@@ -312,13 +312,13 @@ Tag 是依附在 View 树节点上的“便签”，允许不继承、不修改�
 4. **懒加载**：mKeyedTags 默认 null，首次带键 setTag 才 new SparseArray<Object>(2)，初始容量极克制（按 AAOS13 View.java 核对）。
 5. **为什么用 SparseArray 不用 HashMap**：键是 int 免装箱、连续数组内存紧凑且缓存友好；单 View 挂载的 Tag 通常不超过 5 个，O(log n) 二分查找在小数据量下快于 HashMap 算 hash 加遍历链表/红黑树——是按实际场景做的时空权衡。
 
-**Q29: [learning] View Tag 机制解决什么设计问题，典型场景与泄漏陷阱有哪些？**
+**Q29: [learning] View Tag 机制解决什么问题，使用时有哪些所有权与泄漏陷阱？**
 
 Tag 是表现层与数据层的解耦桥梁：View 只负责展示，业务数据经 setTag 单向挂载，事件触发时经 getTag 反向追溯，数据生命周期与 View 天然一致。没有它就得在外部维护 Map<View, Model> 映射表（Map 强引用 View 易泄漏、界面多了难管理），或为存一点数据大面积继承 Button/TextView 造成类爆炸。
 
 1. **列表渲染复用**：ListView 时代极致优化的核心就是 setTag 存 ViewHolder，convertView 复用时 getTag 取回，避免重复 findViewById；RecyclerView 的回收池思想与此一脉相承。
 2. **全链路埋点与曝光**：SDK 在渲染时把业务标识挂到卡片 View，曝光/点击时 getTag 取出上报，采集 SDK 与业务逻辑彻底解耦。
-3. **DataBinding/ViewBinding 锚点**：生成的 Binding 代码在根 View 创建后 setTag 挂载 Binding 实例，此后任何位置拿到 View 都能 getTag 恢复绑定上下文。
+3. **Data Binding 锚点**：生成的 Data Binding 实现可将 binding 实例存入根 View 的 keyed tag，供后续从 View 取回。View Binding 通常返回一个独立的 binding 包装对象，不会自动把它放进 View tag；调用方应保存该对象并按界面生命周期释放。
 4. **动态换肤**：换肤框架在 LayoutInflater 解析 XML 时拦截，把 background/textColor 等属性封装成 SkinItem 经 setTag(R.id.skin_tag, …) 存入；切肤时深度遍历 View 树取元数据、加载新资源重新赋值。
 5. **键规范**：带键 Tag 永远用 res/values/ids.xml 定义的专属 ID，不用硬编码整数。
 6. **泄漏陷阱**：Tag 建立 View → Object 强引用链。若存入含 Activity 隐式引用的大对象（匿名回调、持 Context 的 Presenter），而 View 因动画未取消、静态缓存、单例持有而长存，整条业务数据流连带 Activity 一起泄漏。对策：存数据唯一标识（ID 字符串）而非完整对象，或用 WeakReference 包装后再挂。

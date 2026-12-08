@@ -2,13 +2,13 @@
 
 > 跨项目复用的 Gradle 依赖解析与本机缓存知识。Q 序列即结构，供查阅与复习。
 
-**Q1: [learning] kotlin-compiler-embeddable 等依赖下载慢时，怎样手动补 Gradle 缓存？**
+**Q1: [learning] Gradle 依赖下载失败时，怎样安全排查和使用本地依赖？**
 
-Gradle 把 Maven 依赖缓存在本机 `~/.gradle/caches/modules-2/files-2.1/` 下，按 `<group>/<artifact>/<version>/<sha1>/<文件>` 组织。下载慢或失败时，可从 Maven 仓库手动下载对应版本的 jar，按同样的目录结构放入缓存，再重新 sync 项目。
+先确认依赖坐标、仓库配置、网络与报错阶段。Gradle 的依赖缓存同时包含制品和解析元数据，不能保证手工把 JAR 放进缓存目录后就能被识别，也不应把缓存内部布局当作稳定接口。
 
-1. **找版本**：在 mvnrepository.com 搜索依赖名（如 Kotlin Compiler Embeddable），进入 Central 仓库页找到项目所需版本，下载 jar。
-2. **对目录**：放入 `caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/<version>/` 下。注意 Gradle 实际按文件 sha1 建子目录（本机实测：`1.9.22/9cd4dc77…/kotlin-compiler-embeddable-1.9.22.jar`），手动补放时对齐同依赖已有条目的层级，只把 jar 丢在版本目录根下不一定被识别。
-3. **重新 sync**：Gradle 命中本地缓存后不再走网络下载。
-4. **适用范围**：该方法对任何走 Maven 解析的依赖通用，不限 kotlin-compiler-embeddable；Windows 路径为 `C:\Users\<用户>\.gradle\caches\…`，结构相同。
+1. **检查解析**：确认 group、artifact、version 和仓库可用性，并区分元数据、制品下载或校验失败。
+2. **恢复正常仓库访问**：按团队规定配置可用仓库、代理或内部镜像，再重新执行构建；同时遵守项目的依赖校验规则。
+3. **离线使用**：依赖及其必要元数据已经缓存时，可尝试 Gradle 的 `--offline`。缺少缓存时离线构建仍会失败。
+4. **使用本地仓库**：需要手动提供制品时，使用项目明确配置的 Maven 格式本地仓库，并提供匹配的制品和元数据。仓库优先级、传递依赖和来源可信性仍须核对。
 
-边界：手动补缓存绕过了解析期的元数据校验，版本与 sha1 必须与构建脚本声明一致；团队环境更稳妥的做法是配置镜像仓库或代理，手动补放适合单机应急。
+手工复制文件到 `~/.gradle/caches/` 不能证明依赖已被正确解析或通过校验。

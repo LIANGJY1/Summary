@@ -65,7 +65,7 @@ first_stage_init 是第一阶段的执行体：`first_stage_main.cpp` 的 `main(
 exec 接力机制：
 
 1. **execve 如何接力**：`kernel_execve` 丢弃旧地址空间，装载新 ELF、建立页表与入口栈。返回用户态时，PID 1 执行 init 的入口函数。若找不到 `/init` 或 ELF 损坏，exec 失败会导致内核 panic，设备无法完成启动。
-2. **内核如何选择程序**：内核优先使用 `init=` 启动参数指定的路径，其次尝试 ramdisk 上的指定命令，再尝试 `/sbin/init`、`/etc/init`、`/bin/init`。Android 把自己的 init 放在 `/init`，占据第一顺位。
+2. **内核如何选择程序**：Android 13 内核先尝试 ramdisk 入口，默认是 `/init`，可由 `rdinit=` 改写；该路径不可用或执行失败时，再处理 `init=` 和常规 init 候选路径。具体回退结果以目标内核源码为准。
 3. **为何 init 能早于系统分区运行**：早期 init 静态链接，自带所需 C 库，不依赖尚未挂载的 system 分区中的动态库。
 4. **一个二进制的多种身份**：init 根据启动参数执行第一阶段、第二阶段、`selinux_setup`、ueventd 或 subcontext 执行器等路径。`/system/bin/ueventd` 可链接到同一个 init 二进制。
 
@@ -87,12 +87,12 @@ fork 复制已有进程，而此时没有用户态进程可供复制。execve �
 
 **Q7: [learning] [tags:系统启动] init 为什么要在启动中途 execv 自己两次？三个阶段各自做什么？**
 
-init 是同一个二进制以三个不同进程映像接力：第一阶段在 ramdisk 上搭最小环境，之后 execv 切入 selinux_setup 镜像装载策略，再 execv 切入 second_stage 常驻形态——中间两次 exec 是因为 SELinux 域转换只发生在 exec 时刻，这是把“同一程序不同阶段需要不同信任级别”交由内核保证的做法。
+init 按第一阶段、SELinux 策略装载和第二阶段接力。独立 ramdisk 布局中首阶段与系统分区的 init 可以是不同二进制；两次 exec 替换 PID 1 的进程映像，第二次在装载策略后使其进入常规 init 域。
 
 链路（Android 13 批注）：
 
 1. **FirstStageMain**：挂载 `/dev`、`/proc`、`/sys` 与设备节点，调用 LoadKernelModules 加载 vendor 内核模块，再由 DoFirstStageMount 按 fstab 挂载 system/vendor 等只读分区。
-2. `execv("selinux_setup")` 与 SetupSelinux：合成并装载 sepolicy，再完成 SELinux 域切换。
+2. `execv("selinux_setup")` 与 SetupSelinux：读取并装载 sepolicy，完成必要的标签与 enforcing 设置。
 3. `execv("second_stage")` 与 SecondStageMain：执行 PropertyInit 与 SelinuxRestoreContext，建立 epoll、signalfd、属性 socket 等事件源，解析 rc 后进入常驻主循环。
 
 三个阶段通过 `execv` 接力，因此全局变量与静态状态不会从前一阶段自动带到后一阶段。跨阶段数据可通过环境变量（如 `INIT_AVB_VERSION`）或文件传递。exec 接力适合需要程序映像或安全域边界的阶段划分。若只是逻辑分层，函数调用更简单，也更容易调试。
@@ -205,18 +205,18 @@ SecondStageMain 是“真正的 init 常驻体”的起点，初始化顺序大�
 
 **Q17: [learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？**
 
-vold（volume daemon）由 init 在 core 阶段启动，负责 /data 的挂载、FBE 密钥管理与存储事件。加密设备的开机分支：非凭据部分（DE，device-encrypted 存储）在 init 阶段即可挂载，框架以“直接启动”（directBootAware）模式运行有限服务。用户输锁屏凭据后 vold 用凭据派生密钥解开 CE（credential-encrypted）存储，解密完成后 vold 设置状态属性，init 命中 late_start 触发器启动完整框架，随后发出 LOCKED_BOOT_COMPLETED 与 BOOT_COMPLETED 两级广播。
+vold（volume daemon）负责卷管理及文件级加密（FBE）相关的密钥操作。FBE 设备上，框架可在用户解锁前启动，支持 Direct Boot 的组件可访问设备加密（DE）存储；用户解锁后，凭据加密（CE）存储才可供该用户访问。
 
-1. **顺序要点**：无加密设备跳过解密直接 late_start。FBE 设备的“直接启动期”决定了哪些服务必须声明 directBootAware。
+1. **广播顺序**：用户解锁前可向符合条件的组件发送 `LOCKED_BOOT_COMPLETED`；用户解锁并满足其他启动条件后，再发送 `BOOT_COMPLETED`。不应把 FDE 时代等待解密后才启动框架的流程套用到 FBE。
 2. **排障**：卡在解密阶段看 vold 日志与凭据校验路径。DE/CE 混淆导致的数据“不可见”是常见误判。
 3. **边界**：FBE 两级广播对应用的影响见本册 FBE 题。密钥体系细节归存储与安全专题。
 
 **Q18: [learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？**
 
-init 的一组进程映像在不同阶段运行在不同 SELinux 域：first stage 的 init 运行在 `init` 域。exec 进入 selinux_setup 后按策略切换到 `selinux_setup` 域——该域只被授权做策略装载与最小文件操作。策略装载完成、exec 第二阶段时再转换到 `u:r:init:s0` 的常规 init 域，此后由它启动的各服务按 rc 里的 seclabel 进入各自域。
+Android 13 的 SELinux setup 阶段在装载策略前仍处于内核初始域。策略装载、必要的 restorecon 与 enforcing 设置完成后，init 重新 exec `/system/bin/init` 并转换到常规 `init` 域。后续服务根据执行文件标签、域转换规则及其服务配置进入目标域。
 
-1. **设计意图**：把“装载策略”这一最高特权动作限制在专用短命域，装载完成后即放弃，降低 init 常驻域被滥用的影响面。
-2. **验证方式**：启动早期 dump 内核日志或用 `ls -Z /proc/1` 观察域标签变化。
+1. **设计意图**：先装载策略，再以正确标签执行第二阶段，使常驻 init 和后续服务受到策略约束。
+2. **验证方式**：结合目标版本 init 源码、早期启动日志和设备上的进程安全上下文核对。启动完成后的 `ps -AZ` 只能观察当前域，不能还原启动全过程。
 3. **边界**：各服务的域规则书写与 avc 处置归 SELinux 专题册，本册只关心“域随启动阶段流转”这一骨架。
 
 **Q19: [learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？**

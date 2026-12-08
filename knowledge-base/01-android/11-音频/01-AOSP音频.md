@@ -1,4 +1,4 @@
-# AOSP 音频子系统
+# AOSP 音频子系统与应用音频
 
 > 学习资料（文章模式沉淀）。主线：audioserver 守护进程与服务、AudioPolicyService 路由策略、AudioFlinger 输出线程与混音缓冲、Direct/Offload 接受约束、音量与效果链、AudioTrack/AAudio 数据路径、录音与诊断。平台机制按 Android 13 源码核对。HAL 接口迁移按 Android 官方文档核对。应用侧延迟、AAudio 与 offload 实践见 [04-音频延迟.md](04-播放链路与延迟.md)。Q 序列即结构，供 atlas 同源直读。
 
@@ -38,9 +38,9 @@ AAudioService 的条件启动在 main_audioserver.cpp：先经 AudioFlinger 查�
 
 排查意义：要改“某用途走某设备/某配置档”，动的是引擎 XML（configurable 引擎）或 framework 默认逻辑，改 AudioFlinger 改不动选择。
 
-**Q4: [learning] Android 13 的 audio_policy_configuration.xml 四个顶层标签各描述什么？**
+**Q4: [learning] Android 13 的音频策略配置怎样声明模块、端口和路由？**
 
-这是 HAL 能力声明文件，四个标签各回答一个问题（primary 配置样例核对）：
+该文件声明音频模块及其端口和可连接的路由。`modules` 位于根节点下；`mixPort`、`devicePort` 和 `route` 分别嵌在对应模块的 `mixPorts`、`devicePorts` 和 `routes` 中，并非四个并列的顶层标签。
 
 1. `modules`：声明有哪些音频 HAL 实例，并提供 HAL 版本信息。
 2. `mixPort`：声明软件侧音频流端点。
@@ -86,13 +86,13 @@ openOutput 创建线程时按 flags 顺序判断（AudioFlinger.cpp 分支核对
 
 1. **Direct**：不做软件混音也不重采样，建 track 时要求音轨的采样率、格式、声道掩码与输出配置完全一致（Threads.cpp 两处 `sampleRate != mSampleRate || format != mFormat || channelMask != mChannelMask` 比较核对）。不一致即失败。它适合需要绕过软件混音的长流，但 Direct 本身不能保证后续 HAL、DSP 和硬件处理保持 bit-perfect。
 2. **Offload**：接受压缩码流（MP3/AAC 等），数据绕过软件混音直达 HAL/DSP 解码。线程按 DSP 节奏经 drain 等待对齐，适合低功耗音乐播放。
-3. **传统 MixerThread**：把任意配置的 PCM 轨重采样、混音成统一输出。
+3. **传统 MixerThread**：对受支持的 PCM 轨按需重采样，再混音成统一输出。音轨格式及采样率仍受实现和输出配置约束。
 
 三者的最终选择由策略引擎按 usage 与流属性决定，应用 flag 只是偏好表达。
 
-**Q8: [learning] 一条流最终音量由哪几层叠加？铃声静音模式为什么只静一部分流？**
+**Q8: [learning] AudioFlinger 中哪些音量控制会影响音轨？铃声静音模式为什么只静一部分流？**
 
-音量逐层相乘，共三层：
+AudioFlinger 中可观察到以下几类控制；实际输出还可能受策略、效果、HAL 和设备硬件音量影响，不能仅凭这几项推算最终响度：
 
 1. **应用 per-track 音量**：`AudioTrack.setVolume()`，只作用于本音轨。
 2. **stream 级音量与 mute**：每条输出线程维护 `mStreamTypes[stream]` 的 volume 与 mute（setStreamVolume/setStreamMute 核对）。
@@ -135,16 +135,7 @@ STATIC 适合 UI 短音效、按键音这类时长已知、体量小、重复播
 1. **采集路径问题**：检查 RecordThread 状态和输入设备连接。
 2. **策略拒绝**：检查权限和并发配额。被策略拒绝的请求不会形成 AudioFlinger 活动录音轨。
 
-**Q12: [learning] dumpsys media.audio_flinger 与 dumpsys audio 分别回答什么问题？**
-
-两个 dumpsys 各管一面（服务注册名核对）：
-
-1. `dumpsys media.audio_flinger`（AudioFlinger，数据面）：每个输出/输入线程的当前配置（采样率、格式、flags）、tracks 列表（活动状态、音量、underrun 计数）与效果链——回答“声音现在处于什么数据状态”。
-2. `dumpsys audio`（AudioService，策略面）：设备与路由、各 stream 音量与 mute、焦点请求与 players 登记——回答“系统为什么这么路由与判定”。
-
-联合用法：无声问题先看 AudioFlinger 对应线程有没有 active track、underrun 是否增长，以区分“没送数据”与“送了没出声”。再看 AudioService 中该流的焦点是否被拒，以及路由是否落在预期设备。只看一边会把策略问题误判成数据问题，或反之。
-
-**Q13: [learning] MixerThread 一个混音周期内部经过哪几块缓冲？**
+**Q12: [learning] MixerThread 一个混音周期内部经过哪几块缓冲？**
 
 MixerThread 的混音结果按效果处理情况经过三块缓冲，最终写入 HAL：
 
@@ -154,7 +145,7 @@ MixerThread 的混音结果按效果处理情况经过三块缓冲，最终写�
 
 AudioMixer 的单轨处理会根据音轨配置选择重采样、音量处理和格式转换等 hook，总混音阶段再把各轨结果累加。具体缓冲是否逐一复制取决于输出线程和效果路径。不能把箭头图理解成每个周期都无条件完整拷贝三次。
 
-**Q14: [learning] MixerThread 的 prepareTracks_l 如何准备每条待混音音轨？**
+**Q13: [learning] MixerThread 的 prepareTracks_l 如何准备每条待混音音轨？**
 
 prepareTracks_l 在每轮混音前检查轨道状态，并为可参与本轮的普通音轨配置 AudioMixer 所需参数。它不负责读取应用策略或替 fast track 混音。
 
@@ -165,7 +156,7 @@ prepareTracks_l 在每轮混音前检查轨道状态，并为可参与本轮的�
 
 源码线索：AudioFlinger 的 Threads.cpp 中 prepareTracks_l、MixerThread standby 和线程名生成处。输出线程名形如 `AudioOut_%X`，录音线程名形如 `AudioIn_%X`。例如 `AudioOut_13` 中的 13 是十六进制线程标识。
 
-**Q15: [learning] FastMixer 和普通混音线程怎么协作？MonoPipe/NBAIO 是什么？**
+**Q14: [learning] FastMixer 和普通混音线程怎么协作？MonoPipe/NBAIO 是什么？**
 
 FastMixer 是 AudioFlinger 中独立的高优先级输出线程。它把应用 fast track 与普通混音线程送来的子混音合并，再写入输出设备。
 
@@ -177,13 +168,13 @@ FastMixer 是 AudioFlinger 中独立的高优先级输出线程。它把应用 f
 
 源码线索：Threads.cpp 中的 MonoPipe、MonoPipeReader 和 mPipeSink 成员，以及 FastMixerState 中的 track 槽位约定。同步实现细节应以对应平台分支的 StateQueue 代码为准，不能仅凭社区文章推广到所有版本。
 
-**Q16: [learning] 普通混音线程上音轨采样率与输出不一致会被拒绝吗？“混音器只接受不超过输出 2 倍采样率”的说法对吗？**
+**Q15: [learning] 普通混音线程上音轨采样率与输出不一致会被拒绝吗？“混音器只接受不超过输出 2 倍采样率”的说法对吗？**
 
 普通 MixerThread 会把普通音轨重采样到输出采样率，因此输入采样率和输出采样率不同本身不会导致拒绝。Android 13 的源码以 `AUDIO_RESAMPLER_DOWN_RATIO_MAX` 限制过高的输入/输出比例，该常量为 256。“只接受输出采样率 2 倍以内”不是这段代码的约束。
 
 排查时先确认实际输出线程。普通混音线程可重采样，Direct 输出则要求音轨格式与输出配置满足该路径的兼容条件。遇到变速或杂音，再核对采样率和重采样配置。比例上限是实现约束，不代表任意设备都能以极端比例保持可接受音质。
 
-**Q17: [learning] AAudio MMAP 路径的共享缓冲内部是什么结构？服务端由哪些组件组成？**
+**Q16: [learning] AAudio MMAP 路径的共享缓冲内部是什么结构？服务端由哪些组件组成？**
 
 AAudio 的 MMAP 数据面通过共享内存缓冲区和帧索引交换音频数据，控制面仍由 Binder 等服务路径处理。MMAP 减少的是数据传输路径中的拷贝与调度开销，不会消除建流、断连和路由管理所需的控制通信。
 
@@ -192,7 +183,7 @@ AAudio 的 MMAP 数据面通过共享内存缓冲区和帧索引交换音频数�
 3. **控制面**：建流、断连和路由变化仍需通过 Binder 与 AudioFlinger、AudioPolicy 等组件协调。
 4. **路径边界**：是否使用 MMAP 取决于设备策略、HAL 能力和流配置。AAudio 在 MMAP 不可用时的行为还取决于客户端请求和平台实现，不能仅凭 audioserver 是否启动 AAudioService 推断一定会自动回退。
 
-**Q18: [learning] AudioTrack.getTimestamp() 返回的帧位置和时间怎样解释？什么时候拿不到？**
+**Q17: [learning] AudioTrack.getTimestamp() 返回的帧位置和时间怎样解释？什么时候拿不到？**
 
 AudioTimestamp 将音轨帧位置与单调时钟时间配对，表示该帧已经播放或已提交播放时的估计时间。它是尽力估计，无法计入系统实现未知的后级延迟，因此不等同于声波到达听者的时刻。
 
@@ -203,10 +194,57 @@ AudioTimestamp 将音轨帧位置与单调时钟时间配对，表示该帧已�
 
 依据：Android AudioTrack 与 AudioTimestamp API 文档。
 
-**Q19: [learning] 无声问题想确认“系统内部哪一段开始没数据”，AudioFlinger 有什么抓音手段？**
+**Q18: [learning] 无声问题想确认“系统内部哪一段开始没数据”，AudioFlinger 有什么抓音手段？**
 
 Tee Sink 是 AudioFlinger 的调试功能，可保留混音链若干位置的短音频片段，供开发者比较数据在哪个阶段变成静音或失真。它默认关闭，启用需要自定义编译和运行时配置，并且只适合 userdebug/eng 等调试环境。音频文件可能包含敏感内容，分析和分享时必须按调试数据处理。
 
 1. **启用条件**：按 AOSP Audio debugging 文档打开编译期 `TEE_SINK`，在可调试构建上设置运行时属性。仅修改运行时属性不足以启用未编入的代码。
 2. **比较片段**：复现问题后提取对应阶段的 PCM 文件，比较应用预期数据与 AudioFlinger 各抓取点，缩小无声或失真的边界。
 3. **替代证据**：量产设备无法使用 Tee Sink 时，先结合应用写入结果、AudioFlinger track/underrun 状态和 logcat 定位问题层级。
+
+**Q19: [learning] 音量滑条调的到底是什么？AudioAttributes 与旧 stream type 什么关系？**
+
+手机系统的传统音量 UI 按 stream type 管理媒体、铃声、闹钟等音量曲线与持久化值。AudioAttributes 用 usage 和相关 flags 描述播放。需要兼容旧 stream 的代码路径会经 `AudioAttributes.toLegacyStreamType()` 映射到 legacy stream，因此排查滑条无响应时应先确认实际 attributes 对应哪类音量。
+
+1. `USAGE_MEDIA` 与 `USAGE_GAME` 通常映射到媒体 stream。
+2. `USAGE_ALARM` 通常映射到闹钟 stream。
+3. 旧式按 stream type 构造或控制流的 API 仍按对应 legacy stream 工作。新代码应使用 AudioAttributes 表达播放用途，避免把过时 stream 参数当作新的用途模型。
+
+**Q20: [learning] ACTION_AUDIO_BECOMING_NOISY 什么时候广播？该怎么用？**
+
+`android.media.AUDIO_BECOMING_NOISY` 是输出路由即将切到可能外放的提示，例如拔掉有线耳机或断开 A2DP sink，系统准备切到扬声器时可能发送。媒体应用可在播放期间动态注册 BroadcastReceiver，收到后暂停或降低音量。该广播不是 sticky，注册前已发生的设备变化不会补发，因此它只处理切换瞬间，不替代播放状态和当前路由管理。具体设备变化是否发送该广播由系统路由行为决定，应用不应把它当作所有蓝牙 profile 断开的通用通知。
+
+**Q21: [learning] 通话/语音类应用怎么选路由？setCommunicationDevice 与老的 setSpeakerphoneOn 什么关系？**
+
+通信应用在 API 31 及以上应通过 `AudioManager.setCommunicationDevice()` 选择路由，而不是分别开关扬声器或启动 SCO。选择过程应依据当前可用设备，并观察系统最终选中的 communication device：
+
+1. `getAvailableCommunicationDevices()` 返回此刻可选的通信输出设备，例如听筒、扬声器、蓝牙耳机或有线耳机。
+2. 传入其中一个 sink `AudioDeviceInfo` 调用 `setCommunicationDevice()`。设备不再可用或请求无效时返回 `false`。多个应用同时请求时，当前控制 audio mode 的应用优先，因此通话应用应正确维护 `MODE_IN_COMMUNICATION`。`MODE_IN_CALL` 仅主电话应用可设。
+3. 用 `getCommunicationDevice()` 或 `addOnCommunicationDeviceChangedListener()` 确认当前路由。设备断开后不要假设仍选中原设备或一定切到某个固定设备。按更新后的可用设备列表重新判断。
+4. 通话或语音会话结束、Activity/Service 停止时调用 `clearCommunicationDevice()`，取消应用先前的设备选择。
+
+`setSpeakerphoneOn()` 自 API 34 起弃用，统一改用 communication device API。旧 SCO 控制也应迁移到同一 API，避免扬声器开关和 SCO 建链分别争抢通信路由。旧设备版本需保留对应兼容路径。
+
+**Q22: [learning] 两个应用同时录音，谁拿到声音？**
+
+Android 10（API 29）起，系统会按优先级在正在录音的应用之间切换输入。常见情况是低优先级应用继续运行但收到静音，并非任意两个普通应用都能同时拿到麦克风数据。
+
+1. **应用身份**：预装特权应用通常优先于普通应用。助手和无障碍等特定特权场景另有共享规则。
+2. **前台状态**：对两个非隐私敏感的普通应用，有可见前台 UI 的应用优先于后台应用。两者都在后台时，最近开始捕获者优先。
+3. **隐私敏感音源**：`CAMCORDER`、`VOICE_COMMUNICATION` 等隐私敏感 source 优先于普通 source，即使普通应用界面在前台或较晚开始录音。
+4. **并发结果**：普通应用之间通常只有优先级较高的一方收到音频，另一方继续运行但收到静音。少数特权场景可以共享输入。
+
+因此“第二个开始录音后第一个录到静音”可能是系统优先级策略。排查全零录音时，先确认调用方身份、source 隐私级别、前台状态和实际输入设备，再检查权限及 AudioRecord 状态。
+
+**Q23: [learning] 麦克风隐私指示与后台录音限制是怎么叠加的？**
+
+排查麦克风状态时要区分系统隐私提示、访问记录、后台执行权限与实际采集数据四个维度：
+
+1. **隐私指示器**：Android 12（API 31）起，系统在麦克风被使用时显示隐私指示，让用户知道传感器正在使用。
+2. **AppOps 记录**：`dumpsys appops` 可辅助检查包的麦克风访问记录。它说明系统登记过访问，不单独证明录音 buffer 中有有效样本。
+3. **前台服务限制**：面向 Android 14（API 34）及以上的应用需声明 microphone 前台服务类型和相应权限。`RECORD_AUDIO` 受 while-in-use 限制，通常要在 Activity 可见时启动 microphone 前台服务。后台启动受限，除非符合系统列出的例外。
+4. **采集数据**：隐私指示和 AppOps 都不能证明 AudioRecord 正在收到非静音数据。仍需检查录音状态、输入设备、并发采集优先级与 buffer 内容。
+
+因此排查后台录音无声时，依次检查系统是否记录麦克风访问、服务声明与启动时机是否合法，最后验证实际输入通路和样本。
+
+## 第二章 焦点申请契约

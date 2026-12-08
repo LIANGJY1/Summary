@@ -1,0 +1,5195 @@
+{
+  "scope": "knowledge-base/02-os",
+  "updated": "2026-12-08",
+  "files": [
+    {
+      "path": "knowledge-base/02-os/00-基础/01-操作系统导论.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "操作系统和内核是什么？操作系统还包含哪些部分？",
+          "status": "reviewed",
+          "outcome": "删除混入题目的无关图示，保留操作系统系统层次图。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "计算机系统粗分为哪四个组件？各自承担什么职责？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "从用户视角和系统视角看操作系统，各自关注什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "RAM、ROM 与 EEPROM 各适合存放什么，为什么外存必须存在？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "32 位整数的大小端如何影响内存字节排列和跨主机解释？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "存储层次结构为什么有效？“局部性原理”在其中的作用是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "同一数据在存储层次多个层次各有副本时，一致性怎么保证？",
+          "status": "reviewed",
+          "outcome": "改正多任务、缓存一致性、持久化和分布式副本之间的职责混淆。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "多处理器系统有哪三个主要优点？为什么加速比达不到 N 倍？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "对称多处理与非对称多处理有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "多核系统与多处理器系统是什么关系，增加处理器对内存访问模型有什么影响？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "集群系统与紧耦合多处理器有什么不同，怎样提供高可用性？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "手工操作、批处理和分时系统分别解决了什么问题？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "多道程序设计如何提高 CPU 利用率，作业池起什么作用？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "个人计算机操作系统与分时系统是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "操作系统中的并发、并行、共享和异步分别表示什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "进程的异步推进与异步接口有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "用户态和内核态如何限制程序执行特权操作？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "定时器如何防止用户程序独占处理器？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "操作系统对进程、内存、文件与大容量存储各承担哪些管理职责？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "操作系统中的资源虚拟化是什么意思？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "移动计算与传统桌面计算在操作系统设计上有什么不同约束？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q21",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 22,
+          "title": "网络操作系统和分布式操作系统分别怎样组织多台计算机？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q22",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 23,
+          "title": "客户机-服务器计算与对等计算有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q23",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 24,
+          "title": "云计算有哪几种类型？它与虚拟化是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q24",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 25,
+          "title": "实时操作系统的“实时”是什么意思？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q25",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 26,
+          "title": "UNIX 与操作系统是什么关系？UNIX 的体系结构是怎样的？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q26",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 27,
+          "title": "GNU 操作系统是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q27",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 28,
+          "title": "开源操作系统运动与著佐权（copyleft）是怎么回事？",
+          "status": "reviewed",
+          "outcome": "改正 GPL 义务表述，限定为许可证规定的特定再分发情形。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q28",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 29,
+          "title": "Linux 是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q29",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 30,
+          "title": "BSD UNIX 与 Solaris 的开源脉络是怎样的，Darwin 处于什么位置？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q30",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 31,
+          "title": "UNIX 登录名和口令文件记录什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q31",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 32,
+          "title": "用户主目录是什么，与当前工作目录有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q32",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 33,
+          "title": "Shell 是什么，与 Bash 有什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q33",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 34,
+          "title": "Shell 执行 ./a.out 与 a.out 有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/01-操作系统导论.md#Q34",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/00-基础/02-操作系统结构.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "操作系统提供的服务分为哪两大类？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "命令行、批处理界面和图形用户界面各适合什么场合？",
+          "status": "reviewed",
+          "outcome": "删去过时的产品偏好和 GUI 历史细节，聚焦界面类型和边界。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "命令解释程序的两种实现方式有什么差别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "应用程序为什么按 API 编程而不是直接调用系统调用？",
+          "status": "reviewed",
+          "outcome": "校正 API 可移植性及库函数与系统调用关系，移除实现细节的过度承诺。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "公用函数库、库函数与系统调用有什么关系和区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "系统调用向操作系统传递参数有哪三种常用方法？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "把一个文件复制到另一个文件要经过哪些系统调用？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "中断和陷阱（trap）分别是什么？它们与系统调用是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "系统调用大致分为哪六大类？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "进程控制类系统调用有哪些，正常与异常终止如何统一处理？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "设备管理类与信息维护类系统调用各提供什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "系统程序是什么，通常包含哪些类别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "操作系统的用户目标与系统目标有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "操作系统设计中机制与策略的分离指什么，为什么重要？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "用高级语言实现操作系统有哪些利弊？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "MS-DOS 与传统 UNIX 的“简单结构”是什么样的？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "大内核、微内核、分层内核和模块化内核分别在什么方面取舍？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "外核如何分配操作系统内核和应用的职责？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "为什么现代操作系统常采用混合结构？macOS、iOS 和 Android 是怎样组合的？",
+          "status": "reviewed",
+          "outcome": "题干标明教材描述；压缩旧 Android 架构并提示版本边界。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "内核调试为什么比用户态调试难？动态追踪工具解决了什么问题？",
+          "status": "reviewed",
+          "outcome": "压缩动态追踪机制，移除不准确的固定开销和恢复原代码描述。",
+          "destination": "knowledge-base/02-os/00-基础/02-操作系统结构.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/00-基础/03-操作系统演进.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "操作系统特征为什么会从大型机迁移到更小的设备？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "第一个雏形操作系统“常驻监视器”是怎样自动排序作业的？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "THE、RC 4000、XDS-940 和 CTSS 各自贡献了什么影响后世的设计理念？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "MULTICS 给现代操作系统留下了哪些遗产？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "OS/360 的教训是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "Mach 是怎样从 BSD 内核演进为微内核的，用户态服务器意味着什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "Atlas 系统的页替换算法与标准时钟算法有何不同？",
+          "status": "reviewed",
+          "outcome": "移除与 Atlas 页面置换无关的配图；避免仅凭历史位数声称预测精度更高。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "TOPS-20、CP/M 与 MS-DOS 各在什么定位？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "Macintosh OS 与 Windows 的桌面操作系统怎样演进？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案，检查知识边界、准确性和简洁度。",
+          "destination": "knowledge-base/02-os/00-基础/03-操作系统演进.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/01-文件与目录.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "UNIX 文件系统如何组织文件和目录？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "UNIX 文件名、路径名以及 . 和 .. 分别表示什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "当前目录、相对路径和绝对路径怎样减少路径解析工作？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "文件管理是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "文件属性解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "文件的逻辑结构解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "文件的物理结构解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "文件目录解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "文件目录结构解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "文件索引节点解析？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "文件有哪些类型？扩展名的含义与限制是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "顺序访问、直接访问与索引访问各适合什么场景？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/01-文件与目录.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；精简重复解释并修正文件操作、访问方式和日志恢复边界。"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "文件的基本操作？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "文件描述符 fd 是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "标准输入、标准输出和标准错误是什么，怎样重定向？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "UNIX 不带缓冲的文件 I/O 是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "C 标准 I/O 与文件描述符 I/O 有什么区别？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "fcntl() 函数是什么，如何使用？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/02-文件操作模型.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；精简重复解释并修正文件操作、访问方式和日志恢复边界。"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/03-文件系统实现.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "文件存储空间的划分与初始化？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/03-文件系统实现.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "文件存储空间管理方法？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/03-文件系统实现.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "文件存储成组链接法？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/03-文件系统实现.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "日志结构文件系统（LFS）的核心思想是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界、删除重复解释。",
+          "destination": "knowledge-base/02-os/01-文件系统/03-文件系统实现.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；精简重复解释并修正文件操作、访问方式和日志恢复边界。"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/04-共享与保护.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "文件的共享和保护？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/04-共享与保护.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "chmod 如何修改文件或目录的权限？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/04-共享与保护.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "文件系统实例是什么？为什么需要挂载才能按路径访问？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "路径访问怎样按最长匹配挂载点定位到文件系统？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "VFS 是什么，解决了什么问题？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "虚拟文件系统？",
+          "status": "reviewed",
+          "outcome": "与原 Q3 重复；已合并为 VFS 主问题，去向为当前 Q3。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "通用 Linux 的 fstab 是什么，系统怎样使用它？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "OverlayFS 是什么？如何合并目录，以及处理读写和删除？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "文件的挂载？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "mount 系统调用的参数怎样决定挂载内容和位置？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "mount 系统调用在内核里的完整调用链是什么，块设备与伪文件系统在哪里分叉？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "NFS 怎样让远程文件系统挂进本地目录树？",
+          "status": "reviewed",
+          "outcome": "保留；核对题面、答案准确性与文件系统知识边界。",
+          "destination": "knowledge-base/02-os/01-文件系统/05-VFS与挂载.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "文件系统是什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "F2FS 是什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "EROFS 是什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "文件系统的盘上数据结构是什么？超级块、索引节点、目录项怎样分工？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "为什么文件名不存在 inode 里？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "文件的层次结构和布局？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "ext4 是什么，它用哪些关键机制组织磁盘？",
+          "status": "reviewed",
+          "outcome": "修订 ext4 与 ext2/ext3 的兼容性表述，避免承诺任意旧卷均可直接挂载。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "xxd -s 1080 -l 2 system.img 读到的是什么？1080 这个数怎么来的？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "debugfs stat 输出里的 EXTENTS: (0-68):252359-252427 是什么意思？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "伪文件系统是什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "proc 是什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "procfs 是什么？它在编译、启动和挂载时分别发生什么？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "devtmpfs 是什么，怎样提供设备节点？",
+          "status": "reviewed",
+          "outcome": "保留；核对问题边界、布局/格式事实与版本限定。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "文件系统崩溃后有哪些恢复手段？",
+          "status": "reviewed",
+          "outcome": "移除误并入崩溃恢复答案的 ext3 块分配段落。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "WAFL 文件系统的设计有什么特点？",
+          "status": "reviewed",
+          "outcome": "将误并入 WAFL 答案的 ZFS 卷管理对比迁入 Q6 布局答案。",
+          "destination": "knowledge-base/02-os/01-文件系统/06-文件系统布局.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/02-内存管理/01-内存基础.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "内存是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "存储单元是什么？",
+          "status": "reviewed",
+          "outcome": "保留；吸收原主存管理 Q13 的字编址区别说明。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "CPU 如何结合内存执行指令？",
+          "status": "reviewed",
+          "outcome": "保留；吸收原主存管理 Q15 的编译器/指令集补充，收束重复说明。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "程序为什么必须先装入内存才能运行？各层存储的延迟差多少量级？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/02-内存管理/02-主存管理.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "操作系统的内存管理需要解决哪些问题？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "[tags:覆盖与交换 早期技术] 覆盖技术的产生与思想？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "[tags:覆盖与交换 早期技术] 交换技术的产生与思想？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "[tags:内存碎片] 内存碎片是什么？内部碎片和外部碎片有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "[tags:传统内存管理 分配与回收] 传统物理内存的分配和回收是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "[tags:传统内存管理 连续分配] 连续分配管理方式解析？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "[tags:传统内存管理 非连续分配 基础概念] 非连续分配与分页的基本概念是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "[tags:传统内存管理 分页 地址转换] 基本分页怎样通过页表转换地址？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "[tags:传统内存管理 分页 TLB] 快表怎样加速分页地址转换？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "[tags:传统内存管理 分页 多级页表] 多级页表为什么能节省空间，怎样查找？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "[tags:传统内存管理 分段 地址转换] 基本分段怎样组织内存和转换地址？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "[tags:传统内存管理 段页式 地址转换] 段页式怎样结合分段和分页？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "内存怎样编址？按字节编址和按字编址有什么区别？",
+          "status": "reviewed",
+          "outcome": "与《内存基础》Q2 的按字节/按字编址重复；核心说明已合并至该题。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "地址位数为什么不能直接等同于实际可用内存容量？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q13",
+          "accepted": true,
+          "reviewed": true,
+          "validation": "地址位数题对应当前 Q13；已按实题编号校正锚点。"
+        },
+        {
+          "q": 15,
+          "title": "CPU 执行程序时，指令与数据怎样通过内存和寄存器配合？",
+          "status": "reviewed",
+          "outcome": "与《内存基础》Q3 的 CPU、内存和寄存器执行过程重复；补充说明已合并至该题。",
+          "destination": "knowledge-base/02-os/02-内存管理/01-内存基础.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "基址寄存器和界限寄存器如何保护进程内存？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "动态加载与动态链接各解决什么问题？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "Intel IA-32 的分段与分页怎样协作完成地址转换？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "ARM 架构的地址转换有什么特点？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "伙伴系统如何用“2 的幂次”管理页级分配？分裂与合并分别在什么时候发生？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "slab 分配器解决什么问题？它为什么要把对象按类型缓存？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/02-主存管理.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "[tags:传统管理] 传统存储管理方式的特征及缺点是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "虚拟内存的定义和特征是什么？",
+          "status": "reviewed",
+          "outcome": "删去重复定义句，补足活跃工作集超出内存时频繁调页的限制。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "[tags:虚拟内存 局部性] 局部性原理是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "[tags:虚拟内存 请求分页] 虚拟内存如何实现？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "[tags:虚拟内存 请求分页] 请求分页管理方式解析？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "[tags:虚拟内存 请求分页 页表] 请求分页的页表机制需要记录什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "[tags:虚拟内存 请求分页 缺页] 请求分页管理中的缺页中断机制是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "[tags:内存映射] 内存映射是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "请求分页管理有哪些页面分配策略？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "请求分页管理方式从何处调入页面？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "请求分页中的抖动是什么，怎样判断和缓解？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "请求分页有哪些页面置换算法？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "进程的内存映像是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "写时复制怎样让 fork 不复制全部页面？vfork 有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "内存映射文件与 read/write 文件访问在编程模型上有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "32 位 Linux 进程的内存映像能否当作所有系统的固定布局？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "进程虚拟地址空间中的代码段、数据段、堆和栈分别存放什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "32 位 Linux 进程的虚拟地址空间怎样布局？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "怎样用 TLB 命中率与缺页率计算有效访问时间？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "请求分页中，页面换出和调入时快表要怎样配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "[tags:虚拟内存 页面置换 OPT] 最佳页面置换算法 OPT 怎样选择页面？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q21",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 22,
+          "title": "[tags:虚拟内存 页面置换 FIFO] FIFO 页面置换怎样工作，什么是 Belady 异常？",
+          "status": "reviewed",
+          "outcome": "核对 Belady 异常定义和 FIFO 缺页序列算例。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q22",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 23,
+          "title": "[tags:虚拟内存 页面置换 LRU] LRU 页面置换怎样利用局部性？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q23",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 24,
+          "title": "[tags:虚拟内存 页面置换 CLOCK] 时钟页面置换怎样给近期访问的页面第二次机会？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q24",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 25,
+          "title": "LFU、MFU 与页面缓冲算法各怎样选择淘汰页面？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q25",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 26,
+          "title": "改进型时钟页面置换算法为什么同时检查访问位和修改位？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q26",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 27,
+          "title": "固定或可变分配与局部或全局页面置换有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q27",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 28,
+          "title": "每个进程至少需要多少个页框？NUMA 怎样影响帧分配？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q28",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 29,
+          "title": "请求调页与预调页各有什么取舍？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q29",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 30,
+          "title": "对换区和文件区有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q30",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 31,
+          "title": "页面大小怎么选？TLB reach 是什么？程序结构对缺页有什么影响？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/03-虚拟内存.md#Q31",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "Linux 页缓存与匿名内存有什么区别，内存紧张时怎样回收？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "普通文件 write 成功后，数据什么时候才算持久化？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "Linux 怎样选择被回收的页面？kswapd 和直接回收怎样分工？",
+          "status": "reviewed",
+          "outcome": "移除依赖特定内核默认值的断言，强调阈值可配置、版本相关及回写候选语义。",
+          "destination": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "Linux 的脏页由谁写回？脏页阈值怎样驱动回写？",
+          "status": "reviewed",
+          "outcome": "移除依赖特定内核默认值的断言，强调阈值可配置、版本相关及回写候选语义。",
+          "destination": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "应用偶发毫秒级延迟尖刺，火焰图落在内存分配路径，说明什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对内存管理概念、题面与答案边界。",
+          "destination": "knowledge-base/02-os/02-内存管理/04-页缓存与回写.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/01-进程.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "内核有“进程”这个概念吗？内核为什么能运行？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "程序、进程和进程映像有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "进程在内存中由哪些部分组成？“进程作为执行环境”是什么意思？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "进程控制块 PCB 通常保存哪些信息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "作业队列、就绪队列和设备队列各承载什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "就绪、运行、阻塞和挂起状态分别说明进程缺少什么条件？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "Linux 内核用什么结构表示一个进程？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "iOS 与 Android 对后台多任务的处理有什么不同？",
+          "status": "reviewed",
+          "outcome": "题干限定为教材模型并补充当前版本差异边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "高级、中级和低级调度分别决定什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "一次上下文切换的成本由哪些部分构成？进程切换与线程切换差在哪？",
+          "status": "reviewed",
+          "outcome": "删除“毫秒级”固定切换耗时断言。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "PID、PPID、UID、GID 分别是什么？",
+          "status": "reviewed",
+          "outcome": "修正 PID 命名空间与 Android UID 的全局唯一/独占过度概括。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "进程树是怎样的？创建子进程时资源如何继承？",
+          "status": "reviewed",
+          "outcome": "补充 PID 命名空间中独立 init 根的范围。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "进程树为什么以 PID 1 为根？PID 1 为什么绝不能退出？",
+          "status": "reviewed",
+          "outcome": "修正 PID 1 退出后果，区分宿主与命名空间 init。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "UNIX 进程控制中的 fork、exec 和 waitpid 如何配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "fork 的写时复制节省什么，exec 后为什么还是同一个进程？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "fork 与 Windows 的 CreateProcess 创建进程有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/01-进程.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "共享内存和消息传递分别怎样让进程交换数据？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "操作系统为什么要提供进程协作机制？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "教材版的有界缓冲怎样用循环数组与 in/out 指针实现？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "消息传递的直接通信与间接通信有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "消息传递的阻塞与非阻塞语义和缓冲容量有什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "POSIX 共享内存 API 的完整使用链路是怎样的？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "Mach 怎样用端口传递消息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "Windows 的 ALPC 怎样在同一机器的进程间传递消息？",
+          "status": "reviewed",
+          "outcome": "限定 ALPC 描述为教材模型，移除随版本变化的固定消息大小保证。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "远程过程调用 RPC 与本地过程调用有什么区别？",
+          "status": "reviewed",
+          "outcome": "改正 RPC 确认机制可单独保证 exactly-once 的错误断言。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "普通管道与命名管道有什么区别？",
+          "status": "reviewed",
+          "outcome": "说明匿名管道 fd 可通过 IPC 传给非亲缘进程。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "Linux 管道读写什么时候阻塞，什么时候结束？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "Chrome 为什么采用多进程架构？",
+          "status": "reviewed",
+          "outcome": "限定 Chrome 描述为教材侧注，并删除固定标签页/进程关系。",
+          "destination": "knowledge-base/02-os/03-进程与通信/02-进程间通信.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/03-多线程.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "进程和线程的资源边界有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "线程相对进程有哪些优点？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "多核编程的四项挑战分别是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "多核编程有哪两类并行，Amdahl 定律说明了什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "用户级线程和内核级线程有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "用户级线程与内核线程的一对一、多对一和多对多模型有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "线程的就绪、运行和阻塞状态怎样转换？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "线程控制块保存什么信息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "线程库为程序员提供什么？Pthreads 的创建与等待怎样配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "Windows 线程库提供哪些调用，各参数起什么作用？",
+          "status": "reviewed",
+          "outcome": "删除内核线程必然比用户级线程开销更高的过度概括。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "Java 线程怎样创建和管理，JVM 与操作系统线程是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "线程池解决什么问题？为什么不为每个请求都创建新线程？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "OpenMP 怎样用编译指令把串行程序并行化？",
+          "status": "reviewed",
+          "outcome": "澄清 OpenMP 指令不会自动使任意串行代码正确并行，并修正数据共享规则。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "大中央调度（GCD）与线程池有什么关系？",
+          "status": "reviewed",
+          "outcome": "避免把 GCD 的实现固定描述为线程池及固定线程数策略。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "多线程程序中调用 fork、收到信号或撤销线程会遇到什么问题？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与完整答案，检查概念边界和平台/版本限定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/03-多线程.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/04-进程调度.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "I/O 密集型与 CPU 密集型进程对调度意味着什么？",
+          "status": "reviewed",
+          "outcome": "修正现代系统缺少长期调度器即所有新进程直接进入内存的过度概括。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "抢占式调度和非抢占式调度有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "分派程序做什么，分派延迟由什么构成？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "周转时间、等待时间和响应时间分别测量什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "处理器利用率、吞吐量和周转时间分别衡量什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "FCFS、SJF、HRRN 和 RR 分别优先解决什么调度目标？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "SJF 的服务时间怎么预测？指数平均公式怎样工作？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "RR 调度的时间片怎么选？时间片过大或过小各有什么后果？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "优先级调度和多级反馈队列怎样影响响应与饥饿？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "多级队列和多级反馈队列调度有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "给定到达与服务时间，怎样手工计算各调度算法的平均等待时间？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "进程竞争范围与系统竞争范围怎样划分线程调度的职责？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "Pthreads 的调度策略与竞争范围怎么配置？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "多处理器调度怎样处理处理器亲和性与负载均衡？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "实时系统的延迟由哪些部分构成？",
+          "status": "reviewed",
+          "outcome": "移除无依据的通用硬实时截止期数字。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "实时系统怎样调度周期性任务？单调速率与 EDF 有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "单调速率调度有怎样的 CPU 利用率上界？算例怎么算？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "Linux 怎样调度实时进程，它为什么是软实时？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "实时线程周期性错过截止期、dmesg 却无异常，应该查什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "Windows 与 Solaris 各用什么调度策略？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "排队模型怎样估算调度性能？Little 公式是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q21",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 22,
+          "title": "怎样评估和比较 CPU 调度算法？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q22",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 23,
+          "title": "Linux 没有可运行任务时，处理器为什么运行 idle 任务？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q23",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 24,
+          "title": "Linux CFS 与传统时间片调度有什么不同？",
+          "status": "reviewed",
+          "outcome": "注明教材/Linux 5.15 CFS 模型及新内核 EEVDF 演进。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q24",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 25,
+          "title": "CFS 内部怎样记账 vruntime 并选择下一个任务？",
+          "status": "reviewed",
+          "outcome": "题干限定 Linux 5.15 以明确红黑树与 vruntime 实现边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q25",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 26,
+          "title": "Linux 的调度类按什么顺序选择任务？",
+          "status": "reviewed",
+          "outcome": "题干限定 Linux 5.15，并说明较新 fair 类的 EEVDF。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q26",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 27,
+          "title": "Linux 怎样防止实时任务饿死系统？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对题面与答案准确性，明确教材模型、实现及版本边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/04-进程调度.md#Q27",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/05-进程同步.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "count++ 为什么会产生竞态？完整的交错序列怎样看？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "临界区问题要满足哪三个要求？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "Peterson 方案怎样实现两进程互斥，为什么在现代机器上不可靠？",
+          "status": "reviewed",
+          "outcome": "删除插入到 Peterson 题中的 Eisenberg-McGuire 旁题段落；明确实际内存模型边界。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "硬件怎样提供原子同步原语？test-and-set 与 compare-and-swap 有什么差别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "内存屏障是什么，为什么需要它？",
+          "status": "reviewed",
+          "outcome": "改正屏障语义和 volatile 不能充当线程同步的说明。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "互斥锁怎样使用？自旋锁为什么在等锁时忙等，什么时候合适？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "POSIX 线程为什么要把互斥锁与条件变量一起使用？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "信号量是什么，计数信号量与二值信号量各管什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "信号量的睡眠实现为什么优于忙等实现？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "信号量使用不当会造成死锁与饥饿，机理是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "优先级反转是什么，优先级继承怎样缓解？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "有界缓冲问题怎样用信号量解决？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "读者-作者问题难在哪里，读者优先方案有什么倾向？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "哲学家就餐问题揭示了什么资源竞争形态，怎样避免死锁？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "管程怎样把同步封装成语言级机制？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "各操作系统的内核同步原语有什么异同？",
+          "status": "reviewed",
+          "outcome": "修正 Windows WaitForMultipleObjects 的同步等待用途描述。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "Java 的 synchronized 与 ReentrantLock 怎样实现管程语义？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "事务内存、OpenMP 同步与函数式编程怎样替代显式锁？",
+          "status": "reviewed",
+          "outcome": "删除事务内存可以消除死锁和优先级反转的绝对断言。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "Linux 用户态互斥锁怎样用 futex 实现快慢两条路径？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/05-进程同步.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/06-死锁.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "教材的死锁系统模型怎样描述资源使用？",
+          "status": "reviewed",
+          "outcome": "移除不存在的 POSIX request()/release() 接口名称。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "死锁的四个必要条件是什么，为什么缺一不可？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "资源分配图怎样表达死锁，环与死锁是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "操作系统处理死锁有哪些策略？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "死锁预防怎样逐一打破四个必要条件？各自的代价是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "什么是安全状态和安全序列？安全与死锁是什么关系？",
+          "status": "reviewed",
+          "outcome": "按 Available/Work/Need/Allocation 改写安全序列判定。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "资源分配图算法（claim 边）怎样做单实例资源的死锁避免？",
+          "status": "reviewed",
+          "outcome": "修正 claim 边避免算法：在试加分配边后检查环。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "银行家算法怎样决定一笔资源请求能否批准？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "死锁检测算法怎么工作，什么时候运行它？",
+          "status": "reviewed",
+          "outcome": "改正多实例检测算法应比较 Request 而非 Need，并删除特定利用率触发值。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "检测到死锁后有哪些恢复手段，各自的风险是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "两个线程怎样因加锁顺序形成死锁，如何判断与预防？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "perf top 显示 __lll_lock_wait 与 futex_wait 热点，CPU 利用率却不高，说明什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对同步/死锁模型、术语与算法条件。",
+          "destination": "knowledge-base/02-os/03-进程与通信/06-死锁.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "网络进程间通信是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "通信接口和通信端点有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "协议栈是什么，蓝牙协议栈和 TCP/IP 协议栈如何理解？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "套接字和套接字描述符分别是什么？由谁维护，数量由什么决定？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "理解和使用套接字需要关注哪些关键点？",
+          "status": "reviewed",
+          "outcome": "删除跨主题总览题；其内容无法对应到单一题目，相关概念分别由端点、寻址、连接与收发题覆盖。",
+          "destination": null,
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "套接字为什么既可以本机通信也可以跨机通信？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "套接字如何标识一个目标通信进程？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "POSIX.1 标准是什么，如何理解？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "如何创建一个套接字？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "套接字通信域是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "套接字有哪些类型？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "套接字协议是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "套接字什么时候保留连接或直接 close，何时才需要 shutdown？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "接受文件描述符的函数，为什么不一定能用于套接字？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "套接字的地址结构解析？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "BSD 网络软件与套接字接口是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "网络配置信息有哪些，存在哪里，应用如何查询？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "主机名、网络名称和网络编号分别标识什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "网络接口和网卡有什么区别，数据包如何经过它们？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "如何将套接字与地址关联？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "面向连接的套接字如何建立连接？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 22,
+          "title": "主机、网络、协议和服务数据库分别查什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q21",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 23,
+          "title": "指数退避重试的设计原理是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q22",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 24,
+          "title": "TCP 客户端与服务端的 bind、listen、connect 和 accept 如何协作？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q23",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 25,
+          "title": "监听套接字与 SOCK_RAW 原始套接字有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q24",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 26,
+          "title": "gethostent 等枚举接口如何管理遍历状态和返回结果？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q25",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 27,
+          "title": "套接字数据如何传输？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q26",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 28,
+          "title": "htons、htonl、ntohs 和 ntohl 应在什么位置调用？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q27",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 29,
+          "title": "怎样填写 IPv4 的 sockaddr_in 地址？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q28",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 30,
+          "title": "IPv6 的 sockaddr_in6 为什么还需要作用域信息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q29",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 31,
+          "title": "getaddrinfo 示例怎样打印主机和服务信息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q30",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 32,
+          "title": "inet_pton 和 inet_ntop 怎样在地址文本与二进制地址之间转换？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q31",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 33,
+          "title": "套接字地址查询？",
+          "status": "reviewed",
+          "outcome": "与原 Q34 合并为当前 Q32，补充套接字地址查询与地址结构/信息来源分离。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q32",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 34,
+          "title": "地址查询怎样隔离地址结构与信息来源？",
+          "status": "reviewed",
+          "outcome": "合并保留于当前 Q32；覆盖地址查询及地址结构与信息来源的隔离。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q32",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 35,
+          "title": "/etc/hosts、DNS、/etc/services 分别是什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q33",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 36,
+          "title": "getaddrinfo 怎样把主机和服务解析成可用的连接候选？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q34",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 37,
+          "title": "getaddrinfo 的解析标志怎样改变结果？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q35",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 38,
+          "title": "getnameinfo 怎样把套接字地址用于日志和名称展示？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q36",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 39,
+          "title": "TCP connect 成功说明什么，失败后怎样重试？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q37",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 40,
+          "title": "UDP 调用 connect 后，收发方式改变了什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q38",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 41,
+          "title": "listen 与 accept 为什么需要两个不同的套接字？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q39",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 42,
+          "title": "怎样把解析、socket、bind 和 listen 组合成服务器初始化？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q40",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 43,
+          "title": "send、sendto 与 sendmsg 应怎样选择？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q41",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 44,
+          "title": "send 成功后，怎样判断发送进度和对端处理进度？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q42",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 45,
+          "title": "发送标志怎样改变一次 send 的行为？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q43",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 46,
+          "title": "recv 的返回值和接收标志怎样一起解释？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q44",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 47,
+          "title": "recvfrom 如何取得数据报来源并正确回复？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q45",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 48,
+          "title": "msghdr 如何组织正文、地址与辅助数据？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q46",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 49,
+          "title": "数据报被截断后，为什么不能再读剩余部分？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q47",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 50,
+          "title": "TCP 应用怎样从连续字节中识别完整消息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q48",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 51,
+          "title": "TCP 版 ruptime 怎样把命令输出送到客户端？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q49",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 52,
+          "title": "dup2 为什么能让普通命令直接向套接字输出？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q50",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 53,
+          "title": "UDP 版 ruptime 为什么要先发送请求并设置等待期限？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q51",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 54,
+          "title": "选择 TCP 或 UDP 时，应怎样衡量应用自己承担的工作？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q52",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 55,
+          "title": "套接字选项分哪几类？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q53",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 56,
+          "title": "setsockopt 与 getsockopt 的参数怎样读？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q54",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 57,
+          "title": "SO_REUSEADDR 为什么有助于服务重启？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q55",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 58,
+          "title": "SO_TYPE、SO_ACCEPTCONN 和 SO_ERROR 能查询什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q56",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 59,
+          "title": "SO_KEEPALIVE 能证明远端应用仍正常服务吗？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q57",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 60,
+          "title": "套接字缓冲区大小与低水位分别影响什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q58",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 61,
+          "title": "收发超时和 SO_LINGER 分别限制哪一段等待？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q59",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 62,
+          "title": "SO_BROADCAST、SO_DONTROUTE 和 SO_DEBUG 各有什么用途？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q60",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 63,
+          "title": "TCP 紧急数据怎样通知接收方，为什么不是独立优先通道？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q61",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 64,
+          "title": "TCP 紧急数据怎样指定信号接收者？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q62",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 65,
+          "title": "非阻塞 I/O 和 select、poll 怎样配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q63",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 66,
+          "title": "非阻塞 connect 返回 EINPROGRESS 后怎样确认结果？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q64",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 67,
+          "title": "SIGIO 信号驱动 I/O 与异步完成通知有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q65",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 68,
+          "title": "怎样启用套接字的 SIGIO 通知？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q66",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 69,
+          "title": "从 socket 的设计中可以学习到什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/07-套接字接口.md#Q67",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "Unix domain 套接字是什么，与经环回地址通信的 TCP 套接字有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "Linux 的 Unix 域抽象命名空间地址是什么，如何标识？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "socketpair() 创建的两个端点是什么，为什么适合父子进程通信？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "socketpair 与 pipe 都能连接父子进程，为什么两者不能完全互换？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "socketpair 怎样让 poll 间接等待 XSI 消息队列？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "sockaddr_un 中 sun_family 与 sun_path 各表示什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "计算 Unix domain 地址长度时，为什么要用 offsetof 而不是盲传路径字符串长度？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "Unix domain 路径名地址与 Linux 抽象地址在可见性、权限和清理上有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "路径名 Unix socket 文件是否保存消息内容，进程退出后为什么可能留下失效路径？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "文件系统权限与 Unix socket 对端身份验证是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "无继承关系的两个本机进程怎样建立 Unix domain 流连接？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "教材的 serv_listen、cli_conn 和 serv_accept 怎样配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "教材为什么检查客户端 socket 路径，却仍不能可靠认证连接者？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "把一个打开的 fd 发给另一进程，为什么不能只发送它的整数值？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "SCM_RIGHTS 传递后的两个 fd 共享什么，不共享什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "cmsghdr 的 cmsg_len、cmsg_level、cmsg_type 和数据区各表示什么？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "CMSG_SPACE、CMSG_LEN、CMSG_DATA、CMSG_FIRSTHDR 与 CMSG_NXTHDR 怎样配合？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "SCM_RIGHTS 发送一个 fd 时，各层缓冲区怎样填写？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 19,
+          "title": "接收一个或多个文件描述符时怎样解析控制消息？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q19",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 20,
+          "title": "Unix domain 的 SO_PEERCRED、SCM_CREDENTIALS 与 SCM_CREDS 有什么平台差异？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q20",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 21,
+          "title": "send_fd、send_err 和 recv_fd 为什么还要约定正文协议？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q21",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 22,
+          "title": "open 服务为什么返回描述符，而不转发整个文件内容？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q22",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 23,
+          "title": "第一版 csopen 怎样启动 opend 并取得文件描述符？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q23",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 24,
+          "title": "open 请求中的路径、模式和结尾 NUL 各有什么作用？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q24",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 25,
+          "title": "opend 怎样从请求文本走到 send_fd？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q25",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 26,
+          "title": "为什么 opend 不能把一次 read 当成一条请求？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q26",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 27,
+          "title": "第二版 open 服务如何让无关客户端共享一个 opend？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q27",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 28,
+          "title": "client 数组与 pollfd 数组为什么不能随意共用下标？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q28",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 29,
+          "title": "select 版服务循环怎样维护集合与扫描范围？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q29",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 30,
+          "title": "poll 版服务循环怎样登记事件并删除客户？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q30",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 31,
+          "title": "EOF 或 POLLHUP 能否证明客户端进程已经退出？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q31",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 32,
+          "title": "知道客户端 UID 后，open 服务为什么还需要授权？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q32",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 33,
+          "title": "getopt 怎样解释 opend 的启动参数？",
+          "status": "reviewed",
+          "outcome": "保留；逐题核对答案准确性、平台边界、与相邻题重复及表述简洁度。",
+          "destination": "knowledge-base/02-os/03-进程与通信/08-Unix域套接字.md#Q33",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "虚拟机和 VMM 是什么，为什么使用虚拟机？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "hypervisor 是什么，与 VMM 有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "车机为什么会同时运行 Linux 和 Android，怎样判断双系统是否采用虚拟化？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "操作系统容器是什么，它与虚拟机的内核有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "虚拟化中的 host、guest 与 virtio 前端、后端是什么关系？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "host 内核与 guest 内核怎样协作运行虚拟机？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "QEMU 是什么，怎样模拟和运行客体系统？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "KVM 是什么？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "两个独立内核共享硬件时，虚拟化怎样隔离并仲裁资源？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "pKVM 与普通 KVM 的信任边界和使用成本有什么不同？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "让为其他环境编写的软件运行起来，模拟、解释与虚拟化有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "virtio 是什么，它怎样让不同虚拟机实现复用设备驱动？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "虚拟机的模拟设备、半虚拟化设备和设备直通如何选择？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "virtio-pci 与 virtio-mmio 怎样让 Linux 客体发现 virtio 块设备？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "split virtqueue 怎样传递 virtio-blk 请求和完成状态？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "split virtqueue 和 packed virtqueue 的布局有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "宿主镜像文件怎样成为客体中的 virtio-blk 磁盘？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q17",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "virtio-blk 的写入完成与 FLUSH 完成有什么区别？",
+          "status": "reviewed",
+          "outcome": "保留并逐题核对；压缩概念重复，改正执行模型的过度简化，限定平台与实现差异。",
+          "destination": "knowledge-base/02-os/04-虚拟化/01-虚拟化.md#Q18",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": ".config、Kconfig 和 defconfig 在内核构建中分别做什么？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "make olddefconfig 拿 Kconfig 逐项核对 .config，具体怎么比较？用最小实例走完全流程？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "内核配置项的 y、m 和关闭分别表示什么？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "让自编内核在 QEMU 里用 virtio 虚拟磁盘启动，CONFIG_VIRTIO_PCI、CONFIG_VIRTIO_BLK、CONFIG_DEVTMPFS 各承担什么？缺一个会怎样？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "检查完内核配置后怎样启动编译，并定位缺失的主机工具？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "外部模块怎样使用目标内核的 Kbuild 编译？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "操作系统为特定机器配置生成（SYSGEN）有哪些做法？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/01-内核配置.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "镜像是什么？",
+          "status": "reviewed",
+          "outcome": "优化镜像定义或内核产物/Android 启动边界，删除重复和不准确概括。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "归档是什么，与 tar、zip、gzip、cpio 有什么关系？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "ISO 镜像是什么，为什么有些可以启动安装程序？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "Ubuntu 安装镜像如何启动并安装系统？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "mkfs.ext4 全解析",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "固件和固件镜像是什么，为什么需要匹配设备？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "core dump 是什么，能用来分析什么？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "vmlinux 是什么，objcopy 对它做什么？",
+          "status": "reviewed",
+          "outcome": "优化镜像定义或内核产物/Android 启动边界，删除重复和不准确概括。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "bzImage 和 zImage 是什么，与 boot.img 有什么关系？",
+          "status": "reviewed",
+          "outcome": "优化镜像定义或内核产物/Android 启动边界，删除重复和不准确概括。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "从 kernel 源码到 Android 桌面，构建与启动的完整链路是什么？",
+          "status": "reviewed",
+          "outcome": "优化镜像定义或内核产物/Android 启动边界，删除重复和不准确概括。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/02-镜像与产物.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "[tags:具体命令原理不想学没有用] initramfs 的制作和启动流程是什么，哪些步骤可以变化？",
+          "status": "reviewed",
+          "outcome": "删除题面废话及不可移植的本机绝对路径，保留通用启动步骤与参数说明。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "制作并用 QEMU 启动 initramfs 时，rootfs/ 要准备什么，/init、/dev/console 和 console= 如何配合？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "为什么 initramfs 用 cpio 归档、system 分区用文件系统镜像？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "把 rootfs/ 打包成 initramfs.cpio.gz 的命令链怎样逐段读，省略 -H newc 和 -n 分别是什么后果？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "怎样检查 initramfs 归档是否完整、内容是否正确？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "Linux 中 std::cout 的输出如何到达 QEMU 宿主机终端？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "内核怎样为早期 init 建立标准输出？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "为什么 initramfs 要预置 /dev/console，等 /init 挂好 devtmpfs 不行吗？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "QEMU 在前台运行且终端没有提示符、串口空白，能判断 Linux 内核卡住了吗？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "已看到 earlycon 内核日志，却没有 /init 输出，说明什么？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "8250 串口数设为 0 时为什么没有 ttyS0，8250.nr_uarts=1 有什么作用？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "启动日志 Serial: 8250/16550 driver 和 Run /init as init process 各说明到哪一步？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "怎么把制作好的 system.img 作为 virtio 磁盘交给 QEMU 启动，命令各参数是什么意思，启动后会发生什么？",
+          "status": "reviewed",
+          "outcome": "删除题面废话及不可移植的本机绝对路径，保留通用启动步骤与参数说明。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "启动时内核已发现 vda，为什么挂载仍找不到 /dev/vda？",
+          "status": "reviewed",
+          "outcome": "保留并逐题复核；压缩重复表述，修正过度概括的版本、架构与设备行为。",
+          "destination": "knowledge-base/02-os/05-Linux构建与启动/03-Linux启动.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "Linux 系统由哪些部分组成？内核为什么采用单片结构？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "Linux 可加载内核模块的四个组件是什么？模块加载的两阶段流程怎样工作？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "Linux 进程的三组属性是什么？clone() 与 fork() 有什么不同？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "Linux 物理内存的四个区域（zone）是什么？kmalloc 与 vmalloc 有什么不同？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "Linux 虚拟内存的两个视图是什么？vm_area_struct 怎样组织？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "Linux 交换与分页的策略和机制分别是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "Linux 怎样加载 ELF 格式的用户程序？动态链接怎么工作？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/01-Linux系统.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/06-Linux内核/02-内核数据结构.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "Linux 内核的 list_head、hlist 和红黑树分别适合什么数据组织？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/02-内核数据结构.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "位图怎样表示资源占用，内核哪些场景用它？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/02-内核数据结构.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "哈希表怎样在内核里组织键值映射，碰撞怎么处理？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/02-内核数据结构.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "内核的 FIFO 队列 kfifo 服务什么场景？",
+          "status": "reviewed",
+          "outcome": "逐题核对并更新；删除不准确的教材实现细节，明确内核版本、架构和并发边界。",
+          "destination": "knowledge-base/02-os/06-Linux内核/02-内核数据结构.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/07-保护与安全/01-保护.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "保护与安全各解决什么问题？保护为什么能提高可靠性？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "最低特权原则与需要知道原则各约束什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "保护域是什么？静态域与动态域的差异带来什么问题？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "UNIX 怎样用 setuid 机制实现域切换？它带来什么风险？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "MULTICS 的保护环怎样组织域？环切换受什么控制？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "访问矩阵模型怎样表达保护策略？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "访问矩阵的复制、所有者与控制权限各管什么？禁闭问题为何无解？",
+          "status": "reviewed",
+          "outcome": "保留在操作系统保护专题，无跨主题迁移或合并；当前题号与原题一致。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "访问矩阵的四种实现方式各有什么权衡？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "为什么多数系统把访问列表与能力列表组合起来用？UNIX 打开文件是怎样组合的？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "Solaris 的 RBAC 怎样细化最低特权？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "访问权限的撤回要考虑哪些维度？能力撤销为什么难、有哪些方案？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "Hydra 与剑桥 CAP 两个能力系统有什么不同？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "基于语言的保护与基于内核的保护相比怎样？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "Java 在 JVM 内怎么做保护？堆栈检测解决什么问题？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "Linux 在 setuid 之上增强了哪些 UID 机制？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/01-保护.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/07-保护与安全/02-安全.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "安全违反分哪几类？攻击者分哪些层级？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "特洛伊木马、后门与逻辑炸弹各是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "堆栈与缓冲区溢出攻击怎么得手？怎样防住？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "病毒是什么，为什么多用户系统不易被感染？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "Morris 蠕虫是怎样传播的？蠕虫与病毒有什么区别？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "端口扫描在攻击中扮演什么角色？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "拒绝服务攻击与分布式拒绝服务有什么区别？为什么 DoS 难以防住？",
+          "status": "reviewed",
+          "outcome": "逐题核对；修正 setuid/凭据、打开文件权限、威胁模型与认证防护的过度概括。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "对称加密与非对称加密各解决什么问题？",
+          "status": "reviewed",
+          "outcome": "已迁入并合并至对应安全/网络专题的现有题，目标答案与锚点已核验。",
+          "destination": "knowledge-base/09-安全/01-密码技术/01-密码学导论与古典密码.md#Q3; knowledge-base/09-安全/01-密码技术/05-混合密码系统.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "数字签名与消息认证怎样保证“发信者真实且内容未改”？",
+          "status": "reviewed",
+          "outcome": "已迁入并合并至对应安全/网络专题的现有题，目标答案与锚点已核验。",
+          "destination": "knowledge-base/09-安全/01-密码技术/07-消息认证码.md#Q1; knowledge-base/09-安全/01-密码技术/08-数字签名.md#Q2,Q16",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "密钥分发问题怎么解决？证书是什么角色？",
+          "status": "reviewed",
+          "outcome": "已迁入并合并至对应安全/网络专题的现有题，目标答案与锚点已核验。",
+          "destination": "knowledge-base/09-安全/01-密码技术/04-公钥密码.md#Q1,Q4,Q7; knowledge-base/09-安全/01-密码技术/09-证书与PKI.md#Q1,Q2; knowledge-base/09-安全/01-密码技术/10-密钥管理.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "SSL 是怎样把密码术组装成安全 Web 通信的？",
+          "status": "reviewed",
+          "outcome": "已迁入并合并至对应安全/网络专题的现有题，目标答案与锚点已核验。",
+          "destination": "knowledge-base/09-安全/01-密码技术/13-SSL与TLS.md#Q1,Q4; knowledge-base/03-network/01-网络基础.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "密码认证为什么脆弱？主要攻击手法有哪些？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "密码安全的系统化做法有哪些？一次性密码怎样对抗重放？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "生物识别认证有什么优势与代价？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "实现安全防御为什么从安全策略开始？漏洞评估怎么做？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "入侵检测系统（IDS）与病毒防护在防御体系中扮演什么角色？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 17,
+          "title": "防火墙怎样隔离信任域？DMZ 起什么作用？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 18,
+          "title": "可插拔认证模块 PAM 解决什么问题？",
+          "status": "reviewed",
+          "outcome": "保留并优化；修正 OTP 抗重放、病毒隔离、风险评估与 PAM 边界。",
+          "destination": "knowledge-base/02-os/07-保护与安全/02-安全.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "源题 Q8–Q11 迁入密码学/TLS 专册并与现有题合并；Q12–Q18 保留操作系统主题。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "I/O 设备是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "设备即文件如何理解？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "I/O 设备的分类？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "字符设备是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "块设备是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "I/O 设备的组成？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "I/O 控制器解析？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "内存映像 I/O 是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "寄存器独立编址怎么理解？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "地址译码怎么理解？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "UART 串口与 USB 有什么区别，适合什么场景？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "PCIe 是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "NVMe 是什么？/dev/nvme1n1p4 怎么理解？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "device-mapper 是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "USB 的 Bulk 端点是什么？",
+          "status": "reviewed",
+          "outcome": "新增题已逐题复核；保留 USB 通用传输语义，平台专属 fastboot 实现交叉链接至 Android 专题。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/01-IO设备与控制器.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "磁盘的结构解析？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "磁盘的物理地址？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "磁盘的分类？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "磁盘的初始化？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "若干柱面怎么理解？一个磁盘几个柱面？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "引导块是什么？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "磁盘坏块的管理？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "磁盘访问时间由哪几部分构成？传输时间怎么计算？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "FCFS 与 SSTF 磁盘调度差别有多大？SSTF 为什么会饥饿？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "SCAN、C-SCAN 与 LOOK 调度分别怎样移动磁头？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "磁盘 %util 接近 100%，吞吐却远低于标称，怎么判读？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "主机连接存储（DAS）、网络连接存储（NAS）与存储区域网络（SAN）有什么区别？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "交换空间有哪些用法与布局方式？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "RAID 怎样用冗余与分条同时提升可靠性与性能？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 15,
+          "title": "常用 RAID 级别各有哪些取舍？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q15",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 16,
+          "title": "稳定存储怎样保证写入要么成功要么无变化？",
+          "status": "reviewed",
+          "outcome": "已逐题核对完整答案、知识边界与实现假设；相应过度概括和重复内容已修订。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/02-磁盘结构与管理.md#Q16",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "I/O 软件的层次结构？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "I/O 应用程序接口？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "阻塞/非阻塞 I/O？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "操作系统怎样使用硬件定时器管理时钟与超时？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "设备驱动程序接口？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "一次文件 I/O 如何经过各层到达设备？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "内核 I/O 调度做什么？Linux 块层怎样组织与派发请求？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "假脱机解决什么设备的什么矛盾？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "操作系统怎样处理与上报 I/O 错误？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "I/O 保护怎样防止用户程序直接操作设备？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "字符设备 open 到 release 的生命周期应如何设计？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "为什么驱动不能直接解引用用户传入的指针，copy_from_user 与 copy_to_user 如何使用？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "Linux 平台设备怎样匹配驱动并执行 probe，未绑定时查什么？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "I/O 性能优化有哪些手段？新功能应该放在应用、内核还是硬件里？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/03-IO软件层次与接口.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题检查标题与答案；核对边界与重复点，README 题数未变。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "存储芯片是什么？和磁盘、固态有什么区别？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "固态硬盘结构？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "固态硬盘块与页？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "固态硬盘读写与擦除？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "固态硬盘寿命？",
+          "status": "reviewed",
+          "outcome": "已审查并保留；具体边界与事实修订记录见主题台账。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/04-固态硬盘SSD.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题检查标题与答案；核对边界与重复点，README 题数未变。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "I/O 控制方式是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "I/O 程序直接控制方式？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "I/O 中断驱动方式？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "I/O DMA 方式？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "I/O 通道控制方式？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "DMA 与通道的区别？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/05-IO控制方式.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；修正控制方式、教材模型、缓冲与中断机制中的适用边界和过时概括。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "设备分配是什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "设备分配时应考虑的因素？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "设备分配管理中的数据结构？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "设备分配的步骤？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "设备回收？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/06-设备分配与回收.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；修正控制方式、教材模型、缓冲与中断机制中的适用边界和过时概括。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "缓冲区及其作用？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "单缓冲？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "双缓冲？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "循环缓冲区？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "缓冲池？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/07-缓冲区管理.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；修正控制方式、教材模型、缓冲与中断机制中的适用边界和过时概括。"
+    },
+    {
+      "path": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md",
+      "questions": [
+        {
+          "q": 1,
+          "title": "中断发生后，内核如何找到对应的处理函数？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q1",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 2,
+          "title": "电平触发与边沿触发中断有什么区别，内核如何处理？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q2",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 3,
+          "title": "irq_domain 是什么，为什么需要它？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q3",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 4,
+          "title": "中断共享 IRQF_SHARED 是怎么工作的？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q4",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 5,
+          "title": "中断处理为什么要分成上半部与下半部？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q5",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 6,
+          "title": "softirq 什么时候执行，为什么需要 ksoftirqd？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q6",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 7,
+          "title": "softirq、tasklet 与 workqueue 三种延迟机制怎么选？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q7",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 8,
+          "title": "为什么中断上下文里不能睡眠？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q8",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 9,
+          "title": "spin_lock、spin_lock_irq 与 spin_lock_irqsave 怎么选？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q9",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 10,
+          "title": "线程化中断（request_threaded_irq）解决了什么问题？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q10",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 11,
+          "title": "MSI 与 MSI-X 是什么，相对引脚中断有什么优势？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q11",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 12,
+          "title": "中断亲和性怎么设置，影响什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q12",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 13,
+          "title": "/proc/interrupts 与 /proc/softirqs 怎么读？增长模式能说明什么？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q13",
+          "accepted": true,
+          "reviewed": true
+        },
+        {
+          "q": 14,
+          "title": "Linux 的抢占计数 preempt_count 怎样决定内核能否被抢占？",
+          "status": "reviewed",
+          "outcome": "逐题核对并保留；修订事实边界与过度绝对化表述。",
+          "destination": "knowledge-base/02-os/08-输入输出管理/08-中断与下半部.md#Q14",
+          "accepted": true,
+          "reviewed": true
+        }
+      ],
+      "status": "reviewed",
+      "validation": "逐题核对标题与答案；修正控制方式、教材模型、缓冲与中断机制中的适用边界和过时概括。"
+    }
+  ],
+  "summary": {
+    "reviewed_questions": 550,
+    "total_questions": 550,
+    "reviewed_files": 37,
+    "total_files": 37
+  }
+}

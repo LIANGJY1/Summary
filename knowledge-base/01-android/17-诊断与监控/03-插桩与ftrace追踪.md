@@ -4,7 +4,7 @@
 
 ## 第一章 AGP 字节码插桩
 
-**Q1: [learning] 字节码插桩能改什么、不能改什么？“无业务手写埋点”为什么仍不等于零侵入？**
+**Q1: [learning] 字节码插桩的边界与主要侵入点是什么？**
 
 字节码插桩在源码编译成 JVM `.class` 之后、生成 DEX 之前自动检查或改写指令，只能处理进入当前 App 构建流程的 class。不能修改 Android framework、ART 或任意第三方库的内部实现——普通 App 的 AGP 插桩改不了设备 boot classpath 上的 `Choreographer`、`ActivityThread`、`Looper`，运行时反射或 ART hook 受隐藏 API、版本差异和完整性策略影响，不应作为常规生产方案。帧与主线程监控应优先 JankStats、`FrameMetrics`、Macrobenchmark 与 Perfetto。
 
@@ -12,7 +12,7 @@
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q2 -->
 
-**Q2: [learning] Transform API 已经怎样了？用 AGP Instrumentation API 注册 AsmClassVisitorFactory 要遵守哪些约束？**
+**Q2: [learning] AGP Instrumentation API 取代 Transform 后怎样选择扩展点？**
 
 旧的 `Transform` API 在 AGP 7.2 废弃、AGP 8.0 移除，没有覆盖所有旧用法的单一替代。按任务选择入口：
 
@@ -27,7 +27,7 @@ ASM 有两种常用 API：Core API 通过 visitor 流式处理，适合入口、
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q3 -->
 
-**Q3: [learning] 给方法插 Trace.beginSection()/endSection() 时，为什么只检查 RETURN 和 ATHROW 两条退出路径不够？section 名称与协程有什么限制？**
+**Q3: [learning] 如何保证 Trace 区间在方法异常退出时闭合？**
 
 `RETURN` 和 `ATHROW` 只覆盖显式出现在当前方法字节码中的退出指令：`repository.load()` 抛出的异常会沿调用栈传播，当前方法没有自己的 `ATHROW`，却在 `INVOKEVIRTUAL` 调用指令处退出——只看退出 opcode 时 `beginSection()` 无法配对，后续同线程的嵌套 section 全部错位。稳妥做法是给原方法体加 catch-all handler，语义等价 `try/finally`：正常返回前调用 `endSection()`，异常路径由 handler 调用后原样重抛。ASM 的 `AdviceAdapter` 已处理“构造方法必须等父类构造完成”的限制。注册了新增控制流后必须选择能重算 frame 的 `FramesComputationMode`，并用包含多 return、显式 throw、被调用方法抛异常、try/catch/finally 的 fixture 验证正常与异常路径 begin/end 数量相等。
 
@@ -35,7 +35,7 @@ ASM 有两种常用 API：Core API 通过 visitor 流式处理，适合入口、
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q4 -->
 
-**Q4: [learning] 插桩产物进入 R8 之后，为什么必须在 minified release 上验证 trace？“注入直接调用”和“反射桥接”对 keep 规则的要求差在哪？**
+**Q4: [learning] R8 优化后如何验证插桩结果与 keep 规则？**
 
 AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合并、删除和 outlining（把重复指令抽成共享方法的优化）都会改变发布产物中的执行形态，只检查未优化 class 不能证明线上 trace 正确。keep 要求分三类：注入的是直接方法调用时，R8 能从调用图找到桥接类，通常无需为整包加 `-keep`。桥接类通过反射或 JNI 按名称查找时，R8 无法从调用图推导目标，需要精确 keep 规则。监控要求与源码方法一一对应时，必须接受发布产物形态变化并直接在 minified release 上验证。不要为保留 trace 结构对整包禁用优化，正确顺序是缩小插桩范围、确认关键方法在 release 中的形态、再为少量边界设规则。
 
@@ -45,7 +45,7 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 
 ### 第一章 AndroidX 进程内埋点
 
-**Q5: [learning] androidx.tracing 2.0 的进程内 Tracer 与经典 trace {} 为什么是两条路径而不是替代关系？**
+**Q5: [learning] AndroidX Tracing 2.0 的进程内 Tracer 与系统 Trace 有何区别？**
 
 经典 `Trace.beginSection()` / `trace {}` 把同步 slice、异步 slice 和 counter 写入系统 trace 缓冲区，随系统 trace 会话进入 Perfetto。2.0 新增的进程内路径把带字段的事件写入应用进程控制的缓冲区，由 `TraceDriver` 持有 `Tracer` 管理一次 tracing 生命周期、`TraceSink` 决定事件如何序列化输出，`tracing-wire:2.0.0` 提供 Perfetto 格式的 `TraceSink` 实现。两者用途不同，官方也没有弃用经典 API——低频、希望始终进入系统 trace 缓冲区的事件仍推荐它。
 
@@ -55,7 +55,7 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q8 -->
 
-**Q6: [learning] 非 debuggable 进程里 Trace.isEnabled() 返回 true 需要什么条件？各 API 段允许应用写 trace 的前提有什么差别？**
+**Q6: [learning] 非 debuggable 进程何时可以写入 Trace？**
 
 `isEnabled()` 为 true 需要同时满足两件事：当前存在能接收应用事件的 trace 会话，且该进程被允许写 app trace。Android 12 以后“默认允许应用 tracing”不表示系统一直在后台记录——没有采集会话时返回 false，昂贵的名称构造应借此跳过或改用 lazy label。
 
@@ -69,7 +69,7 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q12 -->
 
-**Q7: [learning] 新项目要做线上应用内 trace 或系统级追踪，公共选项有哪些？Profilo 的架构还有什么参考价值？**
+**Q7: [learning] 新项目应如何选择应用内与系统级追踪方案？**
 
 公共追踪入口按目标选择：
 
@@ -82,7 +82,7 @@ Profilo 仍有架构参考价值：provider 按需启停的组织方式、trigge
 
 ### 第二章 Profilo 追踪
 
-**Q8: [learning] Profilo 的 ATrace provider 到底捕到了什么？“它采集的 trace 与 Perfetto system trace 一样”错在哪？**
+**Q8: [learning] Profilo 的 ATrace provider 实际采集哪些事件？**
 
 Profilo（Meta 开源，上游 2023-02 归档、README 声明 API 不稳定）在 API 27+ 的实现是：`dlsym()` 查找 libcutils 私有变量 `atrace_enabled_tags` 与 `atrace_marker_fd` 的地址，对 `libcutils.so` 的 `__write_chk` 安装 PLT hook，启用时把 tag mask 原子交换为全 1。之后命中 hook 的 ATrace 写入只解析 `B`/`E`（同线程同步 slice 开始/结束）转写进 Profilo 缓冲区并直接返回成功——异步事件 `S`/`F`/`G`/`H`、instant `I`/`N` 和 counter `C` 被静默丢弃，调用方无法从返回值发现丢失。AAOS13 源码核对：`trace-dev.cpp` 先打开 `/sys/kernel/tracing/trace_marker`（失败回退 debug 路径），`atrace_enabled_tags` 是普通 `uint64_t`——Profilo 把 `dlsym` 地址当 `std::atomic<uint64_t>*` 操作属于私有 ABI 假设。
 
@@ -92,7 +92,7 @@ Profilo（Meta 开源，上游 2023-02 归档、README 声明 API 不稳定）�
 
 ### 第一章 ftrace 动态追踪
 
-**Q9: [learning] 原生 ftrace 的 tracefs 使用模型是什么？最常用的几个节点各控制什么？**
+**Q9: [learning] ftrace 的 tracefs 核心节点分别控制什么？**
 
 ftrace 是内核内置的追踪框架，用户态通过 tracefs（常见挂载在 /sys/kernel/tracing）的文件节点控制它：往哪些节点写、读哪个节点取结果。不依赖任何外部工具，是量产机最少依赖的取证入口。
 
@@ -108,7 +108,7 @@ ftrace 是内核内置的追踪框架，用户态通过 tracefs（常见挂载�
 
 依据：本地内核树 kernel/trace/trace.c 的 tracefs 节点注册与 include/linux/ftrace.h。
 
-**Q10: [learning] kprobe 动态探针怎么往内核函数上插入观测点？返回探针差在哪？**
+**Q10: [learning] kprobe 与 retprobe 如何观测内核函数？**
 
 kprobe 允许在不重编内核的情况下，往几乎任意内核函数的入口、偏移或返回处插入探针：向 `kprobe_events` 写一行声明，内核创建一个新 trace event，之后按普通事件读取。实现位于本地内核树 kernel/trace/trace_kprobe.c，事件控制文件即其中的 kprobe_events_ops。
 
@@ -124,7 +124,7 @@ kprobe 允许在不重编内核的情况下，往几乎任意内核函数的入�
 
 依据：本地内核树 kernel/trace/trace_kprobe.c（kprobe_events 控制与 enable_boot_kprobe_events）、Documentation/trace/kprobetrace 语义。
 
-**Q11: [learning] uprobe 与 trace_marker 分别把观测点放在哪一层？**
+**Q11: [learning] uprobe 与 trace_marker 的观测层次有何不同？**
 
 uprobe 把探针放在用户态二进制的指定偏移上，trace_marker 则由应用或脚本主动向 trace 缓冲写一行文本。两者都进入同一个 trace 缓冲，与内核事件在时间线上可对齐。
 
@@ -134,7 +134,7 @@ uprobe 把探针放在用户态二进制的指定偏移上，trace_marker 则由
 
 依据：本地内核树 kernel/trace/trace_uprobe.c 与 fs/tracefs 的 marker 节点。
 
-**Q12: [learning] 量产设备上 ftrace 与 kprobe 可用性怎么确认？有哪些常见限制？**
+**Q12: [learning] 如何确认目标设备支持 ftrace 与 kprobe？**
 
 tracefs 与动态探针都受内核配置和构建裁剪影响，上车前按“节点存在性 → 权限 → 配置开关”三步确认，不能假设所有设备一致。
 
@@ -154,7 +154,7 @@ tracefs 与动态探针都受内核配置和构建裁剪影响，上车前按“
 
 ### 第二章 Xtrace 动态跟踪
 
-**Q13: [learning] XTrace 这类“线上动态方法追踪”方案的核心机制是什么？"Non-Invasive"应该怎么理解？**
+**Q13: [learning] XTrace 的动态方法追踪机制及其“非侵入”边界是什么？**
 
 核心机制是“只改少量目标方法的入口 + 尽量保留原编译执行路径”：把配置指定的方法组成 target set，只更新这些方法的入口（其余方法沿原入口执行，避免全局遍历与改写）。目标方法已有 JIT/AOT 编译代码时选择 ART 的 instrumentation stub、回调后继续执行原机器码，解释态方法走解释器入口（自适应入口）。事件代理注册到方法进入事件，经 JNI 调用 Java 层 interceptor 执行采集动作。论文实验把启动增量压到约 6.5 ms（Frida 对照约 130 ms）、CPU 增量低于 1%，消融显示目标注入主要改善启动与全局 CPU、自适应入口主要改善高频调用的事件成本。1.08 亿 DAU 的 A/B 按 Crash +0.5%、ANR +0.8% 非劣界通过。
 
@@ -162,13 +162,13 @@ tracefs 与动态探针都受内核配置和构建裁剪影响，上车前按“
 
 ### 第三章 APA 系统追踪
 
-**Q14: [learning] Android Performance Analyzer（APA）在工具链里处于什么位置？它和 Perfetto CLI、AGI 的分工边界是什么？**
+**Q14: [learning] APA、Perfetto CLI 与 AGI 如何分工？**
 
 APA 是 Google 提供的独立桌面性能分析应用（材料口径：2026 年 5 月以 open beta 发布 System Profiler，8 月起下载页不再标注 Beta），以 Perfetto 为系统追踪基础，覆盖 CPU、GPU、内存与功耗，支持 Project 管理、交互录制、Trace View 与 PerfettoSQL 查询。它要求受支持的 Android 12+ 设备，发布周期独立于 Android 平台，不是“某版本 Android 新增的 framework API”。
 
 分工按证据需求选：需要脚本化、固定配置、批量采集与 SQL 回归时用 Perfetto CLI 与 Trace Processor。需要 Vulkan 单帧的命令、pipeline、shader、纹理级证据时用 AGI Frame Profiler。需要人机交互的录制管理、轨道整理、GPU counter 浏览和 A/B 对照时用 APA——AGI 文档也把 APA 列为 system profiling 的推荐工具。三者都受设备 GPU producer 与驱动数据限制，空轨道先查设备支持与录制配置。APA 不提供线上采集 API，真实用户设备的脱敏 profile 采集走 `ProfilingManager` 一类系统接口。 APA 展示的 `sched_switch`、FrameTimeline 等数据语义由设备侧决定，时间上相邻的两个事件只是相关线索，写成因果还要线程状态、fence、调用栈或可重复实验支撑。
 
-**Q15: [learning] 用 APA 录一份可信的系统 trace，录制配置和构建类型要注意什么？它注入的 Vulkan layer 会不会扰动结果？**
+**Q15: [learning] 使用 APA 录制 trace 时如何控制配置与工具扰动？**
 
 录制前固定设备、build fingerprint、GPU driver、刷新率、温度与 App 构建配置。launch mode 与 trigger 按问题选（启动问题用 On Startup 覆盖进程创建和首帧，稳态场景用 Manual 进目标窗口）。构建类型上，Java/Kotlin 性能测量建议 release-like 且 `debuggable=false`，Vulkan 应用要采 Vulkan 专属数据时才建议 `debuggable=true`——一个混合 App 很难单次录制兼顾两种目标，应保留两份实验，且两次 trace 的绝对时间不能互换结论。
 

@@ -1,0 +1,309 @@
+{
+  "status": "directory_reviewed",
+  "entries": [
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 1,
+      "original_title": "[done] 某车机项目 85 天开发窗口的提交流呈现什么缺陷画像，哪些数据支持“功能开发在前、提测放量在后”的判断？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q1",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 2,
+      "original_title": "[done] 某车机项目被修复缺陷中必现占 79.2%、已闭环占 89.5%，这两个比例分别能说明什么、不能说明什么？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q2",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 3,
+      "original_title": "[learning] 某车机项目中 UI 还原与主题适配占修复记录的 34.7%，这一分布能支持哪些改进决策？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q3",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 4,
+      "original_title": "[learning] 某车机项目中信号与协议、状态缓存、蓝牙、异步时序四类缺陷占比如何转成评审重点？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q4",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 5,
+      "original_title": "[learning] 某车机项目根因统计中“其他（描述过短）”占 10.1%，阅读其余类别占比时要注意什么？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q5",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 6,
+      "original_title": "[learning] 某车机项目中四类次要根因合计 125 条、约 16.4%，为什么评审投入不能只按类别占比分配？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q6",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 7,
+      "original_title": "[learning] 11 个 A 级缺陷全部落在哪两条规律线上？这条规律如何用于排查与排期？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q7",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 8,
+      "original_title": "[learning] 追溯性损耗有哪些形态？它们如何把“提交↔缺陷”的自动关联压到 75.4%？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q8",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 9,
+      "original_title": "[learning] “缺陷库根因填充率 98.7%、提交自带完整 why/how 仅 27.9%”这组对照说明了什么，复盘应如何据此取数？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q9",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 10,
+      "original_title": "[learning] “提交↔缺陷库自动关联 + 逐 commit 精读”这套复盘方法是怎么运转的？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q10",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 11,
+      "original_title": "[learning] 逐 commit 精读为什么必须读 diff，而不能只汇总提交消息和缺陷库描述？",
+      "review": "merged",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q13",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 12,
+      "original_title": "[learning] 复盘统计时，重复提交对、类型错标与不适用模板的特殊提交应如何处理，才能不污染结论？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q11",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 13,
+      "original_title": "[learning] 同一单号被多笔提交引用时，怎样区分口袋单、真实返工与需求迭代？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q12",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 14,
+      "original_title": "[learning] 修复的模块分布（车控设置应用 259 条居首）对新人上手与回归测试排布有什么指导意义？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q13",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 15,
+      "original_title": "[learning] 把“自动关联+逐 commit 精读”的复盘方法迁移到其他项目，哪些前提必须满足？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q14",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 16,
+      "original_title": "[learning] 同一 diff 以两个缺陷单号先后入库且单号交叉错标，这种“交叉串单”是怎么形成的？对修复计数和归因各有什么影响？",
+      "review": "merged",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q9",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 17,
+      "original_title": "[learning] 要在提交流水线上预防单号占位、类型错标与重复提交对，有哪些可落地的卡点？分别拦截什么损耗形态？",
+      "review": "merged",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q18",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "original_number": 18,
+      "original_title": "[learning] 缺陷单挂名的主提交 diff 与缺陷描述明显不符时，如何找回真实的功能修复提交？",
+      "review": "merged",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q12",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 1,
+      "original_title": "[learning] 提交消息的 [what][why][how] 模板为什么值得强制执行？某车机项目“自带完整 why/how 的修复提交仅 27.9%”损失了什么？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q1",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 2,
+      "original_title": "[learning] 提交消息里的 [why] 写到什么程度才合格？把标题原样复制进 [what][why][how] 三个字段为什么等于没写？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q2",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 3,
+      "original_title": "[learning] 提交消息的 [影响等级] 与 [测试范围] 字段照抄标题时，回归范围声明如何失效？这两个字段应如何填？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q3",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 4,
+      "original_title": "[learning] SIR-XXXX 式占位单号是怎么产生的？它对缺陷追溯造成什么破坏？如何用工具拦截？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q4",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 5,
+      "original_title": "[learning] 提交引用缺陷库外部的单号（旧工单号、跨域单号），为什么会让复盘口径失真？单号域应如何约束？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q5",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 6,
+      "original_title": "[learning] 类型 mistag（feature/bugfix 互相标错，某项目 40+ 例）因何发生？它如何同时污染统计与回归范围？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q6",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 7,
+      "original_title": "[learning] 模块段拼写出现同一模块的多种变体，说明缺什么约束？模块段应如何治理？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q7",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 8,
+      "original_title": "[learning] 同一份 diff 被以两个不同单号先后提交（重复提交对），是什么工作流造成的？如何识别与预防？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q8",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 9,
+      "original_title": "[learning] 单号交叉错标（两个单的修复互相贴错标签）对缺陷库与代码历史的映射伤害有多大？复盘时应如何归因？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q9",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 10,
+      "original_title": "[learning] Change-Id 串号（一个 Change-Id 挂多个单号）如何发生？为什么合入前必须核对单号与 Change-Id 的一一对应？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q10",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 11,
+      "original_title": "[learning] 搭车修改（一笔提交夹带与单号无关的改动）为什么必须拆分？如何用机械检查拦住它？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q11",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 12,
+      "original_title": "[learning] 一笔 A 级必现缺陷的主单提交只含日志调整、真实修复在 17 分钟前的邻提交——这种“单号挂错主角”如何发现与防范？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q12",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 13,
+      "original_title": "[learning] 提交消息、缺陷库描述、代码 diff 三者不一致时，复盘应以哪个为准？为什么？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q13",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 14,
+      "original_title": "[learning] 复制既有代码模板后，怎样避免把模板中的错误假设带入新场景？",
+      "review": "reviewed",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q14",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 15,
+      "original_title": "[learning] 多次提交才收敛的联调修复，怎样把试错过程变成可复用的验收门槛？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q15",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 16,
+      "original_title": "[learning] 把另一分支的适配方案 cherry-pick 到主干，为什么可能在几小时内被整体回退？跨分支搬运前应确认什么？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q16",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 17,
+      "original_title": "[learning] 回退提交不用 Revert 字样、沿用原提交的同名标题，为什么是追溯败笔？回退提交的规范做法是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q17",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 18,
+      "original_title": "[learning] commit-msg、CI 与 MR 三层各应设置哪些防回归检查，把提交纪律变成卡点？",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q18",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 19,
+      "original_title": "[learning] 一个需求单号被六笔互不相关的提交共用（“口袋单”），从单反查提交时会发生什么？应如何治理？（SIR-3401）",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q19",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "original_number": 20,
+      "original_title": "[learning] 跨系统需求在依赖方（如 Linux 仪表侧）尚未就绪时，如何把应用侧改动安全合入主干并保留整体回退能力？（SIR-3401 的特性开关做法）",
+      "review": "modified",
+      "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q20",
+      "validation": "已检查题号及主题边界；待全库交叉查重"
+    }
+  ]
+}

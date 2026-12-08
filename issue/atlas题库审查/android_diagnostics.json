@@ -1,0 +1,1890 @@
+{
+  "scope": [
+    "knowledge-base/01-android/17-诊断与监控/"
+  ],
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "writing_guide": "knowledge-base/WRITING-GUIDE.md",
+  "coverage": {
+    "files_complete": true,
+    "questions_complete": true,
+    "original_questions": 256,
+    "reviewed_questions": 256,
+    "pending_questions": 0,
+    "current_questions_after_changes": 244,
+    "readme_declared_questions": 244,
+    "readme_count_matches_current": true,
+    "current_question_count": 244
+  },
+  "files": [
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Perfetto 由哪些部分组成，为什么跨线程、跨进程的时间关系问题要优先用它而不是日志和单次堆栈？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q1",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] tracepoint 和 tracer 有什么区别？“function / function_graph / tracepoint 三种模式”的说法准确吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q2",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] traced 与 traced_probes 在采集链路中各负责什么？为什么不能说 traced_probes 以 root 运行？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q3",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android 设备上录制 system trace 时，Perfetto UI、record_android_trace 和直接调用 perfetto 怎么选？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q4",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 从 Android 9 到 Android 12+，向 perfetto CLI 传入采集配置的方式有什么版本差异？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q5",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] TraceConfig 的 fill_policy 与 long trace 写盘字段分别决定什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q6",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 常见 data source 各有哪些版本与权限门槛？user build 上为什么有些能力抓不到？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q7",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Android 13 的 android.os.Trace 公开 API 有哪些？同步区间、异步区间和 Counter 怎样正确使用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q8",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 在 Android 13 上，Trace.beginSection() 的事件实际走哪条路径？“每个埋点都双写 ATrace 和 Perfetto”的说法对吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q9",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 调大 TraceConfig.buffers.size_kb 为什么不一定解决丢包？stats 表应该怎么查、哪些项容易漏？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q10",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 大 trace 怎样可靠解析并保持查询结果可复现？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q11",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 某条轨道没有数据时，按什么顺序排查最快？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q12",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] slice.dur、thread_dur 与 Self Duration 三种时间分别是什么？为什么 NULL 不能按 0 处理？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q13",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] state track 是什么？在 Android 13 平台上能用吗，等价替代怎么做？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q14",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Perfetto 的 Flow 能证明什么？读一个同步 Binder 调用要检查哪些环节？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q15",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Perfetto trace 里怎么找 lmkd 杀进程的证据？有哪些版本差异？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q16",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] SPAN_JOIN 的输入要满足什么条件？违反约束会怎样？各变体怎么选？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q17",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 自定义指标应该选标准库、Trace Summarization 还是 v1 指标？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q18",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Perfetto 指标进入 CI 前，怎样区分空值、零值与不可比样本？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q19",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 把 Perfetto 查询放进 CI 门禁时，怎么避免诊断配置污染测量？埋点开销怎么治理？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q20",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 为什么启动时间不要用 “bindApplication 到第一个 doFrame” 手工拼 slice？标准库提供了什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q21",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 用 Perfetto 分析卡顿时，原生 system trace、pprof、Simpleperf protobuf 与 linux.perf 四种输入在 Trace Processor 中各落在哪些表，能各自证明什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q22",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 用 Simpleperf 生成 Perfetto 可导入的 protobuf 时，为什么漏掉 --show-callchain 之后火焰图只剩叶节点？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q23",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 为什么“trace 文件能否被新版 Perfetto 打开”和“设备能否录到 linux.perf”是两条独立版本线？Android 13 设备怎么录 CPU 采样？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q24",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 录好的 trace 里函数名是地址或混淆名，怎么补 native 符号与 R8 映射？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q25",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] Agent 写 Perfetto SQL 之前必须固定什么？哪些口径错误会让语法正确的查询给出误导结果？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/01-Perfetto采集与查询.md#Q26",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Perfetto 里 CPU 频率数据从哪三条采集路径来？频率轨道开头留白说明什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q1",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Perfetto 的 CPU 频率轨能当硬件实测时钟读吗？文档和实现有什么出入？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q2",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 怎样用 SQL 把 CPU 频率还原成时间区间并与目标线程的 Running 区间求交？为什么分区键必须用 ucpu？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q3",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] android.os.Trace/ATrace_\\*、Perfetto SDK 的 track_event 与 custom data source 三层埋点怎么选？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q4",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 应用用 Perfetto SDK 起一个 in-process session，有哪些容易踩错的关键点？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q5",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 应用以 system backend 充当 Perfetto producer 时，权限边界在哪里？Android 13 与 Android 17 有什么差别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q6",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] custom data source 的生命周期回调各有什么约束？停止协议为什么要异步确认？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q7",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Perfetto SDK 的 startup tracing 与 trigger 分别解决什么问题？为什么故障后才启动 trace 看不到故障前？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q8",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 应用集成了 Perfetto SDK 后，它的 TrackEvent 会自动出现在 ProfilingManager 的 system trace 结果里吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q9",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] FrameTracer 的 trace 里缺少某个帧事件（如 AcquireFenceSignaled 或 RELEASE_FENCE），能说明什么、不能说明什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q10",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] FrameTracer 数据经 importer 生成的 APP\\_、GPU\\_、SF\\_、Display\\_ 四类 phase 各量什么？哪些误读最常见？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q11",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 从 Perfetto slice 反查源码时，为什么要先确认 track 和进程？native 层的 trace 宏名怎么对应 slice 名？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q12",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 分析 Perfetto 的 CPU 轨道前，为什么要先区分微架构、调度器 capacity、cpufreq policy 与能量模型性能域？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q13",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] android_jank_cuj 为什么看不到第三方 App 的 CUJ？系统 CUJ 指标的输入和第三方路径分别是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q14",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 统计 FrameTimeline 的 jank 时，为什么应该用 jank_tag 而不是自己解析 jank_type 字符串？Android 13 与 17 的分类有什么差别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q15",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] FrameTimeline 单帧归因应按什么顺序取证？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q16",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Perfetto 的线程状态（Running/R/R+/S/D 等）从哪里来？各状态能确认什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q17",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 线程处于 D 状态能直接判为磁盘 I/O 慢吗？io_wait 和 blocked_function 什么时候才有值？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q18",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 线程 Running 区间很长说明什么？中断处理的时间会算到谁的头上？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q19",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Runnable 区间变长就是调度器选错了吗？怎么量化“被唤醒到开始运行”的延迟？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q20",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 主线程关键区间内长时间 Sleeping 怎么追？\"Woken by\" 是业务源头吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q21",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 为什么要把线程状态裁进业务区间统计？ANR 判定和 D 状态是什么关系？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q22",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] Binder 客户端调用耗时长，怎么区分是服务端执行慢还是客户端在等调度？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q23",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 分析一帧“慢”，怎么把 doFrame、FrameTimeline、锁与调度证据拼起来？哪些时间不能相加？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q24",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 火焰图里一个调度函数 cumulative 很宽而 self 很窄，说明什么？火焰图宽度能当执行时长读吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q25",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] Agent 辅助分析 trace 时，为什么 scratchpad 必须把“已验证事实”和“假设”分开存放？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q26",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 长 slice 的 dur 等于 CPU 执行时间吗？怎样用 thread_state 把可疑长 slice 的调查方向定下来？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q27",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Agent 的开放性 trace 调查按哪六类方向组织？什么时候应该停止归因？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q28",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 冷启动时关键线程长时间低频 Running，能直接得出“governor 调频响应慢”吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q29",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 连续渲染负载与后台批处理，频率分析的关注点有什么不同？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q30",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 怎样从 FrameTimeline 选出 Buffer Stuffing 候选帧？为什么 on_time_finish=1 也可能出现 Buffer Stuffing？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q31",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] QueuedBuffer、BufferTX 与 BufferQueueCore::mQueue.size() 三种“积压”信号有什么区别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q32",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 判断 BufferQueue 背压为什么必须成组取证？哪四类等待容易被混为一谈？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q33",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 多 Surface 页面分析 BufferQueue 阻塞时，为什么必须先理清队列拓扑？thread_state 怎样裁切才可信？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q34",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] API 33 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？Android 13 上要注意什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/02-Perfetto分析实战.md#Q35",
+          "validation": "逐题核对题面、答案及专题内相邻题；缩短标题，保留主题独有知识点。近似题按基础概念与具体分析流程区分，未合并。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 字节码插桩能改什么、不能改什么？“无业务手写埋点”为什么仍不等于零侵入？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q1",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Transform API 已经怎样了？用 AGP Instrumentation API 注册 AsmClassVisitorFactory 要遵守哪些约束？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q2",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 给方法插 Trace.beginSection()/endSection() 时，为什么只检查 RETURN 和 ATHROW 两条退出路径不够？section 名称与协程有什么限制？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q3",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 插桩产物进入 R8 之后，为什么必须在 minified release 上验证 trace？“注入直接调用”和“反射桥接”对 keep 规则的要求差在哪？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q4",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] androidx.tracing 2.0 的进程内 Tracer 与经典 trace {} 为什么是两条路径而不是替代关系？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q5",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 非 debuggable 进程里 Trace.isEnabled() 返回 true 需要什么条件？各 API 段允许应用写 trace 的前提有什么差别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q6",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 新项目要做线上应用内 trace 或系统级追踪，公共选项有哪些？Profilo 的架构还有什么参考价值？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q7",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Profilo 的 ATrace provider 到底捕到了什么？“它采集的 trace 与 Perfetto system trace 一样”错在哪？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q8",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 原生 ftrace 的 tracefs 使用模型是什么？最常用的几个节点各控制什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q9",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] kprobe 动态探针怎么往内核函数上插入观测点？返回探针差在哪？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q10",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] uprobe 与 trace_marker 分别把观测点放在哪一层？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q11",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 量产设备上 ftrace 与 kprobe 可用性怎么确认？有哪些常见限制？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q12",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] XTrace 这类“线上动态方法追踪”方案的核心机制是什么？\"Non-Invasive\"应该怎么理解？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q13",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Android Performance Analyzer（APA）在工具链里处于什么位置？它和 Perfetto CLI、AGI 的分工边界是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q14",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 用 APA 录一份可信的系统 trace，录制配置和构建类型要注意什么？它注入的 Vulkan layer 会不会扰动结果？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/03-插桩与ftrace追踪.md#Q15",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android Studio 的三种 CPU 采集任务分别适合什么问题？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q1",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Callstack Sample 的函数占比为什么不能当成单次耗时？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q2",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 接近发布的性能问题该选 profileable 还是 debuggable 构建？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q3",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android Studio Memory Profiler 顶部的内存分类是什么口径？看到曲线上升就宣布泄漏为什么不可靠？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q4",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Java/Kotlin 分配和 GC 在开发期与线上怎么观测？能复制 BinderInternal.GcWatcher 吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q5",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] simpleperf 的 stat、record、report 与 Overhead 分别表示什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q6",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 非 root 设备采集 simpleperf 时怎样判断权限路径？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q7",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] simpleperf 的调用栈模式和丢样该怎样判断？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q8",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] simpleperf 的 off-CPU 采样能补齐普通 CPU 采样的什么盲区？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q9",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Arm Topdown 与 SPE 各能定位什么 CPU 微架构问题？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q10",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 怎么用 Simpleperf 判断一段代码是不是 memory-bound（主要受内存访问限制）？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q11",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ProfilingManager 解决什么问题？它是什么时候引入的，Android 13 上能用吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q12",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 发起一次 ProfilingManager 显式请求要注意什么？“提交成功”等于“采集成功”吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q13",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] system-triggered profiling 为什么“注册了 ANR trigger 却常常拿不到文件”？APP_FULLY_DRAWN 与 COLD_START 两个 trigger 的窗口差在哪？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q14",
+          "validation": "逐题核对范围、内容和相邻题；精简题面并校准 API/工具边界。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] ProfilingManager 与 ProfilingTrigger 的能力从哪个版本开始？AAOS13 上能用吗？结果为什么可能没有？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/04-Profiler与Simpleperf.md#Q14",
+          "validation": "与原 Q14 重复的 API 36/36.1/37 触发器版本及结果投递信息已并入现行 Q14；移除重复题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 在量产 user build 上，谁有权对一个应用做 native heap 采样？普通 App 想在线上采自己的堆 profile 应走哪条路？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q1",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 用 heapprofd 判断 native 泄漏，为什么第一个 dump 不能当基线？哪些“看起来在涨”其实不是 malloc 泄漏？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q2",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] heapprofd 能回答什么、不能回答什么？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q2",
+          "validation": "与现行 Q2 合并重复或互补内容，避免题目主题分裂；合并后题目已重新编号。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] “Native Heap RSS 减 heapprofd unreleased 等于碎片”为什么不成立？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q3",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 正式包无法采集 Native 堆调用栈时，怎样定位内存归属？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q4",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 排查 native 内存安全错误时，malloc debug、HWASan 与 MTE 应该怎么选？各自的前提是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q5",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 想统计自有应用进程内 libc.so 的 malloc 被谁调用，PLT/GOT Hook 改写的是什么位置？为什么它注定覆盖不了所有 malloc 调用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q6",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] PLT Hook 命中不了目标时改用 Inline Hook，它的原理和三项实现难点是什么？ARM64 上为什么经常需要 branch island？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q6",
+          "validation": "与现行 Q6 合并重复或互补内容，避免题目主题分裂；合并后题目已重新编号。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] “普通应用在 Android 上被禁止拥有 RWX 内存，所以 Inline Hook 在线上必然失败”——这个说法有依据吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q7",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 栈回溯（unwind）与符号化（symbolication）为什么是两个独立环节？错误符号为什么也会“看起来对”？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q8",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Native 符号产物应该怎样归档与验证？AGP 的 debugSymbolLevel 两档有什么区别？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q9",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 发布构建的符号化产物为什么要与二进制绑定归档？缺 mapping 时门禁应该怎么做？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/05-原生内存与符号化.md#Q9",
+          "validation": "与现行 Q9 合并重复或互补内容，避免题目主题分裂；合并后题目已重新编号。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ART 生成 HPROF 时为什么整个采集期间都处于停顿？\"app/zygote/image\"堆空间归类对裁剪文件有什么约束？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q1",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Perfetto 的 android.java_hprof 与完整 ART HPROF 差在哪？它的 fork 管线为什么停顿更短但仍不是零成本？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q2",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] heap dump 的 Shallow Size、Retained Size、GC Root path 各回答什么？怎样做一次可复现的泄漏检查？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q3",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 没有 MAT 时，如何用脚本从 hprof 统计各尺寸 Bitmap？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q8",
+          "validation": "与现行 Q8 合并重复或互补内容，避免题目主题分裂；合并后题目已重新编号。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] allocation tracking 与 heap dump 各回答什么问题，调用栈视图里怎么识别剖析工具自身的测量开销？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q4",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 对象已经不可达，为什么 heap dump 和 meminfo 里仍占内存，怎么判定是\"待回收垃圾\"还是\"仍被持有\"？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q5",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 手写解析 heap dump 做持有者归因时，记录结构与 root 类型是什么，解析失步怎么校准？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q6",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 引用链断在 native root 时，怎么识别匿名大数组的用途与来源？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q7",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 8.0 及以上的堆转储中，怎样用 Native Size 核对普通 Bitmap 的解码尺寸？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q8",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Debug.MemoryInfo 的 App Summary 口径是什么？为什么 getProcessMemoryInfo() 不能高频调用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q9",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] dumpsys meminfo 的 PSS、RSS、私有脏页与 SwapPss 应怎样解读？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q10",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 从 dumpsys meminfo 输出提取总 PSS，直接搜 TOTAL 为什么会出错，怎么写才可靠？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q11",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 后台闲置进程的 PSS 回落，为什么不能全部当成释放？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/06-Java堆与进程内存.md#Q12",
+          "validation": "逐题核对答案与相邻题；删除无来源的设备案例数据，收窄版本/实现断言并精简题面。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Macrobenchmark 的 StartupMode 和 CompilationMode 分别控制什么？哪些边界最容易误读？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q1",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Macrobenchmark 与 Microbenchmark 的进程边界和编译控制有什么不同？“Microbenchmark 数字更稳定”能替代 Macrobenchmark 吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q2",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Microbenchmark 的测量协议怎样避免循环、准备工作和编译状态污染结果？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q3",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Macrobenchmark 模块怎样配置目标构建与每轮测量流程？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q4",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 为什么 Espresso 不能用来驱动 Macrobenchmark 的测量区间？UI Automator、Monkey 与 Android CLI 在性能链路里各承担什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q5",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 性能 CI 的五个阶段各固定什么？为什么模拟器跑出的基准数字不能进物理设备基线？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q6",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] FrameTimingMetric 的三个输出怎么读？TraceSectionMetric 默认 Mode.Sum 的陷阱是什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q7",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Macrobenchmark 的 StartupTimingMetric 与 CompilationMode 如何影响启动结果？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q1,Q8",
+          "validation": "原题把 CompilationMode 与 StartupTimingMetric 并列；前者归入 Q1，TTID/TTFD 指标归入 Q8，拆分保留两项独立知识点。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 把 Macrobenchmark 接进 CI 门禁，指标可用性与基线选择有哪些硬边界？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q9",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 性能 A/B 实验的随机化单元和暴露口径怎么定？为什么“只分析成功激活的用户”会引入偏差？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q10",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 用 P90/P99 做实验主指标时，判定协议与均值有什么不同？分群分位值能加权相加吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q11",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] SRM（样本比例失衡）检查为什么必须先于性能指标判断？常见原因有哪些？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q12",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 发版门禁应检查哪些域？产物身份为什么要先冻结？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q13",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 系统升级后应用出现性能回退，怎样用 A/B 对照方法把“版本回归”从噪声里分离出来？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q14",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 性能回归判定为什么要“排除规则预先定义 + 噪声下限 + 效应量”三件套？基线需要保存哪些内容？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q15",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 竞品性能对比要满足哪些“同”才可复现？为什么 FrameMetrics 和 Macrobenchmark 往往用不到竞品身上？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q16",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Geekbench、3DMark、安兔兔、PCMark 的分数在什么条件下才能放进同一组比较？“多核分数高所以多开线程一定快”错在哪里？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/07-基准测试与CI.md#Q17",
+          "validation": "逐题核对基准工具边界、指标口径及与相邻 CI/实验题的重复；精简标题，保留独立测量问题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 怎样验证 Profile 的启动收益，为什么不能相加不同案例的百分比？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q1",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 请求了 speed-profile 就一定得到 speed-profile 产物吗，怎么确认设备实际编译状态？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q2",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] .dm 文件是什么、不等同于什么，ART 接受一个外部 profile 要满足什么条件？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q3",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Startup Profile 的 DEX layout 收益怎么验证，“多了一个 classes.dex”是回归吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q4",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] AAB 上传后设备实际收到什么？bundletool get-size total 两条命令为什么不能相减？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q5",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] APK Analyzer 显示 classes.dex 变大了，为什么还要 R8 Configuration Analyzer？三类分数（shrinking/optimization/obfuscation）到底衡量什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q6",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] R8 Configuration Analyzer 的报告怎么生成、重点看哪些字段？full mode 迁移后它应该放在哪一轮？CI 门禁怎么定？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q7",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 用 PerfDog 做功耗回归时为什么必须在 Wi-Fi 模式下拔掉 USB 采集 Battery Power？发现帧率退化后怎样组合证据判断是热降频？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q8",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] PerfDog 不要求被测 App 接入 SDK 也不要求设备 root，为什么仍不能用它代替线上 APM 和系统 trace 做根因定位？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q9",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] PerfDog 的 Jank 用固定的 24 FPS 门槛判定，为什么在 120 Hz 屏幕上不能把这套 Jank 计数直接当系统卡顿分类使用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q10",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] BatteryStats 的活动时长、PowerStats HAL 的能量读数（µWs）与设置页的应用耗电百分比，为什么不能直接换算和横向比较？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q15",
+          "validation": "BatteryStats attribution vs rail energy units/scope overlap with the four-domain taxonomy; merged into current Q15 and removed the illustrative device-specific numbers."
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 设计一次可信的用户设置类功耗实验（对比刷新率、深色模式等），变量应该怎么安排？统计与失败样本要注意什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q11",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 验证一个“后台同步更省电”的改动，为什么“功率降低了”或“时间线更安静了”都不算结论？网络功耗的固定排名（Wi-Fi 低、5G 高）为什么不可用？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q12",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] “WLAN rail 在 20 秒窗口增加 4.2 J”与“目标 UID 被 BatteryStats 归因 0.3 mAh”为什么不能放进同一列比较？",
+          "status": "merged",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q15",
+          "validation": "BatteryStats attribution vs rail energy units/scope overlap with the four-domain taxonomy; merged into current Q15 and removed the illustrative device-specific numbers."
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Battery Historian 时间线里的色块、top_app 和电池百分比分别代表什么？哪些解读是错的？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q13",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 采集一份可比较的 bugreport 给 Battery Historian，命令顺序和状态开关怎么安排？Historian 现在还能用吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q14",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 功耗分析常把哪四类不同性质的数据混为一谈？Battery Historian 能回答其中哪个、不能回答哪个？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q15",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 一轮可复现的 BatteryStats 采集怎么搭？Battery Historian、Power Profiler 与 Macrobenchmark PowerMetric 各适合什么问题？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q16",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 排查蓝牙功耗异常时，应用日志、dumpsys bluetooth_manager、BatteryStats 与 controller activity 各能回答什么？“BLE scan 归因时间很短”能证明 controller 没在工作吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q17",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] API 35 的 PowerMonitor 读数为什么“单次累计值没有场景意义”？AAOS13 上能用吗？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q18",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] PowerStats HAL 的数据类型、设备能力与公开权限分别意味着什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q19",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 测 LLM 推理能耗时，整机电池电流与 power rails（部件能量轨道）各能说明什么？",
+          "status": "reviewed",
+          "destination": "knowledge-base/01-android/17-诊断与监控/08-交付与功耗测量.md#Q20",
+          "validation": "逐题核对题面、答案与同册近似题；精简标题并收窄到该题独有的工具/测量边界。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/09-ADB与常规调试.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 如何用 ADB 查看 Android 设备上某个应用的进程？",
+          "status": "reviewed",
+          "destination": "#Q1",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] adb shell am dumpheap 从 shell 到 ART 经过哪些层？为什么 user 构建上对普通发布应用执行会失败？",
+          "status": "reviewed",
+          "destination": "#Q2",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] dumpsys 输出的是哪种证据？为什么 dumpsys cpuinfo 的结果不能叫“瞬时 CPU”？",
+          "status": "reviewed",
+          "destination": "#Q3",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] dumpsys activity oom 里的 cur、set、curRaw、setRaw 和 adjType 各代表什么？OOM adjustment 数值高就代表进程会被杀吗？",
+          "status": "reviewed",
+          "destination": "#Q4",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] dumpsys gfxinfo 的 reset、framestats 与聚合统计各承担什么？\"Number Slow bitmap uploads\" 高就是图片解码慢吗？",
+          "status": "reviewed",
+          "destination": "#Q5",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 排查图层缺失或晚呈现时，Android 13 上 dumpsys SurfaceFlinger 的 --list 与 --latency 怎么用？--frontend 为什么是无效参数？",
+          "status": "reviewed",
+          "destination": "#Q6",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 一次 ANR 排查里，statsd、Perfetto、logcat、dumpsys 各能提供什么？为什么缺一类证据结论就会偏窄？",
+          "status": "reviewed",
+          "destination": "#Q7",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] adb shell am start -W 的输出应该怎么读？“冷启动”与“清缓存”为什么不是一回事？",
+          "status": "reviewed",
+          "destination": "#Q8",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 性能回归测试的环境标准化有哪些关键约束？为什么 cmd thermalservice override-status 不能用来制造“未降频”基准？",
+          "status": "reviewed",
+          "destination": "#Q9",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 如何确认 system_ext 的 OverlayFS 后端与 verity 状态，并恢复推送的 APK？",
+          "status": "reviewed",
+          "destination": "#Q10",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android Code Search 怎么用才有效？为什么“搜索命中”不等于“执行证据”？",
+          "status": "reviewed",
+          "destination": "#Q11",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android 性能分析为什么需要分别固定平台和内核源码版本？",
+          "status": "merged",
+          "destination": "#Q12（并入原 Q13 坐标）",
+          "validation": "与原 Q13 合并为源码复核坐标及设备现场坐标，消除版本/坐标题重复。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 阅读 AOSP 源码前要固定哪三个坐标？为什么“我看了 AOSP 最新代码”无法复核？",
+          "status": "reviewed",
+          "destination": "#Q12",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 只有一条 Logcat 日志（例如 Choreographer 的跳帧警告）时，怎样反查到源码并追到引入版本？",
+          "status": "reviewed",
+          "destination": "#Q13",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Layout Inspector 能确认什么、不能确认什么？为什么开启 View 属性检查会重启前台 Activity？",
+          "status": "reviewed",
+          "destination": "#Q14",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] GAPS 这类工具判定“目标方法可达”分哪两个阶段？报告里的静态命中率能当执行率用吗？触达了目标方法能证明性能问题吗？",
+          "status": "reviewed",
+          "destination": "#Q15",
+          "validation": "校准题目与答案范围，缩短标题并保留独立诊断目标。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/10-StrictMode与系统遥测.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] StrictMode 的 ThreadPolicy 与 VmPolicy 各管什么范围？在 Application.onCreate() 里 setThreadPolicy() 之后，线程池里的磁盘操作为什么检测不到？",
+          "status": "reviewed",
+          "destination": "#Q1",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] StrictMode 的磁盘与网络检测点在哪里？为什么 SharedPreferences 后台加载 XML 时主线程卡住、却不报 DiskReadViolation？",
+          "status": "reviewed",
+          "destination": "#Q2",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] StrictMode 的 penalty 各是什么语义？用 penaltyListener 记录违规时为什么要用独立 Executor？",
+          "status": "reviewed",
+          "destination": "#Q3",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 应用堆栈里出现“发生在 system_server 的 DiskReadViolation”是怎么回事？用 allowThreadDiskReads() 临时放行时要注意什么？",
+          "status": "reviewed",
+          "destination": "#Q4",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] StrictMode 能证明“主线程发生了磁盘操作”吗？能测出这次 I/O 花了多久吗？为什么不能反射替换 CloseGuard 的 reporter 做长期监控？",
+          "status": "reviewed",
+          "destination": "#Q5",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] API 30 的 ApplicationExitInfo 能回答什么、不能回答什么？读取时有哪些边界？",
+          "status": "reviewed",
+          "destination": "#Q6",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] ApplicationExitInfo 的 reason 与 status 怎么解释？哪些 reason 容易误判？",
+          "status": "reviewed",
+          "destination": "#Q7",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] ApplicationExitInfo 的 trace 附件有哪些读取边界？",
+          "status": "reviewed",
+          "destination": "#Q8",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 用 ApplicationExitInfo 补采集崩溃与 ANR 证据时有哪些字段语义陷阱？Android 13 与 Android 17 的能力差在哪里？",
+          "status": "merged",
+          "destination": "#Q8",
+          "validation": "与内容重复题合并，保留独有边界信息。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 用 ApplicationExitInfo 补偿崩溃采集时，为什么同一事件可能被 SDK 和系统历史各记一次？怎么去重？",
+          "status": "reviewed",
+          "destination": "#Q9",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] getHistoricalProcessExitReasons() 的三个参数怎么用？历史容量有多大？",
+          "status": "reviewed",
+          "destination": "#Q10",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 进程消失了，怎么判断是应用崩溃还是被外部杀死？",
+          "status": "reviewed",
+          "destination": "#Q11",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] ApplicationStartInfo 提供哪些系统侧启动信息，Android 13 设备上能用吗，读取时间戳有哪些陷阱？",
+          "status": "reviewed",
+          "destination": "#Q12",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] ApplicationStartInfo 给启动样本补了什么？它和 TTID/TTFD、业务埋点是什么关系？",
+          "status": "merged",
+          "destination": "#Q12",
+          "validation": "与内容重复题合并，保留独有边界信息。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？时间戳相减要满足什么条件？",
+          "status": "reviewed",
+          "destination": "#Q13",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] statsd 在系统观测里处在什么位置？pushed atom 与 pulled atom 有什么区别？",
+          "status": "reviewed",
+          "destination": "#Q14",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？报告里缺条目按什么顺序排查？",
+          "status": "reviewed",
+          "destination": "#Q15",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 本地用 cmd stats 验证一份 statsd 配置的流程是什么？为什么这套命令不能进量产自动化？",
+          "status": "reviewed",
+          "destination": "#Q16",
+          "validation": "精简标题、校准边界并核对答案与主题一致。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/11-AndroidVitals.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Google Play 的 user-perceived crash rate 与 user-perceived ANR rate 口径是什么？阈值应该怎么理解？",
+          "status": "reviewed",
+          "destination": "#Q1",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android Vitals 与内部 APM 是两套什么口径的数据？为什么内部 crash-free 率和 Play 的 user-perceived crash rate 不能放在同一张图上直接比较？",
+          "status": "reviewed",
+          "destination": "#Q2",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 2026 年 Play 的 core vitals 有哪些指标、阈值是多少？整体阈值与机型阈值分别约束什么范围？",
+          "status": "merged",
+          "destination": "#Q1",
+          "validation": "與重複核心指標題合併並剔除已過時數字。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Vitals 的 user-perceived crash/ANR 与自建 Crash SDK 的口径差在哪？用 Play 聚合数据定位一个崩溃时，三层证据怎么配合？",
+          "status": "merged",
+          "destination": "#Q2",
+          "validation": "與 Vitals/APM 口徑比較題合併為證據關聯流程。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Play 的 slow startup、frozen frame、user-perceived LMK 各自的统计边界是什么？为什么“这一帧超过 700 ms”推不出 ANR，“LMK 高于 1%”不能写进发版门禁？",
+          "status": "reviewed",
+          "destination": "#Q3",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 用 Play Developer Reporting API 把 Vitals 数据入仓时，哪些口径错误会让曲线“看似完整”却不可信？",
+          "status": "reviewed",
+          "destination": "#Q4",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] staged rollout 的 userFraction、暂停（halt）与“回滚”各是什么语义？灰度期间为什么不能只看崩溃率？",
+          "status": "reviewed",
+          "destination": "#Q5",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] App Performance Score 的静态分与动态分分别评估什么？分数怎么转换成工程任务？",
+          "status": "reviewed",
+          "destination": "#Q6",
+          "validation": "按官方當前資料校正口徑，縮短標題並保留專題邊界。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/12-APM选型与监控工具.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 应用上线后的性能问题由哪四类工具能力分层处理？为什么客户端 APM、官方信号、线下诊断和 Benchmark 不能互相替代？",
+          "status": "reviewed",
+          "destination": "#Q1",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Matrix、KOOM、Booster、LeakCanary 这类三方库应该按什么维度选型？“README 写支持某 API 级别”能证明什么？",
+          "status": "reviewed",
+          "destination": "#Q2",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Firebase Performance 的 _app_start 从什么时刻计到什么时刻？为什么它不能当进程启动或首屏完整耗时用？",
+          "status": "reviewed",
+          "destination": "#Q3",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Firebase 自动 screen trace 的 slow/frozen frame 阈值和汇总口径是什么？为什么 120 Hz 设备上的卡顿可能被低估？",
+          "status": "reviewed",
+          "destination": "#Q4",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 接入 Firebase Performance 时，为什么关掉运行时采集仍可能继续执行构建期插桩？两套开关分别怎么配？",
+          "status": "reviewed",
+          "destination": "#Q5",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Firebase Performance 记录到的事件为什么不一定出现在控制台？采样、限流、时效与告警门槛各怎么影响解读？",
+          "status": "reviewed",
+          "destination": "#Q6",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Crashlytics 的 Crash-Free Users 与 Crash-Free Sessions 怎么定义？解读时有哪些陷阱？",
+          "status": "reviewed",
+          "destination": "#Q7",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 选型 Sentry、APMPlus、Bugly 这类商业 APM 时，为什么功能清单不足以形成验收结论？以 Sentry 的 UI profiling 为例说明版本分支风险。",
+          "status": "reviewed",
+          "destination": "#Q8",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Matrix 2.1.0 的 Gradle 插件为什么在 AGP 8+ 工程无法工作？评估 Matrix 时运行时模块和构建插件为什么要拆开？",
+          "status": "reviewed",
+          "destination": "#Q9",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Trace Canary 的方法调用树报告依赖哪两份映射文件？插桩失效时报告会出现什么“假象”？",
+          "status": "reviewed",
+          "destination": "#Q10",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] btrace 3.0 用“运行时 Hook + 同步抓栈”采集方法栈——为什么调小 -sampleInterval 也不能保证固定周期采样？-m 参数最常见的误解是什么？",
+          "status": "reviewed",
+          "destination": "#Q11",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] btrace 的开源 Android 产物为什么不能直接接入 Android 17 / API 37 生产项目？维护 source fork 至少要验收什么？",
+          "status": "reviewed",
+          "destination": "#Q12",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] BlockCanary 检测主线程卡顿的采样窗口是怎么安排的？为什么阈值内前段的热点可能完全错过？",
+          "status": "reviewed",
+          "destination": "#Q13",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] LeakCanary 判定一个对象“泄漏”的流程是什么？为什么“等待期和 GC 后仍被保留”不等于“永远无法释放”？",
+          "status": "reviewed",
+          "destination": "#Q14",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] LeakCanary 2.14 默认自动观察哪几类对象？为什么 Service watcher 被列为高版本验证重点？",
+          "status": "reviewed",
+          "destination": "#Q15",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] LeakCanary 把泄漏分为 Application Leak 与 Library Leak 的依据是什么？给自家问题挂 matcher 会造成什么后果？",
+          "status": "reviewed",
+          "destination": "#Q16",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 为什么 LeakCanary 的完整能力（自动 dump、分析、通知）只能进 debug 变体？线上要用 heap 分析时要处理哪些问题？",
+          "status": "reviewed",
+          "destination": "#Q17",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] KOOM 的 java/native/thread leak 三个模块各判定什么？公共版本的 API 与 ABI 门槛怎么限制接入？",
+          "status": "reviewed",
+          "destination": "#Q18",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] KOOM 用 fork 子进程写 Hprof 来降低主进程停顿——为什么诊断动作本身仍可能加速进程退出？自动路径产出的 Hprof 会脱敏吗？",
+          "status": "reviewed",
+          "destination": "#Q19",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] DoKit 的“断网”“超时”与 Mock 模式为什么都会先发出真实请求？哪些接口绝对不能用它们测试？",
+          "status": "reviewed",
+          "destination": "#Q20",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] DoKit 性能浮窗的 FPS、CPU、内存、卡顿读数各来自什么数据源？为什么浮窗数值不能当版本级性能结论？",
+          "status": "reviewed",
+          "destination": "#Q21",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 在 API 37 工程里接入 DoKit 3.7.11 有哪些硬边界？Release 隔离最终以什么为准？",
+          "status": "reviewed",
+          "destination": "#Q22",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] Measure APM 在 Android 17 上支持 OOM 自动 heap dump 吗？它的会话与采集模型有哪些边界？",
+          "status": "reviewed",
+          "destination": "#Q23",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Collie 的 FPS、\"ANR\"、启动与泄漏监控里有哪些口径陷阱？为什么这些实现只能当反例教学？",
+          "status": "reviewed",
+          "destination": "#Q24",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 评估 AndroidGodEye、Rabbit 这类历史开源 APM 要看哪四个维度？把它们的旧能力迁到现代 Android 时怎么映射？",
+          "status": "reviewed",
+          "destination": "#Q25",
+          "validation": "已审标题、答案范围与题间重复；按固定工具版本限定结论，第三方实现事实保留“未本地核对”边界。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/17-诊断与监控/13-APM采集器.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 千万级 DAU 的 APM 端侧 SDK 必须守住哪三条硬约束？为什么说“千万级”改变的是发布风险而不是队列大小？",
+          "status": "reviewed",
+          "destination": "#Q1",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 用 Channel.trySend() 做 APM 事件入口时“立即返回”和“无锁”是什么关系？为什么普通 FIFO 队列保护不了崩溃证据？",
+          "status": "reviewed",
+          "destination": "#Q2",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] APM 本地 spool 为什么要求单写者和“只上传 sealed 文件”？多进程 App 与进程被杀分别怎么处理？",
+          "status": "reviewed",
+          "destination": "#Q3",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 用 mmap 写 APM 日志为什么不能想当然地获得\"crash-safe\"？force()、SIGBUS 和文件格式各自解决什么问题？",
+          "status": "reviewed",
+          "destination": "#Q4",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 远程下发“重取证”指令（trace、heap dump）时，普通发布 App 的能力上限在哪里？指令从接收到执行要过哪些校验？",
+          "status": "reviewed",
+          "destination": "#Q5",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 网络 APM 说“无侵入”，采集器实际插在哪里？为什么只记一个 attempt 数组的 schema 在 HTTP/2 和重试场景会失真？",
+          "status": "reviewed",
+          "destination": "#Q6",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 用 OkHttp EventListener 采集网络指标时，哪些事件序列例外会破坏“一次 call 一条记录”的假设？注册为什么必须用 eventListenerFactory 而不是 eventListener？",
+          "status": "reviewed",
+          "destination": "#Q7",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 网络 APM 的 Exchange TTFB 和 post-send wait 应该怎么计算？“connectStart 到 connectEnd 就是 TCP 握手”为什么是错的？",
+          "status": "reviewed",
+          "destination": "#Q8",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 对 HttpURLConnection、Cronet 和纯 Native 网络库，网络 APM 分别能捕获到什么程度？",
+          "status": "reviewed",
+          "destination": "#Q9",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 网络 APM 的脱敏为什么必须在端侧生成内存样本之前完成？事件回调里哪些操作必须禁止？",
+          "status": "reviewed",
+          "destination": "#Q10",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] APM 代理 Thread.setDefaultUncaughtExceptionHandler 时，为什么必须保存并继续调用 previous handler？多个 SDK 各自接管会出什么问题？",
+          "status": "reviewed",
+          "destination": "#Q11",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Native 崩溃的 signal handler 里为什么只能做“读取上下文并通知外部进程”这一件事？",
+          "status": "reviewed",
+          "destination": "#Q12",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 从崩溃采集的视角看，为什么三方 APM 不能轮询 /data/anr、注册 SIGQUIT handler 或 Hook ART SignalCatcher 来抓系统 ANR？",
+          "status": "reviewed",
+          "destination": "#Q13",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] GWP-ASan 为什么能以极低开销在线上抓到 heap use-after-free？Android 13 与 Android 17 的默认行为差在哪里？",
+          "status": "reviewed",
+          "destination": "#Q14",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 监控线上 OOM 时为什么先要区分失败的资源？哪些信号必须靠正常运行期预采样而不是崩溃时抓取？",
+          "status": "reviewed",
+          "destination": "#Q15",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Crash SDK 的“捕获、序列化、持久化、上报”四段各做什么？为什么上报要交给下次启动？",
+          "status": "reviewed",
+          "destination": "#Q16",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 多进程应用的崩溃采集怎么归集？isolated 进程有什么限制？",
+          "status": "reviewed",
+          "destination": "#Q17",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 耗电 APM 为什么不能把“方法执行了多久”换算成 mAh？应该记录哪三层证据？",
+          "status": "reviewed",
+          "destination": "#Q18",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 线上监控 WakeLock 时为什么要区分“申请过、当前持有、最终释放”？Android 13 的 WakeLock 对象有哪些必须写进模型的语义？",
+          "status": "reviewed",
+          "destination": "#Q19",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 追踪 Alarm 的耗电影响时为什么要把设置、接受、取消、投递分成四个事件？精确 Alarm 权限在 Android 12 到 17 之间怎么变化？",
+          "status": "reviewed",
+          "destination": "#Q20",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] BatteryManager 的电流、电荷、能量属性在 Android 13 上语义是什么？为什么不能用它给单个方法计费？",
+          "status": "reviewed",
+          "destination": "#Q21",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Thermal status 与 thermal headroom 分别适合驱动什么决策？Android 13 上这套 API 覆盖到什么程度？",
+          "status": "reviewed",
+          "destination": "#Q22",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] WebView 页面的“加载完成”有哪几个互不相同的口径？为什么不能从 loadEventEnd 推导一个 TTI？",
+          "status": "reviewed",
+          "destination": "#Q23",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] WebView 的 performance.now() 与 Flutter FrameTiming 的 raw timestamp 都不能直接和 elapsedRealtime 对齐，正确做法分别是什么？",
+          "status": "reviewed",
+          "destination": "#Q24",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] H5 白屏检测为什么要组合生命周期、DOM 和像素三类信号？PixelCopy 失败时样本应该怎么记？",
+          "status": "reviewed",
+          "destination": "#Q25",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] WebView renderer 退出和无响应分别通过什么 API 感知？为什么 renderer 崩溃不会触发 App 的 crash handler？",
+          "status": "reviewed",
+          "destination": "#Q26",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 监控 JSBridge 时为什么应优先用 addWebMessageListener？addJavascriptInterface 在 Android 13 上有哪些必须写进设计的边界？",
+          "status": "reviewed",
+          "destination": "#Q27",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 为什么 Android 侧的 JankStats 和主线程监控看不到 Flutter 页面的卡顿根因？Flutter 版本升级对 APM 的线程模型有什么影响？",
+          "status": "reviewed",
+          "destination": "#Q28",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 指标、日志、追踪三类可观测性信号分别回答什么问题？为什么不能共用同一套存储、标签和采样规则？",
+          "status": "reviewed",
+          "destination": "#Q29",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 可观测性事件为什么同时保存墙钟与单调时钟？最小事件信封应包含哪些字段？",
+          "status": "reviewed",
+          "destination": "#Q30",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 高频性能事件的采样为什么用确定性分桶而不是逐事件随机？纳入概率为什么必须随事件上报？",
+          "status": "reviewed",
+          "destination": "#Q31",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] ANR 监控为什么要分“端侧疑似、系统预警、系统确认”三层？",
+          "status": "reviewed",
+          "destination": "#Q32",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 线上排障的推进顺序是什么？“证据等级”为什么要区分 A–D？",
+          "status": "reviewed",
+          "destination": "#Q33",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 非 Play 渠道与国内 ROM 场景，可观测性会缺什么？怎么补齐而不误判？",
+          "status": "reviewed",
+          "destination": "#Q34",
+          "validation": "已审标题、答案范围与题间重复；版本相关结论注明平台版本，加入官方文档核对并收窄无证据的保证性表述。"
+        }
+      ]
+    }
+  ]
+}

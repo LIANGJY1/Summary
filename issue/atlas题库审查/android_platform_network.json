@@ -1,0 +1,2942 @@
+{
+  "scope": "Android 网络与连接、平台服务、AAOS 集成逐题审查",
+  "updated": "2026-12-08",
+  "files": [
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/01-网络框架.md",
+      "review": "reviewed",
+      "original_question_count": 24,
+      "current_question_count": 23,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] ConnectivityManager 报告“已连接”意味着什么？为什么 isConnected() 被废弃？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留并聚焦 NetworkInfo.isConnected 弃用原因与 NetworkCallback 迁移；与 INTERNET/VALIDATED 定义题拆开。",
+          "validation": "已核对 Android SDK API 参考：NetworkInfo API 29 弃用；结论与当前题文一致。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 默认网络怎么选出来？为什么连上新 Wi-Fi 会“自己切回去”？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 应用怎么把流量固定到某个网络？有哪些“绑不住”的例外？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] Android 的 DNS 解析走哪条链路？Private DNS 是什么？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] DnsResolver 的 Looper、Executor 与 CancellationSignal 分别控制什么？query() 与 rawQuery() 的错误信息差别为什么重要？",
+          "original_line": 23,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 切网后“域名已解析到新地址、请求却还在走旧链路”是怎么回事？系统怎么组织 DNS 缓存与配置？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] Android 的策略路由怎么组织？“一张网卡一个路由表”对应用意味着什么？",
+          "original_line": 35,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 车机以太网在 Android 里是什么形态？与 Wi-Fi/蜂窝在框架里同权吗？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 网络切换瞬间，旧网络上的套接字会怎样？应用该怎么写重连？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] dumpsys connectivity 排查网络问题先看什么？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] VALIDATED 探测是怎么做的？私网-only 环境永远“未验证”，应用该怎么判断可用性？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 一条底层链路要怎么才能变成“框架可见的网络”？NetworkAgent 扮演什么角色？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 应用发出 NetworkRequest 之后，“网络”是怎么被拉起来的？",
+          "original_line": 59,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] netd 在网络管理面还管什么？带宽控制怎么实现？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] 按流量计费的网络，应用该怎么适配？“连着 Wi-Fi”为什么不可信？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "保留于当前 Q15。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] Android 的系统代理体系怎么工作？为什么“设了代理抓不到包”？",
+          "original_line": 71,
+          "review": "reviewed",
+          "destination": "保留于当前 Q16。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] 验证探测地址本身不可达会怎样？这个地址能改吗？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留于当前 Q17。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 18,
+          "current_number": 18,
+          "original_title": "[learning] 网络相关的系统权限阶梯是什么？OEM 应用为什么“改不动”网络设置？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "保留于当前 Q18。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 19,
+          "current_number": 19,
+          "original_title": "[learning] Connectivity 属于 Mainline 模块，ConnectivityService 跑在哪个进程？网络验证卡住时是 system_server 在发 HTTP 探测吗？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "保留于当前 Q19。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 20,
+          "current_number": 20,
+          "original_title": "[learning] Android 的 INTERNET、VALIDATED 和 NOT_METERED 分别说明什么？",
+          "original_line": 87,
+          "review": "reviewed",
+          "destination": "保留于当前 Q20。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 21,
+          "current_number": 21,
+          "original_title": "[learning] NetworkMonitor 验证失败会宣布 Wi-Fi 断开吗？PARTIAL_CONNECTIVITY 是普通应用能用的常量吗？",
+          "original_line": 97,
+          "review": "reviewed",
+          "destination": "保留于当前 Q21。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 22,
+          "current_number": 22,
+          "original_title": "[learning] “Wi-Fi 60 分 + validated 40 分 = 100 分，比蜂窝 90 分高所以选 Wi-Fi”——这个打分模型对吗？系统实际怎么排序？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "保留于当前 Q22。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 23,
+          "current_number": 23,
+          "original_title": "[learning] 怎样选择 ConnectivityManager 的网络回调，并避免同步查询产生的竞态？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "保留于当前 Q23。",
+          "validation": "逐题审阅；本题维持现有内容。"
+        },
+        {
+          "original_number": 24,
+          "current_number": null,
+          "original_title": "[learning] Wi-Fi 切到蜂窝后默认网络回调已收到新网络，为什么已有 TCP 连接还是断了？应用该怎么处理？",
+          "original_line": 117,
+          "review": "merged",
+          "destination": "历史题不在当前题册（原题 Q24）；内容与当前 Q9 同主题，已核对当前覆盖。",
+          "validation": "检查当前 23 题标题及主题；历史 Q24 未单独保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md",
+      "review": "reviewed",
+      "original_question_count": 26,
+      "current_question_count": 26,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] APN 配置从哪里来？类型有哪些、各干什么用？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] Android 12 起蜂窝数据栈重写后的模型是什么？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 数据开关有哪几层？“某个应用被禁网”是怎么回事？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] “信号满格但没网”怎么验证到系统层？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 热点与网络共享在车机上怎么做？有哪些配额问题？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] Wi-Fi 的编程面有哪些？扫描节流是什么坑？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] Network Security Config 管什么？“cleartext 被禁”怎么按域放行？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 网络切换后请求批量失败，网络库层面怎么治理？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] QUIC/HTTP3 在 Android 上怎么落地？什么场景值得上？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 证书校验与 pinning 在“十年生命周期”的车机上有什么特殊的坑？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 双卡设备的默认数据卡（DDS）切换，应用会感知到什么？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 车机信号图标\"5G\"怎么判？为什么显示 5G 时查数据制式还是 LTE？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 车机怎么接车厂/企业级 Wi-Fi（802.1X）？证书怎么下发与续期？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] modem/RIL 崩溃重启后，数据连接会怎样？应用怎么表现？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] 信号强度怎么量化？业务自适应（如视频降码率）该拿什么做依据？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "保留于当前 Q15。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] 车辆驶过园区多个 Wi-Fi AP 之间漫游，应用会感知到什么？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "保留于当前 Q16。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] 5G 网络切片（S-NSSAI）在 Android 上怎么用？车机 TSP 能靠它保障吗？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "保留于当前 Q17。",
+          "validation": "修正为 API 31 NetworkSliceInfo、Android 14 优先低时延能力；去掉任意指定切片及 QoS 保证的过度表述。依据 Android SDK 与官方网络切片文档。"
+        },
+        {
+          "original_number": 18,
+          "current_number": 18,
+          "original_title": "[learning] TelephonyManager 这类“同步”查询 API 背后跨了哪些进程？RemoteException 能说明 Modem 坏了吗？",
+          "original_line": 73,
+          "review": "reviewed",
+          "destination": "保留于当前 Q18。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 19,
+          "current_number": 19,
+          "original_title": "[learning] RIL 发出一条 radio 请求后怎么把响应对回原调用？Android 13 连 Radio HAL 用 AIDL 还是 HIDL？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "保留于当前 Q19。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 20,
+          "current_number": 20,
+          "original_title": "[learning] 同样是 Telephony 查询 API，为什么 getAllCellInfo 几乎瞬时、requestCellInfoUpdate 慢且限频、部分特权 API 还可能长时间阻塞？",
+          "original_line": 81,
+          "review": "reviewed",
+          "destination": "保留于当前 Q20。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 21,
+          "current_number": 21,
+          "original_title": "[learning] 一次信号强度变化经 TelephonyRegistry 怎样扇出到应用？同一 callback 反复注册会怎样？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "保留于当前 Q21。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 22,
+          "current_number": 22,
+          "original_title": "[learning] “蜂窝有信号但应用无网”时，Telephony 与 Connectivity 各管哪一段？DATA_CONNECTED 能说明能上互联网吗？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "保留于当前 Q22。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 23,
+          "current_number": 23,
+          "original_title": "[learning] 多卡代码里的 physical slot、phoneId、eSIM port、subscriptionId 是一回事吗？DSDS 设备“另一张卡一定周期性掉信号”吗？",
+          "original_line": 93,
+          "review": "reviewed",
+          "destination": "保留于当前 Q23。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 24,
+          "current_number": 24,
+          "original_title": "[learning] 车机怎么在城市运营商热点间自动切换？Passpoint 是什么？",
+          "original_line": 97,
+          "review": "reviewed",
+          "destination": "保留于当前 Q24。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 25,
+          "current_number": 25,
+          "original_title": "[learning] 蜂窝空闲时第一个包为什么慢？频繁小包上报的电量代价怎么算？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "保留于当前 Q25。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        },
+        {
+          "original_number": 26,
+          "current_number": 26,
+          "original_title": "[learning] 无地面网络的区域怎么办？卫星直连（NTN）在 Android 上什么形态？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "保留于当前 Q26。",
+          "validation": "审阅题目及答案；平台版本、设备实现和运营商差异按题限定。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/03-传输协议.md",
+      "review": "reviewed",
+      "original_question_count": 14,
+      "current_question_count": 14,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 车云二进制协议怎样把 TCP 字节流解析成业务帧？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 车控指令偶尔“一顿一顿”延迟 40ms，跟 Nagle 算法有什么关系？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] Android 车云长连接出现假在线时，保活和业务心跳各做什么？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] “PC 浏览器 HTTPS 正常、车机/App 握手失败”——证书链不完整事故怎么定位？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "删去案例来源泛化及“浏览器可补链、移动端不会补链”的断言，改为证书链/设备信任/时间/TLS 配置分层验证。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] Linux/Android 的 TCP 拥塞控制是什么？应用层能利用什么结论？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "删除固定默认算法与 QUIC 优于 TCP 的绝对化判断，改为内核/设备依赖并区分传输机制。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 自定义二进制协议的字节序与版本兼容怎么设计？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车云通道怎么选型——MQTT、HTTP(S)、私有 TCP/QUIC 各适合什么？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 车机开热点后“部分网站打不开”，为什么可能是网段冲突？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] DNS 劫持有哪些形态？HTTPDNS 为什么能防，怎么防得彻底？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 业务拆成多条连接后，消息乱序怎么设计保序？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 对端一直不 read 数据，本端的 send 会怎样？TCP 流量控制怎么工作？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 高频小信号上报选 UDP 还是 TCP/MQTT？UDP 的坑在哪？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 车机大量短连接后“新连接建不出来”——TIME_WAIT 累积是怎么回事？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "修正 TIME_WAIT 固定时长说法；Linux tcp_tw_reuse 按内核版本并依内核文档限制描述。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] “网关 ping 不通但配好 IP 了”——二层（ARP）排查怎么做？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；适用边界按协议与设备实现限定。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/04-应用网络约束.md",
+      "review": "reviewed",
+      "original_question_count": 17,
+      "current_question_count": 17,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Doze/App Standby 对网络做了什么？“设备息屏后长连接断了”该怎么归因？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "区分 Doze 与 App Standby；去掉笼统“整体挂起”以及调度时机保证表述。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 同步/下载任务的网络时机为什么应该交给 WorkManager 而不是自己判断？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 线上 HTTPS 校验失败怎么分类诊断？车机有什么特有的坑？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] IPv6 双栈下 socket 编程有哪些坑？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "去掉固定 IPv6 首选顺序，区分地址排序、多地址竞速、v4-mapped、scope 与 IPv6-only 边界。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 车机的 eSIM（下载式 SIM）在 Android 侧怎么工作？联网扮演什么角色？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "删除引导 profile 为普遍必需及产品行业推断，限定到目标设备配置。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 应用层连接竞速（Happy Eyeballs 思想）怎么落地？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 应用的网络指标监控应该埋哪些点才算体系？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] OkHttp 的连接恢复与业务重试怎样共用重试预算？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 为什么在主线程发网络请求会抛 NetworkOnMainThreadException？“release 版不抛”是真的吗？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] INTERNET 与 ACCESS_NETWORK_STATE 两个权限到底各管什么？",
+          "original_line": 46,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] TrafficStats 能统计什么？车机上“按业务分账”怎么实现？",
+          "original_line": 50,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] TLS 1.3 的 0-RTT 为什么有重放风险？车控场景怎么处理？",
+          "original_line": 54,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 自研连接池的池 key 应该包含什么？少了哪一项就会跨网复用失败？",
+          "original_line": 58,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "精简为可复用连接的目标、代理/TLS、身份与网络绑定条件，移除错误 TLS session ticket 断言。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] OkHttp 磁盘缓存怎样复用车机应用的 HTTP 响应？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；适用范围、版本差异和实现约束已检查。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] targetSdk 决定的明文流量默认值是什么？Network Security Config 还能管什么，证书固定为什么不是默认推荐？",
+          "original_line": 70,
+          "review": "reviewed",
+          "destination": "保留于当前 Q15。",
+          "validation": "删除与本题无关的 HPKE 内容。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] Android 17 的 ECH 怎样生效，如何区分成功、GREASE 与配置失配？",
+          "original_line": 76,
+          "review": "reviewed",
+          "destination": "保留于当前 Q16。",
+          "validation": "核对 Android Developers ECH 官方文档：平台/API、策略、HTTPS RR、Conscrypt 重试流程及库支持版本。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] Android 17 的 Certificate Transparency 什么条件下默认开启？为什么“至少两个 SCT”不是完整策略？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "保留于当前 Q17。",
+          "validation": "核对 Android Developers CT policy：SCT 数量、日志运营者/状态及交付方式。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/05-多APN与虚拟网卡.md",
+      "review": "reviewed",
+      "original_question_count": 19,
+      "current_question_count": 19,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 车机上网有哪两种形态？本项目属于哪种？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "改为通用车机网络拓扑题，删除无可追溯项目事实与“本项目”结论。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] Android 里多个 APN 在底层长什么样？框架怎么管理？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "限定 APN 类型、DataProfile、DataNetwork 与接口并非一一对应。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] “虚拟网卡→物理蜂窝网卡”的隔离拓扑怎么读？为什么要引入 veth？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "将 veth+SNAT 改为可选拓扑并指出路由/防火墙才形成隔离。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 应用怎么把流量绑定到指定网卡？Java 层 Network 绑定与内核 SO_BINDTODEVICE 是两套什么机制？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "明确接口绑定需框架 Network 或特权系统集成，避免误导普通应用使用 SO_BINDTODEVICE。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] veth + SNAT 的数据路径里，SNAT 解决什么？为什么虚拟网关地址固定、物理地址可变？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "限定 SNAT 仅在上游无返回路由时使用。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 多 APN 下 DNS 为什么会“串”？私网域名的解析怎么保证走私网 DNS？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "拆开网络绑定与 DNS 解析；修正 ping -I 不能证明 DNS 同接口。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] “解析成功但业务不通”在多 APN 环境怎么定位？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 双公网链路（双卡双通）怎么做无缝切换？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "去除单项目路由方案，说明路由切换不迁移已有连接。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 多 APN 私网隔离的安全设计要点是什么？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 排查这类多网卡车机网络，随身工具箱有哪些？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "限定诊断命令受版本、权限与产品构建影响。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 多 APN 的配置从哪里下发？OEM 定制走哪条链？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "区分 APN 来源和 CarrierConfig 职责。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 车机流量怎么管“用量与超限”？流量策略在哪一层生效？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 蜂窝走向 IPv6-only，车机的 v4 私网服务怎么办？CLAT 是什么？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "删去实现/加速的普遍化及过度结论，明确 CLAT 取决于设备和网络。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] OTA/地图包这类大文件下载，网络策略怎么设计才不踩坑？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] 车云 MQTT 通道（TSP/EMQX 类）怎么设计才能在弱网与休眠下不丢指令？",
+          "original_line": 65,
+          "review": "reviewed",
+          "destination": "保留于当前 Q15。",
+          "validation": "区分 MQTT 3/5 持久会话参数、LWT 时延及车端电源架构差异。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] APN 激活失败怎么按错误码排查？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "保留于当前 Q16。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] 多业务要二层隔离时，VLAN 子接口在 Android 侧怎么落地？",
+          "original_line": 88,
+          "review": "reviewed",
+          "destination": "保留于当前 Q17。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 18,
+          "current_number": 18,
+          "original_title": "[learning] 连接正常但业务数据“莫名其妙被改”——NAT/ALG 会破坏私有协议吗？",
+          "original_line": 92,
+          "review": "reviewed",
+          "destination": "保留于当前 Q18。",
+          "validation": "审阅题目及答案；方案需以目标设备与实测配置为准。"
+        },
+        {
+          "original_number": 19,
+          "current_number": 19,
+          "original_title": "[learning] 手机想直连家里的车机（两端都在 NAT 后），怎么打洞？",
+          "original_line": 96,
+          "review": "reviewed",
+          "destination": "保留于当前 Q19。",
+          "validation": "修正打洞失败的绝对判断，指出 NAT 行为依赖并增加中继退路。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/06-VPN.md",
+      "review": "reviewed",
+      "original_question_count": 10,
+      "current_question_count": 10,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] VpnService 的数据面原理是什么？为什么说一个系统同时只有一个活跃 VPN？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "修正单活跃 VPN 的作用域，明确按 Android 用户/profile 管理。依据 SDK/AOSP 多用户文档。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] Builder 的 addAddress/addRoute/addDnsServer 各决定什么？“DNS 泄漏”是怎么发生的？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；协议边界与用户范围按 Android API 说明。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] VPN 应用自己连服务器为什么必须 protect()？漏掉的典型场景是什么？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "明确 protect 针对指定 socket 且需在连接建立前调用。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 分应用 VPN 怎么配？有哪些互相矛盾与不自洽的坑？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "澄清按包允许/拒绝列表和默认范围，删除 UID 映射长期稳定暗示。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] always-on 与 lockdown 是什么？对 VPN 应用有什么强制要求？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "审阅题目及答案；协议边界与用户范围按 Android API 说明。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 平台级 VPN（Ikev2VpnProfile/VpnManager）与自研 VpnService 怎么选？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "核对 API 29 的 VpnManager/Ikev2VpnProfile，改为按用户 VPN 作用域表述。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车机上 VPN 与多 APN/多网卡怎么共存？谁的路由优先？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；协议边界与用户范围按 Android API 说明。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] VPN 应用的常见故障怎么按生命周期归位？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "审阅题目及答案；协议边界与用户范围按 Android API 说明。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] VPN 的配置存哪里、诊断看哪里？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；协议边界与用户范围按 Android API 说明。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] VPN 隧道下“小包通、大包不通”——tun MTU 与分片黑洞怎么破？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "删除 PMTU 拼写错误和默认 MTU 推断，改为按目标设备配置验证。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/07-车载网络.md",
+      "review": "reviewed",
+      "original_question_count": 14,
+      "current_question_count": 14,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 整车 E/E 架构里有哪些网络域？Android 座舱在其中管什么、不管什么？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 车载以太网骨干与 IT 以太网的差异是什么？为什么需要 TSN 和 gPTP？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 整车的时间同步分几层？Android 侧管哪一段？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "避免将 gPTP 精度、GNSS 接入或时间源融合写成通用保证，标明由整车/设备设计决定。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 从独立 TBOX 到中央计算，Android 的网络形态怎么变？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "说明架构形态为可选方案，不暗示车型必经线性阶段。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 跨域路由与隔离的设计原则是什么？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 车内的服务发现怎么做？mDNS 在车机上有什么坑？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "更正 mDNS 服务名与地址关系，补服务实例主机名/端口与网络隔离边界。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车机的流量统计与计费在系统层怎么做？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "依 AOSP eBPF 文档修正 Android 9 统计实现的设备/内核适用条件。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] Android 的多路径偏好能否自动聚合 Wi-Fi 与蜂窝带宽？应用应怎样使用两张网络？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 无 GMS 的车机，长连接与推送怎么设计？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "纠正 SocketKeepalive 不是通用应用心跳卸载，区分运营商 NAT 与业务保活。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 车端的远程运维与诊断通道怎么设计？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 车机“同时连 Wi-Fi 又开热点”（STA+AP 并发）怎么实现？出口怎么选？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "删除 STA/AP 吞吐固定折半说法，约束至芯片/射频/驱动实现。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 车辆下电/休眠后，网络还活着吗？远程控车为什么设计在常供电域？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] mDNS/SSDP 收不到包，除了 AP 隔离还有什么开关？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "限定 MulticastLock 仅 Wi-Fi 接收组播，并补 mDNS IPv4/IPv6 与 SSDP 范围。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] 乘员热点看视频时车控指令延迟暴涨——bufferbloat 怎么破？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；整车架构和设备策略按目标车型验证。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/08-车机网络安全.md",
+      "review": "reviewed",
+      "original_question_count": 8,
+      "current_question_count": 8,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 车机的网络攻击面有哪些？按通道怎么盘点？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；结论按车载安全边界与目标车型实现限定。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 远程控车指令走了 TLS，为什么还要应用层签名与防重放？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "修正 TLS record 防护与应用级重放语义的混淆，聚焦业务授权、唯一 ID、有效期和重复执行。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 传输安全基线是什么？“私网 APN”为什么也要加密？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审阅题目及答案；结论按车载安全边界与目标车型实现限定。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 固件与配置下发的校验怎么做？怎么防降级？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "去掉将 Android A/B 流程泛化到所有 ECU/配置的错误说法，按更新域分开。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 量产车机上哪些调试接口必须治理？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "将绑定 localhost 改为按接口、网段和授权控制服务暴露面。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 网络入侵的检测与响应在车端怎么落地？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "审阅题目及答案；结论按车载安全边界与目标车型实现限定。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车端的信任锚（根证书）体系怎么管理？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；结论按车载安全边界与目标车型实现限定。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 近场三通道（Wi-Fi 热点、蓝牙、USB）各自的加固清单是什么？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "删除 MTP 默认开启的笼统表述，限定 USB 能力依 Android 版本与产品配置。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/09-应用网络实践.md",
+      "review": "reviewed",
+      "original_question_count": 36,
+      "current_question_count": 36,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] OkHttp 的自定义 Dns.lookup() 在什么时机执行，为什么不能在这个同步回调里现场发起 HTTPDNS 网络请求？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 生产日志里没有出现 OkHttp 的 dnsStart 事件，能断定自定义解析模块没有生效吗？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] HTTPDNS 的缓存键里为什么必须带网络标识？网络切换后旧网络的解析结果还能用吗？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审查网络身份与运行期缓存键，明确 networkHandle 不可跨重启作永久标识。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] HTTPDNS 缓存记录的 TTL、时钟基准与磁盘快照应该怎么处理？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 用 HTTPDNS 替换系统解析后，Private DNS、VPN 与企业分域解析的边界是什么？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "复核系统 Private DNS、VPN 与企业 split DNS 约束，保持自定义解析边界。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 把 HTTPS URL 改写成 IP 直连、或让 HTTPDNS 只返回一个“最优 IP”，分别破坏了 OkHttp 与 TLS 的什么机制？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] HTTPDNS 查询若复用实现了自定义 Dns 的业务 OkHttp 客户端，会发生什么？引导解析应该怎么设计？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 应用看到的默认网络是哪两层决策的结果？为什么不能用一个自定义“网络分数”复刻系统选网？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "主题与 Q1 网络框架选网题相邻；本题聚焦应用观测 Wi-Fi 与 Connectivity 两层选择及不可复刻性，保留。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] Wi-Fi 信号变差后系统为什么不立刻切换？应用能只用 RSSI 判断“该切网了”吗？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "与网络框架能力题有交集；本题聚焦 Wi-Fi 选择输入与应用 RSSI 判断边界，保留。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 网络切换发生时，应用应该做什么、不该做什么？怎么度量一次切换对业务的影响？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审查切网业务恢复；强调异步状态、可重试语义及非默认 Network 绑定约束。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] OEM 设备上的 Wi-Fi 选网行为与 AOSP 不同，怎么分层取证而不是按机型印象下结论？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] Android 应用如何启用 HTTP/3，并确认 QUIC 在切网后成功迁移？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "保留于当前 Q12。",
+          "validation": "核对 OkHttp 5.4.0 与 Android 17 QUIC/迁移库支持边界；Android 13 无平台 HttpEngine。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] TRANSPORT_SATELLITE 与缺少 NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED 是什么关系？低数据模式按哪个判断？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "保留于当前 Q13。",
+          "validation": "核对 API 36 NOT_BANDWIDTH_CONSTRAINED、API 35 satellite transport 与低数据策略差异。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] 约束网络（如卫星）下，请求应该怎么分级？重试在什么条件下才有意义？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "保留于当前 Q14。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] FCM 的 bandwidth_constrained_ok 与 restricted_satellite_ok 各承诺什么？为什么不能给所有推送开启？",
+          "original_line": 71,
+          "review": "reviewed",
+          "destination": "保留于当前 Q15。",
+          "validation": "保留 FCM 消息带宽/卫星配置，限定为投递许可而非载荷/到达保证。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] “推送慢”可能指哪五件事，为什么没有一个公开 API 能用同一时钟记录全链路？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留于当前 Q16。",
+          "validation": "分拆云端接受、SDK回调、通知系统处理与用户可见时间。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] FCM 的 high priority 承诺了什么、没承诺什么，onMessageReceived() 里能做多少事？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "保留于当前 Q17。",
+          "validation": "审阅题目及答案；已核对相应 Android、OkHttp 或网络库版本边界。"
+        },
+        {
+          "original_number": 18,
+          "current_number": 18,
+          "original_title": "[learning] Android 17 的运营商流媒体速率上限怎么读、怎么接入 ABR？双卡设备要注意什么？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "保留于当前 Q18。",
+          "validation": "按 API 37 SubscriptionInfo 公开接口核验订阅/未知值边界。"
+        },
+        {
+          "original_number": 19,
+          "current_number": 19,
+          "original_title": "[learning] Android 17 的本地网络访问限制覆盖哪些流量？权限被拒后怎么归因？",
+          "original_line": 87,
+          "review": "reviewed",
+          "destination": "保留于当前 Q19。",
+          "validation": "按 API 37 官方 LNP 文档核验覆盖网络、DNS例外、权限与 picker 路径。"
+        },
+        {
+          "original_number": 20,
+          "current_number": 20,
+          "original_title": "[learning] Android 移动数据语境下的 quota 是限速还是限总量？几类容易混淆的配额概念怎么分？",
+          "original_line": 91,
+          "review": "reviewed",
+          "destination": "保留于当前 Q20。",
+          "validation": "与 Q21-24 为 quota 概念与策略/执行不同层，保留。"
+        },
+        {
+          "original_number": 21,
+          "current_number": 21,
+          "original_title": "[learning] 一条接口上限规则从 NetworkPolicyManagerService 到内核经历了什么？warning 为什么不会拒绝流量？",
+          "original_line": 95,
+          "review": "reviewed",
+          "destination": "保留于当前 Q21。",
+          "validation": "按 AAOS13 NPM/netd 源码检查规则生成，区分 warning 与内核 quota。"
+        },
+        {
+          "original_number": 22,
+          "current_number": 22,
+          "original_title": "[learning] 套餐流量超过强制上限后，手机上会依次发生什么？“延后提醒”影响什么？",
+          "original_line": 99,
+          "review": "reviewed",
+          "destination": "保留于当前 Q22。",
+          "validation": "审查周期限制、snooze 及接口层/订阅层差异。"
+        },
+        {
+          "original_number": 23,
+          "current_number": 23,
+          "original_title": "[learning] 应用侧怎么观察并适配 Data Saver 与计量网络？",
+          "original_line": 103,
+          "review": "reviewed",
+          "destination": "保留于当前 Q23。",
+          "validation": "核验 Data Saver、临时非计量能力和 NetworkStatsManager 的权限/时效边界。"
+        },
+        {
+          "original_number": 24,
+          "current_number": 24,
+          "original_title": "[learning] “移动数据变慢/用不了”的排查顺序是什么？",
+          "original_line": 107,
+          "review": "reviewed",
+          "destination": "保留于当前 Q24。",
+          "validation": "保留为系统排障综合步骤，避免与 Q20-23 概念与机制题合并。"
+        },
+        {
+          "original_number": 25,
+          "current_number": 25,
+          "original_title": "[learning] Android 17 让 RFCOMM BluetoothSocket.read() 返回 -1 的生效条件是什么？-1 能证明远端正常断开吗？",
+          "original_line": 111,
+          "review": "reviewed",
+          "destination": "保留于当前 Q25。",
+          "validation": "核验 RFCOMM EOF Android17 targetSDK条件；明确 -1 不代表远端正常关闭。"
+        },
+        {
+          "original_number": 26,
+          "current_number": 26,
+          "original_title": "[learning] 蓝牙长连接的读循环、关闭取消与消息分帧应该怎么治理？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "保留于当前 Q26。",
+          "validation": "审查 RFCOMM 字节流、关闭与资源治理。"
+        },
+        {
+          "original_number": 27,
+          "current_number": 27,
+          "original_title": "[learning] 断线归因事件与重连预算应该怎么设计，才不会出现旧事件覆盖新连接、重连风暴？",
+          "original_line": 119,
+          "review": "reviewed",
+          "destination": "保留于当前 Q27。",
+          "validation": "审查连接世代、失败归因与重试预算。"
+        },
+        {
+          "original_number": 28,
+          "current_number": 28,
+          "original_title": "[learning] NFC 标签读取、HCE 与 off-host 卡模拟的区别是什么？一条 SELECT AID 怎么决定去哪？",
+          "original_line": 123,
+          "review": "reviewed",
+          "destination": "保留于当前 Q28。",
+          "validation": "区分 Reader、HCE 与 off-host 数据面。"
+        },
+        {
+          "original_number": 29,
+          "current_number": 29,
+          "original_title": "[learning] HCE 交易“只有首个 APDU 慢”和“每个 APDU 都慢”分别查什么？processCommandApdu() 的线程约束是什么？",
+          "original_line": 127,
+          "review": "reviewed",
+          "destination": "保留于当前 Q29。",
+          "validation": "核对 AAOS13 HostApduService 回调线程及首 APDU/后续APDU延时边界。"
+        },
+        {
+          "original_number": 30,
+          "current_number": 30,
+          "original_title": "[learning] targetSdk 升到 37 后 NFC 标签不再拉起 Activity，可能踩了哪些 Android 17 适配点？",
+          "original_line": 131,
+          "review": "reviewed",
+          "destination": "保留于当前 Q30。",
+          "validation": "核验 API37 NFC Intent、权限和 ReaderCallback 适配边界。"
+        },
+        {
+          "original_number": 31,
+          "current_number": 31,
+          "original_title": "[learning] HCE 的性能优化能优化到哪一层？怎么证明优化有效而不是碰运气？",
+          "original_line": 135,
+          "review": "reviewed",
+          "destination": "保留于当前 Q31。",
+          "validation": "审查 HCE 可控延迟阶段、测量方法和敏感数据最小化。"
+        },
+        {
+          "original_number": 32,
+          "current_number": 32,
+          "original_title": "[learning] OkHttp 什么时候自动解压 gzip？手动设置 Accept-Encoding 之后行为怎么变？",
+          "original_line": 139,
+          "review": "reviewed",
+          "destination": "保留于当前 Q32。",
+          "validation": "按 OkHttp 5.4.0 行为检查 gzip/Brotli 扩展和缓存 Vary。"
+        },
+        {
+          "original_number": 33,
+          "current_number": 33,
+          "original_title": "[learning] OkHttp 怎么判断连接可复用？响应体不关闭会怎样？",
+          "original_line": 147,
+          "review": "reviewed",
+          "destination": "保留于当前 Q33。",
+          "validation": "审查 Address/Route、HTTP/2 合并、响应体关闭及池共享语义。"
+        },
+        {
+          "original_number": 34,
+          "current_number": 34,
+          "original_title": "[learning] 弱网下统一延长超时、增加重试为什么不行？OkHttp 各超时参数覆盖哪一段？",
+          "original_line": 156,
+          "review": "reviewed",
+          "destination": "保留于当前 Q34。",
+          "validation": "核对 connect/read/write/call 超时范围，避免把累积等待混为单项超时。"
+        },
+        {
+          "original_number": 35,
+          "current_number": 35,
+          "original_title": "[learning] gRPC 的 Channel 是什么？deadline 和 wait-for-ready 应该怎么设置？",
+          "original_line": 164,
+          "review": "reviewed",
+          "destination": "保留于当前 Q35。",
+          "validation": "审查 gRPC Channel、deadline、wait-for-ready 与流式重连边界。"
+        },
+        {
+          "original_number": 36,
+          "current_number": 36,
+          "original_title": "[learning] gRPC 返回 UNAVAILABLE 就可以直接重试吗？收到响应首部之后呢？",
+          "original_line": 172,
+          "review": "reviewed",
+          "destination": "保留于当前 Q36。",
+          "validation": "审查 gRPC UNAVAILABLE 重试提交点、幂等性和保活条件。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/10-网络排查.md",
+      "review": "reviewed",
+      "original_question_count": 11,
+      "current_question_count": 11,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Android 上抓包需要什么权限？user 版设备为什么抓不了？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留于当前 Q1。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] tcpdump -i any 抓出来的包为什么没有以太网头？过滤器怎么写才不吃亏？",
+          "original_line": 9,
+          "review": "reviewed",
+          "destination": "保留于当前 Q2。",
+          "validation": "改正 SLL 固定版本语义，说明 any 使用 cooked capture 且 link type 依 libpcap/内核变化。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] ip/ss 工具族在车机上分别看什么？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留于当前 Q3。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 拿不到 root 的量产车机，网络问题怎么取证？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留于当前 Q4。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] Perfetto/ftrace 能看到哪些网络轨迹？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "保留于当前 Q5。",
+          "validation": "明确 ftrace 网络事件依赖内核/配置，不能保证全设备覆盖或代替抓包。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] ping/traceroute 的结果怎么读才不会误判？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留于当前 Q6。",
+          "validation": "删除“最后一跳可信”误导，明确 traceroute 星号不等于转发丢包，ping -I 不绑定 DNS。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车机上没有 dig/nslookup，DNS 问题怎么查？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "保留于当前 Q7。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 车机网络的弱网/异常场景怎么在台架上造出来？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留于当前 Q8。",
+          "validation": "移除不存在的 -HISTGRAM 参数，按 tc netem egress 与设备权限说明。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] radio log、tcpdump、应用埋点三个时间轴对不齐，怎么对齐？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留于当前 Q9。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 带宽怎么实测？iperf3 的用法与测速陷阱有哪些？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "保留于当前 Q10。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] DNS 故障诊断应收集哪些系统证据？resolver 的 querylog 与 server 统计能回答什么、不能回答什么？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留于当前 Q11。",
+          "validation": "审阅题目及答案；工具权限与版本依目标设备确认。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/11-蓝牙连接与数据同步.md",
+      "review": "reviewed",
+      "original_question_count": 21,
+      "current_question_count": 21,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 副蓝牙自动回连执行期间，用户点击“刷新”发起设备扫描为什么会立即无响应？正确的打断与补偿方案是什么？（SIR-7390）",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 车机前后排耳机两路蓝牙连接已占满时，点击第三台已配对设备为什么静默无响应？资源满载时的置换连接应该怎么做？（SIR-8556）",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 切换已配对蓝牙设备时，“先 disconnect 旧设备、固定延时 160ms 再 connect 新设备”为什么经常要反复切换才能成功？（SIR-3261）",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 点击已配对蓝牙设备发起连接时，哪些代码形态会把用户的点击“静默吞掉”？连接入口应该如何设计兜底？（SIR-1435）",
+          "original_line": 86,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 蓝牙开关状态保存在 UI 层静态变量（如 Constant.BT_ON）会造成什么失步？状态应该收敛到哪里？（SIR-1003）",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 反复开关蓝牙后，开关“显示关闭、再点击无法开启”的死锁是怎样形成的？（SIR-8679）",
+          "original_line": 132,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 已配对设备重新出现在可配对扫描列表里，为什么排查方向应是“配对调用次数”而不是“列表过滤”？（SIR-5800）",
+          "original_line": 155,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 界面 Fragment 在销毁时注销了单例蓝牙 Manager 的公共广播接收器，会造成什么后果？注销范围应如何对齐生命周期？（SIR-6206）",
+          "original_line": 185,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 蓝牙管理类单例在 A 进程初始化、B 进程调用 getInstance()，为什么拿到的是“能编译但行为错误”的空副本？跨进程共享这类状态的正确姿势是什么？（SIR-2463，提交 aa9f9d8d）",
+          "original_line": 211,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 多设备蓝牙场景下，把 HFP 连接状态广播里的 EXTRA_STATE 直接当全局连接状态，为什么会误判？“事件触发 + 状态回查”的正确结构是什么？（SIR-8400，提交 781a6000）",
+          "original_line": 238,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] PBAP 联系人拉取分“listing 拿数量”和“pullPhonebook 拉数据”两步，为什么第二步不能重新查询“当前主设备”？（SIR-8209）",
+          "original_line": 262,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] iPhone 未授权联系人同步时，界面为什么可能一直显示进度条和“同步完成”？协议层进度与业务层结果应该如何分层？（SIR-5889）",
+          "original_line": 285,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 通讯录同步完成显示 4999 条而不是 5000 条，为什么“差一条”不一定是边界问题？（SIR-5977）",
+          "original_line": 308,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] PBAP 把本机号码占位条目计入 vCard 请求时，为什么只有一位联系人的同步会卡住？",
+          "original_line": 341,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 15,
+          "current_number": 15,
+          "original_title": "[learning] PBAP 联系人只有姓名、没有电话号码时，为什么同步后会变成空白？转换规则应如何处理？",
+          "original_line": 360,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 16,
+          "current_number": 16,
+          "original_title": "[learning] 联系人有多个号码时按号码搜索只能命中第一个，这类“取 first”式访问的正确写法是什么？（SIR-8321）",
+          "original_line": 370,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 17,
+          "current_number": 17,
+          "original_title": "[learning] 阿拉伯文联系人姓名和电话号码拼在同一段文本里，为什么号码会被反向显示？拼串时应该怎么处理？（SIR-6370）",
+          "original_line": 393,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 18,
+          "current_number": 18,
+          "original_title": "[learning] 两份联系人仓库并存、PBAP 下载完成后双写，会酿成什么结构性问题？修复为什么是合并仓库而不是补双写一致性？（SIR-7487，提交 7b7efe27）",
+          "original_line": 419,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 19,
+          "current_number": 19,
+          "original_title": "[learning] 蓝牙重连后通讯录重新同步，为什么同步完成前来电的弹窗永远拿不到姓名？数据到达后还差哪一步？（VIR-36）",
+          "original_line": 440,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 20,
+          "current_number": 20,
+          "original_title": "[learning] 用户取消联系人授权后再重新授权，收藏和最近通话为什么不显示也恢复不了？“缓存式状态成员”的更新纪律是什么？（SIR-2203、SIR-2872）",
+          "original_line": 465,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        },
+        {
+          "original_number": 21,
+          "current_number": 21,
+          "original_title": "[learning] 蓝牙已连接、联系人同步中，收藏和最近通话页却仍显示“去连接”控件——主线程状态回调里 postValue 引入了什么乱序窗口，重连时还要补什么？（SIR-6509）",
+          "original_line": 490,
+          "review": "reviewed",
+          "destination": "保留原题；项目缺陷案例与跨项目可迁移规则分层，限定版本/权限/设备差异",
+          "validation": "题号连续；依据题内 diff/描述复核；原始项目工单与完整源码未在本工作区，个案因果仍属材料陈述，未泛化为平台契约。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/01-广播投递.md",
+      "review": "reviewed",
+      "original_question_count": 6,
+      "current_question_count": 6,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Android 17 还有前台/后台两条广播队列吗？FLAG_RECEIVER_FOREGROUND 到底影响什么？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 广播按什么粒度排队？系统最多同时向几个进程投递？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 哪些广播“发出即算投递成功”？缓存态应用的广播会怎样处理？",
+          "original_line": 33,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 广播 ANR 的计时从哪里开始？goAsync() 能把窗口延长多少？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] Android 13 起注册运行时接收器为什么必须指定 RECEIVER_EXPORTED 或 RECEIVER_NOT_EXPORTED？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 有序广播的结果传递与 abortBroadcast 语义如何工作？priority 取值范围是多少？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/02-通知服务.md",
+      "review": "reviewed",
+      "original_question_count": 9,
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 怎样构建并发布一条通知，PendingIntent、小图标与取消机制各起什么作用？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 调用 NotificationManager.notify() 返回后，系统已经完成哪些工作？通知何时才算发布或显示？",
+          "original_line": 16,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 高频更新同一条通知时，为什么进度变化可能不显示？客户端和服务端限流如何判定？",
+          "original_line": 30,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 通知从入库到显示经历哪些阶段，为什么异步绑定没有消除 UI 线程成本？",
+          "original_line": 40,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] NSSL 的 onMeasure 为什么连 GONE 的子 View 也要测量，“屏幕上可见几条通知”与测量成本为什么不同？",
+          "original_line": 44,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 通知渠道由谁控制？重复创建或删除后重建同一 ID，能绕过用户设置吗？",
+          "original_line": 48,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] Android 13 及以上拒绝 POST_NOTIFICATIONS 后，还能调用 notify() 吗？通知会显示在哪里？",
+          "original_line": 58,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] Android 17 如何限制通知自定义 RemoteViews 的内存？超过限制会怎样？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] Android 17 想让进行中的通知成为 Live Update（promoted ongoing），只调用 setRequestPromotedOngoing(true) 够吗？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/03-位置服务.md",
+      "review": "reviewed",
+      "original_question_count": 6,
+      "current_question_count": 6,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 向 LocationManager 的 network provider 提交 QUALITY_HIGH_ACCURACY 请求，会自动切换到 GPS 吗？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] getLastKnownLocation()、getCurrentLocation() 和 requestLocationUpdates() 的成本与保证有什么不同？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 同一 gps provider 上同时有 1 秒与 30 秒两个注册，底层 GNSS 如何工作？请求怎样合并？",
+          "original_line": 23,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 应用只有 coarse（大致位置）权限时，位置请求和回调结果会被系统怎样改写？",
+          "original_line": 36,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 位置回调的 oneway Binder 投递为什么仍有背压？Executor 拥塞给系统带来什么额外成本？",
+          "original_line": 44,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] LocationManager.FUSED_PROVIDER 与 Google Play services 的 FusedLocationProviderClient 有什么区别？",
+          "original_line": 52,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/04-生物识别.md",
+      "review": "reviewed",
+      "original_question_count": 6,
+      "current_question_count": 6,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] BiometricPrompt.authenticate() 很快返回，为什么不能说明传感器已经开始采集？请求依次经过哪些组件？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] BiometricPrompt 认证进行中再次调用 authenticate()，旧请求会排队等待还是被替换？",
+          "original_line": 18,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] BIOMETRIC_WEAK（Class 2）认证成功后，为什么拿不到可用于 Keystore 的 HardwareAuthToken？",
+          "original_line": 28,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] HAL 已报告生物识别匹配成功，为什么应用的成功回调还要再等一会儿？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 人脸与指纹同时可用时，Android 17 的 BiometricPrompt 会做特征融合吗？两种模态的启动顺序如何协调？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] BiometricPrompt 从调用到回调跨哪些进程，依赖方应用能稳定观测什么、不能声称观测什么？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/05-虚拟化与平台AI.md",
+      "review": "reviewed",
+      "original_question_count": 8,
+      "current_question_count": 8,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Android 17 的 AVF 中，framework-virtualization、virtmgr、VirtualizationServiceInternal、crosvm、pKVM、pvmfw 和 Microdroid 分别负责什么？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] Microdroid 提供什么运行能力，protected VM 能否直接使用 GPU 或 NPU 做通用推理？",
+          "original_line": 22,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] pKVM 如何保护 protected VM 的私有内存？它保证什么，又不保证什么？",
+          "original_line": 34,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 为什么只看 pVM 内 Perfetto 不足以解释性能问题，vCPU 与 VM exit 的成本来自哪里？",
+          "original_line": 46,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] Android 设备上的 AI 能力可能由哪些层交付，应用选型时先判断什么？",
+          "original_line": 58,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] Android 17 上 NNAPI 还能用吗？Neural Networks HAL 存在是否代表应用模型运行在 NPU 上？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 应用通过 ML Kit GenAI 使用 AICore/Gemini Nano 时，必须处理哪些运行条件？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] AppFunctions 的调用边界是什么？为什么实现回调时必须正确安排线程？",
+          "original_line": 97,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/14-平台服务/06-Keystore与完整性校验.md",
+      "review": "reviewed",
+      "original_question_count": 12,
+      "current_question_count": 12,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 一次 Keystore 运算应怎样分段计时，为什么只包住 sign() 或 doFinal() 会漏掉 init()？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] setUserAuthenticationRequired(true) 的 per-use 与 time-based 密钥流程差在哪，CryptoObject 为什么必须用认证回调返回的同一对象？",
+          "original_line": 19,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 选择 StrongBox 或 TEE 时，安全级别、耗时与 operation slot 怎样权衡？",
+          "original_line": 28,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] Android 17 的 Keystore 密钥配额规则是什么？Android 13 设备上有这条配额吗？达到上限后旧密钥还能用吗？",
+          "original_line": 38,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 哪些设计会让 Keystore alias 数量持续增长？passkey 是否计入本应用的配额？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] Keystore 故障只看异常消息为什么分类不准？应按什么组合分类？",
+          "original_line": 72,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 配额耗尽导致登录失败时，为什么“清空 Keystore 后重试”最危险？正确的恢复顺序是什么？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 为什么不能在 containsAlias() 返回 false 后直接 generateKey()？多进程应用如何保证 alias 状态一致？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 应用侧如何盘点自己的 alias 数量？target SDK 从 36 升到 37 前要做什么准备？",
+          "original_line": 127,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] Play Integrity 的 Standard 与 Classic 请求怎样选，prepare 何时执行？",
+          "original_line": 147,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] requestHash 与 Classic nonce 怎样绑定动作，服务端解密后查什么？",
+          "original_line": 157,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] Play Integrity 的端到端延迟和失败应怎样分段处理？",
+          "original_line": 173,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "按 Android 17/AOSP 与公开 API 语境逐题审阅；版本敏感点保留版本标签；移除题外 DisplayManager 内容。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/01-车机架构与整车边界.md",
+      "review": "reviewed",
+      "original_question_count": 11,
+      "current_question_count": 11,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Android 车机九类端到端链路分别包含哪些典型场景？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 怎样区分车机链路中的通信方式与系统层次边界？",
+          "original_line": 54,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 车机链路故障时，怎样用场景图确定取证位置？",
+          "original_line": 81,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 分布式 ECU、域控制器、区域控制器和中央计算分别解决什么问题？Android 座舱的边界在哪里？",
+          "original_line": 99,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] CAN/LIN 的信号通信、以太网的服务通信与 AAOS VHAL 属性是什么关系？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 车控请求返回成功后，为什么不能立即认定执行器已经达到目标状态？",
+          "original_line": 120,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] UDS、DoIP、DTC 和 OBD 分别是什么？Android 诊断应用应处在哪个边界？",
+          "original_line": 132,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 整车 OTA 为什么不是把 Android A/B 升级流程复制到所有 ECU？",
+          "original_line": 143,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] ISO 26262、SOTIF 和 ISO/SAE 21434 分别处理什么风险？它们怎样影响座舱软件？",
+          "original_line": 155,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 车辆供电、点火状态、唤醒源与 AAOS 电源状态是什么关系？",
+          "original_line": 165,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 座舱使用车速、轮速、方向盘转角和横摆角速度时，为什么不能只看一个数值？",
+          "original_line": 176,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/02-CarService.md",
+      "review": "reviewed",
+      "original_question_count": 11,
+      "current_question_count": 11,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] AAOS CarService 除车辆属性、电源和音频外，还包含哪些服务，怎样按职责建立全景？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] CarBluetoothService 管什么？“上车自动连蓝牙”的触发条件是什么？应用还能配优先级吗？",
+          "original_line": 16,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] CarTelemetryService 是干什么的？为什么三方应用用不了？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] CarDiagnosticService 暴露什么数据？为什么“实现了也不一定有”？",
+          "original_line": 34,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 车机版的 bugreport 服务和标准 BugreportManager 有什么区别？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] CarDevicePolicyService 管什么？“驾驶中限制拨出电话”是它做的吗？",
+          "original_line": 50,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] CarStorageMonitoringService 与 CarWatchdog 的磁盘观测职责有什么不同？",
+          "original_line": 58,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] CarProjectionService 是干什么的？手机互联（CarPlay/CarLife 类）方案和它什么关系？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] CarWatchdog 怎么管第三方应用的磁盘写入？地图与媒体应用最容易超限的模式是什么？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] 挂 R 后倒车影像出得慢甚至黑屏——CarEvsService 的触发链有哪两条？延迟差在哪？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 仪表相关接口抛 \"Service is not enabled\"、cluster UI 停更但不崩——ClusterHomeService 的机制要点是什么？",
+          "original_line": 100,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/03-VHAL与车控信号.md",
+      "review": "reviewed",
+      "original_question_count": 14,
+      "current_question_count": 14,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] CarPropertyService 为什么会对属性读写抛出 not writable at areaId 或 SecurityException？属性访问要通过哪些检查？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] VHAL 进程死亡后 CarService 为什么会重启？重启期间哪些状态会丢失，如何排查反复重启？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] 连续属性上报频率与订阅结果为什么可能和应用请求不同？VHAL 对订阅、VUR 和可用性恢复有什么契约？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] HIDL VHAL 迁移到 AIDL VHAL 后，批量 get/set、大数据传输和错误处理要适配哪些接口契约？",
+          "original_line": 37,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] VehiclePropConfig 的每个字段控制什么？为新属性写配置时省略字段会有什么后果？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 新增 vendor 属性时属性 ID 怎么组成？Android 侧权限如何映射？",
+          "original_line": 66,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 车辆属性为什么不能只保存一个数值？",
+          "original_line": 80,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 信号超时后，界面何时保留旧值、显示占位符或显示故障？",
+          "original_line": 93,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] 车控请求值与状态反馈值编码不同，应怎样避免混用？",
+          "original_line": 105,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 10,
+          "current_number": 10,
+          "original_title": "[learning] UI 单位与车辆协议单位不同，收发两端怎样保证换算正确？",
+          "original_line": 117,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 11,
+          "current_number": 11,
+          "original_title": "[learning] 超时标志与数据信号来自不同帧时，恢复阶段应立即读取缓存吗？",
+          "original_line": 129,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 12,
+          "current_number": 12,
+          "original_title": "[learning] 车控 Set 返回成功后，应用需要怎样确认实际状态？",
+          "original_line": 142,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 13,
+          "current_number": 13,
+          "original_title": "[learning] 车控界面采用乐观更新时，怎样防止旧回调覆盖新请求？",
+          "original_line": 154,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 14,
+          "current_number": 14,
+          "original_title": "[learning] 多个车辆信号合成一个 UI 状态时，谁负责仲裁？",
+          "original_line": 167,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/04-车辆电源与用户.md",
+      "review": "reviewed",
+      "original_question_count": 4,
+      "current_question_count": 4,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] AAOS 进入关机或挂起状态时，电源回调与 completion future 对应用有什么约束？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] AAOS 应用读取和订阅 VHAL 属性时，怎样处理同步调用、更新率和 Android 版本差异？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] AAOS headless system user 如何工作？驾驶员切换、初始用户选择和失败状态分别是什么？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] AAOS 多用户下，OEM 早启动服务应选 system、foreground 还是 visible 用户作用域？如何判断服务实例消失或重复？",
+          "original_line": 40,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/05-车机应用与Launcher.md",
+      "review": "reviewed",
+      "original_question_count": 9,
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] Android Auto 与 AAOS 的应用运行位置和 UI 绘制责任有什么不同？性能问题为什么要先确认代码在哪执行？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] Car App Library 模板应用的冷启动怎样避免阻塞 onGetTemplate()？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] Car App Library 模板刷新、五步配额和内容上限怎样协同工作？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 车载媒体应用应由哪些媒体组件提供数据和播放状态？Car App Library 模板与传统媒体服务是什么关系？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] 导航语音怎样选择车载音频焦点？定位与扬声器时延怎样分别取证？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 从职责与架构看，AAOS 的 CarLauncher 与手机上的 AOSP Launcher3 有什么异同？",
+          "original_line": 64,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] AAOS CarLauncher 如何构造应用网格条目？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 在 AAOS 13 中，点击普通应用图标后，启动请求怎样到达目标 Activity？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] TaskView 地图返回后空白、启动失败或触摸异常时，怎样区分故障环节？",
+          "original_line": 99,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/15-AAOS集成/06-Kanzi状态同步.md",
+      "review": "reviewed",
+      "original_question_count": 9,
+      "current_question_count": 9,
+      "questions": [
+        {
+          "original_number": 1,
+          "current_number": 1,
+          "original_title": "[learning] 渲染端重新连接后，为什么要重新发送当前状态？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 2,
+          "current_number": 2,
+          "original_title": "[learning] 渲染状态由多个属性共同决定时，退出状态应怎样复位？",
+          "original_line": 18,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 3,
+          "current_number": 3,
+          "original_title": "[learning] Android 向 Kanzi 写入值时，为什么要核对属性类型、枚举与配置版本？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 4,
+          "current_number": 4,
+          "original_title": "[learning] 渲染端重复上报点击事件时，怎样区分重复与合法连点？",
+          "original_line": 44,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 5,
+          "current_number": 5,
+          "original_title": "[learning] Android 能显示的文本为什么可能在 Kanzi 中缺字或错排？",
+          "original_line": 57,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 6,
+          "current_number": 6,
+          "original_title": "[learning] 渲染动画与 Android 页面切换怎样交接，避免动画被截断？",
+          "original_line": 70,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 7,
+          "current_number": 7,
+          "original_title": "[learning] 渲染协议里的动作复位值与初始化配置应在哪里维护？",
+          "original_line": 83,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 8,
+          "current_number": 8,
+          "original_title": "[learning] 状态机的进入动作与派生 UI 状态应怎样组织？",
+          "original_line": 95,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        },
+        {
+          "original_number": 9,
+          "current_number": 9,
+          "original_title": "[learning] Android 侧收到 Kanzi 的加载完成事件时，怎样判断它对应每次加载、Surface 重建还是整机上电？",
+          "original_line": 108,
+          "review": "reviewed",
+          "destination": "保留原题；按主题职责与版本/设备边界表述",
+          "validation": "逐题核对主题边界、AAOS 版本/车型差异及项目事实限定；跨主题概览与深入册保留不同层级，未发现需合并的同义题。"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "reviewed_questions": 0,
+    "total_question_records": 305,
+    "reviewed_files": 0,
+    "total_files": 23,
+    "pending_evidence": 0
+  }
+}

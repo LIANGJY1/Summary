@@ -4,7 +4,7 @@
 
 ## 第一章 Android Studio Profiler
 
-**Q1: [learning] Android Studio 的三种 CPU 采集任务分别适合什么问题？**
+**Q1: [learning] Android Studio 的 CPU 采集任务分别适合什么问题？**
 
 按需要的证据选择，三种任务的时间读数不能互换：
 
@@ -16,7 +16,7 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q3 -->
 
-**Q2: [learning] Callstack Sample 的函数占比为什么不能当成单次耗时？**
+**Q2: [learning] Callstack Sample 的函数占比能代表单次耗时吗？**
 
 某函数命中 30% 的样本，表示它在所选采样窗口和事件口径下约占相应 CPU 权重；不说明单次调用持续时间或调用次数。Android Studio 的 Callstack Sample 要求 Android 8.0（API 26）及以上。
 
@@ -28,7 +28,7 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q4 -->
 
-**Q3: [learning] 接近发布的性能问题该选 profileable 还是 debuggable 构建？**
+**Q3: [learning] 发布性能问题应使用 profileable 还是 debuggable 构建？**
 
 优先用接近发布配置的 profileable 变体定位，再在确需 Java 堆细节时缩小问题并制作 debuggable 变体。两者开放的采集能力不同：
 
@@ -40,7 +40,7 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q10 -->
 
-**Q4: [learning] Android Studio Memory Profiler 顶部的内存分类是什么口径？看到曲线上升就宣布泄漏为什么不可靠？**
+**Q4: [learning] 如何解读 Memory Profiler 曲线并判断泄漏？**
 
 分类统计来自系统报告的 App 私有已提交内存页，不包含与系统或其他 App 共享的页面，因此不等于 RSS 或 PSS。Graphics 包含图形缓冲区队列、GL surface 和 GL texture 等 CPU/GPU 共享内存，不是独立的 GPU 显存。曲线上升只是候选时段：缓存扩容、延迟 GC、原生分配器保留空闲页、Bitmap 或图形缓冲区的生命周期，以及测试路径没有回到同一状态，都能产生相似曲线。进程 RSS 没有立即下降也不等价于 Java 对象仍存活。泄漏结论需要可重复路径、明确的生命周期预期、多轮 GC 后对象数仍单调增长，以及从 GC Root 追到的引用链。
 
@@ -48,7 +48,7 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 <!-- 来源：03-resource-domains/01-memory-performance.md · Q15 -->
 
-**Q5: [learning] Java/Kotlin 分配和 GC 在开发期与线上怎么观测？能复制 BinderInternal.GcWatcher 吗？**
+**Q5: [learning] 如何观测 Java 分配与 GC？能否依赖 GcWatcher？**
 
 开发期有两条工具链：
 
@@ -77,7 +77,7 @@ simpleperf 的各阶段回答不同问题。Overhead 只是在选定事件上的
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q6 -->
 
-**Q7: [learning] 非 root 设备采集 simpleperf 时怎样判断权限路径？**
+**Q7: [learning] 非 root 设备如何判断 simpleperf 的采样权限？**
 
 先看目标进程是否可采样，再看所用二进制与平台版本。“设备支持事件”不能代替采样授权。常见路径：
 
@@ -89,7 +89,7 @@ Android 16 起，材料所引 `environment.cpp` 注释说明侧载 simpleperf �
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q7 -->
 
-**Q8: [learning] simpleperf 的调用栈模式和丢样该怎样判断？**
+**Q8: [learning] 如何判断 simpleperf 调用栈质量与丢样？**
 
 默认 `-g` 用 DWARF：内核保存样本寄存器与用户栈，simpleperf 再用 `libunwindstack` 离线展开。它依赖 ELF 的 `.eh_frame`、`.debug_frame`、`.ARM.exidx` 或 `.gnu_debugdata`。材料按 Android 17 核对的单样本栈上限为 65,528 字节，深栈仍可能截断。`--call-graph fp` 则沿帧指针取栈，在保留帧指针的 ARM64 native 代码上开销较低，但 ART Java 栈和 32 位 ARM/Thumb 混合代码可能断栈。模式优劣要比较 `[unknown]` 比例、栈深、热点归属和业务扰动。
 
@@ -104,7 +104,7 @@ Android 16 起，材料所引 `environment.cpp` 注释说明侧载 simpleperf �
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q8 -->
 
-**Q9: [learning] simpleperf 的 off-CPU 采样能补齐普通 CPU 采样的什么盲区？**
+**Q9: [learning] simpleperf 的 off-CPU 采样能说明什么？**
 
 普通 CPU 采样只在线程运行时发生。线程因锁、I/O 或其他原因离开 CPU 后，等待时间不会出现在这些样本中。`--trace-offcpu` 额外记录 `sched:sched_switch` 与上下文切换时间戳，估算离开 CPU 时停在哪条调用路径。报告可用 `report_html.py --trace-offcpu on-off-cpu` 分开展示两种权重。
 
@@ -116,7 +116,7 @@ Android 16 起，材料所引 `environment.cpp` 注释说明侧载 simpleperf �
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q9 -->
 
-**Q10: [learning] Arm Topdown 与 SPE 各能定位什么 CPU 微架构问题？**
+**Q10: [learning] Arm Topdown 与 SPE 能定位哪些微架构问题？**
 
 Topdown（自顶向下微架构分析）把处理器的执行机会按 slot 分成四类，用于判断瓶颈方向：
 
@@ -133,7 +133,7 @@ Topdown（自顶向下微架构分析）把处理器的执行机会按 slot 分�
 
 <!-- 来源：06-app-optimization/01-cpu-performance.md · Q13 -->
 
-**Q11: [learning] 怎么用 Simpleperf 判断一段代码是不是 memory-bound（主要受内存访问限制）？**
+**Q11: [learning] 如何用 Simpleperf 检验 memory-bound 假设？**
 
 先确认设备支持哪些 PMU 事件，再做组计数，最后才做热点采样：`simpleperf list`/`list raw`/`stat --print-hw-counter` 列出内核封装事件、raw 事件与硬件 counter 数量。`stat` 时把 `cpu-cycles,instructions` 与 `cache-references,cache-misses` 分组（同组事件尽量同时调度，可计算 IPC 与 miss ratio，发生 multiplexing 时输出中的 enabled/running 时间和警告必须保留）。确认 cache 事件与慢样本相关后，再用 `record -e cache-misses:u` 配合 `report --sort dso,symbol` 定位符号。
 
@@ -141,7 +141,7 @@ Topdown（自顶向下微架构分析）把处理器的执行机会按 slot 分�
 
 ## 第三章 ProfilingManager 受管剖析
 
-**Q12: [learning] ProfilingManager 解决什么问题？它是什么时候引入的，Android 13 上能用吗？**
+**Q12: [learning] ProfilingManager 解决什么问题？哪些 Android 版本支持？**
 
 ProfilingManager 补足量产设备上“问题发生时没有开启分析工具”的取证空档：应用可以在运行中请求 system trace、Java heap dump、heap profile 和 stack sampling，采集完成后通过回调拿到结果文件路径，不需要连接开发机。
 
@@ -151,7 +151,7 @@ Android 13 上不存在该 API——本地 AAOS13 树的 frameworks/base 与 pac
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q29 -->
 
-**Q13: [learning] 发起一次 ProfilingManager 显式请求要注意什么？“提交成功”等于“采集成功”吗？**
+**Q13: [learning] ProfilingManager 显式请求何时算成功？**
 
 不等于。请求经 Binder 进入系统服务后还要依次通过并发状态、限流与参数检查，任一阶段失败都映射到错误码，只有 `errorCode` 为 `ERROR_NONE` 且 `getResultFilePath()` 非 null 才有文件。限流按 profiling 类型的资源成本在小时/天/周窗口以及应用 UID 与整机预算上分别检查，不是固定“每小时几次”，返回 `ERROR_FAILED_RATE_LIMIT_*` 时应退避而不是循环重试。
 
@@ -161,20 +161,14 @@ Android 13 上不存在该 API——本地 AAOS13 树的 frameworks/base 与 pac
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q30 -->
 
-**Q14: [learning] system-triggered profiling 为什么“注册了 ANR trigger 却常常拿不到文件”？APP_FULLY_DRAWN 与 COLD_START 两个 trigger 的窗口差在哪？**
+**Q14: [learning] ProfilingTrigger 如何采集事件前后的 trace？**
 
 注册 trigger 只是允许系统在条件满足时采样，不保证每次事件都有产物：系统会周期性、带随机性地启动后台 trace 并用 ring buffer 保存最近数据，事件发生时只有后台 trace 正在运行且配额充足，才会生成当前 trace 的快照——后台 trace 未运行、限流命中都会导致“事件发生了但没有文件”。两个启动 trigger 的窗口完全不同（材料按 API 36/37 口径）：`APP_FULLY_DRAWN` 保存触发点之前 ring buffer 里已在运行的后台 trace，适合看启动尾段与触发前的系统活动。
 
 `COLD_START` 为这次冷启动新开一份 system trace 并同时做 stack sampling，使用 DISCARD 保留采集开头，在应用调用 `reportFullyDrawn()` 时停止、未调用时默认约 5 秒停止。两者的起点、停止点和产物都不同，样本必须按 trigger type 分组统计，不能混进同一个分位数。trigger 结果只送到全局 listener，进程重启后可再次投递。
 
-版本上 API 36 提供 APP_FULLY_DRAWN 与 ANR，36.1 增加用户强停、最近任务移除等 kill 类 trigger 与 `requestRunningSystemTrace()`（判断用 `SDK_INT_FULL`），API 37 增加 OOM、COLD_START 等——其中 `TRIGGER_TYPE_OOM` 只覆盖 Java OOM，不含 lmkd 或 native OOM，应用自定义 `UncaughtExceptionHandler` 时必须续调默认 handler。
+版本上 API 36 提供 `APP_FULLY_DRAWN` 与 `ANR`，SDK extension 36.1 增加部分终止类 trigger 与 `requestRunningSystemTrace()`，API 37 增加 `OOM`、`COLD_START` 等。OOM trigger 不能替代 native OOM 或 lmkd 证据；自定义异常处理器需继续调用默认处理器。trigger 结果使用全局 listener，进程退出后可能在下次启动时重新投递。
 
 实验设备可用 `profiling_testing` 的 DeviceConfig 开关关闭限流或指定测试包，测试后必须恢复。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q23 -->
-
-**Q15: [learning] ProfilingManager 与 ProfilingTrigger 的能力从哪个版本开始？AAOS13 上能用吗？结果为什么可能没有？**
-
-`ProfilingManager` 自 Android 15 / API 35 提供四类请求（system trace、Java heap dump、heap profile、stack sampling），AAOS13（API 33）上不存在，低版本继续用自有指标、Perfetto、bugreport 等实验室路径。请求受系统级与进程级限流，且可能因已有 profiling 进行中、磁盘不足、参数无效或执行失败而没有结果——“请求已发出”与“结果已生成”是两个状态。必须成对提供 executor 与 listener（或提前注册全局监听器），两处都没有时请求被丢弃且无回调。只有 `error_code == ERROR_NONE` 才读 `getResultFilePath()`，路径来自回调、不能拼接固定目录。结果脱敏且只含请求进程的信息，其他进程 CPU 活动合并显示在 `OtherProcesses`。App 在结果投递前退出时，系统会在下次启动并注册全局监听器后尝试补投。
-
-触发器按版本递增：Android 16 / API 36 加 `APP_FULLY_DRAWN`、`ANR`（结果只投递给 `registerForAllProfilingResults()` 的全局监听器，且依赖系统当时正在后台 trace）。SDK extension 36.1 加 `requestRunningSystemTrace()` 与用户终止类触发器（要用 `SDK_INT_FULL` 对比 `BAKLAVA_1` 判断，`SDK_INT == 36` 区分不了 36.0 和 36.1）。Android 17 / API 37 加 `OOM`（要求自定义 UncaughtExceptionHandler 继续调用默认处理器，否则系统无法使用）、`COLD_START`（新启动 trace + stack sampling，未调 `reportFullyDrawn()` 时默认 5 秒停止、用 discard buffer 保住启动早期内容）、`ANOMALY` 与过量 CPU 终止等。Android 17 部分设备的 MemoryLimiter 终止表现为 `REASON_OTHER` 且 `description` 含精确字符串 `"MemoryLimiter:AnonSwap"`——只有这个文档保证的完整标记可机器判断，不能匹配宽泛的 `"MemoryLimiter"` 或把所有 `REASON_OTHER` 归入内存限制。所有触发式采集都是尽力而为，“触发已登记”“系统产生结果”“结果已上传”要分开统计。

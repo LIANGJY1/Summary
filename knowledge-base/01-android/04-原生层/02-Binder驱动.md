@@ -17,9 +17,9 @@
 
 **Q2: [learning] 一笔事务的 Binder buffer 如何分配与归还？空间不足时的行为是什么？**
 
-驱动把 `data_size`、`offsets_size`、`extra_buffers_size` 三部分分别做指针大小对齐后求和，从目标进程空闲 buffer 红黑树中做最佳适配分配（大块切分、释放时与相邻空闲块合并）。找不到合适空闲块或异步预算不足时立即返回 `-ENOSPC`——不阻塞等待旧 buffer 释放，也不会借 `BR_SPAWN_LOOPER` 扩线程。接收方处理完成后经 `BC_FREE_BUFFER` 归还。同步调用在 Android 17 中发送回复前就释放请求 buffer。
+驱动将 `data_size`、`offsets_size` 和 `extra_buffers_size` 分别按指针大小对齐后求和，再从目标进程的空闲 buffer 中分配。找不到足够空间或异步预算不足时，Android 17 AOSP 实现返回 `-ENOSPC`；这不是等待 buffer 释放的阻塞分配。接收方处理完事务后通过 `BC_FREE_BUFFER` 归还 buffer，同步回复本身不会替代这一步。
 
-- 映射属于接收方：A 调用 B，请求占 B 的 `binder_alloc`。B 的回复占 A 的。同步与异步共享同一地址池，异步另有半池记账预算。
+- 映射属于接收方：A 调用 B，请求占 B 的 `binder_alloc`，B 的回复占 A 的。同步与异步共用映射地址池；AOSP 实现会为异步事务单独记账，具体预算以目标内核为准。
 - oneway 的 buffer 要等服务端处理完才归还，高频 oneway 会拉长占用时间。
 - 发送方 Parcel 的内存与接收方 Binder 空间是两个指标。`TransactionTooLargeException` 是 Java 层按失败上下文推测的异常，不是驱动返回的精确字节上限。
 - 排查 `-ENOSPC`/`ENOSPC` 扩展错误时，先看接收进程的并发事务、大事务与异步占用，而不是假设“这一笔超过了 1MiB”。
@@ -38,11 +38,11 @@
 
 `binder_proc` 是一个进程在 Binder 侧的全局上下文，`binder_thread` 是该进程内的一个线程，`binder_node` 是服务端 Binder 对象的内核化身，`binder_ref` 是客户端进程对该 `binder_node` 的引用。引用方向是 `binder_proc` 持有本进程 `binder_thread` 的红黑树，客户端 `binder_proc` 经 `binder_ref` 指向服务端 `binder_node`。
 
-这四者的分工解释了 Binder 的全部行为：
+这四者的分工可帮助理解 Binder 对象与引用关系：
 
-- **进程与线程是两层**。`binder_thread` 记录 `todo` 队列（进程级待处理事务）与 `wait` 等待队列（线程级空闲），因此“唤醒某个线程”与“唤醒某个进程”是两种不同操作。
-- **node 与 ref 分离**。`binder_node` 全局唯一（同一服务端对象全系统一个 node），`binder_ref` 进程私有（每个客户端进程各有一个 ref，但 `ref->node` 指向同一个 node）。客户端发事务时给的 `handle` 就是 `binder_ref` 在该进程 `ref_by_id` 表中的下标，驱动据 handle 反查 node 与目标 proc。
-- **node 上的引用计数决定生死**。`binder_node->refs` 归零且无强引用时，对象销毁并向已收到该 node 的进程回发 `BR_DEAD_OBJ`。
+- **进程与线程是两层**。`binder_thread` 有线程自己的 `todo` 队列和等待队列；进程另有进程级 `todo` 队列。驱动可将工作排入指定线程、进程队列或节点的异步队列，再唤醒合适的等待者。
+- **node 与 ref 分离**。`binder_node` 由其所属 Binder context 与服务端对象管理（同一对象在对应 context 中关联其 node），`binder_ref` 进程私有（每个客户端进程各有一个 ref，但 `ref->node` 指向同一个 node）。客户端发事务时给的 `handle` 就是 `binder_ref` 在该进程 `ref_by_id` 表中的下标，驱动据 handle 反查 node 与目标 proc。
+- **node 的存活与客户端引用相关**。内核保留 node，直到本地引用、客户端 `binder_ref`、临时引用等均释放。服务端进程退出时，内核将 node 标为失效，并为注册过死亡通知的客户端引用排入 `BR_DEAD_BINDER`。
 
 ```c
 // drivers/android/binder.c，binder_transaction() 的 handle 反查段
@@ -56,7 +56,7 @@ if (tr->target.handle) {
 }
 ```
 
-边界：`binder_context_mgr_node` 是唯一的全局 node，对应 `servicemanager`，所有 `addService`/`checkService` 都打到它。判断规则：排查“Binder 通了但拿到的对象不对”时，先确认 handle 落在哪个 node 上——handle 非零走对象、handle 为零走 servicemanager，两条路径的权限与失败表现完全不同。
+边界：每个 Binder context 最多有一个 `binder_context_mgr_node`；`handle == 0` 在该 context 中指向它。设备可同时有不同 Binder context，例如 framework Binder 与硬件服务 Binder，不能将它们的 context manager 当成一个全局 node。排查“Binder 通了但拿到的对象不对”时，先确认所用 Binder context 与 handle。
 
 **Q5: [learning] Framework 的一次 ioctl 到底传了什么，为什么用户态要把“待写数据”和“待读数据”塞进同一个结构体？**
 
@@ -102,17 +102,17 @@ static int binder_ioctl_write_read(struct file *filp,
 }
 ```
 
-`write_buffer` 里的字节不是裸数据，而是一串命令字：写入侧命令以 `BC_`（binder command）开头，如 `BC_TRANSACTION`、`BC_REPLY`。读出侧以 `BR_`（binder reply）开头，如 `BR_TRANSACTION`、`BR_REPLY`。`binder_thread_write()` 的做法是循环从缓冲区取出一个 `cmd`，按命令分派，再推进 `consumed`，直到缓冲区耗尽——所以写入缓冲区的格式是“命令 + 可变长参数”的自描述流，不是结构体数组。判断规则：抓 `BINDER_WRITE_READ` 的 trace 或日志时，`write_size`/`read_size` 表示待处理量、`write_consumed`/`read_consumed` 表示实际处理量，二者不等说明缓冲区里有未解析完的残留命令（常见于版本不匹配的驱动）。
+`write_buffer` 里的字节不是裸数据，而是一串命令字：写入侧命令以 `BC_`（binder command）开头，如 `BC_TRANSACTION`、`BC_REPLY`。读出侧以 `BR_`（binder reply）开头，如 `BR_TRANSACTION`、`BR_REPLY`。`binder_thread_write()` 循环读取命令并按类型分派，因此缓冲区是“命令 + 参数”组成的流，不是结构体数组。`write_size`/`read_size` 是提供给驱动的容量，`write_consumed`/`read_consumed` 是本次实际消费的字节数；未消费完可能是正常的缓冲区或等待行为，不能单凭数值不相等推断驱动版本不匹配。
 
 **Q6: [learning] Binder 的引用计数与生命周期是怎样的，为什么会出现“对象已死但句柄还在”？**
 
 `binder_node` 上有引用计数（`node->refs`）与强引用数（`node->strong_refs`）：驱动侧每建立一个 `binder_ref` 记一次 `refs`，业务侧每 acquire 一次记一次 `strong_refs`。`strong_refs` 归零会驱动 `releaseBinder` 类流程。`refs` 归零且无强引用时 node 销毁，向所有曾收到它的进程回发 `BR_DEAD_OBJ`。
 
-客户端持有的 `binder_ref` 只在收到 `BR_DEAD_OBJ` 后才失效，而 `binder_death`（服务端进程死亡）与对象失效是两条路：前者是 `binder_node` 所在的进程没了，后者是对象被 `unlink` 但进程还在。两者都会让对端拿到 `BINDER_ERROR_DEAD_OBJ`，但对业务的处置不同——前者通常需要重新查找服务，后者是调用时序撞上了对象销毁。Java 侧的 `RemoteException` 就是这个错误码的映射。判断规则：把 `RemoteException` 一律当“服务没注册”处理是常见误判。先看死亡通知是 `linkToDeath` 回调触发（进程死了）还是调用当场抛 `DEAD_OBJ`（对象没了），再决定是重试、重查服务还是修正调用时序。
+服务端进程退出后，客户端的旧句柄不会自动变成可用对象；后续事务可能得到 `BR_DEAD_REPLY`。死亡通知表示远端 Binder 所属进程死亡，不等同于“服务暂时未注册”，也不能仅凭一次 `RemoteException` 判断根因。应结合死亡回调、事务错误和服务注册状态诊断，并按服务发现机制重新获取对象。
 
 **Q7: [learning] 进程退出时 Binder 的资源如何回收，binder_flush 与 binder_release 各负责什么？**
 
-`binder_release` 负责进程最后一次关闭 `/dev/binder` fd 时的整体清理。`binder_flush` 负责单个 fd 的引用归零时的清理。进程异常退出时，内核按 `files_struct` 逐个 `flush` 打开的 binder fd，无需用户态参与——这是 Binder 在客户端崩溃场景下不泄漏的关键。
+在 Android 17 AOSP Binder 文件操作中，`binder_flush` 标记该进程的等待线程需要返回并唤醒等待者；最后关闭 Binder 文件时，`binder_release` 延迟执行进程级资源清理。进程退出关闭文件时由内核调用这些文件操作，无须应用先主动注销 Binder 服务。
 
 ```c
 // drivers/android/binder.c，文件操作表
@@ -145,30 +145,32 @@ static int binder_open(struct inode *inode, struct file *filp)
 
 **Q8: [learning] servicemanager（ServiceManager）本身是怎么启动和承载的，它和普通服务有什么不同？**
 
-`servicemanager` 是一个在 init 阶段启动的独立原生进程，持有全局唯一的 `binder_context_mgr_node`。普通服务通过 `addService` 把名字与 `binder_node` 的 handle 注册到它。客户端 `checkService` 时 handle 为零，事务就打到这个 node 上。
+AOSP `servicemanager` 是由 init 启动的原生进程，作为 framework Binder context 的 manager。普通服务通过 `addService` 把名字与 Binder 对象注册到它；客户端查询时经该 context 的 manager node 发起事务。
 
-它的特殊之处在于**它是所有服务的寻址入口**：没有它，客户端拿不到任何远端 handle。启动上由 `init.rc` 的 `service servicemanager` 段拉起，进程内 `ServiceManager` 通过 `binder_driver` 的 `ioctl(BINDER_SET_CONTEXT_MGR)` 把自己标记为 context manager：
+它的特殊之处在于**它是对应 Binder context 的服务寻址入口**：没有该 context manager，客户端无法按名称查询其中注册的远端服务。启动方式和所用 Binder context 由系统配置决定；AOSP 的 `servicemanager` 通过 `BINDER_SET_CONTEXT_MGR` 注册为 framework Binder 的 context manager：
 
 ```c
 // drivers/android/binder.c，binder_ioctl_set_ctx_mgr 要点
 /* 校验调用方；创建 binder_node 并保存到 context->binder_context_mgr_node */
 ```
 
-`binder_context_mgr_node` 没有对应的真实进程实体 node，驱动为它维护一份全局引用，任何进程拿到的引用都会被计入它的计数。边界：Android 8 之后 Google 提供了可替换的 servicer 实现（`servicemanager` / `native service manager` / `droidFW`），不是所有设备都用 AOSP 的 C++ `ServiceManager`。判断规则：设备上“服务查不到”时先确认 `servicemanager` 进程活着、且它与客户端的 Binder 驱动版本匹配——servicer 被替换后，客户端必须使用与之匹配的获取接口，直接按 AOSP 语义调 `checkService` 可能返回 null 而服务其实已注册。
+context manager 是驱动为该 Binder context 维护的节点，并对应注册它的服务进程。Android 还可用独立 Binder context 承载其他服务域，例如 HIDL 使用的 `hwservicemanager`；查询接口和注册服务的 context 必须匹配。设备“服务查不到”时，应先确认服务注册到哪个 manager/context，再核对客户端使用的接口。
 
 **Q9: [learning] 从“一次拷贝”的角度看，Parcel 里传大对象时的拷贝次数会怎么变？**
 
-取决于对象是否被序列化成 Parcel 数据块。若超过 Binder 缓冲区上限（单次约 1 MB 量级），Framework 侧会走多次传输或改用共享内存 fd，两条路径的拷贝次数完全不同。
+取决于应用如何表示数据。普通 `byte[]` 等对象会被序列化进 Parcel 并占用 Binder 事务缓冲区；Binder 不会自动把超大对象转换成共享内存 fd。应用需要大块数据时，应显式选择共享内存或文件描述符等方案。
 
-普通小对象：调用方对象序列化进 `Parcel` → 用户态缓冲区 → 一次 `copy_from_user` 到接收者 mmap 区 → 接收方直接从自己地址空间读。**1 次拷贝。**
+普通 Parcel 数据：调用方对象序列化进 `Parcel` → 用户态缓冲区 → 一次 `copy_from_user` 到接收者映射区 → 接收方从本进程地址空间读取。驱动载荷路径通常称为一次拷贝；序列化和反序列化本身仍可能复制数据。
 
-大对象：Java 侧不会把大块字节数组内联进事务，而是传递 `ParcelFileDescriptor`（内存映射文件），此时传递的是 fd 本身（`BINDER_TYPE_FD`），数据不走 Binder 缓冲区。**0 次数据拷贝**，代价是一次 fd 传递与双方各自 `mmap`。判断规则：Binder 传大数据的正确姿势是传 fd 而不是传字节——传字节会撞 `TransactionTooLargeException`，并且即使没撞也白白多一次拷贝。这正是 `SharedMemory`、`Surface`、`GraphicBuffer` 都在传 fd 的原因。
+共享内存方案：发送方显式创建共享内存并通过 `ParcelFileDescriptor` 或对应 API 传递 fd；Binder 传递的是 fd 引用，数据页不作为 Parcel 载荷复制。两端映射同一对象可避免在 Binder 缓冲区中复制大块内容，但仍有序列化、映射和同步等成本。`SharedMemory` 等 API 使用此类路径；其他图形对象的传输要按各自接口实现确认，不能一概归为 fd。
+
+选择原则：只有当协议和 API 明确使用共享内存或 fd 时，才可按共享数据路径分析；直接把大字节数组写进 Parcel 仍可能超过事务缓冲区限制并失败。
 
 **Q10: [learning] 诊断 Binder 问题时，官方工具与内核侧观测点各能回答什么问题？**
 
 内核侧观测点回答“事务在哪个阶段停住”，用户态工具回答“调用方是谁”。两者要配合用——只看其中一个会得出错误归因。
 
-内核侧可看：`/sys/kernel/debug/binder`（`binder_debugfs_dir_entry_root` 随 `binder_init` 创建）下的 `proc/<pid>`、`thread/<tid>`、`stats`，以及 `binder_trace.h` 定义的 trace 点（`trace_binder_transaction` 系列，含 `trace_binder_transaction_fd`）。它们能回答：目标 node 是谁、缓冲区落在哪个进程、fd 是否被正确翻译、事务在哪一环被拒绝。用户态侧回答“这个调用是谁发起的”——`dumpsys` 各服务的 binder 接口统计、`BinderProxy` 关联关系。判断规则：遇到“调用不返回”类问题，先用 `binder_watchdog`/trace 确认事务是否进了目标进程的 `todo` 队列——进了说明是目标侧处理慢，没进说明卡在发送方或驱动。这一步能把搜索范围从整个系统缩到两个进程。
+若内核启用了并开放 Binder debugfs，可查看其进程状态、事务队列和统计；可用文件与访问权限取决于设备内核配置。Perfetto 的 Binder 事务轨迹可用于关联发起线程、目标线程及事务时序。两类信息分别说明驱动观测到的事务状态和应用/服务端的执行区间，不能单凭一次队列快照断定根因；排查时应将同一事务的发送、接收、服务端处理和回复按时间关联。
 
 **Q11: [learning] Binder 驱动收到事务后，怎样把工作交给服务端线程？**
 
@@ -184,4 +186,4 @@ static int binder_open(struct inode *inode, struct file *filp)
 
 Binder 驱动只处理 transaction code、flags、目标 handle、数据缓冲区和对象 offsets，方法名与 Java/Kotlin 参数类型不在 Binder 内核 ABI 中——要还原“哪个方法被调用”需要四层证据逐级拼接：syscall 层（ioctl 参数与返回值）、Binder UAPI 层（`BINDER_WRITE_READ` 命令字、transaction code、flags、数据长度）、Parcel 层（interface token、字节序列、对象 offsets）、签名表层（descriptor + code 到方法与参数类型的映射）。签名表必须与 `Build.FINGERPRINT`、AIDL 接口版本和采集器版本绑定，同一个 transaction code 跨系统版本不保证对应同一方法。复杂 Parcelable、vendor 接口和动态注册接口都没有系统性覆盖。
 
-ioctl 耗时不能当单次 RPC 耗时：一次 ioctl 的 write buffer 可以包含多条命令，也可能进入读取路径等待工作，oneway 事务不同步等待回复。端到端时延应分段计算：客户端应用 slice + `binder_transaction`/`binder_transaction_received` tracepoint（给出事务调试编号、目标进程/线程、reply 标记）+ 服务端 slice。tracepoint 是元数据，不含完整 Parcel 内容。研究方案（WOOTdroid 的 WDBind）在驱动 `copy_from_user()` 之前读用户地址，存在 TOCTOU、短读和 arm64 地址标签（TBI/MTE）风险，且 v1 不处理 reply——实验只在已 root 的 Android 16 Pixel 上做过，不能外推到量产 user build。权限边界：自定义 eBPF 不是应用公开 API，平台 BPF 程序随系统镜像由 loader 加载（加载链与普通应用的权限边界已在工具文档按 AAOS13 核对）。普通应用的系统侧证据走 Perfetto 与 `ProfilingManager`。
+ioctl 耗时不能直接当作单次 RPC 耗时：一次 ioctl 可以同时提交写命令并读取回复，也可能在读侧等待；oneway 调用不等待回复。Android 17 AOSP Binder tracepoint 提供事务标识和进程、线程等关联信息，但不包含完整 Parcel 内容。应结合客户端与服务端的 Perfetto 执行区间，按事务标识重建端到端时间；采集权限与可用轨迹由设备构建和配置决定。

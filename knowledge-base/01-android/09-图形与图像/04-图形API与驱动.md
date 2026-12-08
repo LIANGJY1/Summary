@@ -152,7 +152,7 @@ HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持�
 
 **Q14: [learning] Jetpack WebGPU 是 Android 17 的系统组件吗？它与 WebView 里的 navigator.gpu 是同一条路径吗？**
 
-都不是。Jetpack WebGPU 是应用依赖 `androidx.webgpu`，不是 Android 17 系统组件。截至 2026 年 10 月，公开发行记录显示最新版本为 alpha05，最低 API 为 24。其 Kotlin API 通过 JNI 使用 AAR 内的 Dawn 原生库，随 APK 发布，不随系统 OTA 更新。
+都不是。Jetpack WebGPU 是应用依赖的 AndroidX library，不是 Android 17 系统组件。官方入门文档要求最低 API 24，并将 Vulkan 1.1+ 列为优选后端；library 的 AAR 包含 Dawn 原生库，随应用发布，不随系统 OTA 更新。它处于 alpha 发布阶段，具体依赖版本应以 AndroidX release 页面为准。
 
 1. WebView 网页的 `navigator.gpu` 由 Chromium/WebView 运行时提供。Jetpack WebGPU 由应用中的 AndroidX library 提供。
 2. 两条路径不共享 GPUInstance/GPUDevice、native handle、command buffer、pipeline cache 或 Surface 生命周期。一侧可用不证明另一侧可用。

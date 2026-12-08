@@ -34,7 +34,7 @@ AMS、ATMS、WMS 的职责和请求路径如下：
 
 1. **运行期监控**：Watchdog 在 system_server 内运行，在 Bootstrap 阶段启动并检查关键线程的 Handler 与同步监控器。具体线程、阈值和杀进程策略受 Android 版本及设备配置影响。
 2. **进程恢复**：Watchdog 终止 system_server 后，Zygote 检测到 system_server 子进程死亡并退出。init 随后重启 Zygote，由新 Zygote 重新创建 system_server。
-3. **重复故障裁决**：默认 fatal crash window 为 4 分钟。在开机完成后，critical 服务在该窗口内退出超过 4 次（即第 5 次）会触发 fatal 处理。开机完成前退出也会触发 fatal 处理，不必等到累计第 5 次。服务可用 `critical [window=<分钟>] [target=<目标>]` 配置窗口和 fatal reboot target。省略 `window` 时默认 4 分钟，省略 `target` 时默认重启到 bootloader。产品配置可覆盖这些默认值。
+3. **重复故障裁决**：默认 fatal crash window 为 4 分钟。Android 13 中，开机完成后在窗口内退出超过 4 次可触发 fatal 处理；开机完成前按同一计数阈值累计，不受窗口重置。服务可用 `critical [window=<分钟>] [target=<目标>]` 配置窗口和 fatal reboot target，具体结果还受设备属性与配置影响。
 4. **架构取舍**：耦合紧密、交互频繁的服务集中运行可减少 IPC 成本，但需要进程级看护。真正缩小崩溃范围要把低耦合服务放到独立进程。采用 APEX/Mainline 模块化本身只改变交付和更新边界，不保证进程隔离。
 
 调试时反复终止 Zygote 可能触发 critical 规则和设备级重启，不应当作无副作用的重启手段。
@@ -70,7 +70,7 @@ AAOS 13 源码基线中，Watchdog 默认完整超时为 60 秒，调试默认�
 
 恢复时可观察到的现象与判断依据如下：
 
-1. **进程影响**：system_server 重建会丢失 Java 系统服务运行状态，应用进程也会被连带终止。Zygote fork 出的子进程设置父进程死亡信号（PDEATHSIG），Zygote 退出后子进程会收到 SIGKILL，因此用户可能看到界面闪动后回到桌面。
+1. **进程影响**：system_server 重建会丢失进程内的系统服务状态，依赖它的应用连接也会失效。应用进程是否终止及界面如何恢复，应结合设备上的进程退出日志和初始化策略判断，不能仅凭 Zygote 退出推断。
 2. **确认退出链**：先确认是谁退出。用 `ps -A -o PID,PPID,NAME` 检查 system_server 的父进程以及 Zygote 是否换了 PID。Zygote socket 用于应用进程创建请求，与 system_server 的崩溃恢复无关。
 3. **运行期重启**：当 `sys.boot_completed` 已置位后 system_server 再启动时，Framework 会按 runtime restart（soft reboot）走部分精简初始化路径。Android 13 基线还存在一个边界：开机完成前 system_server 曾崩溃并再次启动时，`mRuntimeRestart` 仍可能为 false，源码 TODO 也记录了该问题。依赖冷启动/运行期重启标志的代码要以目标分支实现为准。
 

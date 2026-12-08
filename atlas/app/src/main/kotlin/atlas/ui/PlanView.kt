@@ -1,5 +1,10 @@
 package atlas.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -31,20 +36,31 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import atlas.AppStore
 import atlas.core.DueUrgency
 import atlas.core.Log
+import atlas.core.PlanNote
 import atlas.core.PlanStore
+import atlas.core.PlanSubtask
 import atlas.core.PlanTask
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+/** 消除 CJK 字体上留白偏多导致的垂直偏下，确保文字在按钮/胶囊/行背景中视觉居中。 */
+private val CenteredLineHeight = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.Both,
+)
 
 /** 计划 Todo 页（PRD FR-H1）：可分组、可勾选的任务清单，截止日期可选；数据落 <库根>/atlas/plan.md。 */
 private val PlanContentWidth = 880.dp
@@ -54,6 +70,9 @@ private data class TaskEdit(val group: Int?, val index: Int?)
 
 /** 分组命名对话框定位：index null = 新建。 */
 private data class GroupDialog(val index: Int?, val initial: String)
+
+/** 右侧专属备注面板的定位目标：subIndex null = 父任务备注；非 null = 子任务备注。 */
+private data class NoteTarget(val group: Int?, val taskIndex: Int, val subIndex: Int? = null)
 
 private fun matchesFilter(task: PlanTask, filter: String): Boolean = when (filter) {
     "未完成" -> !task.done
@@ -74,101 +93,180 @@ fun PlanView(store: AppStore) {
     var filter by remember { mutableStateOf("全部") }
     var sortByDue by remember { mutableStateOf(true) }
     var collapsed by remember { mutableStateOf(setOf<String>()) }
+    var expandedTask by remember { mutableStateOf<Pair<Int?, Int>?>(null) }
+    var noteTarget by remember { mutableStateOf<NoteTarget?>(null) }
+    var lastNoteTarget by remember { mutableStateOf<NoteTarget?>(null) }
+    if (noteTarget != null) lastNoteTarget = noteTarget
+    val noteDrafts = remember { mutableStateMapOf<NoteTarget, String>() }
     var taskEdit by remember { mutableStateOf<TaskEdit?>(null) }
     var groupDialog by remember { mutableStateOf<GroupDialog?>(null) }
     var deletingGroup by remember { mutableStateOf<Int?>(null) }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.widthIn(max = PlanContentWidth).fillMaxWidth().fillMaxHeight()
-                .align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(ui.spacing.page),
-            verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("计划", style = ui.typography.pageTitle)
-                    Spacer(Modifier.weight(1f))
-                    OutlinedButton(
-                        onClick = { groupDialog = GroupDialog(null, "") },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                    ) { Text("新建分组") }
-                    Button(
-                        onClick = { taskEdit = TaskEdit(null, null) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Theme.Accent.copy(alpha = 0.14f), contentColor = Theme.Accent),
-                    ) { Text("新建任务", fontWeight = FontWeight.SemiBold) }
-                }
-                Text("按组推进、勾选完成；逾期与今天到期自动标色。", style = ui.typography.secondary, color = Theme.Muted)
+    fun handleTaskRowClick(groupIdx: Int?, taskIdx: Int, task: PlanTask) {
+        val key = groupIdx to taskIdx
+        val parentTarget = NoteTarget(groupIdx, taskIdx, null)
+        if (noteTarget != null) {
+            // 面板已打开：点击不同计划时无缝切换备注；若该计划有子任务，顺带保持其子任务可见
+            if (noteTarget != parentTarget) {
+                noteTarget = parentTarget
+                if (task.subtasks.isNotEmpty()) expandedTask = key
+            } else if (task.subtasks.isNotEmpty() || expandedTask == key) {
+                expandedTask = if (expandedTask == key) null else key
             }
-            AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("已完成 ${progress.done} / ${progress.total}", style = ui.typography.itemTitle)
-                        if (progress.overdue > 0) {
-                            Text("逾期 ${progress.overdue}", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.BadRed)
-                        }
-                        if (progress.dueSoon > 0) {
-                            Text("7 天内到期 ${progress.dueSoon}", style = ui.typography.secondary, color = Theme.WarnOrange)
-                        }
+            return
+        }
+        // 面板未打开：有子任务优先展开/收起子任务；无子任务但有备注时直接打开备注面板；其余展开详情区
+        if (task.subtasks.isEmpty() && task.notes.isNotEmpty()) {
+            noteTarget = parentTarget
+        } else {
+            expandedTask = if (expandedTask == key) null else key
+        }
+    }
+
+    fun handleToggleNote(target: NoteTarget) {
+        noteTarget = if (noteTarget == target) null else target
+    }
+
+    Row(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Column(
+                Modifier.widthIn(max = PlanContentWidth).fillMaxWidth().fillMaxHeight()
+                    .align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(ui.spacing.page),
+                verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("计划", style = ui.typography.pageTitle)
                         Spacer(Modifier.weight(1f))
-                        Text(
-                            "${(progress.fraction * 100).toInt()}%",
-                            fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                            color = if (progress.complete) Theme.OkGreen else MaterialTheme.colorScheme.onSurface,
+                        OutlinedButton(
+                            onClick = { groupDialog = GroupDialog(null, "") },
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        ) { Text("新建分组", style = TextStyle(fontSize = 14.sp, lineHeight = 14.sp, lineHeightStyle = CenteredLineHeight)) }
+                        Button(
+                            onClick = { taskEdit = TaskEdit(null, null) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Theme.Accent.copy(alpha = 0.14f), contentColor = Theme.Accent),
+                        ) { Text("新建任务", style = TextStyle(fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, lineHeightStyle = CenteredLineHeight)) }
+                    }
+                    Text("按组推进、勾选完成；逾期与今天到期自动标色。", style = ui.typography.secondary, color = Theme.Muted)
+                }
+                AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("已完成 ${progress.done} / ${progress.total}", style = ui.typography.itemTitle)
+                            if (progress.overdue > 0) {
+                                Text("逾期 ${progress.overdue}", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.BadRed)
+                            }
+                            if (progress.dueSoon > 0) {
+                                Text("7 天内到期 ${progress.dueSoon}", style = ui.typography.secondary, color = Theme.WarnOrange)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "${(progress.fraction * 100).toInt()}%",
+                                fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                color = if (progress.complete) Theme.OkGreen else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress.fraction },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                            color = Theme.OkGreen,
+                            trackColor = Theme.Hover,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { progress.fraction },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                        color = Theme.OkGreen,
-                        trackColor = Theme.Hover,
-                        gapSize = 0.dp,
-                        drawStopIndicator = {},
-                    )
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("全部", "未完成", "已完成").forEach { f ->
-                    SelectChip(f, filter == f) { filter = f }
-                }
-                Spacer(Modifier.weight(1f))
-                Text("排序", fontSize = 11.sp, color = Theme.Muted)
-                SelectChip("按截止", sortByDue) { sortByDue = true }
-                SelectChip("手动", !sortByDue) { sortByDue = false }
-            }
-            if (board.allTasks.isEmpty()) {
-                AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("还没有任务", style = ui.typography.sectionTitle)
-                        Text("点右上「新建任务」记下第一条并设截止日期，或「新建分组」按周/阶段组织排期。", style = ui.typography.secondary, color = Theme.Muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf("全部", "未完成", "已完成").forEach { f ->
+                        SelectChip(f, filter == f) { filter = f }
                     }
+                    Spacer(Modifier.weight(1f))
+                    Text("排序", fontSize = 11.sp, color = Theme.Muted)
+                    SelectChip("按截止", sortByDue) { sortByDue = true }
+                    SelectChip("手动", !sortByDue) { sortByDue = false }
                 }
-            } else {
-                val looseVisible = board.loose.any { matchesFilter(it, filter) }
-                if (looseVisible) {
-                    GroupCard(
-                        store, "未分组", null, board.loose, filter, sortByDue, today,
-                        collapsed = "未分组" in collapsed,
-                        onToggleCollapse = { collapsed = if ("未分组" in collapsed) collapsed - "未分组" else collapsed + "未分组" },
-                        onEditTask = { idx -> taskEdit = TaskEdit(null, idx) },
-                        onGroupRename = null, onGroupDelete = null, groupMove = null,
-                    )
+                if (board.allTasks.isEmpty()) {
+                    AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("还没有任务", style = ui.typography.sectionTitle)
+                            Text("点右上「新建任务」记下第一条并设截止日期，或「新建分组」按周/阶段组织排期。", style = ui.typography.secondary, color = Theme.Muted)
+                        }
+                    }
+                } else {
+                    val looseVisible = board.loose.any { matchesFilter(it, filter) }
+                    if (looseVisible) {
+                        GroupCard(
+                            store, "未分组", null, board.loose, filter, sortByDue, today,
+                            collapsed = "未分组" in collapsed,
+                            expandedIndex = expandedTask?.takeIf { it.first == null }?.second,
+                            activeNoteTarget = noteTarget,
+                            onTaskClick = { idx, task -> handleTaskRowClick(null, idx, task) },
+                            onClearExpand = { expandedTask = null; noteTarget = null },
+                            onOpenNote = { idx, subIdx -> handleToggleNote(NoteTarget(null, idx, subIdx)) },
+                            onSubtaskRemoved = { idx, subIdx ->
+                                val cur = noteTarget
+                                if (cur != null && cur.group == null && cur.taskIndex == idx && cur.subIndex != null) {
+                                    noteTarget = when {
+                                        cur.subIndex == subIdx -> null
+                                        cur.subIndex > subIdx -> cur.copy(subIndex = cur.subIndex - 1)
+                                        else -> cur
+                                    }
+                                }
+                            },
+                            onToggleCollapse = { collapsed = if ("未分组" in collapsed) collapsed - "未分组" else collapsed + "未分组" },
+                            onEditTask = { idx -> taskEdit = TaskEdit(null, idx) },
+                            onGroupRename = null, onGroupDelete = null, groupMove = null,
+                        )
+                    }
+                    board.groups.forEachIndexed { gi, g ->
+                        if (filter != "全部" && g.tasks.none { matchesFilter(it, filter) }) return@forEachIndexed
+                        GroupCard(
+                            store, g.name, gi, g.tasks, filter, sortByDue, today,
+                            collapsed = g.name in collapsed,
+                            expandedIndex = expandedTask?.takeIf { it.first == gi }?.second,
+                            activeNoteTarget = noteTarget,
+                            onTaskClick = { idx, task -> handleTaskRowClick(gi, idx, task) },
+                            onClearExpand = { expandedTask = null; noteTarget = null },
+                            onOpenNote = { idx, subIdx -> handleToggleNote(NoteTarget(gi, idx, subIdx)) },
+                            onSubtaskRemoved = { idx, subIdx ->
+                                val cur = noteTarget
+                                if (cur != null && cur.group == gi && cur.taskIndex == idx && cur.subIndex != null) {
+                                    noteTarget = when {
+                                        cur.subIndex == subIdx -> null
+                                        cur.subIndex > subIdx -> cur.copy(subIndex = cur.subIndex - 1)
+                                        else -> cur
+                                    }
+                                }
+                            },
+                            onToggleCollapse = { collapsed = if (g.name in collapsed) collapsed - g.name else collapsed + g.name },
+                            onEditTask = { idx -> taskEdit = TaskEdit(gi, idx) },
+                            onGroupRename = { groupDialog = GroupDialog(gi, g.name) },
+                            onGroupDelete = { deletingGroup = gi },
+                            groupMove = { d -> expandedTask = null; noteTarget = null; store.updatePlan { PlanStore.moveGroup(it, gi, d) } },
+                            canMoveUp = gi > 0, canMoveDown = gi < board.groups.lastIndex,
+                        )
+                    }
+                    val anyVisible = looseVisible || board.groups.any { g -> filter == "全部" || g.tasks.any { matchesFilter(it, filter) } }
+                    if (!anyVisible) Text("当前筛选下没有任务。", style = ui.typography.secondary, color = Theme.Muted)
                 }
-                board.groups.forEachIndexed { gi, g ->
-                    if (filter != "全部" && g.tasks.none { matchesFilter(it, filter) }) return@forEachIndexed
-                    GroupCard(
-                        store, g.name, gi, g.tasks, filter, sortByDue, today,
-                        collapsed = g.name in collapsed,
-                        onToggleCollapse = { collapsed = if (g.name in collapsed) collapsed - g.name else collapsed + g.name },
-                        onEditTask = { idx -> taskEdit = TaskEdit(gi, idx) },
-                        onGroupRename = { groupDialog = GroupDialog(gi, g.name) },
-                        onGroupDelete = { deletingGroup = gi },
-                        groupMove = { d -> store.updatePlan { PlanStore.moveGroup(it, gi, d) } },
-                        canMoveUp = gi > 0, canMoveDown = gi < board.groups.lastIndex,
-                    )
-                }
-                val anyVisible = looseVisible || board.groups.any { g -> filter == "全部" || g.tasks.any { matchesFilter(it, filter) } }
-                if (!anyVisible) Text("当前筛选下没有任务。", style = ui.typography.secondary, color = Theme.Muted)
+            }
+        }
+        AnimatedVisibility(
+            visible = noteTarget != null,
+            enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+            exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
+        ) {
+            // 退出动画期间使用 lastNoteTarget 保持内容完整，避免滑出瞬间内容闪烁消失
+            lastNoteTarget?.let { target ->
+                PlanNoteSidePanel(
+                    store = store,
+                    target = target,
+                    today = today,
+                    drafts = noteDrafts,
+                    onSelectParent = { noteTarget = target.copy(subIndex = null) },
+                    onClose = { noteTarget = null },
+                )
             }
         }
     }
@@ -182,7 +280,7 @@ fun PlanView(store: AppStore) {
                 onDismissRequest = { deletingGroup = null },
                 confirmButton = {
                     Button(
-                        onClick = { store.updatePlan { PlanStore.removeGroup(it, gi) }; deletingGroup = null },
+                        onClick = { expandedTask = null; noteTarget = null; store.updatePlan { PlanStore.removeGroup(it, gi) }; deletingGroup = null },
                         colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed.copy(alpha = 0.16f), contentColor = Theme.BadRed),
                     ) { Text("删除分组") }
                 },
@@ -217,8 +315,12 @@ private fun SelectChip(label: String, active: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            style = TextStyle(
+                fontSize = 13.sp,
+                lineHeight = 13.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                lineHeightStyle = CenteredLineHeight,
+            ),
             color = if (active) Theme.Accent else Theme.Muted,
         )
     }
@@ -234,6 +336,12 @@ private fun GroupCard(
     sortByDue: Boolean,
     today: LocalDate,
     collapsed: Boolean,
+    expandedIndex: Int?,
+    activeNoteTarget: NoteTarget?,
+    onTaskClick: (Int, PlanTask) -> Unit,
+    onClearExpand: () -> Unit,
+    onOpenNote: (Int, Int?) -> Unit,
+    onSubtaskRemoved: (Int, Int) -> Unit,
     onToggleCollapse: () -> Unit,
     onEditTask: (Int) -> Unit,
     onGroupRename: (() -> Unit)?,
@@ -301,14 +409,14 @@ private fun GroupCard(
                             items.forEachIndexed { pos, (index, task) ->
                                 Row(
                                     Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalAlignment = Alignment.Top,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     if (pos == 0) {
-                                        // 右对齐成整齐竖边（日历 agenda 惯例）；行高与正文一致→基线对齐而非仅中心对齐
+                                        // 右对齐成整齐竖边（日历 agenda 惯例）；top padding 与任务行内边距对齐，展开备注时不随之下沉
                                         Text(
                                             due?.let { PlanStore.dueLabel(it) } ?: "无截止",
-                                            Modifier.width(88.dp),
+                                            Modifier.width(88.dp).padding(top = 6.dp),
                                             style = ui.typography.secondary.copy(lineHeight = 23.sp),
                                             fontWeight = FontWeight.Medium, color = dateColor, textAlign = TextAlign.End,
                                         )
@@ -317,12 +425,37 @@ private fun GroupCard(
                                     }
                                     Box(Modifier.weight(1f)) {
                                         TaskRow(
-                                            task,
+                                            task = task,
+                                            expanded = expandedIndex == index,
+                                            activeNoteSub = activeNoteTarget?.takeIf { it.group == groupIndex && it.taskIndex == index }?.let {
+                                                it.subIndex ?: -1
+                                            },
                                             reorderable = !sortByDue,
                                             onToggle = { store.updatePlan { PlanStore.toggleTask(it, groupIndex, index) } },
+                                            onToggleExpand = { onTaskClick(index, task) },
+                                            onOpenNote = { subIdx -> onOpenNote(index, subIdx) },
                                             onEdit = { onEditTask(index) },
-                                            onDelete = { store.updatePlan { PlanStore.removeTask(it, groupIndex, index) } },
-                                            onMove = { d -> store.updatePlan { PlanStore.moveTask(it, groupIndex, index, d) } },
+                                            onDelete = {
+                                                onClearExpand()
+                                                store.updatePlan { PlanStore.removeTask(it, groupIndex, index) }
+                                            },
+                                            onMove = { d ->
+                                                onClearExpand()
+                                                store.updatePlan { PlanStore.moveTask(it, groupIndex, index, d) }
+                                            },
+                                            onAddSubtask = { subText ->
+                                                store.updatePlan { PlanStore.addSubtask(it, groupIndex, index, PlanSubtask(subText)) }
+                                            },
+                                            onToggleSubtask = { subIdx ->
+                                                store.updatePlan { PlanStore.toggleSubtask(it, groupIndex, index, subIdx) }
+                                            },
+                                            onUpdateSubtask = { subIdx, subText ->
+                                                store.updatePlan { PlanStore.updateSubtask(it, groupIndex, index, subIdx, subText) }
+                                            },
+                                            onRemoveSubtask = { subIdx ->
+                                                onSubtaskRemoved(index, subIdx)
+                                                store.updatePlan { PlanStore.removeSubtask(it, groupIndex, index, subIdx) }
+                                            },
                                             canMoveUp = index > 0,
                                             canMoveDown = index < tasks.lastIndex,
                                         )
@@ -348,54 +481,516 @@ private fun GroupCard(
     }
 }
 
+/**
+ * 主列表任务行（纯待办语义）：
+ * - 点击行展开/收起子任务清单（不混入任何备注内容）；
+ * - 点击行尾 `≡ N` 或悬停 `≡` 在右侧专属面板中打开该任务的日记备注。
+ * activeNoteSub: null = 未选中备注；-1 = 父任务备注打开中；>= 0 = 对应子任务备注打开中。
+ */
 @Composable
 private fun TaskRow(
     task: PlanTask,
+    expanded: Boolean,
+    activeNoteSub: Int?,
     reorderable: Boolean,
     onToggle: () -> Unit,
+    onToggleExpand: () -> Unit,
+    onOpenNote: (Int?) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMove: (Int) -> Unit,
+    onAddSubtask: (String) -> Unit,
+    onToggleSubtask: (Int) -> Unit,
+    onUpdateSubtask: (Int, String) -> Unit,
+    onRemoveSubtask: (Int) -> Unit,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
 ) {
     val ui = atlasUiTokens()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    Row(
-        Modifier.fillMaxWidth()
-            .hoverable(interaction)
-            .background(if (hovered) Theme.Hover else Color.Transparent, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        PlanCheckbox(task.done, onToggle)
-        Text(
-            task.text,
-            Modifier.weight(1f),
-            style = ui.typography.body,
-            color = if (task.done) Theme.Muted else MaterialTheme.colorScheme.onSurface,
-            textDecoration = if (task.done) TextDecoration.LineThrough else null,
-        )
-        Row(Modifier.alpha(if (hovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            // 按截止排序时展示序由日期推导，手动调序无意义，隐藏 ↑↓
-            if (reorderable) {
-                RowAction("↑", "上移任务", canMoveUp) { onMove(-1) }
-                RowAction("↓", "下移任务", canMoveDown) { onMove(+1) }
+    val noteActive = activeNoteSub == -1
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .hoverable(interaction)
+                .background(
+                    when {
+                        noteActive -> Theme.Selected
+                        hovered -> Theme.Hover
+                        expanded -> Theme.Hover.copy(alpha = 0.45f)
+                        else -> Color.Transparent
+                    },
+                    RoundedCornerShape(8.dp),
+                )
+                .clickable(interactionSource = interaction, indication = null) { onToggleExpand() }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PlanCheckbox(task.done, onToggle)
+            Text(
+                task.text,
+                Modifier.weight(1f),
+                style = ui.typography.body,
+                color = if (task.done) Theme.Muted else MaterialTheme.colorScheme.onSurface,
+                textDecoration = if (task.done) TextDecoration.LineThrough else null,
+            )
+            if (task.subtasks.isNotEmpty()) {
+                val subDone = task.subtasks.count { it.done }
+                val subTotal = task.subtasks.size
+                Text(
+                    "$subDone/$subTotal",
+                    style = TextStyle(fontSize = 12.sp, lineHeight = 12.sp, lineHeightStyle = CenteredLineHeight),
+                    color = if (subDone == subTotal) Theme.OkGreen else Theme.Muted,
+                )
             }
-            RowAction("✎", "编辑任务", true) { onEdit() }
-            RowAction("✕", "删除任务", true) { onDelete() }
+            if (task.notes.isNotEmpty()) {
+                Text(
+                    "≡ ${task.notes.size}",
+                    Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(if (noteActive) Theme.Accent.copy(alpha = 0.14f) else Color.Transparent)
+                        .clickable { onOpenNote(null) }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    style = TextStyle(fontSize = 12.sp, lineHeight = 12.sp, lineHeightStyle = CenteredLineHeight),
+                    color = if (noteActive) Theme.Accent else Theme.Muted,
+                )
+            }
+            Row(Modifier.alpha(if (hovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (reorderable) {
+                    RowAction("↑", "上移任务", canMoveUp) { onMove(-1) }
+                    RowAction("↓", "下移任务", canMoveDown) { onMove(+1) }
+                }
+                RowAction("≡", if (noteActive) "关闭备注面板" else "打开备注面板", true) { onOpenNote(null) }
+                RowAction("✎", "编辑任务", true) { onEdit() }
+                RowAction("✕", "删除任务", true) { onDelete() }
+            }
+        }
+        if (expanded) {
+            SubtasksSection(
+                subtasks = task.subtasks,
+                activeSubIndex = activeNoteSub?.takeIf { it >= 0 },
+                onAddSubtask = onAddSubtask,
+                onToggleSubtask = onToggleSubtask,
+                onUpdateSubtask = onUpdateSubtask,
+                onRemoveSubtask = onRemoveSubtask,
+                onOpenSubNote = { si -> onOpenNote(si) },
+            )
         }
     }
 }
 
+/** 纯净子任务清单（仅待办推进，不混入备注视图；点击子任务行或 ≡ 即可在右侧面板打开其备注）。 */
+@Composable
+private fun SubtasksSection(
+    subtasks: List<PlanSubtask>,
+    activeSubIndex: Int?,
+    onAddSubtask: (String) -> Unit,
+    onToggleSubtask: (Int) -> Unit,
+    onUpdateSubtask: (Int, String) -> Unit,
+    onRemoveSubtask: (Int) -> Unit,
+    onOpenSubNote: (Int) -> Unit,
+) {
+    val ui = atlasUiTokens()
+    var editingSubIndex by remember { mutableStateOf<Int?>(null) }
+    var editingSubText by remember { mutableStateOf("") }
+    var addingSub by remember { mutableStateOf(false) }
+    var draftSub by remember { mutableStateOf("") }
+    val addFocus = remember { FocusRequester() }
+    val editFocus = remember { FocusRequester() }
+
+    LaunchedEffect(addingSub) { if (addingSub) runCatching { addFocus.requestFocus() } }
+    LaunchedEffect(editingSubIndex) { if (editingSubIndex != null) runCatching { editFocus.requestFocus() } }
+
+    Column(
+        Modifier.fillMaxWidth().padding(start = 28.dp, end = 6.dp, top = 2.dp, bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        subtasks.forEachIndexed { si, sub ->
+            if (editingSubIndex == si) {
+                fun saveSubEdit() {
+                    val trimmed = editingSubText.trim()
+                    if (trimmed.isNotEmpty()) onUpdateSubtask(si, trimmed)
+                    editingSubIndex = null
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = editingSubText,
+                        onValueChange = { editingSubText = it },
+                        modifier = Modifier.weight(1f).focusRequester(editFocus).onPreviewKeyEvent { e ->
+                            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (e.key) {
+                                Key.Enter -> { saveSubEdit(); true }
+                                Key.Escape -> { editingSubIndex = null; true }
+                                else -> false
+                            }
+                        },
+                        singleLine = true,
+                        textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+                        colors = planFieldColors(),
+                    )
+                    TextButton(onClick = ::saveSubEdit) { Text("保存", fontSize = 12.sp) }
+                }
+            } else {
+                val subInteraction = remember { MutableInteractionSource() }
+                val subHovered by subInteraction.collectIsHoveredAsState()
+                val subNoteActive = activeSubIndex == si
+                Row(
+                    Modifier.fillMaxWidth()
+                        .hoverable(subInteraction)
+                        .background(
+                            when {
+                                subNoteActive -> Theme.Selected
+                                subHovered -> Theme.Hover.copy(alpha = 0.75f)
+                                else -> Color.Transparent
+                            },
+                            RoundedCornerShape(6.dp),
+                        )
+                        .clickable(interactionSource = subInteraction, indication = null) { onOpenSubNote(si) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PlanCheckbox(sub.done, { onToggleSubtask(si) }, size = 15.dp)
+                    Text(
+                        sub.text,
+                        Modifier.weight(1f),
+                        style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, lineHeightStyle = CenteredLineHeight),
+                        color = if (sub.done) Theme.Muted else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+                        textDecoration = if (sub.done) TextDecoration.LineThrough else null,
+                    )
+                    if (sub.notes.isNotEmpty()) {
+                        Text(
+                            "≡ ${sub.notes.size}",
+                            style = TextStyle(fontSize = 11.sp, lineHeight = 11.sp, lineHeightStyle = CenteredLineHeight),
+                            color = if (subNoteActive) Theme.Accent else Theme.Muted,
+                        )
+                    }
+                    Row(Modifier.alpha(if (subHovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        RowAction("≡", "子任务备注", true) { onOpenSubNote(si) }
+                        RowAction("✎", "编辑子任务", true) {
+                            editingSubIndex = si
+                            editingSubText = sub.text
+                        }
+                        RowAction("✕", "删除子任务", true) {
+                            if (editingSubIndex == si) editingSubIndex = null
+                            onRemoveSubtask(si)
+                        }
+                    }
+                }
+            }
+        }
+        if (!addingSub) {
+            val addSubInteraction = remember { MutableInteractionSource() }
+            val addSubHovered by addSubInteraction.collectIsHoveredAsState()
+            Text(
+                "+ 添加子任务",
+                Modifier
+                    .padding(start = 4.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .hoverable(addSubInteraction)
+                    .background(if (addSubHovered) Theme.Hover.copy(alpha = 0.65f) else Color.Transparent)
+                    .clickable(interactionSource = addSubInteraction, indication = null) { addingSub = true }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                style = TextStyle(fontSize = 12.sp, lineHeight = 12.sp, lineHeightStyle = CenteredLineHeight),
+                color = if (addSubHovered) Theme.Accent else Theme.Muted,
+            )
+        } else {
+            fun commitSub() {
+                val trimmed = draftSub.trim()
+                if (trimmed.isNotEmpty()) {
+                    onAddSubtask(trimmed)
+                    draftSub = ""
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = draftSub,
+                    onValueChange = { draftSub = it },
+                    modifier = Modifier.weight(1f).focusRequester(addFocus).onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (e.key) {
+                            Key.Enter -> { commitSub(); true }
+                            Key.Escape -> { addingSub = false; draftSub = ""; true }
+                            else -> false
+                        }
+                    },
+                    placeholder = { Text("子任务名称… Enter 保存并继续，Esc 收起", fontSize = 12.sp, color = Theme.Muted) },
+                    singleLine = true,
+                    textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+                    colors = planFieldColors(),
+                )
+                TextButton(onClick = ::commitSub) { Text("添加", fontSize = 12.sp) }
+                RowAction("✕", "取消添加子任务", true) { addingSub = false; draftSub = "" }
+            }
+        }
+    }
+}
+
+/** 右侧专属日记备注面板：独立空间展示与记录父任务或子任务的日期备注，支持无缝切换与草稿暂存。 */
+@Composable
+private fun PlanNoteSidePanel(
+    store: AppStore,
+    target: NoteTarget,
+    today: LocalDate,
+    drafts: MutableMap<NoteTarget, String>,
+    onSelectParent: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val ui = atlasUiTokens()
+    val board = store.plan
+    val groupName = target.group?.let { board.groups.getOrNull(it)?.name } ?: "未分组"
+    val task = (if (target.group == null) board.loose else board.groups.getOrNull(target.group)?.tasks.orEmpty())
+        .getOrNull(target.taskIndex) ?: return
+    val sub = target.subIndex?.let { task.subtasks.getOrNull(it) }
+    val notes = sub?.notes ?: task.notes
+    val titleText = sub?.text ?: task.text
+
+    var draft by remember(target) { mutableStateOf(drafts[target].orEmpty()) }
+    var draftDate by remember(target) { mutableStateOf(today) }
+    var editingIndex by remember(target) { mutableStateOf<Int?>(null) }
+    var editingDate by remember(target) { mutableStateOf<LocalDate?>(null) }
+    var editingText by remember(target) { mutableStateOf("") }
+    var pickingDateFor by remember(target) { mutableStateOf<Int?>(null) }
+    val inputFocus = remember { FocusRequester() }
+    val editFocus = remember { FocusRequester() }
+
+    LaunchedEffect(editingIndex) { if (editingIndex != null) runCatching { editFocus.requestFocus() } }
+
+    fun updateDraft(value: String) {
+        draft = value
+        if (value.isEmpty()) drafts.remove(target) else drafts[target] = value
+    }
+
+    fun addNote(date: LocalDate, text: String) {
+        store.updatePlan { b ->
+            if (target.subIndex == null) PlanStore.addNote(b, target.group, target.taskIndex, PlanNote(date, text))
+            else PlanStore.addSubtaskNote(b, target.group, target.taskIndex, target.subIndex, PlanNote(date, text))
+        }
+    }
+
+    fun updateNote(noteIdx: Int, date: LocalDate?, text: String) {
+        store.updatePlan { b ->
+            if (target.subIndex == null) PlanStore.updateNote(b, target.group, target.taskIndex, noteIdx, date, text)
+            else PlanStore.updateSubtaskNote(b, target.group, target.taskIndex, target.subIndex, noteIdx, date, text)
+        }
+    }
+
+    fun removeNote(noteIdx: Int) {
+        store.updatePlan { b ->
+            if (target.subIndex == null) PlanStore.removeNote(b, target.group, target.taskIndex, noteIdx)
+            else PlanStore.removeSubtaskNote(b, target.group, target.taskIndex, target.subIndex, noteIdx)
+        }
+    }
+
+    Row(
+        Modifier.width(360.dp).fillMaxHeight().background(Theme.Elevated).onPreviewKeyEvent { e ->
+            if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                if (editingIndex != null) { editingIndex = null; true }
+                else if (pickingDateFor != null) { pickingDateFor = null; true }
+                else { onClose(); true }
+            } else false
+        },
+    ) {
+        Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
+        Column(Modifier.weight(1f).fillMaxHeight().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (sub != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("$groupName ·", style = ui.typography.caption, color = Theme.Muted)
+                            Text(
+                                task.text,
+                                Modifier.clip(RoundedCornerShape(4.dp)).clickable { onSelectParent() }.padding(horizontal = 3.dp, vertical = 1.dp),
+                                style = ui.typography.caption,
+                                color = Theme.Accent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        val parentCtx = buildString {
+                            append(groupName)
+                            task.due?.let { append(" · ").append(PlanStore.dueLabel(it)) }
+                        }
+                        Text(
+                            parentCtx,
+                            style = ui.typography.caption,
+                            color = Theme.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        titleText,
+                        style = ui.typography.sectionTitle,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                RowAction("✕", "关闭备注面板", true) { onClose() }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (notes.isEmpty()) {
+                    Text(
+                        "还没有备注，可在下方记下延期原因或阶段进展。",
+                        style = ui.typography.secondary,
+                        color = Theme.Muted,
+                    )
+                } else {
+                    notes.forEachIndexed { ni, note ->
+                        if (editingIndex == ni) {
+                            fun saveEdit() {
+                                val trimmed = editingText.trim()
+                                if (trimmed.isNotEmpty()) updateNote(ni, editingDate, trimmed)
+                                editingIndex = null
+                            }
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .background(Theme.Panel, RoundedCornerShape(8.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NoteDateButton(editingDate?.let { PlanStore.noteDateLabel(it, today) } ?: "无日期") {
+                                        pickingDateFor = ni
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton(onClick = { editingIndex = null }) { Text("取消", fontSize = 12.sp, color = Theme.Muted) }
+                                    TextButton(onClick = ::saveEdit) { Text("保存", fontSize = 12.sp) }
+                                }
+                                OutlinedTextField(
+                                    value = editingText,
+                                    onValueChange = { editingText = it },
+                                    modifier = Modifier.fillMaxWidth().focusRequester(editFocus).onPreviewKeyEvent { e ->
+                                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        when (e.key) {
+                                            Key.Enter -> { saveEdit(); true }
+                                            Key.Escape -> { editingIndex = null; true }
+                                            else -> false
+                                        }
+                                    },
+                                    singleLine = false,
+                                    maxLines = 4,
+                                    textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+                                    colors = planFieldColors(),
+                                )
+                            }
+                        } else {
+                            val itemInteraction = remember { MutableInteractionSource() }
+                            val itemHovered by itemInteraction.collectIsHoveredAsState()
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .hoverable(itemInteraction)
+                                    .background(if (itemHovered) Theme.Hover else Theme.Panel.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    note.date?.let { PlanStore.noteDateLabel(it, today) } ?: "--",
+                                    Modifier.widthIn(min = 44.dp).padding(top = 2.dp),
+                                    style = TextStyle(fontSize = 12.sp, lineHeight = 14.sp, lineHeightStyle = CenteredLineHeight),
+                                    color = Theme.Muted,
+                                )
+                                Text(
+                                    note.text,
+                                    Modifier.weight(1f),
+                                    style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp, lineHeightStyle = CenteredLineHeight),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+                                )
+                                Row(Modifier.alpha(if (itemHovered) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    RowAction("✎", "编辑备注", true) {
+                                        editingIndex = ni
+                                        editingDate = note.date
+                                        editingText = note.text
+                                    }
+                                    RowAction("✕", "删除备注", true) {
+                                        if (editingIndex == ni) editingIndex = null
+                                        removeNote(ni)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            fun commitAdd() {
+                val trimmed = draft.trim()
+                if (trimmed.isNotEmpty()) {
+                    addNote(draftDate, trimmed)
+                    updateDraft("")
+                    draftDate = today
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoteDateButton(PlanStore.noteDateLabel(draftDate, today)) { pickingDateFor = -1 }
+                    Text("点击日期可补记历史", fontSize = 11.sp, color = Theme.Muted)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(enabled = draft.isNotBlank(), onClick = ::commitAdd) { Text("添加", fontSize = 12.sp) }
+                }
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = ::updateDraft,
+                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocus).onPreviewKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { commitAdd(); true }
+                        else false
+                    },
+                    placeholder = { Text("写一条备注… Enter 保存，Esc 关闭", fontSize = 12.sp, color = Theme.Muted) },
+                    singleLine = true,
+                    textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
+                    colors = planFieldColors(),
+                )
+            }
+        }
+    }
+
+    pickingDateFor?.let { pickingTarget ->
+        val initial = if (pickingTarget < 0) draftDate else editingDate ?: today
+        DuePickerDialog(
+            initial = initial,
+            onPick = { picked ->
+                if (picked != null) {
+                    if (pickingTarget < 0) draftDate = picked else editingDate = picked
+                }
+            },
+            onDismiss = { pickingDateFor = null },
+        )
+    }
+}
+
+/** 可点击的备注日期胶囊：悬停微亮提示可改日期，用于补记或修改历史备注日期。 */
+@Composable
+private fun NoteDateButton(label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Text(
+        label,
+        Modifier
+            .widthIn(min = 46.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(if (hovered) Theme.Hover else Color.Transparent)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null) { onClick() }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        style = TextStyle(fontSize = 12.sp, lineHeight = 12.sp, lineHeightStyle = CenteredLineHeight),
+        color = if (hovered) Theme.Accent else Theme.Muted,
+    )
+}
+
 /** 可点勾选框：沿用 Markdown 只读勾选框的视觉（OkGreen 浅底 + ✓），改为可交互。 */
 @Composable
-private fun PlanCheckbox(checked: Boolean, onToggle: () -> Unit) {
+private fun PlanCheckbox(checked: Boolean, onToggle: () -> Unit, size: Dp = 18.dp) {
     Surface(
         onClick = onToggle,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(size),
         shape = RoundedCornerShape(4.dp),
         color = if (checked) Theme.OkGreen.copy(alpha = 0.18f) else Theme.InputBg,
         border = BorderStroke(1.dp, if (checked) Theme.OkGreen else Theme.BorderStrong.copy(alpha = 0.7f)),
@@ -404,9 +999,9 @@ private fun PlanCheckbox(checked: Boolean, onToggle: () -> Unit) {
             if (checked) {
                 // 矢量勾：不依赖字体字形，任何皮肤/字号下都清晰
                 val checkColor = Theme.OkGreen
-                Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-                    val w = size.width
-                    val h = size.height
+                Canvas(Modifier.fillMaxSize().padding(if (size < 17.dp) 3.dp else 4.dp)) {
+                    val w = this.size.width
+                    val h = this.size.height
                     val stroke = 2.dp.toPx()
                     drawLine(checkColor, Offset(w * 0.1f, h * 0.55f), Offset(w * 0.38f, h * 0.8f), strokeWidth = stroke, cap = StrokeCap.Round)
                     drawLine(checkColor, Offset(w * 0.38f, h * 0.8f), Offset(w * 0.9f, h * 0.2f), strokeWidth = stroke, cap = StrokeCap.Round)
@@ -561,7 +1156,7 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Uni
     LaunchedEffect(edit) { runCatching { focus.requestFocus() } }
     fun submit() {
         if (text.isBlank()) return
-        val task = PlanTask(text.trim(), original?.done ?: false, due)
+        val task = PlanTask(text.trim(), original?.done ?: false, due, original?.notes.orEmpty(), original?.subtasks.orEmpty())
         val target = targetGroup
         store.updatePlan { b ->
             when {

@@ -270,15 +270,14 @@ WindowInsetsAnimation 在 API 30 起提供 Insets 动画的逐帧进度回调，
 
 ## 第三章 WMS 线程与 relayout 验证
 
-**Q25: [learning] WMS.addWindow 返回成功后窗口就可见了吗？应用收到 BadTokenException 应该先查什么？**
+**Q25: [learning] WMS.addWindow 返回成功后窗口就可见了吗？**
 
 addWindow 成功只说明逻辑窗口通过准入并加入 WMS，不表示窗口已经完成布局或首帧合成。显示还依赖后续 relayout、Surface 建立、应用绘制与合成提交。
 
 1. **addWindow 阶段**：校验权限、Display、token 与类型，创建系统侧窗口状态和输入通道。
 2. **relayout 阶段**：确定 frame、Insets 和 Surface 状态。窗口尚未提交首帧时仍可能不可见。
 3. **显示阶段**：应用向 Surface 提交缓冲区，SurfaceFlinger 合成后才出现内容。
-4. **异常定位**：BadTokenException 指向 addWindow 准入问题，先查窗口类型、Context/token、Activity 生命周期与目标 Display。不要先查 SurfaceFlinger。
-5. **WMS 边界**：WMS 维护窗口/任务层级、焦点与可见性，并通过 SurfaceControl.Transaction 更新合成及输入系统状态。它不绘制应用 View，也不逐个消费触摸事件。
+4. **WMS 边界**：WMS 维护窗口/任务层级、焦点与可见性，并通过 SurfaceControl.Transaction 更新合成及输入系统状态。它不绘制应用 View，也不逐个消费触摸事件。
 
 **Q26: [learning] WMS 的 android.display、android.anim、android.anim.lf 三条线程怎么分工？“线程分开了”为什么仍可能互相拖慢？**
 

@@ -1,0 +1,1973 @@
+{
+  "scope": "Android 界面与窗口全部题册（含 README）",
+  "updated": "2026-12-08",
+  "review": "completed",
+  "files": [
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md",
+      "review": "reviewed",
+      "original_question_count": 36,
+      "current_question_count": 36,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android View 与 ViewGroup 分别表示什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 自定义 View 首次显示时为什么要先 measure、再 layout、最后 draw？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] LayoutInflater 怎样把 XML 布局变成 View 树，inflate 的 root 与 attachToRoot 如何决定返回值？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ViewStub、merge、include 分别解决什么问题，哪些误用会直接抛异常或让优化失效？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q4",
+          "validation": "修正 Data Binding 与 ViewBinding 的 root tag 行为差异；核对 ViewStub 源码异常。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 把布局解析挪到 AsyncLayoutInflater 后台线程后，为什么主线程仍可能出现 inflate 时间，哪些布局会回退到 UI 线程？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 自定义 View 尺寸为 0 或被截断，MeasureSpec 的 mode 和 size 如何约束结果？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 可滚动 ViewGroup 内容很长却自身尺寸异常，父尺寸与子尺寸应怎样分别计算？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 自定义 ViewGroup 里的子 View 已创建却不显示，layout() 与 onLayout() 各负责什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 自定义 View 用缓存的期望尺寸跳过 onMeasure 计算，为什么只比较宽度 MeasureSpec 不够，onLayout 里只看 changed 参数会漏掉什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 内容更新后画面没变或位置错了，该调用 requestLayout() 还是 invalidate()？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] requestLayout() 怎样调度 traversal，同步屏障与请求合并如何工作？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q11",
+          "validation": "对照 View.requestLayout 本地源码核对标记位与 traversal 触发。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Choreographer 怎样按线程创建，回调类型有哪些？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] VSYNC 回调怎样注册？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] VSYNC 信号到来后怎样执行到 performTraversals？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 硬件加速后修改绘制数据却仍显示旧内容，为什么必须显式 invalidate()？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 只 invalidate() 一个小 View 却感觉整块区域重绘，脏区实际如何传播？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 动画中的 View 突然盖住兄弟控件，dispatchDraw() 的绘制顺序何时会变化？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 子 View 需要画到父容器外却被裁掉，clipChildren 与 clipToPadding 分别该怎么设？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 自定义 View 滚动时持续掉帧，onDraw() 中分配对象会造成什么开销？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 复杂页面测量耗时高，深层 View 嵌套为什么会放大遍历成本？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 旋转、透明度或阴影动画卡顿，View 的三种 Layer 类型该如何取舍？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q21",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] LAYER_TYPE_SOFTWARE、LAYER_TYPE_HARDWARE 与 Canvas.saveLayer() 三者最容易被怎样混淆，为什么 SurfaceFlinger 看不到独立 software View layer？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] Android View 动画、帧动画和属性动画分别改变什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 只想移动一个 View 却触发复杂动画，ViewPropertyAnimator 与 ObjectAnimator 适用场景是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 改变布局参数后界面瞬间跳变，LayoutAnimation 与 TransitionManager 哪个能动画化尺寸变化？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q25",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 自定义 View 重建后状态没恢复，为什么 onSaveInstanceState() 可能根本没被调用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] onCreate() 中 post() 后能读到尺寸，但 doOnPreDraw 时机又不同，二者该怎么选？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q27",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] View 的两种 setTag 怎样工作，keyed tag 为什么必须用资源 ID？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q28",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] View Tag 机制解决什么设计问题，典型场景与泄漏陷阱有哪些？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q29",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 视频控件旋转后出现黑区或层级异常，SurfaceView 与 TextureView 应该怎么选？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q30",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] SurfaceView 的“独立”具体独立在哪里，带来哪些收益，又有哪些不保证？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q31",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] Z-below 的 SurfaceView 为什么要在宿主窗口“挖洞”，mDrawFinished 置位后能证明什么、不能证明什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q32",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] surfaceDestroyed() 返回后 Producer 还在写旧 Surface 会怎样，正确的停止协议是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q33",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] TextureView 的一次可见更新要经过哪两套队列与哪些环节，为什么 Producer 已 queue 不代表画面已更新？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q34",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] TextureView 的额外成本是什么形态，什么场景不合适，所有权上有哪些易错入口？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q35",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] GLSurfaceView 的两种 render mode 节奏由什么决定，GLThread 独立后哪些责任没有被隔离？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/01-View绘制.md#Q36",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md",
+      "review": "reviewed",
+      "original_question_count": 28,
+      "current_question_count": 27,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 新增资源目录后设备始终命中默认文件，限定符的匹配优先级和书写顺序是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android Drawable 表示什么，为什么它不等同于位图？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Drawable 的 intrinsic width 和 intrinsic height 表示什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 常见 Drawable 类型各适合表达什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 切回默认语言时因资源缺失崩溃，限定符变体应该怎样提供兜底？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 旧版 Android 忽略了新加的资源限定符，如何判断它从哪个 API 级别生效？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 系统切换深色模式后应用仍是浅色，资源、读取逻辑和主题分别要处理什么？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q7",
+          "validation": "吸收原 Q8 深色模式不生效诊断，补齐资源、Configuration、系统主题和厂商覆盖排查。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 设备已进入深色模式但应用外观没变，应从资源、系统主题还是厂商定制层排查？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q7",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 车机品牌要求固定配色时，为什么通常不跟随壁纸动态取色？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 自定义主题颜色取错值但能编译，?attr 与 ?android:attr 的作用域差异是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 车厂希望不重编应用就替换资源，RRO 与编译期 overlay 的边界是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 用户调大字体后按钮文字溢出，dp、sp 与 fontScale 应如何配合？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 分屏窗口变窄但资源布局没切换，为什么资源限定符不等同于窗口尺寸？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 车机副驾屏布局、字号或密度与主屏不一致，应用应从哪个显示上下文取配置？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 切换到阿拉伯语后控件方向错乱或部分字符串缺失，多语言和 RTL 资源要怎样组织？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] ViewBinding 解决了什么问题，Fragment 中的 Binding 应在什么生命周期边界释放？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 某个 ViewBinding 字段在大屏变体上为空，layout 资源之间必须满足什么契约？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 横竖屏或夜间模式切换后页面状态异常，何时让系统重建、何时自行处理 Configuration？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 运行时配置看似正确但仍拿到错误图片，如何确认实际命中的资源变体？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] Resources、ResourcesImpl、AssetManager 三层各持有什么？“旋转一次就新建一个 ResourcesImpl”为什么不成立？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 一次 Configuration 变更后，系统如何决定 Activity 是热派发 onConfigurationChanged 还是销毁重建？relaunch 等于冷启动吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] android:configChanges 接管旋转后系统还做什么？Android 17 的 recreateOnConfigChanges 五类扩展为什么不能在 Android 13 上依赖？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q21",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 配置变更怎样从 UiModeManagerService 走到 ATMS，并回调所有 Application 的 onConfigurationChanged？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 顶层 Activity 怎样决定重启还是回调 onConfigurationChanged，后台 Activity 何时补到回调？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] Resources 相关内存持续增长时，为什么“mResourceImpls 里的键变多”不能直接定性为泄漏？应该怎么取证？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 把 PNG 直接放进 drawable 目录和用 <bitmap> 标签包装有什么区别？BitmapDrawable 的绘制属性各改变什么效果？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q25",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 用 <shape> 标签声明的 Drawable 实际是什么类型？它的子标签之间有哪些约束？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Android 中的图片 UI 资源一般使用什么格式？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/02-资源与主题.md#Q27",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md",
+      "review": "reviewed",
+      "original_question_count": 35,
+      "current_question_count": 31,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] windowIsTranslucent 主题属性的两条处理路径分别影响什么？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q1",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] windowIsTranslucent、windowIsFloating 和 windowShowWallpaper 如何影响 Activity 遮挡？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 以 windowIsTranslucent 为例，应用端与系统服务读取该属性的完整代码链路是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] legacy AppTransition 是什么，与 Shell Transitions 如何区分？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 如何确定任务窗口模式，为什么非浮动窗口不等于全屏任务？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 全屏设置任务如何使下方 Launcher 进入不可见流程？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 转场中 Launcher 被请求不可见后，为什么仍可能显示？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 打开设置时 Launcher 的退出动画从哪里选择？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 状态栏背景透明时，为什么不能直接推断看到的是桌面？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 从桌面启动 Activity 时，设置 windowDisablePreview 能排除 StartingWindow 吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 设置窗口的转场动画为什么会带动窗口内的状态栏背景图像？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] windowIsTranslucent 影响哪些对象，应用端与服务端如何分别处理？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 窗口转场动画如何改变画面，同时不要求应用逐帧重绘？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] legacy 转场是什么？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q3",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] windowIsFloating 是什么，此属性决定了什么，与 windowIsTranslucent 有什么关系？windowShowWallpaper 又有什么关系？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q1",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 转场动画是什么机制？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q12",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Activity、Window 与 View 各负责什么，三者怎样协同？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 界面内容、位置或合成结果异常时，应用窗口分别由哪些层维护？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] WindowManager.addView 抛 BadTokenException，缺失的 token 代表什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 悬浮窗 addView 返回失败码时，怎样沿 addWindow 校验顺序定位？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q16",
+          "validation": "精简 addWindow 错误码解释，移除重复诊断清单。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 窗口 relayout 后界面没有立即重绘，relayoutWindow 返回什么、遍历何时执行？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 修改状态栏或返回键行为时，为什么要找 WindowManagerPolicy 而非 server/wm？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] WindowToken、WindowState 与 DisplayContent 各管什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 普通 View 调整 z 序无效但 SurfaceView 可以置顶，窗口与 View 的层级由谁决定？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] Android 17 的 SystemUI 有哪三个独立窗口入口，SceneContainer 为什么让“一张固定架构图”失效？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q21",
+          "validation": "已核对 AOSP frameworks/base 的 android17-release 分支 SystemUI/README.md：确认 SystemUIApplication 与 CoreStartable 等当前架构；对应代码分支已精确到 Android 17 release。产品构建配置与运行时 flags 仍须按目标设备核验，题面已明确此边界。来源：https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/packages/SystemUI/README.md"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] Activity 窗口显示分哪几个阶段，主链路是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] Activity.attach() 为窗口准备了什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] setContentView() 做了什么，为什么它不等于窗口显示？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] DecorView 何时创建，与 PhoneWindow 构造是什么关系？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q25",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 窗口何时挂接 WMS，handleResumeActivity 的可见性判断是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] addView() 到 setView() 怎样把客户端窗口挂接进 WMS？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q27",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] ViewRootImpl.setView() 的参数与三个核心步骤是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q28",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] IWindowSession 怎样建立，openSession 做了什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q29",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] addWindow 成功路径怎样创建 WindowState 并挂上容器树？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q30",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] computeFrames 预计算了什么，为什么 setView 里先算 frame？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/03-窗口对象与层级.md#Q31",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md",
+      "review": "reviewed",
+      "original_question_count": 27,
+      "current_question_count": 27,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] WMS 语境的窗口是什么，常见窗口有哪些？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] WindowType 分哪几类，type 数值大小决定层级吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] WindowType 怎样映射到 WindowLayer 与 Z-order？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] WindowContainer 是什么，窗口管理树管哪些关系？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 单屏窗口容器树的典型结构是什么，DisplayArea 怎样分区？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] RootWindowContainer 与 DisplayContent 各管什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 应用窗口路径 TaskDisplayArea、Task、TaskFragment、ActivityRecord 各负责什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] WMS 怎样启动，RootWindowContainer 与 DisplayAreaPolicy.Provider 何时创建？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] AMS、ATMS、WMS 与 RootWindowContainer 怎样建立联系？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] RootWindowContainer.setWindowManager 怎样为每块 Display 建树？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] DisplayContent 初始化怎样搭 Surface 骨架？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] DefaultProvider 怎样配置 HierarchyBuilder 与 Feature？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] PendingArea 树怎样构建，叶子类型如何区分？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] PendingArea 怎样实例化成 DisplayArea 树？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 系统栏或输入法遮挡内容时，Insets 从哪些来源计算并传给应用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 沉浸式页面用 setSystemUiVisibility 后行为不稳定，WindowInsetsController 多了什么能力？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 调用 hide 后内容没有马上扩展，系统栏 Insets 为什么要等后续帧变化？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 切换配置后页面有时回调、有时重建，Activity 的分界条件是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 分屏或折叠改变窗口大小但没触发 Configuration，应用为何仍会重新布局？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 输入法弹出后页面缩放卡顿或被平移，adjustResize、adjustPan、adjustNothing 如何影响窗口？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 多窗口中的 Activity 看起来小于任务区域，ActivityRecord 边界与 letterbox 分别表示什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q21",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 窗口不显示或黑屏时，怎样依次检查窗口记录、frame 与 SurfaceFlinger layer？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 窗口添加失败与 Surface 丢失都表现为空白，应用侧症状和恢复责任有什么不同？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 键盘动画结束后页面才跳动，如何用 WindowInsetsAnimation 同步布局？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] WMS.addWindow 返回成功后窗口就可见了吗？应用收到 BadTokenException 应该先查什么？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q25",
+          "validation": "删除重复的 BadTokenException 诊断，转向窗口添加成功后布局、Surface 与绘制验收；引用窗口 token 题。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] WMS 的 android.display、android.anim、android.anim.lf 三条线程怎么分工？“线程分开了”为什么仍可能互相拖慢？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] ViewRootImpl.performTraversals 是每帧都跨进程调用 WMS 的 relayout 吗？命中哪些条件才会 relayout？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/04-WMS架构与布局.md#Q27",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md",
+      "review": "reviewed",
+      "original_question_count": 18,
+      "current_question_count": 18,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 屏幕上同时显示两块内容，怎么判断这是不是“多窗口”？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 同进程多窗口与跨进程窗口，各自共享什么、独立什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 视频应用进入 PiP 后继续出帧，这条链路与全屏时相比变了什么？setSeamlessResizeEnabled 不设置会怎样？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] PiP 应用何时设置 setAutoEnterEnabled(true)，如何避免暂停播放时仍自动进入？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] PiP 与桌面窗口过渡期间，WindowContainerTransaction、SurfaceControl.Transaction 和应用 buffer 是三条怎样的输入？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 分屏里的副窗口失去了焦点，它进入 onStop() 了吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 折叠展开或多窗口 resize 时 Activity 何时重建？recreateOnConfigChanges 和 ViewModel 各管什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Edge-to-Edge 强制是哪个版本的行为？它改变渲染管线吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 一个 WindowInsets 从 WMS 到 View 树经过哪些环节？listener 与 override 谁先执行、消费会挡住兄弟节点吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 状态栏透明了，为什么不能直接推断 SurfaceFlinger 换成了 CLIENT composition？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] IME 弹出动画期间，onProgress() 回调和“逐帧 apply Insets”是一回事吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 应用感知折叠姿态该用 FoldingFeature 还是 hinge angle 传感器？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] TaskSnapshot 里面装的是什么？Overview 卡片、live tile 和启动占位是同一个东西吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] TaskSnapshot 什么时候被捕获？应用被冻结前会自动截图吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 什么时候会得到主题色卡片而不是真实截图？setRecentsScreenshotEnabled(false) 与 FLAG_SECURE 有什么区别？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] TaskSnapshot 在运行时如何缓存，磁盘上保存哪些文件？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 如何估算 TaskSnapshot 的图形内存，像素格式和分辨率由什么决定？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 点击 Overview 卡片回到应用走哪条路径？旧快照为什么不匹配时会不用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/05-多窗口与任务快照.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/06-Compose.md",
+      "review": "reviewed",
+      "original_question_count": 36,
+      "current_question_count": 36,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 滚动列表时任意状态变化都让整页重组，Compose 的组合、布局、绘制各阶段怎样响应？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 点击后 composable 持续重组甚至掉帧，为什么不能在组合函数体里直接写状态？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 旋转屏幕后输入内容消失，remember 与 rememberSaveable 分别能保留什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 滚动偏移每帧变化却只关心是否到达顶部，derivedStateOf 如何减少无用更新？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 某个状态更新让大量 composable 重跑，不稳定参数会怎样影响跳过？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 启用 strong skipping 后不稳定参数仍会重组吗？它改变了哪些跳过规则？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Compose 中同一状态被 composable 函数体、placement lambda 与 draw lambda 读取，状态变化分别触发什么？Recomposition 一定带来重绘吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 协程因界面重组反复启动或资源未释放，三个 Effect 的生命周期边界是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] remember(keys)、derivedStateOf、produceState 与 snapshotFlow 各适合什么场景，混用会出什么问题？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 在后台线程读取 mutableStateOf 时读到的可能是哪个版本，Snapshot 按什么条件从状态记录链里选值？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] takeSnapshot() 创建的只读视图为什么必须显式 dispose，不 dispose 会怎样？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 两个并发 MutableSnapshot 修改同一个 StateObject，apply 冲突按什么规则合并，内置变更策略有什么区别？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 两个 Snapshot 各改不同 State 都 apply 成功，跨对象业务约束仍可能被破坏——这是为什么，怎么防？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] mutableStateOf 可以从工作线程读写吗，state.value++ 为什么仍可能丢更新，enter 为什么不能跨协程挂起点保留？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 一次 state.value = x 写入后重组是怎么被安排的，为什么多次写入可能合并成一次重组？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] LazyColumn 的 key 和 contentType 分别决定什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Compose 的 PausableComposition 分段执行的是什么工作？为什么它不能用来降低 GPU 负担？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] padding + background + clickable 组合会创建几个 LayoutNode，调整 Modifier 顺序为什么属于行为变更而不是纯性能优化？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 自定义 Modifier.Node 时 NodeChain 按什么规则复用、更新或替换节点，Element 的 equals 契约写错会怎样？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 自定义 Modifier 只组合现有节点时，Modifier.composed 与 Modifier.Node 的运行成本和迁移边界是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 自定义 Modifier.Node 的 onAttach、onDetach、onReset 与 coroutineScope 分别该承担什么生命周期工作？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q21",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 自定义 Compose Layout 里对同一个子节点用两组约束连续调用 measure() 会发生什么，单遍测量协议包含哪些约束？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] Compose 节点上一帧测过的尺寸什么时候会被复用，@Stable 注解会影响布局缓存吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 对 LazyColumn 或 BoxWithConstraints 查询 IntrinsicSize.Min 为什么会直接失败，固有尺寸查询的真实成本怎么评估？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 同样的 Compose Text(String) 在什么条件下走简化实现 ParagraphLayoutCache，哪些能力会让它改走 AnnotatedString 路径，段落缓存什么时候复用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q25",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] AndroidView 把一个 View 接进 Compose 后由谁测量谁，Compose 状态变化什么时候会让这个 View 重新布局或重绘？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] AndroidView 的 factory/update/onReset/onRelease 各自的调用时机与职责是什么，怎样避免 View 与 Compose 状态互相回写的反馈循环？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q27",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] Lazy 列表里的 AndroidView 为什么必须提供非空 onReset 才能复用实例，onReset 之后 View 处于什么状态？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q28",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] ComposeView 放进 RecyclerView 与放进 Fragment 各该用什么 ViewCompositionStrategy，为什么不要在 onViewRecycled 里 disposeComposition()？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q29",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 同一窗口里多个 ComposeView 是共享一个 Recomposer 还是各有一个，“每个 ComposeView 都很轻”为什么不成立？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q30",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 自定义 Compose 宿主中的动画与界面更新不同步，Recomposer 为什么需要帧时钟？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q31",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 普通 Compose 页面有自己的渲染引擎吗？AndroidUiFrameClock 的 Choreographer 回调与 ViewRootImpl 的 traversal 回调各做什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q32",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 33,
+          "original_title": "[learning] 把旧页面从 View 迁到 Compose 后出现主题、状态或返回键问题，迁移时要检查哪些边界？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q33",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 34,
+          "original_title": "[learning] 同一个 Animatable 被手势高频调用 snapTo 与 animateTo 有什么行为差异，Transition 在 1.12.0 的组合语义是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q34",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 35,
+          "original_title": "[learning] AnimatedVisibility 退出动画期间旧内容还在组合里吗，AnimatedContent 快速切换为什么会同时保留多份内容？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q35",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 36,
+          "original_title": "[learning] 共享元素过渡里 sharedElement 与 sharedBounds 怎么选，scaleToBounds 与 RemeasureToBounds 的成本差在哪？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/06-Compose.md#Q36",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md",
+      "review": "reviewed",
+      "original_question_count": 18,
+      "current_question_count": 18,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 收到“车机页面改不动”的需求后，如何判断应改应用、SystemUI、CarService 还是车辆层？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 应用需要读取车辆状态时，CarService 与 car-lib 分别承担什么角色？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 车机桌面需要随驾驶状态和多显示变化，为什么 Launcher 不只是普通桌面应用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 车载功能用模板应用还是原生 Activity 实现，怎样按功能和合规成本选路线？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Car App 应用已安装却没出现在宿主列表，CarAppService 清单还缺哪些声明？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 同一 Android 版本的车辆支持能力不同，Car App API level 为什么不能用 SDK 版本替代？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 模板应用传入 Action 后按钮没显示，宿主渲染与 Template 契约怎样约束结果？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 副驾屏上的应用拿不到座位信息，occupant zone 如何关联座位、显示和用户？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 后排操作影响了驾驶员的数据，车机多用户下哪些状态必须隔离？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 调用 DisplayManager 关闭车机屏幕后状态不一致，屏幕实际由什么电源策略控制？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 车机夜间模式跟车辆灯光变化不同步，日夜状态由谁提供给应用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 导航地图无法显示到仪表屏，cluster 服务与普通 Activity 有何区别？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Android Auto 投影启动后原生应用不可见或失焦，二者如何共存？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 车机调试时 UX 限制被放开，如何用服务状态与特性开关确认测试环境？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 地图 Surface 的生命周期怎么管理？帧预算与可见区域有哪些约束？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] CarSystemUI 或 TaskPanel 重启后界面空白、焦点或 rotary 失效，应检查哪些恢复与输入边界？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] CarSystemUI 将依赖注入接到 platform SystemUI 时，CarSysUIComponent 与 OEM Module 的扩展边界是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 车机多用户、多显示时页面显示在错误屏幕，Activity 归属由什么决定？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/07-车机界面.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md",
+      "review": "reviewed",
+      "original_question_count": 17,
+      "current_question_count": 17,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 车速刚超过零就锁死所有界面，为什么应用不能自行硬编码驾驶限制？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 车辆从驻车进入行驶后 UI 未切换，驾驶状态是怎样从车辆信号推导出来的？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 同一车机在不同车型限制不同，UX Restrictions 映射表如何表达差异？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 配置设了 no_video 却仍要求分心优化，uxr 与 baseline 的关系是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 车型切换后限制配置未生效，restriction mode 为什么需要独立于驾驶状态？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 页面只在 onCreate 读取 UX 限制，行驶后仍可操作，应用应监听什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Car App 在行驶中无法启动，清单里的 distractionOptimized 声明有什么作用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 升级后车机进入全限制状态，配置读取失败时系统为何采用安全兜底？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 行驶中需要开放语音设置入口，哪些界面可以通过配置豁免 UX 限制？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 车辆行驶状态变化后页面仍保留旧控件，应用应怎样处理限制更新？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 驾驶时视频、长文本或复杂交互被禁用，限制依据是什么、界面应如何降级？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 驾驶员需要操作高频功能却不应盯屏，语音和物理控件各解决什么风险？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] UX 限制功能通过了驻车测试却在路测失效，怎样按配置到交互构造验证？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 倒车影像、车速显示和音量限制同时影响页面时，如何纳入 UI 安全设计？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 驾驶分心限制（UXR）到底能禁什么？FULLY_RESTRICTED 的位标志清单是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] OEM 怎么定制分心限制规则？为什么改了 car_ux_restrictions_map.xml 没立即生效？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 行驶中打开应用被全屏遮罩挡住——系统怎么判定和阻断？“IDENTIFY_DISTRACTION 权限”是真的吗？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/08-驾驶安全.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "review": "reviewed",
+      "original_question_count": 32,
+      "current_question_count": 27,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 深浅色双主题的车机应用里，UI 还原与主题适配类缺陷为什么能占到修复总量的三分之一？根因集中在哪几类形态？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q1",
+          "validation": "删除无出处的项目总体占比与因果结论，改为可迁移的问题类型概述。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 布局里把 textColor 写成 #000000 这类硬编码色值，为什么浅色模式测试通过仍会在深色模式翻车？正确写法是什么？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q2",
+          "validation": "整合硬编码文本色与 drawable 固定色的主题适配原则，保留背景对比度判断边界。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] drawable 内写死深色半透明导致“白天有、黑夜无”的视觉元素，排查入口是什么？（SIR-7246）",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q2",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 深色模式下弹窗整体仍是浅色配色，典型根因与修复路径是什么？（SIR-6620）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] “新增颜色必配 night 值”这条清单项依据的失败模式是什么？如何用流程兜底？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q3",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 夜间模式下无封面兜底图显示的仍是白天素材，最省事的修复方式是什么？（SIR-6224）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 用 getIdentifier 按“前缀 + 数值”拼资源名取图，为什么夜间帧图可能取错？怎样修复并控制风险？（3ba0d479）",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q5",
+          "validation": "当前 Q5 保留并精简原 getIdentifier 主题资源处理知识；已移除单次提交编号与项目路径。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 多模块工程中，app 壳工程定义与公共库同名的 drawable，为什么会“劫持”库组件的交互态？（SIR-7514）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] “按钮点击无视觉反馈”类缺陷的固定排查套路是什么？selector 还有哪些必查项？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] selector 状态表复制上一行忘改资源，为什么会表现出“白天正常、黑夜异常”的功能假象？（SIR-6802）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Activity 在 configChanges 里声明接管 uiMode 后，深浅色切换为什么会让界面停在旧主题？（SIR-6360）",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q8",
+          "validation": "复核主题颜色适配策略题的重合，调整问题范围并保留差异。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] WebView 加载的本地协议页为什么 values-night 管不到？标准适配方案是什么？（SIR-4568）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 弹出 Dialog 时为什么 Dock 栏等“别的窗口”也会被压暗？替代方案是什么？（SIR-6606）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 全屏应用手势退出时先闪一帧白底再露出桌面，根因与修复是什么？（SIR-6788）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 界面顶部或四周露出异色色块，检查哪三处可以定位大多数案例？（SIR-7382）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 搜索结果列表写在 ConstraintLayout 里却用了 layout_height=\"match_parent\"，为什么界面只露出最后一行，约束布局里该写什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 带全屏遮罩的密码弹窗被键盘整体顶起、遮罩盖住状态栏，正确的避让方式是什么？（SIR-7359）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 设计稿指定 450、550 这类非整百字重时，为什么仍可能无法还原？该怎样判断问题在规格还是字体？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 快速连续切换深浅色导致屏幕出现灰色中间态，为什么要在入口防抖而不是处理重绘结果？（SIR-8546）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 长歌名跑马灯滚动 3 遍才停，是哪个默认值造成的？（SIR-1477）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 刻度进度条/滑块与 UI 或实际行为不符，有哪些典型的 off-by-one 形态？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 回弹/复位动画从错误位置跳变，根因是什么？（SIR-6634）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 多个界面滚动条样式不一、与设计稿不符，治理方案是什么？（SIR-7004）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 图标颜色依赖主题色资源导致个别场景与设计稿不符，为什么修复反而要新增一份硬编码色值的专用资源？（SIR-7406）",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q21",
+          "validation": "重复或同一主题拆散；内容并入目标题，保留有效条件与结论。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 设计稿版本混淆与需求变更，如何在流程上防回归？（SIR-4333、SIR-7849）",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 需求或 SRS 变更后，为什么“删掉的没清干净、增量的没逐项落地”是同一类缺陷，验收该以什么为 checklist？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q22",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 业务代码里用 uiMode == 19 这类数值比较判断夜间模式再手动选颜色，为什么是黑白适配的反模式？正确写法是什么？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q23",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 公共库同时存在新旧两套色板、硬编码引用散落各处时，怎样的重构顺序能保证旧色引用零残留？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q24",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 用 ChangeSkinManager.getColorResource(\"text_default_color\") 这类按字符串资源名运行时取色的换肤框架，为什么要迁移到 R.color 常量引用？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q25",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 页面确需避免主题切换时重建、必须在 configChanges 里保留 uiMode 时，要补什么才不会重演“停在旧主题”？",
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q8",
+          "validation": "与原 Q11 主题切换接管策略合并：当前 Q8 说明移除 uiMode 接管声明的默认方案及确需接管时的完整刷主题要求。"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 布局声明了 textFontWeight，代码又对同一批文本 setTypeface(Typeface.DEFAULT_BOLD)，字重为什么会失控？应从哪几处收敛？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q26",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 搜索方法收到空关键字时，怎样避免进入普通查询路径？",
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q27",
+          "validation": "删除项目编号与事故代码摘录，保留通用规则：空输入行为须明确定义；无默认结果则提前返回，否则显式调用全量查询。"
+        }
+      ],
+      "validation": "逐题复核完成；去除单次工单编号和项目路径，把案例泛化为 Android UI 可迁移规则；现题锚点、编号和 README 数量已核对。"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md",
+      "review": "reviewed",
+      "original_question_count": 20,
+      "current_question_count": 20,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 遇到白屏、黑屏或卡顿时，为什么应先分层归因再抓帧？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q1",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 应用页面完全没出来，怎样从窗口建立、frame 到图层逐步判定？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q2",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 冷启动白屏数秒，如何把首帧前的初始化阶段拆开定位？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q3",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 透明主题页面看似黑屏，怎样区分窗口未创建与窗口有界但没有内容？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q4",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 帧时间超预算或用户仍感觉掉帧，怎样区分 UI 线程、渲染线程和合成侧？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q5",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 需要判断是哪个窗口迟交帧，gfxinfo、SurfaceFlinger 与 Perfetto 各提供什么证据？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q6",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] ViewRootImpl 没有执行绘制时，是否能从框架诊断字段找到跳过原因？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q7",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 局部数据变化造成大范围重绘和掉帧，如何判断失效范围并缩小成本？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q8",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 刘海、圆角或系统栏压住按钮，怎样按 Insets 调整内容与点击区域？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q9",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 用户点击后长期无响应并出现输入超时，主线程阻塞如何造成这两类现象？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q10",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 页面渲染卡顿并伴随内存上涨，怎样区分分配、纹理与缓冲区问题？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q11",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] SurfaceView 区域变黑或偏移，如何分别确认图层、位置和 buffer？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q12",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 车机同一页面在主屏和副驾屏大小不同，怎样检查显示配置与窗口几何？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q13",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 车机屏幕熄灭但应用进程仍运行，如何判断是否由电源策略控制？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q14",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 同类 UI 缺陷反复回归，怎样把视觉与状态问题变成可重复验证的检查？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q15",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Android Studio 预览 XML 资源时如何缩放画布？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q16",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] Accessibility 的事件上报与节点查询为什么方向相反，oneway 为什么不等于零成本？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q17",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 无障碍节点查询会遍历整棵 View 树吗，prefetch 有哪些边界？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q18",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 怎样降低无障碍节点成本而不破坏可访问语义？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q19",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] ContentCapture 与 Autofill 的触发与线程路径有什么区别？",
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md#Q20",
+          "validation": "已逐题核对题面、答案、范围、冗余与表达；无须改动，保留。"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "original_questions": 267,
+    "current_questions": 257,
+    "merged_or_removed_duplicates": 10,
+    "boundary_findings": [
+      "09 册 Q27 的空输入语义具有通用搜索入口规则属性，与主题缺陷的联系较弱；已删项目事故内容、保留可迁移行为约定，建议总台账复核是否迁入通用测试/编码知识。"
+    ],
+    "evidence_gaps": [
+      "Q21（Android 17 SystemUI）：已用官方 AOSP mainline 核对 notification_shade_ui_thread/status_bar_ui_thread、SceneContainer 与 legacy shade 两路径存在；但产品构建及运行时 flag 状态仍待目标设备核验（AOSP android17-release 分支已锚定），题面已限定需以目标构建和运行时配置判断。"
+    ],
+    "verification": [
+      "题目 marker 连续性和目录 README 题数核对通过。",
+      "子台账全部目标锚点已扫描，均指向现存题目。",
+      "git diff --check 对本次范围通过。"
+    ]
+  }
+}

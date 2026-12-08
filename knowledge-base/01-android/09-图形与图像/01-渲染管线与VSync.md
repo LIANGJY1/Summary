@@ -55,9 +55,21 @@ CPU 和 GPU 是硬件，RenderThread 是运行在 CPU 上的软件线程。它�
 
 渲染责任分三个调度域：App 域（Choreographer 唤醒到 RenderThread 出 buffer）、SF 域（收 Transaction、latch、合成、提交 HWC）、显示域（DRM 翻转与扫描输出），每个域有各自的可观测证据，卡在哪一段就看哪一段的证据缺失或超时。机制上，App 域的证据是 Choreographer#doFrame 与 RenderThread 的 DrawFrame 任务，结束标志是 BLAST 提交 Transaction，SF 侧 trace 中的 `BufferTX - <layer>` 表示 SF 已收到 pending buffer transaction。SF 域的证据是 onMessageInvalidate/onMessageRefresh 对应的 flushTransactionQueues、latchBuffers 与合成提交。显示域的证据是 HWC present 与 DRM atomic commit。三段之间由 fence 传递：acquire fence 证明 App 是否写完 buffer，release fence 证明 SF/HWC 是否已用完 buffer，present fence 证明显示是否采纳了这一帧。做法：把「谁在等谁的 fence」对上号，App 域看 FrameTimeline 的 jank 分类与 FrameInfo 五阶段，SF 域看 SurfaceFlinger 轨道与 BufferTX 时序，显示域看 present fence 信号时间，即可把掉帧归因到具体域，而不是笼统结论「卡了」。
 
-**Q6: [learning] 从 Android 3.0 到 Android 17，哪些版本节点真正改变了渲染性能模型？**
+**Q6: [learning] Android 图形渲染模型在哪些版本节点发生变化？**
 
-关键节点是 3.0 硬件加速与 DisplayList、4.1 Project Butter 与 Choreographer、5.0 RenderThread 分离、11 BLAST 与 MRR、15 ARR，其余节点属于能力补充。机制逐条看：3.0 把绘制指令录制为 DisplayList，硬件加速成为默认，绘制从「立即执行」变为「录制后回放」。4.1 引入 Choreographer，让 UI 统一由 VSync 驱动，消灭了无节制的 invalidate。5.0 把 RenderThread 独立出来，UI 线程只构建 RenderNode 树，绘制执行移出 UI 线程。6.0 增加 COMMIT 回调标记帧提交边界。7.0 提供 FrameMetrics 与 Vulkan NDK。9.0 起 SkiaGL 成为默认后端。11 引入 BLAST 原子提交、MRR 多刷新率与 Surface.setFrameRate。12 引入 FrameTimeline。13 公开 FrameData 与 AGSL。15 引入 ARR 与 ANGLE 可选。16 增加 Display.hasArrSupport 等 ARR 公共 API。17 语境下 WebGPU 仍以 Jetpack alpha 形态存在而非框架 API，另有 getFrameRateVelocityMapping 等速度类 API。边界：以上均为版本敏感结论，引用时需标注对应 API 级别，尤其 BLAST 全面替代旧提交路径、ARR 依赖 Composer3 标准接口这两点与设备实际版本强相关。
+最关键的变化是硬件加速绘制、帧调度与渲染线程分离、buffer/事务提交以及可变刷新率。版本先后如下：
+
+1. **Android 3.0（API 11）：**引入 View 硬件加速和绘制指令记录；这不是默认开启的版本节点。
+2. **Android 4.0（API 14）：**对 target API 14 及以上的应用默认启用硬件加速。
+3. **Android 4.1（API 16）：**Project Butter 将 Choreographer 与 VSync 帧调度带入应用绘制主链。
+4. **Android 5.0（API 21）：**加入 RenderThread，使硬件绘制的同步与提交可与 UI 线程分开。
+5. **Android 7.0（API 24）：**公开 FrameMetrics，并提供 Vulkan NDK。
+6. **Android 11（API 30）：**提供 BLAST 窗口 buffer 提交路径与 Surface.setFrameRate API；具体设备和窗口路径仍应按构建核实。
+7. **Android 12（API 31）：**系统提供 FrameTimeline 帧时序观测。
+8. **Android 13（API 33）：**公开 Choreographer 帧时间线回调与 AGSL RuntimeShader。
+9. **Android 15 及后续版本：**逐步加入 ARR 与 View/Display 帧率偏好能力；API 36–37 的能力查询和速度映射不能回推到 Android 13。
+
+版本节点的 API 可用性不等于每台设备都实现相同能力：刷新率与 ARR 还取决于 Composer、显示硬件和厂商配置。依据：Android Developers《Hardware acceleration (Views)》、相关 API reference 与各版本 AOSP 图形实现。Skia 后端默认值、ANGLE 可选机制及 BLAST 覆盖范围应按目标版本和设备单独核验，不用单一大版本作推断。
 
 **Q7: [learning] 同一台设备上 HWUI 何时走 SkiaGL、何时走 SkiaVulkan，由什么决定，怎么复现对比？**
 
@@ -75,9 +87,15 @@ CPU 和 GPU 是硬件，RenderThread 是运行在 CPU 上的软件线程。它�
 
 MRR 是 Android 11 引入的离散显示模式切换（在多个固定 DisplayMode 之间按约束切换）。ARR 是 Android 15 起引入的自适应刷新率（同一配置内按面板 TE/VSync 的整数分频连续步进）。VRR 是可变刷新率的统称（ARR 实现细节在 AOSP 中也以 vrr 命名）。LTPO 是面板硬件技术，是前两者能低功耗运行长刷新的物理基础。机制上，MRR 在 Composer 的 mode 集合间切换，跨模式切换可能非无缝，需要 seamlessness 约束保护。ARR 通过 vsyncPeriod 与 minFrameIntervalNs 表达「在 minFrameIntervalNs 之后按 VSync 整数倍呈现」，把帧放在更细的 VSync 网格上，避免频繁跨 mode 切换的功耗与可见闪烁，由 Composer3（v3）提供标准接口。混淆点常在把 LTPO 当成系统 API、把 ARR 当成厂商私有 VRR，以及以为高刷屏都有 ARR。边界：ARR 要求面板支持 TE 信号与分频步进，不支持时回落 MRR。Android 16 起可用 Display.hasArrSupport() 查询。做法：兼容代码按 hasArrSupport 分支，不要假设所有高刷设备具备 ARR。
 
-**Q11: [learning] 视频播放器如何用 Surface.setFrameRate 让系统选对刷新率，参数怎么选？**
+**Q11: [learning] 视频播放器如何声明内容帧率，系统如何决定显示模式？**
 
-在 Surface 创建或播放开始时调用 `surface.setFrameRate(frameRate, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, CHANGE_FRAME_RATE_*)`，把内容固有帧率告诉 DisplayModeDirector。非视频 UI 内容用 FRAME_RATE_COMPATIBILITY_DEFAULT。机制上，FIXED_SOURCE 表示内容有固定源帧率（如 23.976/29.97 的视频），允许系统为匹配它而切换刷新率（包括非无缝切换）。DEFAULT 只是提示语义，系统倾向选择不低于该帧率的模式。CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS 是默认策略，只同意无缝切换。CHANGE_FRAME_RATE_ALWAYS 允许可见切换，长视频场景建议用它。边界：该 API 面向 targetSdk 30+（Android 11 起可用）。传值要给精确帧率（29.97f 而非 30f），否则取整可能匹配不到模式。传 0 清除声明（API 34 起另有 clearFrameRate）。它只影响投票，不保证立即切换，最终由 RefreshRateSelector 仲裁。做法：播放器在获知内容帧率时（如 onVideoSizeChanged）立即声明，暂停或销毁时清除。
+播放开始或内容切换时，可在承载视频的 Surface 上声明源帧率，让系统把内容节奏纳入显示模式选择。Surface.setFrameRate 是偏好声明，不会限制应用提交帧率，也不保证面板切到请求值。
+
+1. **兼容性参数：**固定帧率视频可用 `FIXED_SOURCE`；一般 UI 用 `DEFAULT`。系统可选择匹配模式，也可按内容与设备能力采用倍频显示。
+2. **切换策略：**`CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS` 只接受无缝切换；`CHANGE_FRAME_RATE_ALWAYS` 允许可能可见的切换，适合持续播放且匹配收益明确的内容。
+3. **清理声明：**内容停止或 Surface 不再承载该内容时，用 0 清除偏好；不要让失效的 vote 继续影响模式选择。
+
+API 从 Android 11（API 30）提供，调用成功仅表示请求被接受。最终模式仍由系统策略、其他 layer 的 vote、硬件能力和用户设置共同决定。视频源帧率应按真实值传入，例如 23.976，而不是粗略取整。应用生产帧率、Choreographer 节奏、SurfaceFlinger 合成节奏和面板刷新率是不同量；应分别记录请求值、VSync 间隔与实际显示模式。依据：Android `Surface.setFrameRate` API 文档；非无缝切换策略以目标系统版本 API 定义为准。
 
 **Q12: [learning] UI 内容的运动速度如何影响刷新率，Android 15 到 17 加了哪些速度类 API？**
 
@@ -133,19 +151,21 @@ RenderNode 属性类动画（RenderNodeAnimator，如 RenderNode 上的 translat
 
 **Q25: [learning] 硬件层的成本模型是什么，Compose 的 graphicsLayer 对应什么语义？**
 
-硬件层成本 = 一次离屏渲染 + 纹理内存（尺寸按 64 像素粒度向上取整计费）+ 后续按 damage 区域的局部更新（不重建层）。内容少变、以变换为主的动画场景层是划算的，内容每帧全变的场景反而多付两次渲染。机制上，damage 更新只把脏区重画到既有纹理上，因此层把「每帧重画子树」换成「每帧变换纹理」，这是流畅与省电的来源。64 像素取整意味着尺寸比实际内容略大的层也要为取整买单。Compose 的 Modifier.graphicsLayer 与 View 硬件层同构（compose ui 1.11.4 语境），用 CompositingStrategy 控制策略：Auto 由框架判定、Offscreen 强制离屏层、ModulateAlpha 逐节点调制 alpha 而不建离屏层。边界：ModulateAlpha 在半透明重叠区域与 Offscreen 的视觉结果不同（不做统一离屏混合），需要严格 alpha 混合语义时应显式 Offscreen。做法：Compose 中动画 alpha/旋转/缩放一律包 graphicsLayer，并把状态读取放进 lambda 以便跳过未变化的重组。
+硬件层的成本包括一次离屏栅格化、图层缓冲区占用，以及内容更新时的重绘。内容稳定、只做属性变换时可复用已有图层；内容每帧变化时，缓存层未必省时。缓冲区尺寸和对齐由实现决定，不能把某个 HWUI 版本的像素取整规则当成平台 API。
 
-**Q26: [learning] 开发者选项里的过度绘制颜色各代表什么，这个可视化是怎么实现的？**
+Compose 的 `Modifier.graphicsLayer` 提供图层属性与合成策略，概念上类似 View 硬件层，但不等同于 `LAYER_TYPE_HARDWARE`。`Auto` 由框架选择，`Offscreen` 要求离屏合成，`ModulateAlpha` 逐绘制项调制 alpha，重叠内容可能因此与统一离屏混合不同。需要特定混合语义时按实际结果选择，并在目标 Compose 版本和设备上测量。
 
-颜色含义：无色（真彩）表示像素最多画 1 次。蓝色 = 多画 1 次（共 2 次）。绿色 = 多画 2 次（共 3 次）。粉色 = 多画 3 次（共 4 次）。红色 = 多画 4 次及以上。实现上，Skia 渲染管线把场景重放到一张 A8 离屏 surface 上，每画一次计数加 1，再按计数映射颜色叠加显示（SkOverdrawCanvas 诊断回放），因此它是软件诊断回放，不是 GPU 硬件 overdraw 计数器的读数。该模式由 `debug.hwui.overdraw` 开启，取值 show 与 show_deuteranomaly（色盲友好配色）。机制上，overdraw 回放时 RenderNodeDrawable 按层快照边界处理，层内容的计数方式与逐层直绘存在差异。边界：可视化计数与真实 GPU fragment 数可能不一致（快照与离屏的差异），只能作为定位线索而非精确度量。做法：红色集中区优先排查重复背景与不可见的层叠控件，再用 GPU 时长验证优化收益。
+**Q26: [learning] 开发者选项里的过度绘制颜色表示什么，能否当作 GPU 计数器？**
+
+颜色表示硬件加速 View 绘制记录的诊断覆盖次数，不是 GPU 实际 fragment 数或 GPU 计数器读数。常见 AOSP 配色为原色、蓝、绿、粉、红，对应绘制次数逐级增加；OEM 版本和实现可能改变细节，诊断结果也会受裁剪、离屏层等绘制路径影响。它适合发现疑似重复绘制区域，不能直接换算成 GPU 工作量。要判断优化收益，应结合目标设备的渲染轨迹或 GPU 性能计数器。
 
 **Q27: [learning] 过度绘制该在哪个层面度量，为什么有些 overdraw 不值得优化？**
 
-有三个测量层级：逻辑绘制次数（Canvas 调用层数）、GPU fragment（真实像素着色次数）、SF 合成层叠。开发者选项可视化近似第二层。是否优化取决于 GPU 实际多做的工作量，而不是颜色面积本身。机制上，现代 tile-based GPU 对小面积 overdraw 有较好的局部性处理，quickReject（API 30+ 语义）与裁剪让矩形不相交的绘制近乎零成本，被完全遮挡或裁掉的绘制在 GPU 侧可能根本不发生，因此「逻辑上多画」不等于「GPU 真多算」。真正要优化的是大面积、半透明、多层叠的场景，比如全屏背景叠列表叠悬浮层。边界：优化收益随 GPU 架构与分辨率变化，低端机与高分辨率屏幕收益更明显。做法：先用 Profile GPU Rendering 或 Perfetto 确认 GPU 时长有下降空间，再动手优化，优化前后用 AGI/GPU 计数器做 A/B 验证。
+应分开看逻辑绘制、GPU 工作量和 SurfaceFlinger 合成层数；开发者选项的覆盖图属于绘制诊断，不能视为 GPU fragment 计数。优化要看被重复绘制区域是否进入实际光栅化，以及该工作是否处在瓶颈路径。Canvas.quickReject 只判断变换后的矩形是否完全落在当前裁剪区外，可用于跳过绘制调用；它不是 Android 30 才出现的 GPU 剔除功能。完全遮挡是否被 GPU 或合成器消除，取决于具体图层与驱动路径。先用 Perfetto 或设备支持的 GPU 工具确认耗时，再通过同设备前后对比验证。
 
 **Q28: [learning] 常见的过度绘制来源有哪些，哪些修复手法是安全的？**
 
-高频来源是：Activity 默认 windowBackground 与布局根背景叠加、列表 item 双重背景、selector 与前景 drawable 叠放、不可见但仍参与绘制的层叠卡片。安全修复包括：去掉主题或布局中多余的一层背景、合并 Drawable 层级为单一 drawable、用裁剪（setClipToOutline 等）替代叠层遮挡、对不可见内容做懒加载避免参与绘制。机制上，windowBackground 与根布局背景重复是「每屏一片红/粉」的最常见原因，删掉其中一层通常零风险。selector 的状态层多数可以预合成或用单一状态 drawable 表达。边界：水波纹、深浅主题切换等效果依赖背景叠层时不能盲删。逐屏验证比套规则更重要，因为颜色可视化会高估 tile GPU 上的真实开销。做法：用 Layout Inspector 看实际绘制层级，配合 Perfetto FrameTimeline 观察优化前后 GPU 段的时长变化。
+常见来源包括重复背景、列表项背景与前景叠加，以及仍参与绘制的遮挡内容。修复前先确认重叠确实发生、覆盖范围以及背景是否承担主题、状态或触摸反馈功能，再逐项移除冗余绘制。`windowBackground` 与根背景并非必然重复：透明窗口、窗口切换和主题过渡都可能依赖它们，删除任一层都需验证视觉行为。优化收益应以目标设备的帧时间或 GPU 数据对比确认，不能只看 overdraw 颜色面积。
 
 **Q29: [learning] TextView 的 measure/layout 何时走 BoringLayout、DynamicLayout、StaticLayout？**
 
@@ -197,24 +217,3 @@ lock 段可能等待 FREE slot、等待返回 buffer 的 release fence，或因�
 因为 lock 时系统要把上一块已提交 buffer 中需要保留的像素复制回当前 back buffer，小脏区节省的重画量可能小于这笔复制的内存流量。AAOS13 的 Surface::lock 会比较本轮 back buffer 与上一块 mPostedBuffer：尺寸与格式兼容时，计算旧有效区域与本轮新脏区的差集，通过 copyBlt 执行 copyback，再用最终脏区 lockAsync。无法 copyback 时把新脏区扩成整个 buffer 边界（AAOS13 的 `frameworks/native/libs/gui/Surface.cpp` 可核对）。
 
 copyback 的前提是「上一帧内容仍有有效部分且两块 buffer 几何兼容」：resize、format 变化、Surface 重建、buffer discard 或大范围脏区都会削弱甚至消除收益。因此「只重画脏区」既可能减少 CPU 重画，也可能增加旧 buffer 到新 buffer 的内存复制。做法：判断 Dirty Rect 是否有效要同时测量 CPU draw 与 copyback 的内存流量，不能只看脏区面积变小。
-
-**Q38: [learning] 应用请求 120 Hz 就等于面板运行在 120 Hz 吗？Android 的刷新率由谁决定，Surface.setFrameRate() 承诺了什么？**
-
-不等于。显示链路有四个不同频率：应用产生新 buffer 的速率、Choreographer/VSync 驱动 UI 的节奏、SurfaceFlinger 合成与提交的节奏、面板物理刷新率——30 fps 的视频可以由 120 Hz 面板重复帧显示。支持自适应刷新率（ARR）的设备还会在同一面板模式内改变 VSync 节奏。实验报告必须分别记录“请求值”与“观察值”（VSync 间隔、显示模式、面板观察值），把“请求 120 Hz”写成“持续 120 Hz”是常见混淆。
-
-决策链：`DisplayModeDirector`（AAOS13 源码核对存在）汇集用户设置、应用请求、可见内容帧率、亮度与 HBM、省电、thermal 与 OEM 配置等多个 vote，生成显示模式与刷新率范围。材料按 Android 17 核对的 `RefreshRateSelector` 在 SurfaceFlinger 内结合 Layer 需求选候选刷新率——AAOS13 树中对应实现是 `RefreshRateConfigs.cpp`，命名不同但分层一致。应用 API 表达的是提示或兼容性要求，不独占控制权。
-
-版本边界：`Surface.setFrameRate()` 自 Android 11（API 30）提供，系统可评估切换模式或采用兼容倍频，暂停更新的 Surface 应撤销不再需要的 frame-rate vote，调用成功也不代表面板已切换。`View.setRequestedFrameRate()`（API 35）与 `Display.hasArrSupport()`（API 36）在 Android 13 上不存在，ARR 还依赖显示硬件、Composer HAL 与 OEM 配置——系统版本到 Android 17 也推不出设备支持 ARR。省电模式常收窄刷新率范围，但“固定限制到 60 Hz”不是所有设备的 SDK 合同。
-
-**Q39: [learning] 应用进程常见线程角色有哪些，点击到显示通常经过哪些执行环节？**
-
-应用进程通常有主线程、硬件加速路径中的 RenderThread、接收远程 Binder 调用的线程池，以及应用创建的后台线程。它们不是每个进程都固定具备的一组线程；点击到屏幕显示也不是单线程串行完成。
-
-常见路径从系统已把输入事件路由到应用窗口开始：InputDispatcher 经输入通道投递事件，应用主线程分发输入并执行回调。需要更新界面时，主线程进行 View 遍历并记录绘制内容。硬件加速场景下，RenderThread 准备并提交渲染工作。之后由 GPU、SurfaceFlinger 和显示合成链路完成可见帧。具体工作会受动画、帧合并、缓存和合成策略影响。
-
-1. **主线程：**运行 Looper，处理生命周期、输入分发、View 测量/布局/绘制记录和应用回调。长时间占用会推迟输入或帧工作。
-2. **RenderThread：**硬件加速路径使用的渲染线程之一，负责消费绘制记录并准备渲染命令。它与 GPU 执行不是同一件事，主线程也不必等待 GPU 完成整帧才继续所有工作。
-3. **Binder 线程：**处理远程进程送来的 Binder 请求或回调。远程 AIDL 方法不保证在主线程执行；实现要按实际线程模型保护共享状态。
-4. **后台线程：**线程池、协程调度器或 HandlerThread 承担耗时工作。协程改变任务组织方式，不会自动加速任务；运行在 `Dispatchers.Main` 的代码仍占用主线程。
-
-定位掉帧时要确认耗时发生在主线程、RenderThread、GPU、SurfaceFlinger 还是显示等待上，不能把“点击回调变慢”和“最终上屏变慢”视为同一指标。

@@ -1,0 +1,2033 @@
+{
+  "files": [
+    {
+      "path": "knowledge-base/01-android/11-音频/01-AOSP音频.md",
+      "validation": "23 题编号连续；原 Q12 合并至音频全链路排查 Q3；跨文件候选待复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q1",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q2",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q3",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q4",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q5",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q6",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q7",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q8",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q9",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q10",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q11",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q3",
+          "validation": "合并到音频全链路排查的 dumpsys 对照；待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q12",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q13",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q14",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q15",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q16",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q17",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q18",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/11-音频/02-音频焦点.md",
+      "review": "reviewed",
+      "validation": "13 题编号连续；5 题迁至 AOSP 音频与应用音频；跨文件候选待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q1",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q2",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q19",
+          "validation": "原样迁入应用音频主题；逐题阅读，跨文件候选待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q20",
+          "validation": "原样迁入应用音频主题；逐题阅读，跨文件候选待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q21",
+          "validation": "原样迁入应用音频主题；逐题阅读，跨文件候选待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q22",
+          "validation": "原样迁入应用音频主题；逐题阅读，跨文件候选待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/11-音频/01-AOSP音频.md#Q23",
+          "validation": "原样迁入应用音频主题；逐题阅读，跨文件候选待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q3",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q4",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q2",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q5",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q6",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q7",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q8",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q9",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q10",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q11",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q12",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q13",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q5",
+          "validation": "逐题阅读；跨文件候选待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/11-音频/03-车机音频与路由.md",
+      "review": "reviewed",
+      "validation": "21 题编号连续；跨目录候选待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q1",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q2",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q3",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q4",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q5",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q6",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q7",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q7",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/02-音频焦点.md#Q5",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q8",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q9",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q10",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q11",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q12",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q13",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q4",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q1",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q14",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q15",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q16",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q17",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q18",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q19",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q20",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q21",
+          "validation": "逐题阅读；跨目录候选待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md",
+      "review": "reviewed",
+      "validation": "12 题编号连续；性能类条目的目录边界待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q1",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q2",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q3",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q4",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q5",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q6",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q7",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q8",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q9",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q10",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q11",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/04-播放链路与延迟.md#Q12",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q12",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q14",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/11-音频/03-车机音频与路由.md#Q8",
+          "validation": "逐题阅读；性能类条目的目录边界待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md",
+      "review": "reviewed",
+      "validation": "19 题编号连续；蓝牙通话、车辆按键及性能类题目待跨主题复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q1",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q2",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q3",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q4",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q5",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q6",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q7",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q8",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q9",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q10",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q11",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q12",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q13",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q14",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q15",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q16",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q17",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q18",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/05-蓝牙音频与缺陷.md#Q19",
+          "validation": "逐题阅读；跨主题路由与事实依据待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/11-音频/06-音频全链路排查.md",
+      "review": "reviewed",
+      "validation": "6 题编号连续；诊断工具目录边界待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q1",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q2",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q3",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q4",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q5",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/11-音频/06-音频全链路排查.md#Q6",
+          "validation": "逐题阅读；诊断工具目录边界待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/01-内存管理.md",
+      "review": "reviewed",
+      "validation": "30 题编号连续；跨主题候选及新版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q1",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q2",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q3",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q4",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q5",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q6",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q7",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q8",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q9",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q10",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q11",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q12",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q13",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q14",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q15",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q16",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q17",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q18",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q19",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q20",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q21",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q22",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q23",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q23",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q24",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q25",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q26",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 28,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q29",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q27",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 30,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q28",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 31,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q29",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        },
+        {
+          "original_number": 32,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/01-内存管理.md#Q30",
+          "validation": "逐题阅读；跨主题候选及新版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md",
+      "review": "reviewed",
+      "validation": "27 题编号连续；跨主题与新版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q1",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q2",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q3",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q4",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q5",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q6",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q7",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q8",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q9",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q10",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q11",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q12",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q13",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q14",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q15",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q16",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q17",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q18",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q19",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q20",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q21",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q22",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q23",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q24",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q25",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q26",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/02-回收与压缩.md#Q27",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md",
+      "review": "reviewed",
+      "validation": "25 题编号连续；跨主题与新版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q1",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q2",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q3",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q4",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q5",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q6",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q7",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q8",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q9",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q10",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q11",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q12",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q13",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q14",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q15",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q16",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q17",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q18",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q19",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q20",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q21",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q22",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q23",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q24",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q25",
+          "validation": "逐题阅读；跨主题与新版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md",
+      "review": "reviewed",
+      "validation": "31 题编号连续；跨主题及版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q1",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q2",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q3",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q4",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q5",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q6",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q7",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q8",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q9",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q10",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q11",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q12",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q13",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q14",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q15",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q16",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q17",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q18",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q19",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q20",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q21",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/12-内存与存储/03-应用内存稳定性.md#Q3",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q22",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q23",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q24",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q25",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q26",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 28,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q27",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 29,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q28",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 30,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q29",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 31,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q30",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 32,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/04-应用内存实践.md#Q31",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md",
+      "review": "reviewed",
+      "validation": "24 题编号连续；跨主题及版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q1",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q2",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q3",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q4",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q5",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q6",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q7",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q8",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q9",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q10",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q11",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q12",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q13",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q13",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q14",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q15",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q16",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q17",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q18",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q19",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q20",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q21",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q22",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q23",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/05-存储与IO.md#Q24",
+          "validation": "逐题阅读；跨主题及版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md",
+      "review": "reviewed",
+      "validation": "27 题编号连续；跨主题与版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q1",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q2",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q3",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q4",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q5",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q6",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q7",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q8",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q9",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q10",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q11",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q12",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q13",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q14",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q15",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q16",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q17",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q18",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q19",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q20",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q21",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q22",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q23",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q24",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q25",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 26,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q26",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 27,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/12-内存与存储/06-应用存储实践.md#Q27",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/01-网络框架.md",
+      "review": "reviewed",
+      "validation": "23 题编号连续；跨主题与版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q1",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q2",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q3",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q4",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q5",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q6",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q7",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q8",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q9",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q10",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q11",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q12",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q13",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q14",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q15",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q16",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q17",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q18",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q19",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q20",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q21",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q22",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q23",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/13-网络与连接/01-网络框架.md#Q9",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md",
+      "review": "reviewed",
+      "validation": "26 题编号连续；跨主题与版本事实待全局复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q1",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 2,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q2",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 3,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q3",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 4,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q4",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q5",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 6,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q6",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q7",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 8,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q8",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 9,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q9",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 10,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q10",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 11,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q11",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 12,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q12",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 13,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q13",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 14,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q14",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 15,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q15",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 16,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q16",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 17,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q17",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 18,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q18",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 19,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q19",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 20,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q20",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 21,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q21",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 22,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q22",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 23,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q23",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 24,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q24",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 25,
+          "review": "retained",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q25",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        },
+        {
+          "original_number": 26,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/13-网络与连接/02-蜂窝与无线.md#Q26",
+          "validation": "逐题阅读；跨主题与版本事实待全局复核"
+        }
+      ]
+    }
+  ]
+}

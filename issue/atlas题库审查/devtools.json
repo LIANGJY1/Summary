@@ -1,0 +1,157 @@
+{
+  "status": "in_progress",
+  "entries": [
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 1,
+      "original_title": "[learning] Git 的整体工作原理是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q1",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 2,
+      "original_title": "[learning] 特性分支合回主干时，git merge 什么时候只做快进（fast-forward），什么时候产生真正的合并提交？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q2",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 3,
+      "original_title": "[learning] 明明可以快进，为什么还要用 git merge --no-ff 强制创建合并提交？代价是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q3",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 4,
+      "original_title": "[learning] git merge --squash 与普通 merge、--no-ff 的结果差在哪里？什么场景适合用它，用它后要注意什么？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q4",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 5,
+      "original_title": "[learning] git cherry-pick 的执行语义是什么？它与 merge、rebase 各自的适用边界在哪？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q5",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 6,
+      "original_title": "[learning] cherry-pick 遇到冲突时的继续与取消操作是什么？一次搬多个提交怎么写？",
+      "review": "reviewed",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q6",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 7,
+      "original_title": "[learning] git rebase 把提交搬到新基点时发生了什么？为什么不能对已推送到共享分支的提交执行？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q7",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 8,
+      "original_title": "[learning] 解决 merge 冲突时，冲突标记中的 ours 与 theirs 各指哪边？为什么在 rebase 中含义相反？",
+      "review": "reviewed",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q8",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 9,
+      "original_title": "[learning] 本地工作区有未提交修改时，怎样安全地执行 git pull 拉取远端更新？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q9",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 10,
+      "original_title": "[learning] git reset 的 --soft、--mixed、--hard 分别回退什么？已推送的提交为什么应该用 git revert 撤销？",
+      "review": "reviewed",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q10",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 11,
+      "original_title": "[learning] git reset --hard 或误删分支后提交“消失”了，怎样用 reflog 找回？哪些改动救不回来？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q11",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 12,
+      "original_title": "[learning] 为什么 checkout 某个提交或标签会进入 detached HEAD？此时产生的提交怎么保住？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q12",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "original_number": 13,
+      "original_title": "[learning] 在 Gerrit 评审流程下，把特性分支的提交合入主干并送审的完整操作是什么？push 到 refs/for/ 与普通 push 的区别在哪？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q13",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/03-clangd.md",
+      "original_number": 1,
+      "original_title": "[learning] clangd 是什么，它靠什么知道用哪套编译参数解析代码？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/03-clangd.md#Q1",
+      "validation": "待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/04-Gradle依赖与缓存.md",
+      "original_number": 1,
+      "original_title": "[learning] kotlin-compiler-embeddable 等依赖下载慢时，怎样手动补 Gradle 缓存？",
+      "review": "modified",
+      "destination": "knowledge-base/07-devtools/04-Gradle依赖与缓存.md#Q1",
+      "validation": "待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/07-devtools/02-AndroidBench.md",
+      "original_number": 1,
+      "original_title": "[learning] Google Android Bench 的任务是怎么构建出来的？它的分数能证明什么、不能证明什么？",
+      "review": "pending_evidence",
+      "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q1",
+      "validation": "数据集、协议版本与生态清单随时间变化；需查官方资料核对"
+    },
+    {
+      "path": "knowledge-base/07-devtools/02-AndroidBench.md",
+      "original_number": 2,
+      "original_title": "[learning] 复现一次 Android Bench 实验要记录什么？为什么换了执行框架，同样的模型分数会变？",
+      "review": "pending_evidence",
+      "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q2",
+      "validation": "数据集、协议版本与生态清单随时间变化；需查官方资料核对"
+    },
+    {
+      "path": "knowledge-base/07-devtools/02-AndroidBench.md",
+      "original_number": 3,
+      "original_title": "[learning] Android Bench 的 verifier 状态有哪些？读 pass@1 和公开排行榜时最容易犯什么错？",
+      "review": "pending_evidence",
+      "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q3",
+      "validation": "数据集、协议版本与生态清单随时间变化；需查官方资料核对"
+    },
+    {
+      "path": "knowledge-base/07-devtools/05-ACP.md",
+      "original_number": 1,
+      "original_title": "[learning] ACP（Agent Client Protocol）是什么？",
+      "review": "pending_evidence",
+      "destination": "knowledge-base/07-devtools/05-ACP.md#Q1",
+      "validation": "数据集、协议版本与生态清单随时间变化；需查官方资料核对"
+    }
+  ]
+}

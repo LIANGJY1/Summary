@@ -10,14 +10,7 @@ volatile 适合发布独立状态、版本号或停止标志。若更新依赖�
 
 **Q2: [learning] volatile 的可见性在底层怎样实现？内存屏障起什么作用？**
 
-volatile 的可见性来自实现层对指令重排的限制：HotSpot 参考模型在 volatile 读写前后插入内存屏障，禁止特定方向的指令跨越屏障重排，并使屏障前的写对屏障后的读可见。四种屏障按位置分工：
-
-- StoreStore → volatile 写之前，保证之前的普通写先完成。
-- StoreLoad → volatile 写之后，保证 volatile 写对后续读立即可见。
-- LoadLoad → volatile 读之前，约束读与读的顺序。
-- LoadStore → volatile 读之后，防止后续写越过 volatile 读。
-
-屏障插入策略是实现层参考模型，具体指令随处理器架构而变：x86-64 的内存模型强，多数屏障是空操作，只有 StoreLoad 需要真实指令；弱内存序架构（如部分 ARM）则每类屏障都可能生成实际指令。在 Java 语义层，不必依赖屏障细节——volatile 的可见性与顺序保证由 happens-before 规则定义，屏障只是它的实现手段。依据：JSR-133 与 HotSpot 实现口径（JSR-133 Cookbook 的屏障建议表）。
+`volatile` 的可见性与顺序语义由 Java 内存模型定义：对同一 volatile 字段的写，与后续对该字段的读建立同步关系。编译器和虚拟机必须据此约束重排，并在需要时生成处理器内存屏障；具体屏障与机器指令取决于 JVM 和处理器架构。应用代码应依赖 happens-before 规则，不应依赖某种 CPU 上的屏障序列。
 
 **Q3: [learning] 双重检查锁定的单例为什么要求实例字段使用 volatile？**
 
@@ -40,9 +33,9 @@ volatile 的可见性来自实现层对指令重排的限制：HotSpot 参考模
 
 平台线程通常映射到操作系统线程。虚拟线程由 JVM 调度，可用较低资源成本承载大量以阻塞等待为主、彼此独立的任务。虚拟线程不是更快的 CPU 执行器，也不会增加处理器并行能力。
 
-虚拟线程适合“一个请求一条线程”式阻塞代码，但仍需限制数据库连接、文件描述符、远端配额等稀缺资源。长时间持有监视器执行阻塞操作、依赖固定线程身份或大量 ThreadLocal 数据，都可能削弱收益。Android 运行时是否提供某项新 JDK 并发能力，应按目标 Android 版本和公开 API 核对，不能只看桌面 JDK 版本。
+虚拟线程适合“一任务一线程”的阻塞式代码，但仍需限制数据库连接、文件描述符和远端配额等稀缺资源。JDK 21–23 中，虚拟线程在特定 `synchronized` 阻塞场景会被固定（pin）到载体线程；JDK 24 的 JEP 491 消除了这类监视器导致的固定；原生调用等场景仍可能固定载体线程。ThreadLocal 中大量线程级状态也可能增加资源占用。
 
-实现层面，平台线程与操作系统线程是 1:1 映射：Thread 对象由 JVM 通过 pthread_create（Linux）或 CreateThread（Windows）落到内核线程，调度由内核抢占式管理。JDK 21 起 Thread 还提供 ofPlatform 与 ofVirtual 工厂，按命名、守护属性等配置直接创建两类线程。
+平台线程由 JVM 调度并映射到操作系统线程；虚拟线程由 JVM 调度，阻塞等待时通常可卸载其载体线程，使少量平台线程承载大量虚拟线程。JDK 21 起虚拟线程成为正式特性，可通过 `Thread.ofVirtual()` 或执行器创建。具体线程创建和调度实现不属于 Java 语言规范保证。
 
 **Q6: [learning] Java ThreadLocal 如何为不同线程保存各自的值？**
 
@@ -84,7 +77,7 @@ JMM 常用“主内存与工作内存”的抽象来描述这套约束：每个�
 
 **Q10: [learning] AQS 为什么能支撑锁、Semaphore 和 CountDownLatch？FIFO 队列是否保证公平？**
 
-AQS（AbstractQueuedSynchronizer）把“同步状态”和“等待线程管理”分开。子类用一个原子 int 表示状态，并实现获取或释放状态的判定。AQS 负责入队、阻塞、唤醒，以及独占或共享模式的通用机械过程。
+AQS（AbstractQueuedSynchronizer）提供同步状态与等待队列的框架。子类定义状态含义以及线程获取、释放状态的条件；AQS 提供独占或共享获取、排队与唤醒等通用机制。它不是所有并发工具的强制底层实现，具体同步器按自身语义选择实现方式。
 
 1. **独占模式：**同一时刻通常只有一个线程获取成功，ReentrantLock 是典型使用者。
 2. **共享模式：**多个线程可同时获取，Semaphore 和 CountDownLatch 可用状态表示许可或剩余计数。

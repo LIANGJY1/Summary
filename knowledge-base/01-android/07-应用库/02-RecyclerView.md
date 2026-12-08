@@ -125,7 +125,7 @@ ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测�
 
 **Q8: [learning] ItemAnimator 的四类动画分别在何时触发？为什么 notifyItemChanged 默认会出现闪烁？**
 
-布局第三步对比预布局与真布局两轮记录的视图信息，把差异分成四类交给 ItemAnimator：消失（animateDisappearance）、出现（animateAppearance）、持续（animatePersistence）和变更（animateChange）。notifyItemChanged 触发变更动画时，默认的 DefaultItemAnimator 为变更条目创建新 ViewHolder，旧 holder 淡出、新 holder 淡入，视觉上就是一次闪烁。
+布局第三步对比布局前后的视图信息，把差异分成消失、出现、持续和变更四类交给 ItemAnimator。在满足变更动画条件且新旧 holder 不同时，DefaultItemAnimator 对旧视图淡出、新视图淡入，可能产生闪烁；并非每次 notifyItemChanged 都会出现两个 holder。
 
 四类动画的来源如下：
 
@@ -147,7 +147,7 @@ ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测�
 
 **Q9: [learning] 自定义 LayoutManager 的最小契约是什么？onLayoutChildren 为什么必须幂等？**
 
-LayoutManager 唯一的抽象方法是 generateDefaultLayoutParams。最小闭环还要实现 onLayoutChildren（从 Recycler 取视图并摆放），以及 canScrollVertically 或 canScrollHorizontally 与对应的 scrollVerticallyBy 或 scrollHorizontallyBy（返回实际消耗的像素）。onLayoutChildren 在预布局、真布局和自适应测量时会被多次调用，所以必须每次从锚点重算，不能在方法内累积状态。
+LayoutManager 唯一的抽象方法是 generateDefaultLayoutParams。要展示条目还需实现 onLayoutChildren；需要滚动时，再实现对应方向的 canScroll 和 scrollBy，并返回实际消耗的像素。onLayoutChildren 可能在预布局、真布局和测量中多次调用，应按当前状态和锚点计算，避免重复累积偏移。
 
 按职责，契约有六条：
 
@@ -181,7 +181,7 @@ ConcatAdapter 的默认配置 Config.DEFAULT 是 isolateViewTypes 为 true、sta
 
 共享 `RecycledViewPool` 按整数 viewType 复用 holder，不知道 holder 所属 Adapter。因此只有 ViewHolder 结构和绑定规则能够交叉复用时，多个横向列表才应共享池。
 
-1. **类型划分**：只差文案、图片或按钮状态的条目可共用一个 viewType。结构不同或绑定契约不同的条目必须区分。
+1. **类型划分**：只差文案、图片或按钮状态的条目可共用一个 viewType。结构不同或绑定契约不同的条目必须区分。还要检查 holder 中的监听器和回调是否错误捕获了创建它的 Adapter。
 2. **绑定与容量**：Pool 命中后通常仍需 bind 以清理和设置 holder 状态。`setMaxRecycledViews()` 只增加上限，不预先创建 holder。按同屏子列表数与每个子列表的可见卡片数估算容量，再用 trace 和内存验证。
 3. **分离回收**：结构一致的 Adapter 可共用 `setRecycledViewPool(sharedPool)`。`LinearLayoutManager.setRecycleChildrenOnDetach(true)` 会在 detach 时回收 child，也会改变图片或播放器资源清理时机，需结合页面生命周期验证。
 4. **共享副作用**：多个 Adapter 会共用按 viewType 统计的 create/bind 历史耗时。这些值影响预取预算。Adapter 创建成本相差很大时会相互影响。按颜色或角标等业务状态拆成许多类型会使回收池分散、增加重新创建。
@@ -195,7 +195,7 @@ GapWorker 不是后台线程。它把预取任务投进主线程队列，并根�
 3. **定位剩余卡顿**：预取切片正常但 `RV OnLayout` 或 framework measure/layout 仍长时，检查 item 尺寸、布局结构和图片是否触发 `requestLayout()`。
 4. **嵌套列表预取**：`setInitialPrefetchItemCount()` 只影响嵌套 RecyclerView 首次进入视口前的初始预取，数量应接近初始可见 item 数。设大只会增加 bind 和对象，不会直接提高流畅度。
 5. **缓存容量**：增大 `setItemViewCacheSize()` 可减少短距离回滑的 bind，但会持有更多对象引用。先看 create/bind、内存与 GC 数据再决定。
-6. **版本限制**：RecyclerView 1.4.0 要求 `compileSdk >= 35`，在 API 35+ 上滚动时会调用 `View.setFrameContentVelocity()` 参与平台刷新率策略，AAOS 13 无该平台 API。Android 17 的 DeliQueue 只改变消息入队锁竞争，不改变 GapWorker 使用主线程的事实。
+6. **版本限制**：RecyclerView 1.4.0 要求 `compileSdk >= 35`，在 API 35+ 上滚动时会调用 `View.setFrameContentVelocity()` 参与平台刷新率策略；AAOS 13 没有该平台 API，但不影响 GapWorker 的主线程预取机制。
 
 **Q13: [learning] 纵向 Feed 里嵌横向卡片列表时应怎样配置容器，setHasFixedSize(true) 的确切语义是什么？**
 

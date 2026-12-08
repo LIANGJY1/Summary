@@ -6,7 +6,7 @@
 
 ### 第一章 APM 工具选型
 
-**Q1: [learning] 应用上线后的性能问题由哪四类工具能力分层处理？为什么客户端 APM、官方信号、线下诊断和 Benchmark 不能互相替代？**
+**Q1: [learning] 上线性能问题排查中四类工具如何分工？**
 
 四类能力按采集位置、运行阶段和证据深度互补：客户端 APM 覆盖大量真实设备但受权限与采样预算限制，官方信号口径稳定但服从版本与数据可见性限制，线下诊断证据深但只覆盖可复现场景，Benchmark 擅长改动前后对比但不能代表线上分布。选型的分类依据是这四项差异，不能按“都能看性能”合并。
 
@@ -17,22 +17,13 @@
 
 典型协作链路是：线上指标发现“哪个版本、页面、设备群在变差”并筛出样本，线下工具把一个样本展开到线程、调用栈与系统时间线定位原因，Benchmark 用同一实验验证修复，最后回到线上指标确认真实用户分布改善。两个常被忽略的边界：Android vitals 只覆盖 Play 认证设备上从 Play 安装且同意共享数据的用户。设备上的 Android 平台版本与应用内 APM SDK 版本要分别记录，升级 SDK 不会改变 framework 与内核实现，反之亦然。
 
-**Q2: [learning] Matrix、KOOM、Booster、LeakCanary 这类三方库应该按什么维度选型？“README 写支持某 API 级别”能证明什么？**
+**Q2: [learning] 三方 APM 的兼容声明应如何验证？**
 
-选型维度是采集位置：它在哪个层面拿到信号，决定了能看到什么、风险在哪里。“支持 API 37”这类声明只证明框架维护者覆盖了其公开测试范围，不能推导出上层工具的某个具体能力在目标 ROM 上可用。
-
-按采集位置分四类：
-
-- **进程内探针**：Matrix、KOOM、LeakCanary、btrace 在 App 进程内拿方法、Looper、堆、线程、I/O 线索，看不到系统全局因果。
-- **构建期改写**：Booster 与 Matrix 的 Gradle 插件在编译期检查或改写字节码，回答“代码里存在什么调用”，回答不了“线上执行了多少次、多慢”。
-- **研发侧工具箱**：DoKit、BlockCanary 一类适合开发测试现场，不做生产采样与聚合。
-- **可观测性平台**：Firebase Performance、Measure 负责上传、聚合与会话关联，不替代本地源码级定位。
-
-版本声明要拆开读。Matrix 的 Gradle 插件 README 仍声明支持 AGP 3.5/4.0/4.1，而旧 Transform API 自 AGP 8.0 起已移除（材料口径），用 AGP 8/9 的项目要选已迁移的 fork 或自行迁移到 Instrumentation/Scoped Artifacts API。KOOM 的 Java 模块声明 API 21+，Native/Thread 模块限 API 24+ 与 arm64-v8a，其 fork dump（暂停 VM、fork 子进程 dump 后恢复父进程）把冻结缩到 20 ms 量级是项目测量结果而非设备保证。KOOM Native 用“分配元数据 + 保守扫描”找不可达分配块，漏报由形似指针的值造成，它不能替代检测越界和 use-after-free 的 ASan/HWASan。组合使用还要防四件事：开销叠加（探针、Hook、unwind、dump 各自耗资源）、Hook 链冲突（两个库改写同一符号时链顺序与递归保护互相破坏）、数据缺共同主键（session 与时间源不统一就无法关联）、监控不可关闭。接入前把远程开关、采样率和失败降级写进清单，用目标低端机实测开销，不引用上游百分比。
+版本声明只说明上游公开测试或构建范围，不保证某个子模块在目标 ROM、ABI 与构建插件组合上可用。先固定精确 artifact、版本和需要的功能，再检查该模块的运行实现、native ABI、构建插件依赖及设备限制。Matrix 的 Gradle 插件 README 仍声明支持 AGP 3.5/4.0/4.1，而旧 Transform API 自 AGP 8.0 起已移除（材料口径），用 AGP 8/9 的项目要选已迁移的 fork 或自行迁移到 Instrumentation/Scoped Artifacts API。KOOM 的 Java 模块声明 API 21+，Native/Thread 模块限 API 24+ 与 arm64-v8a，其 fork dump（暂停 VM、fork 子进程 dump 后恢复父进程）把冻结缩到 20 ms 量级是项目测量结果而非设备保证。KOOM Native 用“分配元数据 + 保守扫描”找不可达分配块，漏报由形似指针的值造成，它不能替代检测越界和 use-after-free 的 ASan/HWASan。组合使用还要防四件事：开销叠加（探针、Hook、unwind、dump 各自耗资源）、Hook 链冲突（两个库改写同一符号时链顺序与递归保护互相破坏）、数据缺共同主键（session 与时间源不统一就无法关联）、监控不可关闭。接入前把远程开关、采样率和失败降级写进清单，用目标低端机实测开销，不引用上游百分比。
 
 ### 第二章 Firebase Performance
 
-**Q3: [learning] Firebase Performance 的 _app_start 从什么时刻计到什么时刻？为什么它不能当进程启动或首屏完整耗时用？**
+**Q3: [learning] Firebase `_app_start` 测量什么？**
 
 `_app_start` 的起点是 Firebase 首个类的早期 class-load（类加载）近似时间，终点是第一个 Activity 的 `onResume()`。SDK 内部把这条 trace 记为 `_as`，计时使用单调时钟 `elapsedRealtime`（按设备启动后经过时间递增，不受修改系统时间影响）。它是“SDK 可见的启动区间”，不是进程启动或首屏耗时。
 
@@ -42,7 +33,7 @@
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q3 -->
 
-**Q4: [learning] Firebase 自动 screen trace 的 slow/frozen frame 阈值和汇总口径是什么？为什么 120 Hz 设备上的卡顿可能被低估？**
+**Q4: [learning] Firebase 自动 screen trace 怎样统计卡帧？**
 
 自动 screen trace 的单帧分类是固定 60 Hz 阈值：slow frame 耗时大于 16 ms，frozen frame 大于 700 ms（SDK `22.0.6` 的常量）。控制台的汇总百分比也不是“慢帧数除以总帧数”，而是 screen instance 占比——slow frame 超过该 screen instance 总帧数 50% 的 screen instance 占比，frozen frame 超过 0.1% 的占比。screen instance 指一次 Activity 或 Fragment 展示区间，不是一帧。
 
@@ -52,7 +43,7 @@
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q4 -->
 
-**Q5: [learning] 接入 Firebase Performance 时，为什么关掉运行时采集仍可能继续执行构建期插桩？两套开关分别怎么配？**
+**Q5: [learning] Firebase Performance 的构建插桩与运行采集如何分别开关？**
 
 构建期与运行期是两套独立开关：Gradle 插件在构建期对受支持的网络库和 `@AddTrace` 做字节码插桩，运行时 SDK 在进程中记录、采样、暂存并上传——只关闭其中一套，另一套照常工作。经常出现的误会是用 Manifest 元数据关了采集，却让 debug 构建继续插桩。
 
@@ -63,7 +54,7 @@
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q5 -->
 
-**Q6: [learning] Firebase Performance 记录到的事件为什么不一定出现在控制台？采样、限流、时效与告警门槛各怎么影响解读？**
+**Q6: [learning] Firebase Performance 为什么会漏报或延迟显示？**
 
 端侧采样、设备限流、批量上传和服务端处理都会减少最终样本，控制台分布只代表“被捕获并被接受的事件”。官方 troubleshooting 的限流口径是：code trace 与 network request trace 合计每台设备每 10 分钟最多发送 300 个事件。SDK 还会通过 Remote Config 获取动态采样率随机选择设备。启用 BigQuery 集成会提高 network trace 上限，但仍不是全量。
 
@@ -77,7 +68,7 @@
 
 <!-- 来源：04-reliability/02-stability-and-crash.md · Q4 -->
 
-**Q7: [learning] Crashlytics 的 Crash-Free Users 与 Crash-Free Sessions 怎么定义？解读时有哪些陷阱？**
+**Q7: [learning] Crashlytics 的 Crash-Free Users 与 Sessions 怎样解释？**
 
 Crashlytics 官方《Understand crash-free metrics》把 user 定义为设备上的单个应用安装，把 session 定义为连续使用时段；两个指标只纳入 fatal 事件。Crash-Free Users 为观察期内未发生 fatal 的安装实例比例，Crash-Free Sessions 为未以 fatal 结束的会话比例。它们分别回答“用户观察期内是否遇到崩溃”与“一次会话能否完成”。
 
@@ -92,7 +83,7 @@ Crashlytics 官方《Understand crash-free metrics》把 user 定义为设备上
 
 ### 第三章 商业 APM 选型
 
-**Q8: [learning] 选型 Sentry、APMPlus、Bugly 这类商业 APM 时，为什么功能清单不足以形成验收结论？以 Sentry 的 UI profiling 为例说明版本分支风险。**
+**Q8: [learning] 商业 APM 选型应怎样做验收？**
 
 商业平台的能力随版本、合同与部署形态变化，同一产品不同制品线的边界也不同——功能清单是供应商承诺，验收要用项目实际拿到的 artifact 和构造样本做 PoC。通用评审维度至少包括：SDK 覆盖（Android 版本、targetSdk、ABI、主流网络库）、SDK 自身开销（crash、启动、线程、包体）、符号化与样本还原率、远程采样与 kill switch、数据所有权与删除 SLA、16 KB ELF/ZIP 对齐、退出导出成本。
 
@@ -104,7 +95,7 @@ Bugly 的教训是制品线要拆开：普通版 Android changelog 停在 `3.4.4
 
 ### 第一章 Matrix
 
-**Q9: [learning] Matrix 2.1.0 的 Gradle 插件为什么在 AGP 8+ 工程无法工作？评估 Matrix 时运行时模块和构建插件为什么要拆开？**
+**Q9: [learning] Matrix 2.1.0 插件为何不能用于 AGP 8+？**
 
 AGP 8.0 删除了整个 `com.android.build.api.transform` 包，而 Matrix 2.1.0 的构建插件仍继承 `Transform`、把 `android` extension 强转为旧 `AppExtension`，并依赖 `BaseVariant`、`DexArchiveBuilderTask` 等未承诺兼容的内部 API——切换到 task injection 也不足以支持 AGP 8，官方仓库没有迁移到新 Instrumentation API 的实现。官方 README 只声明插件可配合 AGP 3.5.0/4.0.0/4.1.0。Maven Central 的 `matrix-android-lib` 最新正式版停在 2.1.0（2023-03），公开维护明显放缓。
 
@@ -114,7 +105,7 @@ AGP 8.0 删除了整个 `com.android.build.api.transform` 包，而 Matrix 2.1.0
 
 ### 第二章 TraceCanary
 
-**Q10: [learning] Trace Canary 的方法调用树报告依赖哪两份映射文件？插桩失效时报告会出现什么“假象”？**
+**Q10: [learning] Trace Canary 如何用映射文件还原方法树？**
 
 依赖两份职责不同的文件：构建期 `MethodCollector` 为选中方法分配整数 ID 并写出 `methodMapping.txt`（方法 ID 到方法签名的映射），服务端还需要 R8 mapping（混淆前后名称映射）才能还原最终符号。缺任一份，整数方法栈就还原不成可读调用树。mapping 与 APK 构建不匹配时会还原成错误的方法名。
 
@@ -124,7 +115,7 @@ AGP 8.0 删除了整个 `com.android.build.api.transform` 包，而 Matrix 2.1.0
 
 ### 第三章 Btrace
 
-**Q11: [learning] btrace 3.0 用“运行时 Hook + 同步抓栈”采集方法栈——为什么调小 -sampleInterval 也不能保证固定周期采样？-m 参数最常见的误解是什么？**
+**Q11: [learning] btrace 3.0 的 `-sampleInterval` 和 `-m` 分别是什么？**
 
 btrace 3.0 已删除 2.0 的编译期全量插桩，改为 ShadowHook 与 JNI Hook 拦截一批高频或可能阻塞的 ART 路径（对象分配、JNI 调用、Monitor 锁、GC、`Object.wait()`、`Unsafe.park()`），Hook 点在目标线程上同步抓栈、只保存 `ArtMethod*` 与轻量信息——样本只在经过 Hook 点时产生。因此 `-sampleInterval`（默认 1,000,000 ns，即 1 ms）是同一线程两次同步抓栈之间的最小间隔，不会启动严格每 1 ms 唤醒的定时采样器。线程在两次 Hook 之间执行的短方法不会被记录，长期阻塞在未覆盖入口的线程也可能没有样本。最终 Perfetto 里的 slice 由样本与 Hook 上下文重建，不能当每个方法精确的 enter/exit 计时。
 
@@ -132,7 +123,7 @@ btrace 3.0 已删除 2.0 的编译期全量插桩，改为 ShadowHook 与 JNI Ho
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q10 -->
 
-**Q12: [learning] btrace 的开源 Android 产物为什么不能直接接入 Android 17 / API 37 生产项目？维护 source fork 至少要验收什么？**
+**Q12: [learning] 维护 btrace fork 要验收哪些兼容性？**
 
 因为它 Hook 并解析 ART 私有实现且没有公开 ABI 承诺，预编译产物也不满足 16 KB 对齐。落到具体机制：核心方法采样解析旧的 `art::StackVisitor::WalkStack<CountTransitions::kNo>(bool)` C++ 符号。AAOS13 的 `art/runtime/stack.h` 中该成员模板已是"单模板参数 `CountTransitions` + bool 参数"的形态，材料称 Android 17 又给 `WalkStack` 增加了第二个模板参数、新旧 mangled symbol 不同——符号解析失败时 `StackVisitor::init()` 返回 false，方法采样整体失效。随包 `librheatrace.so` 与 `libc++_shared.so` 的 ELF LOAD 段对齐为 4 KB（`212`），不满足 16 KB 环境要求的 `214`。
 
@@ -148,7 +139,7 @@ btrace 3.0 已删除 2.0 的编译期全量插桩，改为 ShadowHook 与 JNI Ho
 
 ### 第四章 BlockCanary
 
-**Q13: [learning] BlockCanary 检测主线程卡顿的采样窗口是怎么安排的？为什么阈值内前段的热点可能完全错过？**
+**Q13: [learning] BlockCanary 如何采样主线程卡顿？**
 
 采样不是从 dispatch 开始就固定间隔抓栈：第一次 Printer 回调记录 wall time 与主线程 CPU time 并启动 sampler，首次采样被安排在 `threshold × 0.8` 时刻，之后按 dump interval（默认等于阈值）重复抓栈，dispatch 结束时按 wall time 判定是否超阈值。举例：阈值 1000 ms、自定义间隔 300 ms 时，一次持续 1200 ms 的 dispatch 只在约 800 ms 和 1100 ms 两个时间点采样——前 200 ms 的真实热点可能完全错过。若时间窗内没有栈样本，原实现不会生成 `BlockInfo`。
 
@@ -160,7 +151,7 @@ btrace 3.0 已删除 2.0 的编译期全量插桩，改为 ShadowHook 与 JNI Ho
 
 ### 第一章 LeakCanary
 
-**Q14: [learning] LeakCanary 判定一个对象“泄漏”的流程是什么？为什么“等待期和 GC 后仍被保留”不等于“永远无法释放”？**
+**Q14: [learning] LeakCanary 如何判定对象被保留？**
 
 流程四步（按 LeakCanary 2.14 材料口径）：
 
@@ -175,7 +166,7 @@ btrace 3.0 已删除 2.0 的编译期全量插桩，改为 ShadowHook 与 JNI Ho
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q13 -->
 
-**Q15: [learning] LeakCanary 2.14 默认自动观察哪几类对象？为什么 Service watcher 被列为高版本验证重点？**
+**Q15: [learning] LeakCanary 默认观察哪些对象？Service watcher 有何限制？**
 
 `AppWatcher.appDefaultWatchers()` 默认安装四组 watcher：Activity（`onDestroy()` 完成）、Fragment 与 ViewModel（`onDestroy()`、fragment view 的 `onDestroyView()`、`onCleared()`）、root view（从 WindowManager 脱离）、Service（`onDestroy()` 后 system_server 收到 `serviceDoneExecuting()`）。“默认观察 View”不能推广成“所有 detached View 都会被扫一遍”——Fragment view 来自 Fragment 生命周期，root view 来自对 WindowManager 根 View 的监听，普通子 View 没有统一生命周期，业务仍要在明确终点自行调用 `expectWeaklyReachable()`。
 
@@ -183,7 +174,7 @@ Service watcher 是重点，因为它依赖 framework 私有实现：反射 `Act
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q14 -->
 
-**Q16: [learning] LeakCanary 把泄漏分为 Application Leak 与 Library Leak 的依据是什么？给自家问题挂 matcher 会造成什么后果？**
+**Q16: [learning] LeakCanary 的 matcher 如何影响泄漏分类与测试？**
 
 依据是 `ReferenceMatcher`：命中已知系统或第三方依赖引用模式的是 Library Leak（应用按正常 API 使用时仍受系统/依赖 bug 影响，修复权可能不在应用侧，但内存仍被占用），没有命中的按 Application Leak 报告——多数 suspect reference 可由应用控制。matcher 是“某条引用在指定版本与设备条件下如何分类”的规则，不删除 heap 中的对象，但会改变分类结果和路径搜索。
 
@@ -193,7 +184,7 @@ Service watcher 是重点，因为它依赖 framework 私有实现：反射 `Act
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q15 -->
 
-**Q17: [learning] 为什么 LeakCanary 的完整能力（自动 dump、分析、通知）只能进 debug 变体？线上要用 heap 分析时要处理哪些问题？**
+**Q17: [learning] LeakCanary 的生产环境 heap 分析有哪些边界？**
 
 官方要求 `leakcanary-android` 用于 debuggable 构建，非 debuggable 进程初始化默认抛错，以便尽早暴露误接入。完整能力的成本是结构性的：heap dump 会暂停被测进程并把当时 Java 堆写入文件，文件可能包含字符串、URL、token、业务对象，体积可达数十到数百 MB。Shark 分析还要消耗 CPU、内存、I/O 与电量。`stripHeapDump` 把 primitive array 内容归零，能降低字符串暴露，但不等于文件已匿名化。
 
@@ -203,7 +194,7 @@ Service watcher 是重点，因为它依赖 framework 私有实现：反射 `Act
 
 ### 第二章 KOOM
 
-**Q18: [learning] KOOM 的 java/native/thread leak 三个模块各判定什么？公共版本的 API 与 ABI 门槛怎么限制接入？**
+**Q18: [learning] KOOM 的 Java、Native 与 Thread leak 模块分别检测什么？**
 
 三个模块的判定口径不同：
 
@@ -217,7 +208,7 @@ fork 依赖的私有符号在平台侧确实存在：KOOM fast dump 解析 `liba
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q17 -->
 
-**Q19: [learning] KOOM 用 fork 子进程写 Hprof 来降低主进程停顿——为什么诊断动作本身仍可能加速进程退出？自动路径产出的 Hprof 会脱敏吗？**
+**Q19: [learning] KOOM fork dump 会带来哪些资源与隐私风险？**
 
 fork dump 的顺序是暂停 ART、调用 `fork()`、恢复父进程、由子进程写 Hprof。copy-on-write 让子进程创建时不复制整块堆，主进程停顿因此缩短。但父子进程随后修改的页面仍会各自增加物理内存，子进程还要消耗 CPU、文件 I/O 与磁盘——在可用内存已经很低的场景（正是触发 dump 的场景），诊断动作本身可能失败或加快进程退出。这是“降低停顿”与“消除资源风险”的区别，接入方要为 dump 失败、子进程被杀、磁盘不足设计降级。
 
@@ -229,7 +220,7 @@ Hprof 的答案是否定的：自动路径调用 `ForkJvmHeapDumper`，产出原
 
 ### 第一章 DoKit
 
-**Q20: [learning] DoKit 的“断网”“超时”与 Mock 模式为什么都会先发出真实请求？哪些接口绝对不能用它们测试？**
+**Q20: [learning] DoKit 的网络故障与 Mock 模式会不会发送真实请求？**
 
 因为它们的实现位置在 OkHttp network interceptor：`DokitWeakNetworkInterceptor` 的断网与超时模式都先执行 `chain.proceed(chain.request())` 让真实请求出网，真实请求成功后才丢弃响应内容、构造 HTTP 400 返回给应用（超时模式先 sleep 再发真实请求）。`DokitMockInterceptor` 同样先执行原请求，命中本地规则后再向 Mock 平台发第二个请求、用平台数据替换应用最终收到的响应。Mock 发生在真实请求之后，不是请求发出前的短路。
 
@@ -239,7 +230,7 @@ Hprof 的答案是否定的：自动路径调用 `ForkJvmHeapDumper`，产出原
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q19 -->
 
-**Q21: [learning] DoKit 性能浮窗的 FPS、CPU、内存、卡顿读数各来自什么数据源？为什么浮窗数值不能当版本级性能结论？**
+**Q21: [learning] DoKit 性能浮窗的数据为何只能作线索？**
 
 四个读数的来源与缺陷各不相同，共同点是“线索级精度”：FPS 统计的是每秒收到的 `Choreographer.FrameCallback` 回调数，主线程上的 Handler 任务每 1000 ms 读取并清零计数，上限取屏幕刷新率——而统计任务也在主线程，主线程堵塞时“一秒窗口”会延后且代码不按真实经过时间归一化，内置健康体检路径还会把上限压到 60，丢失高刷信息。CPU 每 500 ms 执行一次 `top -n 1` 再把 `%CPU` 除以核数，`top` 输出格式不属于 SDK 兼容契约且算法与其他工具未必一致。内存每 500 ms 读 `Debug.getMemoryInfo()` 的 totalPss，PSS 是采样时刻的驻留值，不指向具体对象。卡顿监控阈值固定 200 ms、堆栈从 300 ms 后开始按 300 ms 间隔采样——200–300 ms 已越阈值但没采到栈的事件会被丢弃，一份堆栈只代表某个采样时刻。
 
@@ -249,7 +240,7 @@ Hprof 的答案是否定的：自动路径调用 `ForkJvmHeapDumper`，产出原
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q20 -->
 
-**Q22: [learning] 在 API 37 工程里接入 DoKit 3.7.11 有哪些硬边界？Release 隔离最终以什么为准？**
+**Q22: [learning] DoKit 3.7.11 接入与 Release 隔离如何验收？**
 
 3.7.11 公开维护停在 2023 年，接入 API 37 工程前要先接受四条硬边界：其一，`dokitx-plugin` 在 `DoKitPlugin.kt` 里走 AGP 8.0 已移除的 Transform API（`registerTransform()`），AGP 8+ 不能加载，且它只按顶层 task 名判断 release 变体、聚合构建时可能误判。其二，运行时 `HandlerHooker` 反射 `ActivityThread.currentActivityThread`、`mH`、`Handler.mCallback`（AAOS13 源码同样存在这些成员，但无兼容承诺），并在 Android 12+ 跳过 SandHook 全局 hook（源码注明会崩溃）——hook 失败是静默的，只打日志。其三，库 manifest 声明 targetSdk 31 与悬浮窗、存储、电话、相机、前台服务等权限，合并进宿主后要按 target 37 重审（Android 14 起录屏前台服务需要 `FOREGROUND_SERVICE_MEDIA_PROJECTION` 权限而库未声明）。其四，运行时默认 `ENABLE_UPLOAD=true` 会出站上传应用信息，必须显式 `disableUpload()` 并抓包核对测试包流量，可选模块 `dokitx-pthread-hook` 还传递 Matrix 2.0.2 的 4 KB 对齐 `.so`，不满足 16 KB。
 
@@ -257,7 +248,7 @@ Release 隔离分两层验收。依赖层：`dokitx-no-op` 只提供空实现 AP
 
 ### 第二章 Measure APM
 
-**Q23: [learning] Measure APM 在 Android 17 上支持 OOM 自动 heap dump 吗？它的会话与采集模型有哪些边界？**
+**Q23: [learning] Measure APM 的 Android 端能力有哪些版本边界？**
 
 不支持。稳定版 `0.19.0` 仍以 compileSdk 36 构建，`ProfileCollector` 只注册 `TRIGGER_TYPE_APP_FULLY_DRAWN` 与 `TRIGGER_TYPE_ANR` 两种 `ProfilingTrigger`。Android 17 新增的 OOM、冷启动等 trigger 尚未接入 SDK，看板出现 `profile` 附件不能宣传为“已支持 OOM 自动 heap dump”。平台侧背景：`ProfilingManager` 是 API 35 引入、trigger 从 API 36 起可注册，AAOS13（API 33）的源码树中不存在这套 API。
 
@@ -265,7 +256,7 @@ Release 隔离分两层验收。依赖层：`dokitx-no-op` 只提供空实现 AP
 
 ### 第三章 Collie
 
-**Q24: [learning] Collie 的 FPS、"ANR"、启动与泄漏监控里有哪些口径陷阱？为什么这些实现只能当反例教学？**
+**Q24: [learning] Collie 的性能监控实现有哪些口径陷阱？**
 
 Collie 用很少的代码拼出第一批信号，但它的信号是 SDK 自定规则推断的近似值，不是系统定义的指标，反例集中在口径命名与实现方式两类：
 
@@ -280,7 +271,7 @@ Collie 用很少的代码拼出第一批信号，但它的信号是 SDK 自定�
 
 ### 第四章 GodEye 与 Rabbit
 
-**Q25: [learning] 评估 AndroidGodEye、Rabbit 这类历史开源 APM 要看哪四个维度？把它们的旧能力迁到现代 Android 时怎么映射？**
+**Q25: [learning] 迁移 AndroidGodEye、Rabbit 等旧 APM 应检查什么？**
 
 四个维度决定“仓库里有这个功能”是否等于“能在现代工程里用”：信号语义（采到的是系统定义指标还是 SDK 自推近似值）、运行开销（是否在主线程反射、抓栈、主动 GC）、构建兼容性（Gradle 插件是否依赖已删除的 Transform API 或 AGP 内部类）、维护证据（固定 commit、compileSdk/targetSdk 与发布记录）。AndroidGodEye 的分层与浏览器看板值得借鉴但其构建链停在 AGP 3.2.1。Rabbit 的统一研发入口有价值，但它的插件直接调用 `registerTransform()` 与 `com.android.build.api.transform.*`——AGP 8.0 删除该 API 后没有兼容入口。
 

@@ -1,0 +1,109 @@
+{
+  "status": "directory_reviewed",
+  "entries": [
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 1,
+      "original_title": "[learning] 在新构建或关键改动后，冒烟测试覆盖什么，为什么不能替代完整回归测试？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q1",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 2,
+      "original_title": "[learning] 单元测试是什么，有哪些核心特点？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q2",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 3,
+      "original_title": "[learning] Android 单元测试应隔离哪些依赖，什么时候需要改用集成测试？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q3",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 4,
+      "original_title": "[learning] JUnit 4 的 @Test、生命周期注解和断言各自负责什么？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q4",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 5,
+      "original_title": "[learning] Mock、Spy 和依赖注入分别解决什么问题，测试中怎样选择？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q5",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 6,
+      "original_title": "[learning] 单元测试中的 Arrange、Act、Assert（Given、When、Then）怎样划分？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q6",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 7,
+      "original_title": "[learning] 哪些输入适合放进参数化测试，哪些场景应拆成独立测试？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q7",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 8,
+      "original_title": "[learning] Mockito 的 when、verify 和参数匹配器分别怎样控制与验证调用？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q8",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 9,
+      "original_title": "[learning] Mockito 中何时用 ArgumentCaptor，何时用自定义 Matcher？",
+      "review": "reviewed",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q9",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 10,
+      "original_title": "[learning] Mockito 的 Answer 适合配置什么样的桩行为？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q10",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 11,
+      "original_title": "[learning] Mockito 静态方法 Mock 的作用域、线程限制和清理边界是什么？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q11",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 12,
+      "original_title": "[learning] 测试金字塔的分层比例依据是什么？倒置的“冰淇淋筒”意味着什么？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q12",
+      "validation": "题号连续；待跨主题及全库验收"
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "original_number": 13,
+      "original_title": "[learning] 回归测试为什么不能全量重跑？“测试选择”依据什么缩小范围？",
+      "review": "modified",
+      "destination": "knowledge-base/06-testing/01-测试基础.md#Q13",
+      "validation": "题号连续；待跨主题及全库验收"
+    }
+  ]
+}

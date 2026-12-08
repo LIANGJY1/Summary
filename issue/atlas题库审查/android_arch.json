@@ -1,0 +1,2364 @@
+{
+  "files": [
+    {
+      "path": "knowledge-base/01-android/01-系统架构/02-Binder.md",
+      "review": "reviewed",
+      "validation": "合并 Q13 至 Q7，编号与目录题数已同步；结构复核待全库验收。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Binder 架构由哪几层组成？用户态如何通过它调用服务？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q1",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 为什么“Binder 单次调用可以安全传接近 1MB”是错误结论？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q2",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Binder 相关的约 1 MiB、4 MiB、600 KiB、300 KiB 和 1000 ms 分别是什么限制或诊断值？",
+          "original_line": 24,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q3",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 普通 AIDL、Stable AIDL 与 HIDL 在接口稳定性和传输模型上有什么区别？",
+          "original_line": 34,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q4",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 定义 AIDL 文件需要哪些构建配置与语法规则？",
+          "original_line": 44,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q5",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] AIDL 生成的 Stub、Proxy 与 Binder 事务如何连接客户端和服务端？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q6",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Android 为什么以 Binder 作为常用 IPC，而不是所有场景都用 socket 或共享内存？",
+          "original_line": 67,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q7",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Android IPC 应怎样按层选型？为什么一条实际链路经常组合多种机制？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q8",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] oneway 调用到底保证了什么、没保证什么？BR_TRANSACTION_COMPLETE 代表服务端执行完成吗？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q9",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] oneway 事务在驱动里如何排队？异步空间紧张时调用方会看到什么？",
+          "original_line": 98,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q10",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] “Binder 线程池默认 15 个线程”该怎么准确理解？怎样判断服务端真的发生了线程池饥饿？",
+          "original_line": 106,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q11",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 大数据跨进程传输应该如何设计？writeBlob 的 16KiB 分界、SharedMemory.setProtect() 和 FMQ 各自的边界是什么？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q12",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 多进程应用的共享内存与消息传递各有什么取舍？",
+          "original_line": 124,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q7",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] AIDL 的 in、out、inout 参数方向怎样影响传输成本，什么时候该避免 inout？",
+          "original_line": 132,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q13",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 跨进程 Bundle 中的自定义 Parcelable 为什么会在读取时抛 ClassNotFoundException，怎样避免相关 Parcel 错误？",
+          "original_line": 143,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q14",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 冻结状态、扩展错误、AIDL trace 和 Perfetto Binder 事件分别能证明什么？",
+          "original_line": 152,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q15",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] RecordedTransaction 能做什么？为什么不能当线上常驻监控？",
+          "original_line": 164,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q16",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 排查 Binder 问题有哪些实用工具？驱动调试节点在新内核上从哪里读？",
+          "original_line": 172,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q17",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 怎么确认某个 Binder/AIDL 服务在设备上注册了？service call 能做什么？",
+          "original_line": 181,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q18",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] tombstone 里 \"RefBase: object ... with strong count 1 deleted. Double owned?\" 是什么错？",
+          "original_line": 189,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q19",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 应用如何取得应用服务或系统服务的 Binder 接口？服务名由谁注册和查询？",
+          "original_line": 197,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q20",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Binder 如何支持服务端回调客户端？回调会在哪个线程执行？",
+          "original_line": 205,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q21",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 不使用 AIDL 时，手写 Binder IPC 需要自行维护什么？",
+          "original_line": 213,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q22",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 目标进程被冻结时同步与 oneway 事务的内核行为差在哪，为什么 server_dur = 0 查不到 frozen rejection？",
+          "original_line": 221,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q23",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] C++ Binder、Java Binder 和 hwbinder 是什么关系？",
+          "original_line": 225,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/02-Binder.md#Q24",
+          "validation": "已核对题面、答案、同册重复和主题边界；版本实现沿用原依据，未重新核验全部源码。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/03-SystemServer.md",
+      "review": "reviewed",
+      "validation": "Q5 删除未经证实的 PDEATHSIG 因果；编号未变，结构待全库复验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] system_server 进程都包含哪些层级的代码？了解这些有什么用？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 启动一个 Activity 到底是 AMS 还是 ATMS 在负责？目标进程由谁创建？",
+          "original_line": 19,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] system_server 把多个系统服务放在同一进程，Watchdog 与 init 怎样降低这种单点故障的影响？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 设备正常使用中因 system_server Watchdog 软重启时，默认超时阈值是多少，怎样从日志定位卡住的线程？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] system_server 崩溃后，系统靠什么恢复？",
+          "original_line": 63,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 在 system_server 里写代码和读代码各有哪些纪律？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] AMS 的双锁模型（mGlobalLock 与 mProcLock）如何工作？为什么 OOM adj 全量更新仍要同时持两把锁？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] WindowManagerService 与 SurfaceFlinger 如何分工？界面不更新时怎样区分两侧的问题？",
+          "original_line": 93,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] AMS 双锁设计怎样改善并发？锁优先级提升和竞争观测分别意味着什么？",
+          "original_line": 102,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] system_server 中有哪些 Native 代码，它们为什么与 Java 服务同进程？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 怎样查看设备上 system_server 当前映射的 .so，为什么它不是固定依赖清单？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/03-SystemServer.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；非改动事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/04-HAL.md",
+      "review": "reviewed",
+      "validation": "题目目标不同，无明确重复；结构待全库复验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android HAL 有哪些运行形态？Treble 如何约束 system 与 vendor 的兼容关系？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 如何确认设备上的 HIDL 或 AIDL HAL 是否运行并注册？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] HAL 服务反复崩溃时如何定位？客户端怎样感知？如何取得 HAL 的调试信息？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] AIDL 与 HIDL 的 HAL 服务进程是如何启动并注册的？",
+          "original_line": 43,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 稳定 AIDL HAL 接口如何冻结版本？发布后的接口还能改吗？",
+          "original_line": 55,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] HAL 通常用什么语言实现，Framework 为什么通过 IPC 而不是 JNI 调用独立 HAL 服务？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/04-HAL.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/01-分层与演进.md",
+      "review": "reviewed",
+      "validation": "保留不同知识目标；Q8 仍为三个平台演进概览，后续按跨册查重复核。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Linux 内核本身能构成完整的 Android 或桌面 Linux 系统吗？",
+          "original_line": 7,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] Android 的五层架构分别承担什么职责，每一层都有哪些典型组件？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] AAOS 在标准 Android 五层架构上增加了哪些核心层与边界？",
+          "original_line": 42,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android 架构层与 Linux 进程是什么关系，一个应用进程里通常有哪些组件？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 一次 Android 请求会按五层顺序传递吗，不同请求实际经过哪些边界？",
+          "original_line": 64,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] Android Treble 是什么？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Treble 怎样降低 Framework 与 vendor 的升级耦合，GSI 能证明什么？",
+          "original_line": 97,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 16 KB 页大小、Mainline 模块化和 VNDK 弃用分别改变了什么？",
+          "original_line": 109,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 为什么不能只看 Android 版本号判断设备上的运行时行为？",
+          "original_line": 119,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q3 先前修改已复核。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/05-ART运行时.md",
+      "review": "reviewed",
+      "validation": "修正类加载、工具构建目标与过度绝对化等表述；待跨册复核与全库验收。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 中的 ART 如何理解？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Dalvik 与 JVM 有什么区别，为什么专为移动设备设计？",
+          "original_line": 17,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 类加载的 define、verify、initialize 三步各做什么？loadClass 与 Class.forName 的差别落在哪一步？",
+          "original_line": 29,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] ART 怎么加速跨 ClassLoader 的类查找？DelegateLastClassLoader 的查找顺序特殊在哪？自定义加载器会失去什么？",
+          "original_line": 35,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 的系统 ClassLoader 有哪几种，PathClassLoader 与 DexClassLoader 有什么区别？",
+          "original_line": 41,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 双亲委派模型怎样工作，BaseDexClassLoader 怎样从 dex 中找到类？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] DEX 文件里如何定位一个类？Startup Profile 的 DEX 布局优化为什么能加快启动、从哪个 AGP 版本默认开启？",
+          "original_line": 62,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 应用侧可用哪几种编译过滤器？speed-profile 没有 profile 时会发生什么？",
+          "original_line": 68,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] pm.dexopt.* 各场景的默认过滤器是什么？“安装后第一次启动慢”的完整链路怎么解释？",
+          "original_line": 74,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] AOT 编译产物何时失效？vdex 记录的验证信息怎么被复用？",
+          "original_line": 90,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ART 的反优化有哪些触发场景？单帧反优化如何执行、怎么判断健康度？",
+          "original_line": 96,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] “云端下发 profile”等于“云端编译”吗？Android 编译策略的演进主线是什么？",
+          "original_line": 102,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] Android 17 ART 的分代 Concurrent Mark-Compact 与 userfaultfd 是什么关系？启用条件是什么，为什么不能承诺所有应用都降低暂停时间？",
+          "original_line": 108,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Profile、DM、SDM、SDC 四类文件分别解决什么问题？各自的版本边界是什么？",
+          "original_line": 128,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 安装一个带 SDM 的应用时，系统怎样决定跳过本机 dex2oat？SDM 无效或缺失会怎样？",
+          "original_line": 145,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 运行时怎么使用 SDM 里的云端 AOT 代码？为什么“SDM 文件存在”不能证明应用在执行其中的机器码？",
+          "original_line": 153,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] SDM 能省掉安装期的哪些工作？为什么不能照搬“安装时间减少 40%–60%”这类百分比？",
+          "original_line": 165,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 常用的 dalvik.vm.* 调试属性有哪些？为什么改了不重启就不生效？",
+          "original_line": 183,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 怎么在设备上验证/触发 AOT 编译？“装了 baseline profile”如何确认真的生效？",
+          "original_line": 198,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] oatdump 和 dexlist 是干什么的？",
+          "original_line": 208,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q20",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] ART 的崩溃在 tombstone 里长什么样？Perfetto 里 GC/JIT 线程的轨道怎么读？",
+          "original_line": 212,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q21",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 发现旧 oat 或 vdex 文件，为什么不能断定 ART 正在使用它？",
+          "original_line": 219,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q22",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 车机 Launcher 目录中的 oat 产物有什么作用？",
+          "original_line": 225,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/05-ART运行时.md#Q23",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改内容沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md",
+      "review": "reviewed",
+      "validation": "将平台语言全景迁至分层与演进，精简崩溃问题中无关的性能分析；编号和目录数已同步。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 中 JNI 连接了哪两类代码？ART 在调用 native 方法时做什么？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android JNI 静态注册和动态注册有什么区别？应该如何选择？",
+          "original_line": 11,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] native 崩溃日志只有 pc 0x… libfoo.so 时，怎样定位源码行？线上包没有 tombstone 时怎么办？",
+          "original_line": 19,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] JNI 中反复调用 GetStringUTFChars 或 GetByteArrayElements 后 Native Heap 线性增长，怎样确认并修复泄漏？",
+          "original_line": 29,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 的 @FastNative 和 @CriticalNative 分别减少什么调用开销？它们有哪些限制？",
+          "original_line": 39,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] native 自建线程调用 FindClass 为什么可能找不到应用类？跨线程使用 JNI 引用要遵守什么规则？",
+          "original_line": 49,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] GetStringCritical 返回的指针能否保存到函数调用之外？critical 区域有哪些限制？",
+          "original_line": 60,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Get<Type>ArrayElements 的三种 Release 模式有什么区别，修改后的数组应选哪一种？",
+          "original_line": 68,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[done] Android 中 Native 代码、库和服务如何区分？",
+          "original_line": 77,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android 平台主要使用哪些实现语言，AIDL 和 HIDL 又是什么？",
+          "original_line": 89,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/01-系统架构/01-分层与演进.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ABI 是什么，与 API 有什么区别？",
+          "original_line": 103,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/06-JNI与Native.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/07-应用包管理.md",
+      "review": "reviewed",
+      "validation": "分别覆盖安装机制、归档与包状态证据；待跨册重复复核。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 商店上传的是 AAB，手机端最终安装的却是 APK：AAB 为什么不能直接安装，设备端 PackageInstaller 对 base/split APK 集合校验什么？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一次普通 APK 安装在 Package Manager 里分哪四个阶段执行？commit() 正常返回与安装完成是什么关系？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 13 上安装 dexopt 由谁调度执行？为什么“安装会话失败”不能自动归因于 dex2oat？",
+          "original_line": 30,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Android 13 的 PMS 已用 Computer 快照优化查询，这是否意味着包查询无锁？查询变慢时该怎么归因？",
+          "original_line": 34,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] APK Signature Scheme v4 与 IncFS 增量安装是什么关系？“边下载边安装”里存在“按需解密”吗？",
+          "original_line": 46,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Staged install 与普通安装都是事务，为什么还需要跨重启的分阶段会话？就绪状态为什么要先持久化再通知 apexd？",
+          "original_line": 50,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 应用归档和“卸载但保留数据”差别在哪？Android 13 上能用平台 API 归档应用吗？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 多用户设备上归档一个应用，能回收的空间为什么常常只有缓存？归档对恢复后的启动性能有什么影响？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 用户点击已归档应用的图标后，从“类不存在”到“恢复安装”的系统链路怎么走？UNARCHIVAL_OK 表示恢复完成了吗？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android 13 的 persistent 系统应用为什么可能拒绝普通 adb install 更新？",
+          "original_line": 91,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] APK 的组件声明和可执行类为什么要分别检查？",
+          "original_line": 101,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ContentProvider 类找不到为什么可能让应用启动时崩溃？",
+          "original_line": 107,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] PMS 的包信息、APK manifest 和磁盘缓存是什么关系？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] PMS 的 changed; collecting certs 日志能证明 APK 签名错误吗？",
+          "original_line": 121,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 应用版本名相同或不同，能否证明两份 APK 内容相同或不同？",
+          "original_line": 129,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 覆盖层出现后发生类加载异常，为什么还不能认定是旧 APK 导致？",
+          "original_line": 135,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 排查系统应用升级异常时，为什么要记录包路径所在的挂载命名空间和时间？",
+          "original_line": 146,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 为什么恢复出厂后异常消失，仍不能单独确定故障根因？",
+          "original_line": 152,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/07-应用包管理.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；版本事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md",
+      "review": "reviewed",
+      "validation": "纠正 UID 换算、Zygote specialize 顺序、DAC/MAC 与 Binder 身份的绝对化表述；待全库复验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 中的 Sandbox 怎么理解？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 应用沙箱依靠哪些机制实现？DAC、MAC、seccomp-BPF 分别是什么？",
+          "original_line": 17,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] DAC 和 MAC 都在做“放行/拒绝”，本质区别是什么？",
+          "original_line": 37,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 应用的 UID 是怎么分配的？u0_a199 这样的名字怎么换算成真实 UID？",
+          "original_line": 49,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 同一应用在工作资料里数据完全隔离，ps 里看到 u0_a123 与 u10_a123——多用户下 UID 怎么分配？跨用户访问的合法路径是什么？",
+          "original_line": 60,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] \"Fatal signal 31 (SIGSYS)\" 把进程直接杀死——seccomp 拦截系统调用时表现成什么样？怎么确认是哪个调用被拒？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 系统的 UID 段位有哪些？隔离进程、App Zygote、SDK 沙箱为什么各占一段？",
+          "original_line": 83,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Zygote fork 出应用进程时，UID 与 SELinux 域是在哪一步被设置的？",
+          "original_line": 95,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 应用数据目录的隔离是怎么落到 Linux 文件权限上的？",
+          "original_line": 108,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 两个应用通过 sharedUserId 共享 UID 后，就一定能互相访问吗？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] isolatedProcess 的沙箱为什么更小？UID 在其中是怎么变的？",
+          "original_line": 134,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] SDK 沙箱（Android 13）是什么？它的 UID 是怎么映射的？",
+          "original_line": 140,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 为什么框架的权限检查都用 getCallingUid 而不是 PID？",
+          "original_line": 150,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] SELinux 完全是 Linux 内核的机制吗？",
+          "original_line": 170,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] MAC 层的拒绝（如应用读 /dev/ttyS0 被 avc denied）是 Linux 内核行为还是 Android 上层行为？",
+          "original_line": 182,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] service_manager 类的 avc 拒绝（如 find audio 被拒）也是内核判的吗？",
+          "original_line": 190,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 厂商应用锁、Private Space、AAOS App Lock 与应用内鉴权分别保护什么？误认会导致什么问题？",
+          "original_line": 206,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 普通 App 能探测 Private Space 吗？默认 Launcher 如何接入，受哪些权限约束？",
+          "original_line": 222,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Private Space 锁定后跨空间读取 content:// 失败，能否判定 URI 授权被撤销？长任务应怎样处理？",
+          "original_line": 240,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/08-应用沙箱.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q8 对照 Android 13 源码。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/09-权限系统.md",
+      "review": "reviewed",
+      "validation": "修正篇首 SELinux 链接，题目未调整；待跨册重复复核。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 的 android.permission.* 是什么机制，权限检查发生在哪一层？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 应用权限与 SELinux、Linux UID/GID 分别控制什么？它们怎样互补？",
+          "original_line": 15,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 为什么需要 Framework 权限？部分权限怎样通过 UID/GID 影响内核访问？",
+          "original_line": 25,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] protectionLevel 的基础级别与标志位如何组合决定一个权限怎样被授予？",
+          "original_line": 36,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 运行时权限的授权状态存储在哪里？授予与撤销分别何时写盘？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 撤销运行时权限后应用进程为什么会被杀死？哪些情况例外？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] AppOps 与权限的分工是什么？MODE_FOREGROUND 等五种模式各表示什么？",
+          "original_line": 88,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] SYSTEM_ALERT_WINDOW 这类 appop 权限的授予与检查路径是什么？为什么不弹运行时对话框？",
+          "original_line": 108,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 系统默认应用为什么无需用户同意就拥有运行时权限？DefaultPermissionGrantPolicy 如何授予？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] checkPermission、checkCallingPermission 与 checkCallingOrSelfPermission 有什么区别？为什么 checkCallingOrSelfPermission 可能泄漏权限？",
+          "original_line": 135,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 特权应用请求权限时，为什么还要核对安装分区与允许清单？",
+          "original_line": 148,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/09-权限系统.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/01-系统架构/10-SELinux.md",
+      "review": "reviewed",
+      "validation": "修正 HIDL 标签键、audio 服务归属和用户态 SELinux 检查表述；待全库复验。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] [tags:SELinux] Android SELinux 是什么？它补上了 Android 哪类访问控制缺口？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] SELinux 的判定机制分哪几步？一次访问是怎么被放行或拒绝的？",
+          "original_line": 18,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android SELinux 原理？以及代码实现？",
+          "original_line": 28,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] 作为上层应用开发者，SELinux 的实际应用场景都是什么？",
+          "original_line": 56,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 作为 framework 开发者，SELinux 的实际应用场景都是什么？",
+          "original_line": 86,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] 一条 avc 日志里 pid、uid、name、scontext、tcontext、permissive 各字段分别由谁拼出？",
+          "original_line": 107,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 读不到 /sys 节点、打不开 /dev 设备或跨进程访问失败时，怎样确认 SELinux 拒绝并选择正确处理方式？",
+          "original_line": 122,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] allow 规则到底该写在哪个文件？为什么在 public/*.te 里加规则会被编译拒绝？",
+          "original_line": 141,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 新设备节点仍显示 unlabeled 时，file_contexts 如何匹配路径并决定标签？",
+          "original_line": 149,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 新增一个系统属性，SELinux 侧要改哪几处？",
+          "original_line": 168,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 新 Binder、HIDL 或 AIDL HAL 服务注册被拒时，服务名如何映射到安全类型？",
+          "original_line": 190,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 三方应用直读自研驱动节点撞上 neverallow 时，怎样调整能力暴露路径？",
+          "original_line": 198,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] vendor sepolicy 改动似乎未生效、同名 .te 顺序难判断或升级平台后 avc 暴增，怎样检查策略组织与版本兼容？",
+          "original_line": 206,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] service_manager find 被拒时，SELinux 为什么不抛异常而是把应用打崩？——“静默 null”链路与文件类拒绝的差异",
+          "original_line": 217,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 从 ServiceManager.getService(\"audio\") 到策略拒绝，binder 两侧完整经过了哪些代码？",
+          "original_line": 232,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] tclass=service_manager 的 avc 拒绝为什么在 dmesg 里搜不到？两类 avc 日志各走哪条路径？",
+          "original_line": 245,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] SELinux 运行时会读 .te 或 service_contexts 文件吗？策略与映射分别何时进入内存？",
+          "original_line": 256,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 厂商 App“点哪崩哪、重启即复崩”，如何一步步把根因定位到 SELinux 策略缺失？",
+          "original_line": 266,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Android 13 AOSP 的普通应用域为什么能 find audio 服务？属性批量授权怎样起作用？",
+          "original_line": 277,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 作为 SELinux 开发者，修复一条 service_manager find 拒绝的完整流程是什么？",
+          "original_line": 290,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q20",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 策略里确实发生了拒绝，avc 日志却一条都没有——dontaudit 的静音机制与排查方法是什么？",
+          "original_line": 303,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q21",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] neverallow 与运行时拒绝是什么关系？服务落到 default_android_service 类型后注册失败该怎么解？",
+          "original_line": 315,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q22",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] ioctl 权限加了 allow 还是被拒（avc 里 ioctlcmd=0x...）——SELinux 对 ioctl 的双层授权怎么补？",
+          "original_line": 321,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q23",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 新增设备节点或 HAL 执行外部程序撞 neverallow 编译失败——两大典型场景与最小权限原则的解法是什么？",
+          "original_line": 335,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q24",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] SELinux 三种工作模式怎么切换？发布版为什么必须 Enforcing？调试用的宽容模式有哪几种开法？",
+          "original_line": 349,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q25",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 策略改完如何快速编译与验证？audit2allow 的正确用法是什么？",
+          "original_line": 367,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q26",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] avc 里的 tcontext=audio_service 是指 audioserver 进程吗？",
+          "original_line": 378,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/01-系统架构/10-SELinux.md#Q27",
+          "validation": "已核对题面、答案、同册重复与主题边界；Q11、Q27 对照 Android 13 源码与策略。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md",
+      "review": "reviewed",
+      "validation": "限定启动服务、关机充电、异常断电和首次启动的设备版本边界；题数未变。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] Android 设备从上电到桌面可交互，启动链经过哪些阶段？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q1",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] [tags:系统启动] 块设备、分区、文件系统、挂载这些静态结构，为什么不会自动变成可用系统？",
+          "original_line": 19,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q2",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] 从上电到内核运行，Boot ROM → BootLoader → 内核这条链各自做什么？bootloader 锁定状态影响什么？",
+          "original_line": 29,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q3",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] 插线“充电开机”和正常开机走的是同一条链吗？",
+          "original_line": 39,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q4",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] [tags:系统启动] 重启原因（boot reason）是怎么一级级传到应用的？warm、cold、hard 重启差在哪？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q5",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] 非正常断电后再开机，系统会多做哪些事？checkpoint 在其中起什么作用？",
+          "original_line": 54,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q6",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] 出厂首次开机和日常开机有什么差异？为什么第一次开机格外慢？",
+          "original_line": 61,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q7",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] [tags:系统启动] VINTF 兼容性校验在启动期起什么作用？校验失败会怎样？",
+          "original_line": 76,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/01-启动链与引导.md#Q8",
+          "validation": "已核对题面、答案、同册重复和主题边界；未改动事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/02-init启动.md",
+      "review": "reviewed",
+      "validation": "修正 rdinit 优先顺序、启动域转换和 FBE 广播时序；题数未变。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Android 启动中的 ramdisk、initramfs 和 rootfs 是什么？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] [tags:init] init 进程的入口是什么，是如何拉起的？",
+          "original_line": 17,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:init] init 进程都做了什么？",
+          "original_line": 27,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:init] init 进程 first_stage_init 详解？",
+          "original_line": 40,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] swapper、kthreadd 与 init 是什么关系？为什么 /init 不是 fork 出来的？",
+          "original_line": 55,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] 内核把控制权交给 init 的那一刻，系统精确处于什么状态？",
+          "original_line": 74,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] init 为什么要在启动中途 execv 自己两次？三个阶段各自做什么？",
+          "original_line": 88,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] /dev、/proc、/sys 三个伪文件系统分别提供什么信息？init 为什么要先挂载它们？",
+          "original_line": 100,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 启动时如何装载 SELinux 策略？预编译策略校验失败时怎样回退？",
+          "original_line": 118,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] init 第二阶段主循环如何处理事件？每轮只执行一条命令有什么作用？",
+          "original_line": 132,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] [tags:系统启动] init 怎样监听并回收终止的子进程？僵尸进程为什么必须处理？",
+          "original_line": 144,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:系统启动] sys.powerctl 怎样触发关机或重启？为什么它不走普通属性动作队列？",
+          "original_line": 156,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] [tags:系统启动] ueventd 是怎么把空的 /dev 填满的？",
+          "original_line": 171,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] [tags:系统启动] servicemanager 是什么时候启动的？它为什么必须在大多数服务之前？",
+          "original_line": 183,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] [tags:系统启动] init 的 selinux_setup 阶段做了什么？为什么第二阶段前要单独走这一步？",
+          "original_line": 191,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] [tags:系统启动] init 第二阶段（SecondStageMain）按什么顺序做哪些事？之后的运行时骨架是什么？",
+          "original_line": 198,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？",
+          "original_line": 206,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？",
+          "original_line": 214,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？",
+          "original_line": 222,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/02-init启动.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；修改的 init 入口与 SELinux 域对照 Android 13 源码。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/03-init配置.md",
+      "review": "reviewed",
+      "validation": "原 Q9 合并至 Q4；原 Q18–21 的构建机制迁至 Soong；修正关键启动条件并同步索引。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] init 的属性服务是怎么工作的？为什么系统里到处都在用属性？",
+          "original_line": 6,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] [tags:系统启动] .rc 文件怎么理解？",
+          "original_line": 18,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] init 是怎么把一个服务进程拉起来的？Service::Start 里有哪些容易忽略的细节？",
+          "original_line": 45,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] init.rc 的 service 块还有哪些关键选项？class_start/class_stop/class_reset 有什么区别？",
+          "original_line": 63,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] [tags:系统启动] 服务崩溃后 init 的 Reap 裁决按什么顺序处理？哪些情况会放大成整机重启？",
+          "original_line": 75,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] Android Init Language 的语句模型是什么？LoadBootScripts 按什么顺序加载 rc？",
+          "original_line": 94,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] Action 的触发器怎样组合？命中同一事件的多个 Action 按什么顺序执行？",
+          "original_line": 108,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] [tags:系统启动] init 的 Service、ServiceList、Action、ActionManager 四个核心类各存什么？",
+          "original_line": 120,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] [tags:系统启动] service 声明里最常用的选项有哪些？init 的重启策略是怎样的？",
+          "original_line": 132,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] [tags:系统启动] init.rc 中 oneshot 服务退出后会发生什么？",
+          "original_line": 141,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] [tags:系统启动] init 对 critical 服务的“4 分钟 4 次”判定是怎么实现的？进入重启前后发生什么？",
+          "original_line": 155,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:系统启动] 属性服务（property service）是怎么实现的？谁能写哪些属性由什么决定？",
+          "original_line": 164,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] [tags:系统启动] on property 触发器如何编排启动时序？late_start 为什么是经典案例？",
+          "original_line": 173,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] [tags:系统启动] vendor 分区的 init 脚本与属性是怎么注入启动的？vendor_init 是什么？",
+          "original_line": 182,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] [tags:系统启动] init 的关键触发阶段（early-init → boot）各对应什么动作？",
+          "original_line": 193,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] [tags:系统启动] persist.* 属性是怎么持久化的？开机后什么时候恢复可用？",
+          "original_line": 209,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] [tags:系统启动] init 代建的 socket 是怎么用的？为什么很多守护进程的通信入口由 init 创建？",
+          "original_line": 220,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/03-init配置.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；服务覆盖与 critical 计数对照 Android 13 源码。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] [tags:Android.bp] system/core/init/Android.bp 中的 defaults、soong_config_module_type 和构建变量如何改变模块配置？",
+          "original_line": 231,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q12",
+          "validation": "Android.bp 构建机制移至 Soong 册，保持原学习状态并同步两侧索引。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] init_first_stage 与 init_second_stage 在 system/core/init/Android.bp 中如何区分源码、链接方式和安装目标？",
+          "original_line": 300,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q13",
+          "validation": "Android.bp 构建机制移至 Soong 册，保持原学习状态并同步两侧索引。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] system/core/init/Android.bp 如何构建 init 测试、主机校验工具和生成文件？",
+          "original_line": 350,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q14",
+          "validation": "Android.bp 构建机制移至 Soong 册，保持原学习状态并同步两侧索引。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 阅读 system/core/init/Android.bp 时，源码变量、libinit、phony 模块和 init_second_stage 如何组成模块依赖图？",
+          "original_line": 410,
+          "review": "moved",
+          "destination": "knowledge-base/01-android/05-构建系统/01-Soong与模块构建.md#Q15",
+          "validation": "Android.bp 构建机制移至 Soong 册，保持原学习状态并同步两侧索引。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md",
+      "review": "reviewed",
+      "validation": "原 Q4 的预加载范围并入 Q5；修正 USAP、COW、运行时入口与产物映射的绝对说法。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] Zygote 在 Android 进程模型里扮演什么角色？为什么应用进程要用 fork 而不是各自独立启动？",
+          "original_line": 6,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] [tags:系统启动] Zygote 是怎么被拉起的？启动后依次做什么？",
+          "original_line": 21,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] app_process 的 Native 入口怎样把 Zygote 带进 Java 层？AndroidRuntime::start 做哪三件事？",
+          "original_line": 35,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] Zygote 的 preload 到底预加载了哪些东西？为什么所有应用进程能直接共享？",
+          "original_line": 47,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] [tags:系统启动] Zygote preload 用开机成本换取什么？删减预加载清单或使用 lazy preload 分别要注意什么？",
+          "original_line": 60,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] Zygote 的 fork 模型有哪些硬约束？“zygote 本体没有 Binder”是怎么来的？",
+          "original_line": 72,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] USAP 池与“厂商预启动”是什么关系？为什么 trace 里没看到 fork 不能证明系统预启动了应用？",
+          "original_line": 85,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] [tags:系统启动] 主 Zygote 和次 Zygote 怎么分工？preload 与 USAP 池各有什么坑？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] [tags:系统启动] USAP 为什么默认关闭？开启前要确认什么？开了以后还能用 PostFork trace 诊断吗？",
+          "original_line": 123,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] [tags:系统启动] fork 派生模型的内核成本省在哪？16 KB 页会改变 COW 的什么？",
+          "original_line": 133,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] [tags:系统启动] App Zygote（ZygotePreload）适合什么场景？它和系统 Zygote 的预加载边界怎么分？",
+          "original_line": 140,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:系统启动] ZygoteServer 怎样把 init 代建的 socket 变成 Java 层的服务端 Socket？",
+          "original_line": 147,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] [tags:系统启动] runSelectLoop 怎样用 poll 管理连接？应用进程为什么能从循环中\"返回\"？",
+          "original_line": 159,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] [tags:系统启动] 普通应用进程是怎么诞生的？它和 system_server 的诞生路径差在哪？",
+          "original_line": 175,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] [tags:系统启动] webview_zygote 是什么？应用声明 isolatedProcess 的服务跑在什么进程里？",
+          "original_line": 192,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] Boot Image 的 .art/.oat/.vdex 各存什么？进程间怎么共享、怎么判断共享是否被打破？",
+          "original_line": 201,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 设备如何选择 boot image 的位置？odrefresh 什么时候触发重建？",
+          "original_line": 207,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Zygote 预加载碰了图形栈的哪些部分？nativePreloadAppProcessHALs 预加载的是缓冲区分配器吗？",
+          "original_line": 213,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] Android 17 的 mapper 预加载为什么跳过 Gralloc 2/3？什么情况下直接 FATAL？",
+          "original_line": 224,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] maybePreloadGraphicsDriver 把图形驱动预热到什么程度？ro.zygote.disable_gl_preload 关掉的是什么？",
+          "original_line": 230,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 首帧开销里哪些是 Zygote 预加载帮不上的？HardwareRenderer.preload() 能提前什么？",
+          "original_line": 241,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q20",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Android 进程与线程有什么区别，同一应用为什么会使用多个进程？",
+          "original_line": 253,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/04-Zygote与进程.md#Q21",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md",
+      "review": "reviewed",
+      "validation": "原 Q10 并入 Q1；纠正 Direct Boot、CarService、VHAL 与安全模式等过度归因；保留待协调跨册迁移候选。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] Android 13 的 systemReady 回调怎样协调 system_server 服务就绪与当前用户启动？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] AAOS 在标准 Android 启动链的哪三个挂点接入车机服务、SystemUI 与 HOME？",
+          "original_line": 16,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] AAOS 的 CarService APK 启动后怎样连接 VHAL、初始化车机服务并注册 Binder 接口？",
+          "original_line": 26,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] AAOS 的 CarSystemUI 怎样通过 AppComponentFactory 接入车机组件？",
+          "original_line": 36,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] CarLauncher 已显示时，怎样判断地图卡片是否也已启动？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] 误删或禁用了桌面应用，设备开机会怎样？FallbackHome 是干什么的？",
+          "original_line": 54,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] 开机动画由谁拉起、怎么退出？“开机动画卡死不退出”这个经典回归怎么查？",
+          "original_line": 62,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] [tags:系统启动] FBE 设备重启后、用户还没输锁屏密码，闹钟类应用怎么才能正常响？LOCKED_BOOT_COMPLETED 和 BOOT_COMPLETED 是什么关系？",
+          "original_line": 71,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] [tags:系统启动] 开机广播 BOOT_COMPLETED 有时收不到、有时收到就 ANR——它的送达条件、超时和限制到底是什么？",
+          "original_line": 81,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] [tags:系统启动] AAOS 13 的 headless system user 模式下，AMS 为什么不从 systemReady 直接启动 user 0 的桌面？",
+          "original_line": 93,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] [tags:系统启动] AAOS 13 启动 HOME 时，PackageManager 怎样决定是否运行 CarLauncher，进程又怎样进入 Activity？",
+          "original_line": 104,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:系统启动] HOME Activity 已启动后，Android 13 还要满足哪些条件才设置 sys.boot_completed？",
+          "original_line": 117,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] [tags:系统启动] 从 init 跑起来到桌面出现，核心服务的典型启动顺序是什么？",
+          "original_line": 129,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] [tags:系统启动] 安全模式（safemode）是怎么进入和退出的？它对系统做了什么？",
+          "original_line": 141,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] [tags:系统启动] 开机画面其实有三层——bootloader Logo、内核输出、SurfaceFlinger 上的开机动画，时序怎么衔接？",
+          "original_line": 149,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] [tags:车机] [系统启动] 车机的 ACC ON 唤醒（STR）和冷启动有什么区别？它算一次“开机”吗？",
+          "original_line": 157,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] [tags:系统启动] SetupWizard（开机引导）和 PROVISION 标记在启动链里怎么生效？",
+          "original_line": 165,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] [tags:系统启动] SurfaceFlinger 在启动链的什么位置就绪？它就绪前后画面由谁负责？",
+          "original_line": 173,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] [tags:车机] [系统启动] 车机应用开机早期调用 Car API 拿不到服务而异常，根因和正确姿势是什么？",
+          "original_line": 180,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] [tags:车机] [系统启动] VHAL 什么时候就绪？“开机前几秒读车辆信号失败”该怎么解释与处理？",
+          "original_line": 187,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] [tags:车机] [系统启动] 多用户车机开机时，各用户的 BOOT_COMPLETED 按什么顺序发出？",
+          "original_line": 195,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q20",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] system_server 是怎么被创建并启动到“服务就绪”的？",
+          "original_line": 202,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q21",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] system_server 的四波装配顺序为什么改不得？BootPhase 阶段事件解决了什么问题？",
+          "original_line": 220,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q22",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] [tags:系统启动] system_server 的 Binder 线程池在哪里启动？nativeZygoteInit 的调用链是什么？",
+          "original_line": 244,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q23",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] [tags:系统启动] SystemServer 启动系统服务的两种方式有什么区别？",
+          "original_line": 256,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q24",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] CarMediaService 管什么？“开机恢复上次媒体源”是怎么实现的？媒体应用要注意什么？",
+          "original_line": 268,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q25",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。 跨册候选：CarMediaService 属车载服务/音频，Launcher3 加载及点击属界面主题，待责任目录协调迁移。"
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] [tags:系统启动] Launcher 是什么？它的 manifest 与工作区模型怎样组织桌面？",
+          "original_line": 277,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q26",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。"
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] [tags:系统启动] Launcher 怎样加载并绑定应用图标？LoaderTask 在哪个线程执行？",
+          "original_line": 293,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q27",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。 跨册候选：CarMediaService 属车载服务/音频，Launcher3 加载及点击属界面主题，待责任目录协调迁移。"
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] [tags:系统启动] Launcher 图标点击后怎样启动应用？AppInfo 与 View tag 起什么作用？",
+          "original_line": 304,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/05-系统服务与桌面.md#Q28",
+          "validation": "已核对题面、答案、同册重复与主题边界；未改动事实沿用原依据。 跨册候选：CarMediaService 属车载服务/音频，Launcher3 加载及点击属界面主题，待责任目录协调迁移。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md",
+      "review": "reviewed",
+      "validation": "删除 Q19 重复段，修正崩溃日志、数据挂载与启动归因；按路由登记跨册候选。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] 设备反复重启进不了桌面（boot loop）——init 对关键服务反复崩溃的判据是什么？adb 不可用时怎么拿到上一次崩溃的日志？",
+          "original_line": 6,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q1",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] [tags:系统启动] 设备“突然重启/黑屏”，怎么从日志快速判断死在哪一层——内核、init、Zygote 还是 system_server？",
+          "original_line": 16,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q2",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] 内核 panic 后设备走什么路径重启？上一次崩溃的现场从哪里取证？",
+          "original_line": 27,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q3",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] /data 挂载失败时开机会表现成什么样？按哪三类原因排查？",
+          "original_line": 36,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q4",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] [tags:系统启动] 怎么系统地度量“开机耗时”？有哪些现成的度量设施？",
+          "original_line": 47,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q5",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] 从上电到桌面，按时间序应当出现哪些关键日志行？",
+          "original_line": 56,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q6",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] [tags:系统启动] 开机后多久能 adb？adbd 的启动与授权时机在哪里？",
+          "original_line": 70,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q7",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] [tags:系统启动] 内核的 initcall 机制是什么？它对开机耗时分析有什么用？",
+          "original_line": 78,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q8",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] [tags:系统启动] 开机最早期日志抓不到怎么办？earlycon 与 loglevel 怎么用？",
+          "original_line": 86,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q9",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] [tags:系统启动] 各启动阶段的耗时“应该”是多少？这类预算怎么定才合理？",
+          "original_line": 94,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q10",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] [tags:系统启动] zygote 反复崩溃的日志有什么特征？系统怎么恢复？",
+          "original_line": 102,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q11",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] [tags:系统启动] 内核镜像的压缩格式对启动时间有影响吗？Image 与 Image.gz 怎么选？",
+          "original_line": 110,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q12",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] [tags:系统启动] “开机后第一次打开应用特别慢”，完整的归因链怎么拆？",
+          "original_line": 118,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q13",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] bootanalyze、bootio 与 bootstat 各自回答什么问题？使用时有哪些容易踩的坑？",
+          "original_line": 129,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q14",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] OTA 后首次启动因 SELinux 策略编译变慢，怎样判断预编译策略校验为何失配？",
+          "original_line": 144,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q15",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 开机卡在等默认显示时，DMS 在哪个启动 phase 等什么条件、超时多久、怎么定位卡点？",
+          "original_line": 156,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q16",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 开机关键路径中的静态初始化为什么不能直接访问用户 CE 存储？",
+          "original_line": 169,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q17",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 系统启动优化怎么定义“启动完成”？为什么 first boot 与 OTA 后首启的样本要单独分组？",
+          "original_line": 182,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q18",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] init 的 Action 队列是串行的，为什么启动期间还能多进程并发？把慢的驱动 probe 或 module 移出关键路径要防什么回退？",
+          "original_line": 188,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q19",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 将自编译内核交给模拟器启动时，如何确认替换的是实际运行的内核？",
+          "original_line": 211,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q20",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 更换内核后出现黑屏、adb offline 或启动循环时，如何区分配置、版本和模拟器状态问题？",
+          "original_line": 219,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q21",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 为什么 emulator -show-kernel 常用于捕获内核早期日志，设备运行后还可用哪些证据验证？",
+          "original_line": 230,
+          "review": "reviewed",
+          "destination": "knowledge-base/01-android/02-系统启动/06-启动诊断与度量.md#Q22",
+          "validation": "已核对题面、答案、同册重复与主题边界；未更改版本事实沿用原依据。 跨册候选：度量/工具归诊断，优化方法归性能，内核构建归构建主题，待目录责任人协调。"
+        }
+      ]
+    }
+  ]
+}

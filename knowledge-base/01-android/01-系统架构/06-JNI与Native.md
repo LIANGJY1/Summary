@@ -23,8 +23,7 @@ JNI 是应用框架与原生库及 ART 运行时之间的实际调用边界。�
 1. **准备匹配文件**：从相同构建版本保留未 strip 的库和构建 ID。ndk-build 的未 strip 库位于 `obj/local/<abi>/`。当前 AGP 文档给出的 CMake/ndk-build 工程路径是 `build/intermediates/cxx/<build-type>/<hash>/obj/<abi>`。其他构建任务（例如 merged native libraries）目录随 AGP 版本而变，优先使用 NDK 文档标出的 unstripped 输出。
 2. **符号化整份日志**：实时日志可用 `adb logcat | ndk-stack -sym <未 strip 库目录>`。离线 tombstone 可用 `ndk-stack -sym <未 strip 库目录> -dump <tombstone 文件>`。
 3. **查询单个偏移**：`llvm-symbolizer --obj=<未 strip 库> 0x<库内相对偏移>` 可把单个地址映射到源码位置。输入应是相对偏移，而不是进程中的绝对 PC。
-4. **分析热点**：simpleperf 的 `app_profiler.py` 可按包采样并收集 `binary_cache`，`report_html.py` 可生成关联符号的报告。库文件必须与设备上实际运行的版本匹配。
-5. **线上包取证**：应用不能直接读取系统 `/data/tombstones` 文件，但 Android 12（API 31）起可从 `ApplicationExitInfo.getTraceInputStream()` 读取本应用 native crash 的 tombstone protobuf。它存放在全局循环缓冲区，较新的崩溃可能覆盖旧记录，接口也可能返回 null。对旧系统或无 trace 的退出，可接入 Breakpad、Crashpad 一类方案捕获 minidump 并上传，再用对应版本的符号文件离线符号化。
+4. **线上包取证**：应用不能直接读取系统 `/data/tombstones` 文件，但 Android 12（API 31）起可从 `ApplicationExitInfo.getTraceInputStream()` 读取本应用 native crash 的 tombstone protobuf。它存放在全局循环缓冲区，较新的崩溃可能覆盖旧记录，接口也可能返回 null。对旧系统或无 trace 的退出，可接入 Breakpad、Crashpad 一类方案捕获 minidump 并上传，再用对应版本的符号文件离线符号化。
 
 **Q4: [learning] JNI 中反复调用 GetStringUTFChars 或 GetByteArrayElements 后 Native Heap 线性增长，怎样确认并修复泄漏？**
 
@@ -86,21 +85,7 @@ Java/Kotlin 代码由 ART 管理；即使 ART 将其编译成机器码，它仍�
 
 依据：Android Developers《Android NDK: Concepts》《JNI tips》《Android ABIs》；AOSP《Architecture overview》。
 
-**Q10: [learning] Android 平台主要使用哪些实现语言，AIDL 和 HIDL 又是什么？**
-
-Android 平台使用 Java、Kotlin、C、C++ 和 Rust 等语言实现不同组件。AIDL 与 HIDL 是接口描述语言，用于声明跨进程接口契约并生成绑定代码，不是与这些实现语言并列的组件语言。
-
-1. **Java 与 Kotlin：**广泛用于 Framework、`system_server` 和应用。Kotlin 与 Java 可在 Android 工具链中互操作；Kotlin 不会替换 ART，也不意味着 Framework 已整体迁移。
-2. **C 与 C++：**常用于 Native 库、系统服务、HAL 和工具。Linux 内核以 C 为主，也在受控范围引入 Rust；模块构建约束需按具体 `Android.bp` 配置核对。
-3. **Rust：**用于部分平台组件，借用检查可在编译期阻止一类内存错误；`unsafe` 和 FFI（Foreign Function Interface，外部函数接口）边界仍需审查。引入 Rust 不代表既有 C/C++ 代码会整体重写。
-4. **AIDL：**描述 IPC 接口，支持 Java、C++、NDK 和 Rust 等后端。具体后端是否适用，取决于模块和分区规则。
-5. **HIDL：**用于较早建立的 HAL 接口体系，存量设备仍可能使用；新 HAL 按 AOSP 指引优先使用 Stable AIDL。
-
-不要从语言名称推断层级、隔离方式或安全性。应同时说明实现语言、进程位置和接口契约。
-
-依据：AOSP《AIDL backends》《AIDL for HALs》《HAL overview》及 Android Kernel 文档。
-
-**Q11: [learning] ABI 是什么，与 API 有什么区别？**
+**Q10: [learning] ABI 是什么，与 API 有什么区别？**
 
 API（Application Programming Interface，应用程序接口）约定调用方能使用什么功能；ABI（Application Binary Interface，应用二进制接口）约定编译后的二进制如何彼此调用。开发中说“我可以给你提供 API 接口”，通常指提供可调用的功能及其参数、返回值或请求响应约定。
 

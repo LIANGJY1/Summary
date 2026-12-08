@@ -1,0 +1,1223 @@
+{
+  "files": [
+    {
+      "path": "knowledge-base/01-android/07-应用库/01-Glide.md",
+      "review": "in_progress",
+      "validation": "局部改写后需复核全部题目、来源和与图片加载专题的重复",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Glide 图片请求从创建到显示经过哪些阶段？",
+          "original_line": 3,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/01-Glide.md#Q1",
+          "validation": "已检查对应段落与编号；Q4、Q9、Q11 对照本地 Glide 源码"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Glide.with() 的不同入口如何决定请求绑定到哪个生命周期？选错入口会有什么后果？",
+          "original_line": 13,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Glide 的活跃资源、内存缓存与进行中任务三级查找如何协同？",
+          "original_line": 32,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 内存缓存未命中后，DecodeJob 按什么顺序从磁盘缓存和原始来源取数据？为什么远程数据先写磁盘再解码？",
+          "original_line": 47,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/01-Glide.md#Q4",
+          "validation": "已检查对应段落与编号；Q4、Q9、Q11 对照本地 Glide 源码"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 对同一个 ImageView 重复调用 into() 时，Glide 怎样决定复用旧请求还是替换？",
+          "original_line": 68,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] asBitmap()、asDrawable() 等 as() 方法确定的 TranscodeType 如何影响 Target 类型与转码路径？",
+          "original_line": 95,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] thumbnail() 与 error() 如何与主请求组成请求树？缩略图与备用请求各在什么时机生效？",
+          "original_line": 112,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] placeholder()、error() 与 fallback() 三种占位图分别在什么时机显示？RequestListener 返回 true 会改变什么？",
+          "original_line": 131,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] AppGlideModule、注解处理器与 GlideApp 如何参与 Glide 初始化？不写任何模块会怎样？",
+          "original_line": 145,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/01-Glide.md#Q9",
+          "validation": "已检查对应段落与编号；Q4、Q9、Q11 对照本地 Glide 源码"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 网络断开又恢复后，Glide 如何自动重试失败请求？该功能依赖什么条件？",
+          "original_line": 161,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Glide 的内存缓存与 Bitmap 池默认预算如何按设备计算？",
+          "original_line": 174,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/01-Glide.md#Q11",
+          "validation": "已检查对应段落与编号；Q4、Q9、Q11 对照本地 Glide 源码"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/07-应用库/03-Retrofit.md",
+      "review": "in_progress",
+      "validation": "已修订 Q1、Q5；其余题需继续审查",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Retrofit 是什么，与 OkHttp 怎样分工，基本使用流程是什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/03-Retrofit.md#Q1",
+          "validation": "已检查表述与编号；待专题整体校验"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] retrofit.create() 返回的对象是怎么把接口方法调用翻译成 HTTP 请求的？为什么设计成“一次解析、终身复用”？",
+          "original_line": 17,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 方法注解和参数注解是怎么一步步变成一个合法的 okhttp3.Request 的？",
+          "original_line": 31,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] suspend 函数没有独立的请求体系吗？它怎么复用 CallAdapter 与回调线程装配？",
+          "original_line": 52,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 异步回调默认切回主线程是谁决定的？哪些环节可以改变这个行为？",
+          "original_line": 67,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/03-Retrofit.md#Q5",
+          "validation": "已检查表述与编号；待专题整体校验"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 一个 Call 只能执行一次是怎么回事？非 2xx 响应为什么 onResponse 里收不到异常？",
+          "original_line": 81,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Converter 与 CallAdapter 两条工厂链的顺序为什么重要？混用 Gson 与 Protobuf 转换器时要注意什么？",
+          "original_line": 100,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/07-应用库/04-Room.md",
+      "review": "in_progress",
+      "validation": "逐题初审并局部修正；已用 Room 2.6.1 本地源码核验部分版本行为，仍需核查其余断言与行文规范",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] @Database 与 @Dao 的实现代码从哪里来？为什么 SQL 写错在编译期就报错？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/04-Room.md#Q1",
+          "validation": "已初审，涉及 Room 2.6.1 行为已核对本地源码；待二次核对"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 表数据变了，LiveData 或 Flow 收集端是怎么知道的？",
+          "original_line": 20,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/04-Room.md#Q2",
+          "validation": "已初审，涉及 Room 2.6.1 行为已核对本地源码；待二次核对"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] suspend DAO 方法在哪个线程执行？事务应该怎么写？",
+          "original_line": 35,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/04-Room.md#Q3",
+          "validation": "已初审，涉及 Room 2.6.1 行为已核对本地源码；待二次核对"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 迁移在机制层怎么被校验和执行？autoMigration 依赖什么？",
+          "original_line": 48,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/04-Room.md#Q4",
+          "validation": "已初审，涉及 Room 2.6.1 行为已核对本地源码；待二次核对"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/07-应用库/05-AppCompat与ViewBinding.md",
+      "review": "in_progress",
+      "validation": "已局部精简并修正 Q1、Q2、Q8；其他题需继续核验",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 继承 AppCompatActivity 之后，setContentView 的实际执行路径与裸 Activity 有什么不同？",
+          "original_line": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/05-AppCompat与ViewBinding.md#Q1",
+          "validation": "已初审相关段落；待专题整体复核"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] XML 里写的 TextView，运行时为什么变成 AppCompatTextView？调包在什么时机发生、有没有漏网情况？",
+          "original_line": 24,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/05-AppCompat与ViewBinding.md#Q2",
+          "validation": "已初审相关段落；待专题整体复核"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] setDefaultNightMode 后界面是怎么更新的？为什么有时原地刷新、有时整 Activity 重建？",
+          "original_line": 37,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 着色（tint）是怎么统一收口的？“null”返回值代表没找到吗？",
+          "original_line": 50,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Toolbar 与传统 ActionBar 是什么关系？menu 的展示决策在哪里发生？",
+          "original_line": 62,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] ViewBinding 是什么，怎样启用并生成绑定类？",
+          "original_line": 77,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] ViewBinding 在 Activity 与 Fragment 中怎样使用，为什么 Fragment 要在 onDestroyView 清空 binding？",
+          "original_line": 86,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 同一 id 在不同配置布局中类型不同，ViewBinding 怎样确定字段类型，tools:viewBindingType 有什么用？",
+          "original_line": 94,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/05-AppCompat与ViewBinding.md#Q8",
+          "validation": "已初审相关段落；待专题整体复核"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/07-应用库/02-RecyclerView.md",
+      "review": "in_progress",
+      "validation": "已通读并修订 Q8、Q9、Q11；余题及跨文档重复待进一步校验",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] RecyclerView 如何把数据、ViewHolder 与可见 item 连接起来，为什么创建和绑定不是一一对应？",
+          "original_line": 7,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] ViewHolder 离开屏幕或在布局中被临时移除后进入哪一级缓存？容量与淘汰规则是什么？",
+          "original_line": 18,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] RecyclerView 稳定滑动中偶尔出现 onBindViewHolder 是否说明复用失效，ViewHolder 到底按什么顺序获取、哪些来源仍会 bind？",
+          "original_line": 32,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] onBindViewHolder 中为什么不能缓存 position 参数？getBindingAdapterPosition、getAbsoluteAdapterPosition 与 getLayoutPosition 有什么区别？",
+          "original_line": 43,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] hasStableIds 为 true 时复用与动画行为有什么变化？ID 不唯一会怎样？",
+          "original_line": 72,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] DiffUtil 如何计算最小变更集并识别移动？areItemsTheSame 与 areContentsTheSame 的判据怎样分工？",
+          "original_line": 88,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] ItemDecoration 的 getItemOffsets、onDraw 与 onDrawOver 分别在什么阶段生效？多个装饰如何叠加？",
+          "original_line": 108,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] ItemAnimator 的四类动画分别在何时触发？为什么 notifyItemChanged 默认会出现闪烁？",
+          "original_line": 126,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/02-RecyclerView.md#Q8",
+          "validation": "已初审相关段落，待专题整体复核"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 自定义 LayoutManager 的最小契约是什么？onLayoutChildren 为什么必须幂等？",
+          "original_line": 148,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/02-RecyclerView.md#Q9",
+          "validation": "已初审相关段落，待专题整体复核"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ConcatAdapter 如何让多个 Adapter 的 viewType 与稳定 ID 互不冲突？什么时候应关闭隔离？",
+          "original_line": 165,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 多个嵌套横向列表共享同一个 RecycledViewPool 时，viewType 应按什么原则划分，共享池会引入什么新风险？",
+          "original_line": 180,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/07-应用库/02-RecyclerView.md#Q11",
+          "validation": "已初审相关段落，待专题整体复核"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] RecyclerView 的 GapWorker 预取运行在哪个线程，willCreateInTime/willBindInTime 怎么决定做不做，为什么预取正常下一帧仍可能长？",
+          "original_line": 189,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 纵向 Feed 里嵌横向卡片列表时应怎样配置容器，setHasFixedSize(true) 的确切语义是什么？",
+          "original_line": 200,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/01-四大组件.md",
+      "review": "in_progress",
+      "validation": "合并 Q11 至 Q1，题号和目录数已更新；其余题需跨文档复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 四大组件分别承担什么职责？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/01-四大组件.md#Q1",
+          "validation": "已核对主题重合、编号与本目录题数"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Activity 从 startActivity 到显示界面，启动链路和生命周期怎样串起来？",
+          "original_line": 16,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Service 的 started 和 bound 两种启动方式有什么区别？Service 为什么不等于子线程？",
+          "original_line": 34,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] bindService() 已返回，客户端何时可以调用 Service，断开时又如何恢复或清理绑定？",
+          "original_line": 50,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 两个应用之间启动或绑定指定的 Service 时，组件名、包可见性和权限分别检查什么？",
+          "original_line": 59,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] startForegroundService() 返回后为什么还要调用 startForeground()，提升失败时应查哪些条件？",
+          "original_line": 67,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Service 添加悬浮窗时为什么默认 LayoutParams 会失败，Service 停止与进程退出怎样影响窗口？",
+          "original_line": 75,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] BroadcastReceiver 怎样接收广播？为什么 onReceive() 里不应做耗时工作？",
+          "original_line": 83,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 自定义跨应用广播中，指定目标包和在收发两端要求权限分别限制谁？",
+          "original_line": 96,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ContentProvider 如何完成跨进程数据访问？它与直接访问数据库有什么区别？",
+          "original_line": 104,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 面试中怎样概括四大组件的生命周期与执行边界？",
+          "original_line": 116,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/06-应用框架/01-四大组件.md#Q1",
+          "validation": "已核对主题重合、编号与本目录题数"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/10-Android测试.md",
+      "review": "in_progress",
+      "validation": "初审并修正 Q1–Q3 绝对化措辞；其他题待跨专题复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 什么时候必须用仪器化测试？它和本地单元测试的边界由什么决定？",
+          "original_line": 7,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/10-Android测试.md#Q1",
+          "validation": "已初审；待全专题复核"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] androidTest 源集与 AndroidJUnitRunner 如何协作把测试跑上设备？",
+          "original_line": 19,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/10-Android测试.md#Q2",
+          "validation": "已初审；待全专题复核"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Espresso 为什么能在异步工作后自动校验 UI？IdlingResource 补上什么缺口？",
+          "original_line": 30,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/10-Android测试.md#Q3",
+          "validation": "已初审；待全专题复核"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 仪器化测试里怎么处理运行时权限与多用户？",
+          "original_line": 45,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 车载服务重连状态机应怎样测试，才能覆盖死亡回调、旧事件和重试竞争？",
+          "original_line": 58,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/09-集合与注解.md",
+      "review": "in_progress",
+      "validation": "已初审并修正 Q3、Q8；其他题和跨专题重复待复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 为什么会有 SparseArray，为什么不直接用 HashMap<Integer, Object>？",
+          "original_line": 5,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] SparseArray 的基本结构是什么，五个核心字段各管什么？",
+          "original_line": 14,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] SparseArray 的 get() 怎样查找，为什么不需要先 gc()？",
+          "original_line": 25,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/09-集合与注解.md#Q3",
+          "validation": "Q3 对照 AAOS 13 SparseArray 源码；待专题整体复核"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] size()、keyAt()、valueAt() 为什么和 get() 不一样，indexOfKey 与 indexOfValue 怎样查找？",
+          "original_line": 33,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] SparseArray 的延迟删除怎样工作，gc() 何时触发、做什么？",
+          "original_line": 43,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] put() 怎样复用墓碑与克制扩容，append() 为什么更快？",
+          "original_line": 53,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] SparseArray 与 ArrayMap、SparseIntArray 怎样对比，什么时候适合用？",
+          "original_line": 63,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] IDE 语法检查是什么，@DrawableRes 等资源注解会在运行时验证资源类型吗？",
+          "original_line": 74,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/09-集合与注解.md#Q8",
+          "validation": "Q3 对照 AAOS 13 SparseArray 源码；待专题整体复核"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] @IntDef 怎样表达一组允许的整数值，为什么能替代枚举？",
+          "original_line": 83,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/05-Handler消息机制.md",
+      "review": "in_progress",
+      "validation": "初审基础章节并修正 Q1；DeliQueue 章节及跨文档重复待审",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Handler 机制的四大组件是什么，它们怎样配合把工作交给目标线程？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/06-应用框架/05-Handler消息机制.md#Q1",
+          "validation": "已核对普通线程可没有 Looper；待专题整体复核"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Looper 和 MessageQueue 怎样初始化？",
+          "original_line": 16,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Looper.loop() 怎样开启消息循环？",
+          "original_line": 25,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Handler 怎样发送消息？",
+          "original_line": 34,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 消息怎样添加到 MessageQueue，延迟消息和唤醒怎样安排？",
+          "original_line": 43,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Looper 怎样取消息并分发到回调，多个回调同时存在时走哪个？",
+          "original_line": 53,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 为什么直接在子线程中创建 Handler 会抛异常，怎样在子线程正确创建 Handler？",
+          "original_line": 61,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Looper 对象为什么要存放到 sThreadLocal 中？",
+          "original_line": 72,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] HandlerThread 是什么，与普通线程池分别适合什么消息处理需求？",
+          "original_line": 81,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Handler 内存泄漏的原因是什么，怎样解决？",
+          "original_line": 91,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Binder 工作线程里用 Looper.myLooper() 创建 Handler 会发生什么？",
+          "original_line": 106,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android 17 的 DeliQueue 优化了消息处理链条的哪一段，为什么它不能让界面绘制或业务回调自动变快？",
+          "original_line": 116,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 应用要满足什么条件才会启用 DeliQueue？怎样在同一台设备上做出可信的 A/B 对照？",
+          "original_line": 134,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] DeliQueue 用什么结构替代“一把锁加一条有序链表”？排序成本转移到了哪里？",
+          "original_line": 157,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] DeliQueue 为什么禁止在并发路径上复用全局 Message 池？",
+          "original_line": 171,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 官方把 Android 17 的新队列称为“无锁 MessageQueue”，这意味着 MessageQueue 里没有任何锁、CAS 一定比锁快吗？",
+          "original_line": 181,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 把依赖 MessageQueue 内部结构的代码迁移到 Android 17 时要注意什么？",
+          "original_line": 194,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Android Messenger 与 AIDL Binder 适合什么通信需求？",
+          "original_line": 213,
+          "review": "pending",
+          "destination": null,
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "review": "in_progress",
+      "validation": "原 Q3→Q2、原 Q5→Q4（现 Q3）、原 Q30→Q11（现 Q9）；已更新题号和目录数，其余待复核",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 深浅色双主题的车机应用里，UI 还原与主题适配类缺陷为什么能占到修复总量的三分之一？根因集中在哪几类形态？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q1",
+          "validation": "删除从样本占比推断成因的无依据表述；项目统计边界待跨主题复核"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 布局里把 textColor 写成 #000000 这类硬编码色值，为什么浅色模式测试通过仍会在深色模式翻车？正确写法是什么？",
+          "original_line": 23,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q2",
+          "validation": "合并文本与 drawable 的同一固定颜色主题；保留深色对比度边界"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] drawable 内写死深色半透明导致“白天有、黑夜无”的视觉元素，排查入口是什么？（SIR-7246）",
+          "original_line": 39,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q2",
+          "validation": "合并文本与 drawable 的同一固定颜色主题；保留深色对比度边界"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 深色模式下弹窗整体仍是浅色配色，典型根因与修复路径是什么？（SIR-6620）",
+          "original_line": 51,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q3",
+          "validation": null
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] “新增颜色必配 night 值”这条清单项依据的失败模式是什么？如何用流程兜底？",
+          "original_line": 72,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q3",
+          "validation": "与原 Q4 的夜间资源回退重复，保留原 Q4 的限定符和回退解释"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 夜间模式下无封面兜底图显示的仍是白天素材，最省事的修复方式是什么？（SIR-6224）",
+          "original_line": 82,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q4",
+          "validation": null
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 用 getIdentifier 按“前缀 + 数值”拼资源名取图，为什么夜间帧图可能取错？怎样修复并控制风险？（3ba0d479）",
+          "original_line": 92,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q5",
+          "validation": null
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 多模块工程中，app 壳工程定义与公共库同名的 drawable，为什么会“劫持”库组件的交互态？（SIR-7514）",
+          "original_line": 115,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q6",
+          "validation": null
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] “按钮点击无视觉反馈”类缺陷的固定排查套路是什么？selector 还有哪些必查项？",
+          "original_line": 138,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q7",
+          "validation": null
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] selector 状态表复制上一行忘改资源，为什么会表现出“白天正常、黑夜异常”的功能假象？（SIR-6802）",
+          "original_line": 148,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q8",
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Activity 在 configChanges 里声明接管 uiMode 后，深浅色切换为什么会让界面停在旧主题？（SIR-6360）",
+          "original_line": 164,
+          "review": "modified",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q9",
+          "validation": "核对两题主题重合和两种应对策略"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] WebView 加载的本地协议页为什么 values-night 管不到？标准适配方案是什么？（SIR-4568）",
+          "original_line": 179,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q10",
+          "validation": null
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 弹出 Dialog 时为什么 Dock 栏等“别的窗口”也会被压暗？替代方案是什么？（SIR-6606）",
+          "original_line": 207,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q11",
+          "validation": null
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 全屏应用手势退出时先闪一帧白底再露出桌面，根因与修复是什么？（SIR-6788）",
+          "original_line": 228,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q12",
+          "validation": null
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 界面顶部或四周露出异色色块，检查哪三处可以定位大多数案例？（SIR-7382）",
+          "original_line": 243,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q13",
+          "validation": null
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 搜索结果列表写在 ConstraintLayout 里却用了 layout_height=\"match_parent\"，为什么界面只露出最后一行，约束布局里该写什么？",
+          "original_line": 253,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q14",
+          "validation": null
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 带全屏遮罩的密码弹窗被键盘整体顶起、遮罩盖住状态栏，正确的避让方式是什么？（SIR-7359）",
+          "original_line": 278,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q15",
+          "validation": null
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 设计稿指定 450、550 这类非整百字重时，为什么仍可能无法还原？该怎样判断问题在规格还是字体？",
+          "original_line": 284,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q16",
+          "validation": null
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 快速连续切换深浅色导致屏幕出现灰色中间态，为什么要在入口防抖而不是处理重绘结果？（SIR-8546）",
+          "original_line": 294,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q17",
+          "validation": null
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 长歌名跑马灯滚动 3 遍才停，是哪个默认值造成的？（SIR-1477）",
+          "original_line": 315,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q18",
+          "validation": null
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 刻度进度条/滑块与 UI 或实际行为不符，有哪些典型的 off-by-one 形态？",
+          "original_line": 321,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q19",
+          "validation": null
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 回弹/复位动画从错误位置跳变，根因是什么？（SIR-6634）",
+          "original_line": 330,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q20",
+          "validation": null
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 多个界面滚动条样式不一、与设计稿不符，治理方案是什么？（SIR-7004）",
+          "original_line": 347,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q21",
+          "validation": null
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 图标颜色依赖主题色资源导致个别场景与设计稿不符，为什么修复反而要新增一份硬编码色值的专用资源？（SIR-7406）",
+          "original_line": 353,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q22",
+          "validation": null
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 设计稿版本混淆与需求变更，如何在流程上防回归？（SIR-4333、SIR-7849）",
+          "original_line": 359,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q23",
+          "validation": null
+        },
+        {
+          "original_number": 26,
+          "original_title": "[learning] 需求或 SRS 变更后，为什么“删掉的没清干净、增量的没逐项落地”是同一类缺陷，验收该以什么为 checklist？",
+          "original_line": 375,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q24",
+          "validation": null
+        },
+        {
+          "original_number": 27,
+          "original_title": "[learning] 业务代码里用 uiMode == 19 这类数值比较判断夜间模式再手动选颜色，为什么是黑白适配的反模式？正确写法是什么？",
+          "original_line": 387,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q25",
+          "validation": null
+        },
+        {
+          "original_number": 28,
+          "original_title": "[learning] 公共库同时存在新旧两套色板、硬编码引用散落各处时，怎样的重构顺序能保证旧色引用零残留？",
+          "original_line": 404,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q26",
+          "validation": null
+        },
+        {
+          "original_number": 29,
+          "original_title": "[learning] 用 ChangeSkinManager.getColorResource(\"text_default_color\") 这类按字符串资源名运行时取色的换肤框架，为什么要迁移到 R.color 常量引用？",
+          "original_line": 419,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q27",
+          "validation": null
+        },
+        {
+          "original_number": 30,
+          "original_title": "[learning] 页面确需避免主题切换时重建、必须在 configChanges 里保留 uiMode 时，要补什么才不会重演“停在旧主题”？",
+          "original_line": 431,
+          "review": "merged",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q9",
+          "validation": "核对两题主题重合和两种应对策略"
+        },
+        {
+          "original_number": 31,
+          "original_title": "[learning] 布局声明了 textFontWeight，代码又对同一批文本 setTypeface(Typeface.DEFAULT_BOLD)，字重为什么会失控？应从哪几处收敛？",
+          "original_line": 454,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q28",
+          "validation": null
+        },
+        {
+          "original_number": 32,
+          "original_title": "[learning] 搜索方法收到空关键字时，怎样避免进入普通查询路径？",
+          "original_line": 467,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md#Q29",
+          "validation": null
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "review": "in_progress",
+      "validation": "原 Q4–Q7 与 Q9 已并入 Java 序列化 Q1、Q6–Q8、Q2；余题重排，两个目录题数已更新。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Java 对象在 Android 进程间传递时，Parcelable 与 Serializable 应怎样选择？",
+          "original_line": 7,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q1",
+          "validation": null
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Parcelable 对象如何通过 Parcel 写入并恢复？",
+          "original_line": 16,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q2",
+          "validation": null
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 什么场景需要把对象序列化？Android 有哪几类序列化方案？",
+          "original_line": 25,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q3",
+          "validation": null
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Serializable 是一个没有任何成员的标记接口，对象的序列化与反序列化实际由谁完成？",
+          "original_line": 39,
+          "review": "merged",
+          "destination": "knowledge-base/04-language/java/08-序列化.md#Q1",
+          "validation": "按 Java 标准库语义合并并保留有价值边界"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 使用 Serializable 时，不显式声明 serialVersionUID 为什么可能导致类变更后反序列化失败？",
+          "original_line": 61,
+          "review": "merged",
+          "destination": "knowledge-base/04-language/java/08-序列化.md#Q6",
+          "validation": "按 Java 标准库语义合并并保留有价值边界"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 为什么静态字段和 transient 字段不会随 Serializable 序列化？",
+          "original_line": 67,
+          "review": "merged",
+          "destination": "knowledge-base/04-language/java/08-序列化.md#Q7",
+          "validation": "按 Java 标准库语义合并并保留有价值边界"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Externalizable 与 Serializable 有什么差别？完全自控的序列化格式要付出什么？",
+          "original_line": 73,
+          "review": "merged",
+          "destination": "knowledge-base/04-language/java/08-序列化.md#Q2",
+          "validation": "按 Java 标准库语义合并并保留有价值边界"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Parcel 底层是什么形态的容器？writeInt 这类调用到 native 层经历了什么路径？",
+          "original_line": 79,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q4",
+          "validation": null
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Serializable 提供了哪些私有定制钩子？单例对象反序列化为什么会变成两份，readResolve 怎样修复？",
+          "original_line": 85,
+          "review": "merged",
+          "destination": "knowledge-base/04-language/java/08-序列化.md#Q8",
+          "validation": "按 Java 标准库语义合并并保留有价值边界"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 进程启动时 ContentProvider 为什么早于 Application.onCreate() 初始化？initOrder 能保证什么？",
+          "original_line": 98,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q5",
+          "validation": null
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 跨进程查询如何返回 Cursor？为什么 moveToNext() 仍可能走 Binder？大结果集该怎样分页？",
+          "original_line": 118,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q6",
+          "validation": null
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] ContentProvider 的 10 秒、20 秒和 3 秒分别计什么？所有 Provider 操作都有 10 秒超时吗？",
+          "original_line": 135,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q7",
+          "validation": null
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] applyBatch() 天然是事务吗？ContentProvider 的 Binder 线程池怎样会被拖垮？",
+          "original_line": 153,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q8",
+          "validation": null
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] acquireContentProviderClient 与 acquireUnstableContentProviderClient 的契约差在哪里？provider 进程死亡时各发生什么？",
+          "original_line": 170,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q9",
+          "validation": null
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Android 11 的包可见性如何影响解析其他应用的 ContentProvider authority？",
+          "original_line": 187,
+          "review": "pending",
+          "destination": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md#Q10",
+          "validation": null
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "path": "knowledge-base/01-android/06-应用框架/02-Activity与Lifecycle.md",
+      "number": 19,
+      "issue": "题目混合 EdgeToEdge、FullyDrawnReporter、ImmLeaksCleaner 与 ContextAware 四个独立知识目标。FullyDrawnReporter 与 Q9 的启动完成上报相关；其他内容分别涉及窗口与内存或上下文，应逐项核对现有目标题并分流。",
+      "state": "pending"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "number": 1,
+      "issue": "项目修复比例与质量决策疑似应归项目经验",
+      "state": "pending"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "number": 25,
+      "issue": "设计稿流程治理疑似归项目经验",
+      "state": "pending"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "number": 26,
+      "issue": "需求/SRS 变更验收流程疑似归项目经验",
+      "state": "pending"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/09-界面还原与主题缺陷.md",
+      "number": 32,
+      "issue": "空搜索输入条件与查询通用逻辑疑似归语言或具体组件专题",
+      "state": "pending"
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "number": 4,
+      "issue": "Java Serializable 语言/标准库机制，应核对 04-language/java 已有题后合并或迁移；不在本主题独自改目标文件。",
+      "state": "resolved: knowledge-base/04-language/java/08-序列化.md#Q1"
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "number": 5,
+      "issue": "Java Serializable 语言/标准库机制，应核对 04-language/java 已有题后合并或迁移；不在本主题独自改目标文件。",
+      "state": "resolved: knowledge-base/04-language/java/08-序列化.md#Q6"
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "number": 6,
+      "issue": "Java Serializable 语言/标准库机制，应核对 04-language/java 已有题后合并或迁移；不在本主题独自改目标文件。",
+      "state": "resolved: knowledge-base/04-language/java/08-序列化.md#Q7"
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "number": 7,
+      "issue": "Java Serializable 语言/标准库机制，应核对 04-language/java 已有题后合并或迁移；不在本主题独自改目标文件。",
+      "state": "resolved: knowledge-base/04-language/java/08-序列化.md#Q2"
+    },
+    {
+      "path": "knowledge-base/01-android/06-应用框架/08-Parcel与ContentProvider.md",
+      "number": 9,
+      "issue": "Java Serializable 语言/标准库机制，应核对 04-language/java 已有题后合并或迁移；不在本主题独自改目标文件。",
+      "state": "resolved: knowledge-base/04-language/java/08-序列化.md#Q8"
+    },
+    {
+      "path": "knowledge-base/01-android/08-界面与窗口/10-界面排查与辅助服务.md",
+      "numbers": [
+        1,
+        3,
+        5,
+        6,
+        8,
+        10,
+        11,
+        16,
+        19
+      ],
+      "issue": "涉及性能归因、性能优化或诊断工具的题目：逐题比较 16-性能优化 与 17-诊断与监控 目标，避免与子系统机制混放；不能整文件盲迁。",
+      "state": "pending"
+    }
+  ]
+}

@@ -1,0 +1,1196 @@
+{
+  "scope": "03-network、05-design、06-testing、07-devtools、08-项目经验；逐题台账副本与本批修改记录。",
+  "updated": "2026-12-08",
+  "files": [
+    {
+      "path": "knowledge-base/03-network/01-网络基础.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] TCP/IP 四层模型怎样分工？一个经 TCP 承载的 HTTPS 请求从车机发往服务器时如何封装与逐跳转发？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q1",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] TCP/IP 四层模型怎样分工？一个经 TCP 承载的 HTTPS 请求从车机发往服务器时如何封装与逐跳转发？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] DNS 的根、顶级、权威服务器各干什么？递归和迭代差在哪？",
+          "original_line": 18,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q2",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] DNS 的根、顶级、权威服务器各干什么？递归和迭代差在哪？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] TLS 握手如何验证服务器并协商密钥？TLS 1.2 与 1.3 的往返次数和 0-RTT 有何差异？",
+          "original_line": 30,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q3",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] TLS 握手如何验证服务器并协商密钥？TLS 1.2 与 1.3 的往返次数和 0-RTT 有何差异？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] TCP 三次握手和连接关闭时，ss 中的状态各表示什么？状态堆积能说明哪些问题？",
+          "original_line": 43,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q4",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] TCP 三次握手和连接关闭时，ss 中的状态各表示什么？状态堆积能说明哪些问题？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] IP 包超过链路 MTU 时怎样分片？为什么应优先用路径 MTU 与传输层分段避免依赖分片？",
+          "original_line": 58,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q5",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] IP 包超过链路 MTU 时怎样分片？为什么应优先用路径 MTU 与传输层分段避免依赖分片？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] NAT 到底改了包的什么？conntrack 在其中扮演什么角色？",
+          "original_line": 64,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q6",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] NAT 到底改了包的什么？conntrack 在其中扮演什么角色？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 打开 HTTPS 网页时，网络请求经历哪些阶段？各阶段的延迟应怎样定位？",
+          "original_line": 70,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q7",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 打开 HTTPS 网页时，网络请求经历哪些阶段？各阶段的延迟应怎样定位？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 链路、IP、传输层和 TLS 的校验分别保护什么？为什么 TLS 之后仍可能需要应用层校验？",
+          "original_line": 86,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q8",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 链路、IP、传输层和 TLS 的校验分别保护什么？为什么 TLS 之后仍可能需要应用层校验？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 计算机网络由哪些部分构成？它提供的两类基础能力是什么？",
+          "original_line": 99,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q9",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 计算机网络由哪些部分构成？它提供的两类基础能力是什么？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 网络边缘与核心各指什么？C/S、B/S 和 P2P 三种工作方式怎样选择？",
+          "original_line": 108,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q10",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 网络边缘与核心各指什么？C/S、B/S 和 P2P 三种工作方式怎样选择？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 网络常见分类按什么维度划分？局域网、专用网和分组交换能否互相替代？",
+          "original_line": 124,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q11",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 网络常见分类按什么维度划分？局域网、专用网和分组交换能否互相替代？"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 因特网的多层 ISP 结构是怎样形成的？IXP 起什么作用？",
+          "original_line": 136,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q12",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 因特网的多层 ISP 结构是怎样形成的？IXP 起什么作用？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 网络协议、服务和接口分别描述什么，为什么网络需要分层？",
+          "original_line": 147,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q13",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 网络协议、服务和接口分别描述什么，为什么网络需要分层？"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] OSI 七层模型各层负责什么，传输单位分别是什么？",
+          "original_line": 161,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q14",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] OSI 七层模型各层负责什么，传输单位分别是什么？"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] OSI 参考模型理论上成功、市场上失败，与 TCP/IP 模型的关键差异在哪？",
+          "original_line": 175,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q15",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] OSI 参考模型理论上成功、市场上失败，与 TCP/IP 模型的关键差异在哪？"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] RFC 文档系列、正式标准和法定标准之间是什么关系？",
+          "original_line": 186,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q16",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] RFC 文档系列、正式标准和法定标准之间是什么关系？"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 速率、带宽、吞吐量和时延怎样区分？",
+          "original_line": 205,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q17",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] 速率、带宽、吞吐量和时延怎样区分？"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] MAC 地址是什么，在以太网通信中标识什么？",
+          "original_line": 222,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/01-网络基础.md#Q18",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] MAC 地址是什么，在以太网通信中标识什么？"
+        }
+      ],
+      "current_question_count": 18
+    },
+    {
+      "path": "knowledge-base/03-network/02-HTTP.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] HTTP 缓存怎样判断新鲜度、验证响应和匹配变体？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/02-HTTP.md#Q1",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] HTTP 缓存怎样判断新鲜度、验证响应和匹配变体？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] HTTP/2 怎样在同一连接复用多个请求，什么情况仍会阻塞？",
+          "original_line": 16,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/02-HTTP.md#Q2",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] HTTP/2 怎样在同一连接复用多个请求，什么情况仍会阻塞？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] HTTP/2 为什么同时需要流级和连接级流量控制？",
+          "original_line": 26,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/02-HTTP.md#Q3",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] HTTP/2 为什么同时需要流级和连接级流量控制？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] HTTP/3 如何借助 QUIC 改变丢包、迁移与 0-RTT 行为？",
+          "original_line": 36,
+          "review": "reviewed",
+          "destination": "knowledge-base/03-network/02-HTTP.md#Q4",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] HTTP/3 如何借助 QUIC 改变丢包、迁移与 0-RTT 行为？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] RESTful 是什么架构风格，六条核心原则各约束什么？",
+          "original_line": 46,
+          "review": "modified",
+          "destination": "knowledge-base/03-network/02-HTTP.md#Q5",
+          "validation": "已检查题号连续、本地链接和 diff；待跨主题查重与全库验收",
+          "current_title": "[learning] RESTful 是什么架构风格，六条核心原则各约束什么？"
+        }
+      ],
+      "current_question_count": 5
+    },
+    {
+      "path": "knowledge-base/05-design/01-设计模式.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 简单工厂模式怎样根据输入创建不同产品？它的扩展边界在哪里？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q1",
+          "validation": "待全库复核",
+          "current_title": "[learning] 简单工厂模式怎样根据输入创建不同产品？它的扩展边界在哪里？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 工厂方法与简单工厂在新增产品时的变化点有什么不同？",
+          "original_line": 13,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q2",
+          "validation": "待全库复核",
+          "current_title": "[learning] 工厂方法与简单工厂在新增产品时的变化点有什么不同？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 抽象工厂模式怎样保证一组相关产品来自同一产品族？",
+          "original_line": 26,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q3",
+          "validation": "待全库复核",
+          "current_title": "[learning] 抽象工厂模式怎样保证一组相关产品来自同一产品族？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 工厂方法与抽象工厂应该如何区分？",
+          "original_line": 32,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q4",
+          "validation": "待全库复核",
+          "current_title": "[learning] 工厂方法与抽象工厂应该如何区分？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 建造者模式解决了复杂对象创建中的什么问题？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q5",
+          "validation": "待全库复核",
+          "current_title": "[learning] 建造者模式解决了复杂对象创建中的什么问题？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 建造者模式中的 Director 是否是必需角色？",
+          "original_line": 53,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q6",
+          "validation": "待全库复核",
+          "current_title": "[learning] 建造者模式中的 Director 是否是必需角色？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 装饰器怎样在不改目标类的前提下组合附加行为？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q7",
+          "validation": "待全库复核",
+          "current_title": "[learning] 装饰器怎样在不改目标类的前提下组合附加行为？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 装饰器与代理都包装对象，怎样按意图区分？",
+          "original_line": 67,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q8",
+          "validation": "待全库复核",
+          "current_title": "[learning] 装饰器与代理都包装对象，怎样按意图区分？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 责任链模式怎样处理多个可能的请求处理者？",
+          "original_line": 76,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q9",
+          "validation": "待全库复核",
+          "current_title": "[learning] 责任链模式怎样处理多个可能的请求处理者？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 责任链与装饰器的调用结果语义有什么不同？",
+          "original_line": 89,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q10",
+          "validation": "待全库复核",
+          "current_title": "[learning] 责任链与装饰器的调用结果语义有什么不同？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 观察者模式怎样让状态变化通知多个订阅者？",
+          "original_line": 98,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q11",
+          "validation": "待全库复核",
+          "current_title": "[learning] 观察者模式怎样让状态变化通知多个订阅者？"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 观察者通知采用推模型还是拉模型？",
+          "original_line": 106,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q12",
+          "validation": "待全库复核",
+          "current_title": "[learning] 观察者通知采用推模型还是拉模型？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 策略模式怎样隔离可替换的算法？",
+          "original_line": 115,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q13",
+          "validation": "待全库复核",
+          "current_title": "[learning] 策略模式怎样隔离可替换的算法？"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 策略模式和简单工厂可以怎样协作？",
+          "original_line": 123,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q14",
+          "validation": "待全库复核",
+          "current_title": "[learning] 策略模式和简单工厂可以怎样协作？"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 代理模式通过什么方式控制对目标对象的访问？",
+          "original_line": 129,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q15",
+          "validation": "待全库复核",
+          "current_title": "[learning] 代理模式通过什么方式控制对目标对象的访问？"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 静态代理和动态代理的实现成本有何区别？",
+          "original_line": 135,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q16",
+          "validation": "待全库复核",
+          "current_title": "[learning] 静态代理和动态代理的实现成本有何区别？"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] JDK 动态代理的 newProxyInstance 与 InvocationHandler 怎样协作？invoke 的参数与返回值契约是什么，proxy 参数有什么风险？",
+          "original_line": 146,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q17",
+          "validation": "待全库复核",
+          "current_title": "[learning] JDK 动态代理的 newProxyInstance 与 InvocationHandler 怎样协作？invoke 的参数与返回值契约是什么，proxy 参数有什么风险？"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 单一职责原则中的“单一”应如何理解？",
+          "original_line": 158,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q18",
+          "validation": "待全库复核",
+          "current_title": "[learning] 单一职责原则中的“单一”应如何理解？"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 开放封闭原则怎样与实际扩展需求平衡？",
+          "original_line": 166,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q19",
+          "validation": "待全库复核",
+          "current_title": "[learning] 开放封闭原则怎样与实际扩展需求平衡？"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 里氏替换原则如何判断子类型是否能替代父类型？",
+          "original_line": 174,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q20",
+          "validation": "待全库复核",
+          "current_title": "[learning] 里氏替换原则如何判断子类型是否能替代父类型？"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 依赖倒置原则与依赖注入分别强调什么？",
+          "original_line": 182,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q21",
+          "validation": "待全库复核",
+          "current_title": "[learning] 依赖倒置原则与依赖注入分别强调什么？"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 接口隔离原则怎样减少调用方对无关能力的依赖？",
+          "original_line": 193,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q22",
+          "validation": "待全库复核",
+          "current_title": "[learning] 接口隔离原则怎样减少调用方对无关能力的依赖？"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] 迪米特法则怎样减少对象对协作对象内部结构的了解？",
+          "original_line": 204,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q23",
+          "validation": "待全库复核",
+          "current_title": "[learning] 迪米特法则怎样减少对象对协作对象内部结构的了解？"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] 合成复用原则为什么通常偏向组合而不是继承？",
+          "original_line": 212,
+          "review": "reviewed",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q24",
+          "validation": "待全库复核",
+          "current_title": "[learning] 合成复用原则为什么通常偏向组合而不是继承？"
+        },
+        {
+          "original_number": 25,
+          "original_title": "[learning] 统一分发与策略路由怎样降低事件入口和业务执行之间的耦合？",
+          "original_line": 218,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/01-设计模式.md#Q25",
+          "validation": "待全库复核",
+          "current_title": "[learning] 统一分发与策略路由怎样降低事件入口和业务执行之间的耦合？"
+        }
+      ],
+      "current_question_count": 25
+    },
+    {
+      "path": "knowledge-base/05-design/02-心智模型.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 心智模型是什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/02-心智模型.md#Q1",
+          "validation": "待全库复核",
+          "current_title": "[learning] 心智模型是什么？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 心智模型在 Android 车机开发中怎样应用？",
+          "original_line": 37,
+          "review": "modified",
+          "destination": "knowledge-base/05-design/02-心智模型.md#Q2",
+          "validation": "改为平台无关的模型迁移方法，保留原learning状态；题号连续，README题数不变",
+          "current_title": "[learning] 怎样发现并修正从熟悉系统迁移来的错误心智模型？"
+        }
+      ],
+      "current_question_count": 2
+    },
+    {
+      "path": "knowledge-base/06-testing/01-测试基础.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 在新构建或关键改动后，冒烟测试覆盖什么，为什么不能替代完整回归测试？",
+          "original_line": 5,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q1",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 在新构建或关键改动后，冒烟测试覆盖什么，为什么不能替代完整回归测试？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 单元测试是什么，有哪些核心特点？",
+          "original_line": 12,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q2",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 单元测试是什么，有哪些核心特点？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 单元测试应隔离哪些依赖，什么时候需要改用集成测试？",
+          "original_line": 21,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q3",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 单元测试应隔离哪些依赖，什么时候需要集成测试？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] JUnit 4 的 @Test、生命周期注解和断言各自负责什么？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q4",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] JUnit 4 的 @Test、生命周期注解和断言各自负责什么？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Mock、Spy 和依赖注入分别解决什么问题，测试中怎样选择？",
+          "original_line": 41,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q5",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Mock、Spy 和依赖注入分别解决什么问题，测试中怎样选择？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 单元测试中的 Arrange、Act、Assert（Given、When、Then）怎样划分？",
+          "original_line": 51,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q6",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 单元测试中的 Arrange、Act、Assert（Given、When、Then）怎样划分？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 哪些输入适合放进参数化测试，哪些场景应拆成独立测试？",
+          "original_line": 61,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q7",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 哪些输入适合放进参数化测试，哪些场景应拆成独立测试？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] Mockito 的 when、verify 和参数匹配器分别怎样控制与验证调用？",
+          "original_line": 69,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q8",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Mockito 的 when、verify 和参数匹配器分别怎样控制与验证调用？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Mockito 中何时用 ArgumentCaptor，何时用自定义 Matcher？",
+          "original_line": 79,
+          "review": "reviewed",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q9",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Mockito 中何时用 ArgumentCaptor，何时用自定义 Matcher？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Mockito 的 Answer 适合配置什么样的桩行为？",
+          "original_line": 87,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q10",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Mockito 的 Answer 适合配置什么样的桩行为？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Mockito 静态方法 Mock 的作用域、线程限制和清理边界是什么？",
+          "original_line": 95,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q11",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Mockito 静态方法 Mock 的作用域、线程限制和清理边界是什么？"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 测试金字塔的分层比例依据是什么？倒置的“冰淇淋筒”意味着什么？",
+          "original_line": 105,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q12",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 测试金字塔说明什么，过度依赖端到端测试有什么代价？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 回归测试为什么不能全量重跑？“测试选择”依据什么缩小范围？",
+          "original_line": 117,
+          "review": "modified",
+          "destination": "knowledge-base/06-testing/01-测试基础.md#Q13",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 何时使用测试选择，如何控制漏测风险？"
+        }
+      ],
+      "current_question_count": 13
+    },
+    {
+      "path": "knowledge-base/07-devtools/01-版本控制与Git.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Git 的整体工作原理是什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q1",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Git 的整体工作原理是什么？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 特性分支合回主干时，git merge 什么时候只做快进（fast-forward），什么时候产生真正的合并提交？",
+          "original_line": 19,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q2",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git merge 什么时候快进，什么时候创建合并提交？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 明明可以快进，为什么还要用 git merge --no-ff 强制创建合并提交？代价是什么？",
+          "original_line": 27,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q3",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git merge --no-ff 为什么保留合并节点，有什么代价？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] git merge --squash 与普通 merge、--no-ff 的结果差在哪里？什么场景适合用它，用它后要注意什么？",
+          "original_line": 36,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q4",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git merge --squash 与普通合并有什么区别？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] git cherry-pick 的执行语义是什么？它与 merge、rebase 各自的适用边界在哪？",
+          "original_line": 42,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q5",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git cherry-pick、merge 与 rebase 分别适合搬运什么改动？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] cherry-pick 遇到冲突时的继续与取消操作是什么？一次搬多个提交怎么写？",
+          "original_line": 52,
+          "review": "reviewed",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q6",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] cherry-pick 遇到冲突时的继续与取消操作是什么？一次搬多个提交怎么写？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] git rebase 把提交搬到新基点时发生了什么？为什么不能对已推送到共享分支的提交执行？",
+          "original_line": 62,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q7",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git rebase 怎样重放提交，改写共享历史有什么风险？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 解决 merge 冲突时，冲突标记中的 ours 与 theirs 各指哪边？为什么在 rebase 中含义相反？",
+          "original_line": 82,
+          "review": "reviewed",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q8",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 解决 merge 冲突时，冲突标记中的 ours 与 theirs 各指哪边？为什么在 rebase 中含义相反？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 本地工作区有未提交修改时，怎样安全地执行 git pull 拉取远端更新？",
+          "original_line": 108,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q9",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 有未提交修改时，怎样准备 git pull？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] git reset 的 --soft、--mixed、--hard 分别回退什么？已推送的提交为什么应该用 git revert 撤销？",
+          "original_line": 121,
+          "review": "reviewed",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q10",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git reset 的 --soft、--mixed、--hard 分别回退什么？已推送的提交为什么应该用 git revert 撤销？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] git reset --hard 或误删分支后提交“消失”了，怎样用 reflog 找回？哪些改动救不回来？",
+          "original_line": 138,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q11",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] git reset --hard 或误删分支后提交“消失”了，怎样用 reflog 找回？哪些改动救不回来？"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 为什么 checkout 某个提交或标签会进入 detached HEAD？此时产生的提交怎么保住？",
+          "original_line": 156,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q12",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] 为什么 checkout 某个提交或标签会进入 detached HEAD？此时产生的提交怎么保住？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 在 Gerrit 评审流程下，把特性分支的提交合入主干并送审的完整操作是什么？push 到 refs/for/ 与普通 push 的区别在哪？",
+          "original_line": 175,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/01-版本控制与Git.md#Q13",
+          "validation": "题号连续；待跨主题及全库验收",
+          "current_title": "[learning] Gerrit 的 refs/for 推送与直接推送有什么区别？"
+        }
+      ],
+      "current_question_count": 13
+    },
+    {
+      "path": "knowledge-base/07-devtools/02-AndroidBench.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Google Android Bench 的任务是怎么构建出来的？它的分数能证明什么、不能证明什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q1",
+          "validation": "已对照 Android Developers Android Bench 1.0 methodology 与归档 Technical Report；限制版本与数据集边界，核对筛选、构造和能力结论。",
+          "current_title": "[learning] Android Bench 的任务是怎么构建出来的？它的分数能证明什么、不能证明什么？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 复现一次 Android Bench 实验要记录什么？为什么换了执行框架，同样的模型分数会变？",
+          "original_line": 15,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q2",
+          "validation": "已核对首版 v1 与当前 1.0 的 Harbor/mini-swe-agent v2 执行差异；修正工具调用行为与版本边界。",
+          "current_title": "[learning] 复现一次 Android Bench 实验要记录什么？为什么换了执行框架，同样的模型分数会变？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android Bench 的 verifier 状态有哪些？读 pass@1 和公开排行榜时最容易犯什么错？",
+          "original_line": 29,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/02-AndroidBench.md#Q3",
+          "validation": "已核对归档版评分状态与当前 1.0 区分；题面限定为归档版，补充版本依据。",
+          "current_title": "[learning] Android Bench 归档版的 verifier 状态有哪些？读 pass@1 和公开排行榜时最容易犯什么错？"
+        }
+      ],
+      "current_question_count": 3
+    },
+    {
+      "path": "knowledge-base/07-devtools/03-clangd.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] clangd 是什么，它靠什么知道用哪套编译参数解析代码？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/03-clangd.md#Q1",
+          "validation": "待跨主题及全库验收",
+          "current_title": "[learning] clangd 是什么，它靠什么知道用哪套编译参数解析代码？"
+        }
+      ],
+      "current_question_count": 1
+    },
+    {
+      "path": "knowledge-base/07-devtools/04-Gradle依赖与缓存.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] kotlin-compiler-embeddable 等依赖下载慢时，怎样手动补 Gradle 缓存？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/04-Gradle依赖与缓存.md#Q1",
+          "validation": "待跨主题及全库验收",
+          "current_title": "[learning] Gradle 依赖下载失败时，怎样安全排查和使用本地依赖？"
+        }
+      ],
+      "current_question_count": 1
+    },
+    {
+      "path": "knowledge-base/07-devtools/05-ACP.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ACP（Agent Client Protocol）是什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/07-devtools/05-ACP.md#Q1",
+          "validation": "已对照 ACP v1 Overview、Initialization、Transports 与协议关系文档；修正传输状态，区分 v1 Latest 和 v2 Preview，删除易过期生态名单。",
+          "current_title": "[learning] ACP（Agent Client Protocol）是什么，客户端与代理如何通过它协作？"
+        }
+      ],
+      "current_question_count": 1
+    },
+    {
+      "path": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 某车机项目 85 天开发窗口的提交流呈现什么缺陷画像，哪些数据支持“功能开发在前、提测放量在后”的判断？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q1",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[done] 某车机项目 85 天开发窗口的提交流呈现什么缺陷画像，哪些数据支持“功能开发在前、提测放量在后”的判断？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 某车机项目被修复缺陷中必现占 79.2%、已闭环占 89.5%，这两个比例分别能说明什么、不能说明什么？",
+          "original_line": 20,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q2",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[done] 某车机项目被修复缺陷中必现占 79.2%、已闭环占 89.5%，这两个比例分别能说明什么、不能说明什么？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 某车机项目中 UI 还原与主题适配占修复记录的 34.7%，这一分布能支持哪些改进决策？",
+          "original_line": 31,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q3",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 某车机项目中 UI 还原与主题适配占修复记录的 34.7%，这一分布能支持哪些改进决策？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 某车机项目中信号与协议、状态缓存、蓝牙、异步时序四类缺陷占比如何转成评审重点？",
+          "original_line": 50,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q4",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 某车机项目中信号与协议、状态缓存、蓝牙、异步时序四类缺陷占比如何转成评审重点？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 某车机项目根因统计中“其他（描述过短）”占 10.1%，阅读其余类别占比时要注意什么？",
+          "original_line": 63,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q5",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 某车机项目根因统计中“其他（描述过短）”占 10.1%，阅读其余类别占比时要注意什么？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 某车机项目中四类次要根因合计 125 条、约 16.4%，为什么评审投入不能只按类别占比分配？",
+          "original_line": 75,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q6",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 某车机项目中四类次要根因合计 125 条、约 16.4%，为什么评审投入不能只按类别占比分配？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 11 个 A 级缺陷全部落在哪两条规律线上？这条规律如何用于排查与排期？",
+          "original_line": 93,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q7",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 11 个 A 级缺陷全部落在哪两条规律线上？这条规律如何用于排查与排期？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 追溯性损耗有哪些形态？它们如何把“提交↔缺陷”的自动关联压到 75.4%？",
+          "original_line": 107,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q8",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 追溯性损耗有哪些形态？它们如何把“提交↔缺陷”的自动关联压到 75.4%？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] “缺陷库根因填充率 98.7%、提交自带完整 why/how 仅 27.9%”这组对照说明了什么，复盘应如何据此取数？",
+          "original_line": 126,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q9",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] “缺陷库根因填充率 98.7%、提交自带完整 why/how 仅 27.9%”这组对照说明了什么，复盘应如何据此取数？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] “提交↔缺陷库自动关联 + 逐 commit 精读”这套复盘方法是怎么运转的？",
+          "original_line": 148,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q10",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] “提交↔缺陷库自动关联 + 逐 commit 精读”这套复盘方法是怎么运转的？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 逐 commit 精读为什么必须读 diff，而不能只汇总提交消息和缺陷库描述？",
+          "original_line": 169,
+          "review": "merged",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q13",
+          "validation": "已检查题号及主题边界；待全库交叉查重"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 复盘统计时，重复提交对、类型错标与不适用模板的特殊提交应如何处理，才能不污染结论？",
+          "original_line": 181,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q11",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 复盘统计时，重复提交对、类型错标与不适用模板的特殊提交应如何处理，才能不污染结论？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 同一单号被多笔提交引用时，怎样区分口袋单、真实返工与需求迭代？",
+          "original_line": 191,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q12",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 同一单号被多笔提交引用时，怎样区分口袋单、真实返工与需求迭代？"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 修复的模块分布（车控设置应用 259 条居首）对新人上手与回归测试排布有什么指导意义？",
+          "original_line": 207,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q13",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 修复的模块分布（车控设置应用 259 条居首）对新人上手与回归测试排布有什么指导意义？"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 把“自动关联+逐 commit 精读”的复盘方法迁移到其他项目，哪些前提必须满足？",
+          "original_line": 228,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/00-项目缺陷画像与复盘.md#Q14",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 把“自动关联+逐 commit 精读”的复盘方法迁移到其他项目，哪些前提必须满足？"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 同一 diff 以两个缺陷单号先后入库且单号交叉错标，这种“交叉串单”是怎么形成的？对修复计数和归因各有什么影响？",
+          "original_line": 239,
+          "review": "merged",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q9",
+          "validation": "已检查题号及主题边界；待全库交叉查重"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 要在提交流水线上预防单号占位、类型错标与重复提交对，有哪些可落地的卡点？分别拦截什么损耗形态？",
+          "original_line": 270,
+          "review": "merged",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q18",
+          "validation": "已检查题号及主题边界；待全库交叉查重"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] 缺陷单挂名的主提交 diff 与缺陷描述明显不符时，如何找回真实的功能修复提交？",
+          "original_line": 295,
+          "review": "merged",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q12",
+          "validation": "已检查题号及主题边界；待全库交叉查重"
+        }
+      ],
+      "current_question_count": 14
+    },
+    {
+      "path": "knowledge-base/08-项目经验/01-变更治理与防回归.md",
+      "review": "reviewed",
+      "validation": "已逐题或复核既有逐题验收；题号、README 篇数/题数与知识边界通过检查。",
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 提交消息的 [what][why][how] 模板为什么值得强制执行？某车机项目“自带完整 why/how 的修复提交仅 27.9%”损失了什么？",
+          "original_line": 5,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q1",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交消息记录 what、why 和 how 有什么价值？"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 提交消息里的 [why] 写到什么程度才合格？把标题原样复制进 [what][why][how] 三个字段为什么等于没写？",
+          "original_line": 17,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q2",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交消息的 why 和 how 应记录什么？"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 提交消息的 [影响等级] 与 [测试范围] 字段照抄标题时，回归范围声明如何失效？这两个字段应如何填？",
+          "original_line": 30,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q3",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交消息中的影响等级和测试范围应怎样填写？"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] SIR-XXXX 式占位单号是怎么产生的？它对缺陷追溯造成什么破坏？如何用工具拦截？",
+          "original_line": 41,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q4",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 占位工单号怎样影响追溯，如何降低漏填？"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 提交引用缺陷库外部的单号（旧工单号、跨域单号），为什么会让复盘口径失真？单号域应如何约束？",
+          "original_line": 65,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q5",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 缺陷库外的工单号会怎样影响复盘统计？"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 类型 mistag（feature/bugfix 互相标错，某项目 40+ 例）因何发生？它如何同时污染统计与回归范围？",
+          "original_line": 76,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q6",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交类型错标会怎样影响统计和回归？"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 模块段拼写出现同一模块的多种变体，说明缺什么约束？模块段应如何治理？",
+          "original_line": 87,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q7",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 怎样治理提交消息中的模块名变体？"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 同一份 diff 被以两个不同单号先后提交（重复提交对），是什么工作流造成的？如何识别与预防？",
+          "original_line": 95,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q8",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 如何识别并预防重复的修复提交？"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 单号交叉错标（两个单的修复互相贴错标签）对缺陷库与代码历史的映射伤害有多大？复盘时应如何归因？",
+          "original_line": 120,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q9",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 工单交叉错标会怎样影响缺陷追溯，如何归因？"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Change-Id 串号（一个 Change-Id 挂多个单号）如何发生？为什么合入前必须核对单号与 Change-Id 的一一对应？",
+          "original_line": 128,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q10",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] Change-Id 被错误复用会怎样影响变更追溯？"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 搭车修改（一笔提交夹带与单号无关的改动）为什么必须拆分？如何用机械检查拦住它？",
+          "original_line": 136,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q11",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 如何识别和处理与提交意图无关的搭车修改？"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 一笔 A 级必现缺陷的主单提交只含日志调整、真实修复在 17 分钟前的邻提交——这种“单号挂错主角”如何发现与防范？",
+          "original_line": 144,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q12",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 工单关联的提交与缺陷现象不符时，怎样定位真实修复？"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 提交消息、缺陷库描述、代码 diff 三者不一致时，复盘应以哪个为准？为什么？",
+          "original_line": 163,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q13",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交消息、缺陷描述与 diff 不一致时，怎样复盘？"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 复制既有代码模板后，怎样避免把模板中的错误假设带入新场景？",
+          "original_line": 171,
+          "review": "reviewed",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q14",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 复制既有代码模板后，怎样避免把模板中的错误假设带入新场景？"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 多次提交才收敛的联调修复，怎样把试错过程变成可复用的验收门槛？",
+          "original_line": 183,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q15",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 怎样把多次联调修复中发现的遗漏转成验收门槛？"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 把另一分支的适配方案 cherry-pick 到主干，为什么可能在几小时内被整体回退？跨分支搬运前应确认什么？",
+          "original_line": 195,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q16",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 跨分支 cherry-pick 前应确认哪些前提？"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 回退提交不用 Revert 字样、沿用原提交的同名标题，为什么是追溯败笔？回退提交的规范做法是什么？",
+          "original_line": 215,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q17",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 回退提交应怎样记录，便于后续追溯？"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] commit-msg、CI 与 MR 三层各应设置哪些防回归检查，把提交纪律变成卡点？",
+          "original_line": 223,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q18",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 提交钩子、CI 与评审各适合检查什么？"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] 一个需求单号被六笔互不相关的提交共用（“口袋单”），从单反查提交时会发生什么？应如何治理？（SIR-3401）",
+          "original_line": 245,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q19",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 一个工单号涵盖多个不相关改动时，怎样维护追溯？"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 跨系统需求在依赖方（如 Linux 仪表侧）尚未就绪时，如何把应用侧改动安全合入主干并保留整体回退能力？（SIR-3401 的特性开关做法）",
+          "original_line": 257,
+          "review": "modified",
+          "destination": "knowledge-base/08-项目经验/01-变更治理与防回归.md#Q20",
+          "validation": "已检查题号及主题边界；待全库交叉查重",
+          "current_title": "[learning] 跨系统依赖尚未就绪时，特性开关怎样降低合入风险？"
+        }
+      ],
+      "current_question_count": 20
+    }
+  ],
+  "summary": {
+    "current_question_count": 116,
+    "baseline_question_records": 120,
+    "question_states": {
+      "reviewed": 50,
+      "modified": 66,
+      "merged": 4
+    },
+    "pending_evidence": 0,
+    "acceptance": "所有当前题号连续；目录 README 篇数/题数与题册匹配；Android Bench 与 ACP 的时效性事实已对照一手资料核验。",
+    "sources": [
+      "Android Developers: Android Bench 1.0 methodology (2026)",
+      "Android Bench Technical Report (2026-02-25, archived)",
+      "Agent Client Protocol v1: Overview, Initialization, Transports, ACP and other protocols",
+      "Zed: Bring Your Own Agent to Zed (2025-08-27)"
+    ],
+    "unmapped_current_questions": 0
+  }
+}

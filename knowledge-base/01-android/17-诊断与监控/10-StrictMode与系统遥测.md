@@ -81,31 +81,15 @@ StrictMode 能证明触发、不能测时长。AAOS13 源码核对：`BlockGuard
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q22 -->
 
-**Q8: [learning] ApplicationExitInfo 的 trace 附件有哪些读取边界？**
+**Q8: [learning] ApplicationExitInfo 的 trace 格式、读取与归属有哪些边界？**
 
-四个边界决定消费方式。其一，trace 在独立的系统级环形缓冲区里，可能被包括其他应用在内的新记录覆盖，`getTraceInputStream()` 返回 `null` 属于允许结果。其二，常见内容是 ANR 线程转储文本，而 API 31 起 `REASON_CRASH_NATIVE` 可返回 protobuf 编码的 tombstone 流——两者格式不同，必须结合 `reason` 判断类型，不能把所有非空流当文本或都标成 ANR。其三，进程从 ANR 恢复后因其他原因退出时，先前的 ANR trace 会附在后一条记录上，实际 `reason` 与附件类型分别保存。其四，读取是 I/O 操作，应在后台按字节上限复制到私有临时文件、校验成功后再发布为待上传附件。超配额、解析失败与缺失都作为明确状态上报。
+`getTraceInputStream()` 返回的附件可能为空，且存放在系统级环形缓冲中，后续记录可能覆盖它。常见 ANR 附件是线程转储文本；Android 12（API 31）起 native crash 附件可能是 protobuf tombstone。应结合退出原因与附件格式识别，不能把所有非空附件都当作 ANR。进程从 ANR 恢复后又因其他原因退出时，记录原因与附带的 ANR trace 也可能不同。
 
-系统还可能稍后为已有记录补上 ANR trace：本地按来源指纹 upsert（存在则更新、不存在则插入），而不是“看过时间戳就永久跳过”，否则会漏掉后来出现的附件。隐私优先于字段完整度：ANR trace、tombstone 可能包含线程名、文件路径与内存片段，上传前限制字节数、验证格式、删除不需要的数据，无法可靠脱敏的附件不上传。
-
-<!-- 来源：05-observability/04-apm-architecture.md · Q14 -->
-
-**Q9: [learning] 用 ApplicationExitInfo 补采集崩溃与 ANR 证据时有哪些字段语义陷阱？Android 13 与 Android 17 的能力差在哪里？**
-
-API 30 起可以通过 `ActivityManager.getHistoricalProcessExitReasons()` 读取当前 UID/包的历史退出记录（AAOS13 已核对存在），它是下次启动后的补充证据，不能替代进程内 crash handler。读取时的语义陷阱：
-
-- `REASON_ANR` 的 trace 通常是系统 ANR 文本流，且流可能为空。
-- API 31 起 `REASON_CRASH_NATIVE` 返回按 `tombstone.proto` 编码的 protobuf（AAOS13 源码已核对），不能按 UTF-8 文本解析。
-- trace 位于全局环形存储，容量用完后覆盖较旧记录，其他应用的新记录也会占用这份容量。
-- 进程发生 ANR 后恢复、再因其他原因退出时，退出记录仍可能带 ANR trace——trace 存在不等于 `reason == REASON_ANR`。
-- PSS/RSS 是系统最近采样值，0 也可能表示来不及采样。
-- `description` 是面向人阅读的说明，格式不保证跨设备版本稳定，不能当协议切片解析。
-- 不支持 LMK report 的设备把低内存 kill 记为 `REASON_SIGNALED` 加 `SIGKILL`，这个组合只能标“可能 LMK”——`SIGKILL` 也可能来自 force-stop、shell 或其他系统策略。
-
-版本差异：API 37 新增 `getAnrInfo()`（ANR 类型、超时时长等结构化信息），AAOS13 源码中不存在该方法，Android 13 只能用 reason 字段加 trace 文本。更早的 Android 8–10（API 26–29）连 `ApplicationExitInfo` 都没有，系统 ANR 与 LMK 对普通应用没有本地查询 API，只能用 watchdog 标疑似事件、用 heartbeat 与正常退出标记识别“非正常消失”并保留 unknown，系统级证据依赖 Vitals、bugreport 或厂商渠道。
+在后台读取附件，按字节上限复制到应用私有文件并校验格式。将缺失、超限、解析失败分别记录；同一历史记录后续补到 trace 时允许更新已有事件。附件可能包含线程名、路径或内存片段，不能可靠脱敏时不要上传。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q19 -->
 
-**Q10: [learning] 用 ApplicationExitInfo 补偿崩溃采集时，为什么同一事件可能被 SDK 和系统历史各记一次？怎么去重？**
+**Q9: [learning] 用 ApplicationExitInfo 补偿崩溃采集时，怎么去重？**
 
 getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界历史，记录会被更近的退出淘汰。`getTraceInputStream()` 来自独立的系统级环形缓冲区，可能被包括其他应用在内的后续记录覆盖而返回 `null`。API 31 起 `REASON_CRASH_NATIVE` 可返回 protobuf 编码的 tombstone 流。同一退出因此可能同时被 Crash SDK 与系统历史发现。
 
@@ -113,7 +97,7 @@ getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q20 -->
 
-**Q11: [learning] getHistoricalProcessExitReasons() 的三个参数怎么用？历史容量有多大？**
+**Q10: [learning] getHistoricalProcessExitReasons() 的参数与查询边界是什么？**
 
 `ActivityManager.getHistoricalProcessExitReasons(packageName, pid, maxNum)` 的三个参数分别限定包、进程和返回数量：
 
@@ -125,7 +109,7 @@ getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界
 
 该查询通过 Binder 批量返回。应在应用可交互后交给后台 `Executor` 执行，避免把历史读取放到首帧关键路径。
 
-**Q12: [learning] 进程消失了，怎么判断是应用崩溃还是被外部杀死？**
+**Q11: [learning] 进程消失了，怎么判断是应用崩溃还是被外部杀死？**
 
 先对齐退出记录的进程、PID 和时间，再用日志查触发原因。单条 SIGKILL 记录只说明进程收到了终止信号。
 
@@ -137,7 +121,7 @@ getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界
 
 ### 第二章 启动历史
 
-**Q13: [learning] ApplicationStartInfo 提供哪些系统侧启动信息，Android 13 设备上能用吗，读取时间戳有哪些陷阱？**
+**Q12: [learning] ApplicationStartInfo 提供什么启动信息？它与业务耗时如何区分？**
 
 `ApplicationStartInfo` 是 Android 15（API 35）引入的系统启动记录，AAOS13（Android 13）上不存在该 API（本地核对 frameworks/base 无此类、system_server 无 `AppStartInfoTracker`），Android 10–14 仍需自建埋点。
 
@@ -149,21 +133,15 @@ getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界
 
 Android 16（API 36）增加 `getStartComponent()` 区分组件类型，API 35 上调用它必须先查版本。
 
+它提供系统启动归因和首帧时间，不定位慢代码，也不等同业务可用时间。TTID 到首帧，TTFD 到应用调用 `reportFullyDrawn()`；首页可用、路由完成和数据就绪需由应用另行埋点。API 36 的 `getStartComponent()` 补充 Activity/Service/Broadcast/Provider 类型；API 35 只能结合启动原因判断。不要上传启动 Intent 内容，业务归因使用白名单场景字段。
+
 读取陷阱按 Android 17 行为核对转写：历史列表 `getHistoricalProcessStartReasons()` 混有同应用其他进程与未完成记录，先按 PID 与进程名过滤再按 `LAUNCH` 取最新，不能无条件取第 0 项。时间戳 Map 的 key 可能缺失，不能把“未写入”当 0，也不能按常量编号排序——只有起止节点都存在且终点不早于起点，区间才有效。
 
 平台没有 `FULLY_DRAWN` 状态，fully drawn 只是依赖应用调用 `reportFullyDrawn()` 的可选时间戳，首帧完成监听在 `FIRST_FRAME` 时回调、回调快照通常没有 `FULLY_DRAWN`，需要 TTFD 时应在上报后重新查询新副本。API 36 及以下 Service 启动的 `LAUNCH` 时间戳可能不准确（官方标注）。可用 21–30 的保留 key 经 `addStartInfoTimestamp()` 写业务时间点，兼容不同版本实现的做法是每个 key 首帧前只写一次、回读缺失就按缺失处理。
 
-<!-- 来源：05-observability/02-online-diagnostics.md · Q24 -->
+<!-- 来源：05-observability/02-online-diagnostics.md · Q24、Q25 -->
 
-**Q14: [learning] ApplicationStartInfo 给启动样本补了什么？它和 TTID/TTFD、业务埋点是什么关系？**
-
-它是 Android 15 / API 35 的系统侧启动记录（AAOS13 上不存在），提供进程身份（PID 与 package/real/defining 三类 UID）、启动 reason、冷/温/热类型、启动状态与单调时钟时间戳。价值是为每条启动样本补系统归因：冷启动从创建进程开始，温启动复用部分已保存状态，热启动把仍在运行的应用带回前台——同样首帧耗时，桌面图标冷启动、最近任务恢复与广播拉起的优化方向完全不同。
-
-它不能定位慢代码，也不能替代平台 TTID/TTFD 或业务埋点：TTID 是系统收到启动 Intent 到首帧显示，TTFD 到应用调用 `reportFullyDrawn()`。业务首页可用、路由与异步数据完成仍要自己记录。公开 start reason 覆盖 launcher、broadcast、push、job 等。API 36 加 `getStartComponent()` 区分 Activity/Service/Broadcast/Provider，API 35 只能按 reason 粗分并接受较低分类精度。`getIntent()` 已移除 extras 且不应直接上传，上报只走白名单映射的 route 与 entry scene。
-
-<!-- 来源：05-observability/02-online-diagnostics.md · Q25 -->
-
-**Q15: [learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？时间戳相减要满足什么条件？**
+**Q13: [learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？时间戳相减要满足什么条件？**
 
 历史查询可能包含尚未完成的启动记录：`STARTUP_STATE_STARTED` 只保证身份/原因字段与 `START_TIMESTAMP_LAUNCH`。`STARTUP_STATE_FIRST_FRAME_DRAWN` 才额外保证 `BIND_APPLICATION`、`APPLICATION_ONCREATE` 与 `FIRST_FRAME`。`getStartType()` 只在首帧完成状态有保证，未完成记录可能返回 `START_TYPE_UNSET`，线上协议用 nullable 或 `unavailable` 表示，不能把未设置值当成热启动。`addApplicationStartInfoCompletionListener()` 在当前启动首帧完成时投递一次后自动移除，不等待 `reportFullyDrawn()`。需要 `FULLY_DRAWN` 时间戳要在调用 `reportFullyDrawn()` 后重新查询或重新注册监听器。
 
@@ -171,7 +149,7 @@ Android 16（API 36）增加 `getStartComponent()` 区分组件类型，API 35 �
 
 ### 第三章 Statsd 系统遥测
 
-**Q16: [learning] statsd 在系统观测里处在什么位置？pushed atom 与 pulled atom 有什么区别？**
+**Q14: [learning] statsd 在系统观测里处在什么位置？pushed atom 与 pulled atom 有什么区别？**
 
 statsd 是平台侧的指标守护进程：接收 atom（用 protobuf schema 描述的结构化事件或状态记录），按 `StatsdConfig` 配置聚合成 metric 报告。它不录制逐线程、逐调度事件的时序——“某类事件是否发生、发生多少次、按 UID 或包名切分后的分布”归 statsd，“这段时间内事件按什么顺序发生”归 Perfetto。Statsd 模块自 Android 11 起以 `com.android.os.statsd` APEX 分发，Android 12 起源码迁移到 `packages/modules/StatsD`（材料口径。
 
@@ -181,7 +159,7 @@ pulled atom 由 statsd 按配置或命令向系统数据源拉取当前状态（
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q32 -->
 
-**Q17: [learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？报告里缺条目按什么顺序排查？**
+**Q15: [learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？报告里缺条目按什么顺序排查？**
 
 配置层不关心事件怎么产生，只关心“哪些 atom 算命中、怎么聚合”：
 
@@ -207,7 +185,7 @@ atom 与 metric 要分开看：报告里有条目只证明对应 atom 到达 sta
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q33 -->
 
-**Q18: [learning] 本地用 cmd stats 验证一份 statsd 配置的流程是什么？为什么这套命令不能进量产自动化？**
+**Q16: [learning] 本地用 cmd stats 验证 statsd 配置的流程是什么？**
 
 最小流程按配置生命周期执行（材料按 Android 17 源码口径转写，本地树无 statsd 模块源码）：
 

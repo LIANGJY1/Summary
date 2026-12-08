@@ -1,0 +1,1524 @@
+{
+  "scope": [
+    "knowledge-base/01-android/03-分区与镜像/",
+    "knowledge-base/01-android/04-原生层/"
+  ],
+  "source_ledger": "issue/atlas题库审查/题目台账.json",
+  "coverage": {
+    "files_complete": true,
+    "questions_complete": true,
+    "partition_scope_complete": true,
+    "total_original_questions": 68,
+    "reviewed_questions": 68,
+    "pending_questions": 0,
+    "pending_evidence": 0,
+    "current_questions_after_changes": 73,
+    "readme_declared_questions": 73,
+    "readme_count_matches_current": true,
+    "note": "本轮仅更新03-分区与镜像的68条主台账原题映射；当前五册题数为13+15+8+23+14=73，包含新增题及合并/移动后的结果。04-原生层尚未审查。"
+  },
+  "files": [
+    {
+      "path": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Android 分区是什么？",
+          "original_line": 7,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q1",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] 分区表是什么？",
+          "original_line": 14,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q2",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] Android 物理分区与逻辑分区有什么区别？",
+          "original_line": 25,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q3",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[done] Android 的 /dev 目录是什么？",
+          "original_line": 33,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q4",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] /dev/block 下的 by-name 与 mapper 目录分别对应什么？",
+          "original_line": 48,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q5",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] Android 分区按用途如何分类？",
+          "original_line": 64,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q6",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] Android 常见分区各有什么作用？",
+          "original_line": 87,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q7",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] Android 的 /system/etc 目录是什么？",
+          "original_line": 122,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q8",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[done] Android 动态分区与 super 分区是什么？",
+          "original_line": 133,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q9",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] 如何用 adb shell lpdump 查看动态分区布局？",
+          "original_line": 157,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q10",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[done] Android APEX 是什么，有哪些典型应用场景？",
+          "original_line": 184,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/01-分区布局.md#Q13",
+          "validation": "逐题核读题面与答案；APEX 原题现位于 Q13，属于同一分区与模块容器主题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] ext4 system 镜像是什么，如何使用？",
+          "original_line": 5,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q1",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 为什么 debugfs 不接设备就能读出 system.img 里的目录？",
+          "original_line": 15,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q2",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] system.img 为什么比它里面的文件系统大 20287488 字节？",
+          "original_line": 24,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q3",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 镜像根目录下的 vendor 目录为什么是空的？",
+          "original_line": 40,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q4",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] system.img、整机 ROM、target_files.zip 和 OTA 包分别是什么？",
+          "original_line": 50,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q5",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 哪些文件会进入 system.img，模块编译成功后为什么可能不在里面？",
+          "original_line": 59,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q6",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] 暂存目录是什么，各分区暂存路径和两份索引清单怎么用？",
+          "original_line": 69,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q7",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] super.img 和 system.img 有什么关系，Android 13 何时生成 super.img？",
+          "original_line": 93,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q8",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 分区与镜像怎样对应，镜像大小和分区什么关系？",
+          "original_line": 102,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q9",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] CarService.apk 的三重身份是什么？",
+          "original_line": 120,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q10",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 如何只构建 system.img，如何构建当前产品的整套镜像？",
+          "original_line": 136,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q11",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 镜像构建失败、镜像过大或改动没有生效时如何排查？",
+          "original_line": 145,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q12",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[done] Android 稀疏镜像是什么，如何判断和查看？",
+          "original_line": 154,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q13",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] system.img、super.img 和 OTA 包应该怎样刷入设备？",
+          "original_line": 177,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q14",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[done] Android 镜像构建中的属性字典是什么，有什么用？",
+          "original_line": 187,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/02-系统镜像.md#Q15",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] boot 镜像由哪些部分组成？GKI 之后 vendor_boot 为什么被拆出来？",
+          "original_line": 5,
+          "status": "modified",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q1",
+          "validation": "逐题核读；Q1 加入原 AVB 册 Q24 的 boot header v3/v4 细节，承接引导镜像组成与 GKI 拆分主题。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] ramdisk 会打包进哪个启动镜像，Android 12 和 Android 13 设备有何区别？",
+          "original_line": 13,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q2",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] GKI 时代，为什么内核模块要放在 vendor ramdisk 里而不是编进内核？",
+          "original_line": 24,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q3",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] androidboot.* 参数是怎么生成并传到用户态的？bootconfig 改变了什么？",
+          "original_line": 32,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q4",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] system-as-root 是什么，构建和启动时如何形成根目录？",
+          "original_line": 40,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q5",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] fstab 是什么？init 第一阶段怎么按它挂载分区？",
+          "original_line": 71,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q6",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] Android 启动时如何将 super 中的逻辑分区映射并挂载，bootloader 负责吗？",
+          "original_line": 92,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q7",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] APEX 在启动链的哪一步激活？apexd 挂载失败或损坏时如何回滚？",
+          "original_line": 101,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q8",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] [tags:系统启动] Android AVB 是什么？",
+          "original_line": 5,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q1",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] [tags:系统启动] Android vbmeta 是什么？",
+          "original_line": 17,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q2",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] dm-verity 在启动期何时生效？它与 AVB 是什么分工？",
+          "original_line": 31,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q3",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] [tags:系统启动] bootloader 解锁设备开机时会看到“警告屏”，这个状态机有哪些级别？",
+          "original_line": 39,
+          "status": "modified",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q4",
+          "validation": "逐题核读；依据 AOSP Boot flow 更正 Verified Boot 状态颜色、解锁提示和 dm-verity 错误屏说明。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] Android 的 verity 是什么，为什么启用后可能清理 OverlayFS？",
+          "original_line": 46,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q5",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[done] Android 的 scratch 是什么，怎样为 OverlayFS 提供可写空间？",
+          "original_line": 73,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q6",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] adb remount 的原理是什么？",
+          "original_line": 95,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q7",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] /dev/block/dm-0 /mnt/scratch f2fs rw 如何解析？",
+          "original_line": 101,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q8",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[done] adb remount 的 OverlayFS upper 重启后会保留吗，如何恢复原文件？",
+          "original_line": 105,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q9",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[done] U 盘系统升级后为什么可能再次看到旧文件？",
+          "original_line": 118,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q10",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[done] 如何确认升级前后的 upper 是否是同一持久化对象？",
+          "original_line": 124,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q11",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 为什么 A/B 切槽或系统镜像更新成功不能证明 OverlayFS upper 已清除，二者要分别验证？",
+          "original_line": 128,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q12",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 为什么 AVB 对大型系统分区使用哈希树，而不是启动时校验整个分区？",
+          "original_line": 135,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q13",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] AVB 哈希树中的 salt、根摘要和签名分别有什么作用？",
+          "original_line": 144,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q14",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] vbmeta 的头部、认证块和辅助块分别保存什么？",
+          "original_line": 152,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q15",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] AVB 链式描述符如何支持不同分区使用不同签名密钥？",
+          "original_line": 162,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q16",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[done] AVB 为什么不直接对整个镜像做数字签名？",
+          "original_line": 170,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q17",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[done] Android 的信任根和信任链是什么？",
+          "original_line": 183,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q18",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] AVB 的回滚索引为什么能阻止签名合法的旧镜像启动？",
+          "original_line": 199,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q19",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] system.img 尾部的 FEC 是什么，与 dm-verity 如何配合？",
+          "original_line": 207,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q20",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 如何从 avbtool 输出理解 system.img 的 AVB 尾部布局？",
+          "original_line": 215,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q21",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] 修改 system.img 后为什么可能出现 AVB 校验失败？",
+          "original_line": 227,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q22",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] AVB 测试密钥与 user、userdebug 构建类型是什么关系？",
+          "original_line": 238,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/04-AVB与remount.md#Q23",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Android 引导镜像头 v3 和 v4 与 GKI 拆分有什么关系？",
+          "original_line": 246,
+          "status": "moved",
+          "destination": "knowledge-base/01-android/03-分区与镜像/03-引导与挂载.md#Q1",
+          "validation": "核对答案后确认属于引导镜像结构与 GKI 拆分；已并入引导与挂载 Q1，AVB 册不再保留重复题。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md",
+      "covered": true,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 系统升级语境里的 patch 包（差分升级包）是什么？为什么只装差异也能完成升级？",
+          "original_line": 5,
+          "status": "modified",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q4",
+          "validation": "逐题核读；修正增量 OTA 必须逐个中间版本串行升级的错误概括，说明源版本/分区校验约束。"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] A/B 设备的升级包由谁在什么时机应用？update_engine 的调用契约是什么？",
+          "original_line": 21,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q5",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] [tags:系统启动] A/B 设备的 slot 状态机有哪些状态？重试计数怎么流转？",
+          "original_line": 44,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q6",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Virtual A/B 与双份静态 A/B 有什么区别？COW 快照写在哪里、何时回滚或合并？",
+          "original_line": 52,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q7",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] [tags:系统启动] OTA 后的首次开机要经过哪些验证？失败怎么回退？",
+          "original_line": 63,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q8",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] [tags:系统启动] recovery 是怎么进入的？BCB（misc 分区）在其中扮演什么角色？",
+          "original_line": 70,
+          "status": "merged",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q9",
+          "validation": "Recovery/BCB 原题答案与当前 BCB Q9 重复；核对后并入 Q9 的 Recovery 路径说明，保留系统请求与 Bootloader 直接进入的区别。"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] U 盘升级与 OTA 是互斥的升级方式吗？",
+          "original_line": 78,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q11",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] A/B 升级切换 slot 后，为什么不能断言所有分区都换了一份？",
+          "original_line": 86,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q12",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 系统升级成功、切槽成功和启动成功各证明什么？",
+          "original_line": 92,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q13",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 恢复出厂后升级异常消失，为什么不能直接断定哪项数据导致问题？",
+          "original_line": 100,
+          "status": "retained",
+          "destination": "knowledge-base/01-android/03-分区与镜像/05-刷机与OTA.md#Q14",
+          "validation": "逐题核读原题与答案，并检查题册内重复和主题边界；保留原题映射。"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/01-内核GKI与驱动.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] Android 内核、ACK 和 GKI 是什么，厂商如何适配设备？",
+          "original_line": 7,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 17 一定使用 6.18 内核吗，KMI 稳定意味着什么？",
+          "original_line": 22,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] 怎样确认 GKI 设备的内核版本和功能是否启用？",
+          "original_line": 34,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 怎样确认 GKI 内核提供了某个 vendor hook？",
+          "original_line": 42,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Linux PSI 的 some、full 和平均值如何解读？",
+          "original_line": 52,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] GKI 内核和厂商模块如何独立更新？",
+          "original_line": 66,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 内核源码中存在某项功能，能否证明设备已经启用？",
+          "original_line": 76,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] ARM64 的 KASLR 保护什么，如何判断是否生效？",
+          "original_line": 90,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ARM64 的 KPTI 做什么，为什么不能只凭 CPU 型号判断是否启用？",
+          "original_line": 96,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] ARM64 的 Spectre 缓解针对什么，如何确认设备状态？",
+          "original_line": 104,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] ARM64 的 PAC、BTI、SCS、KCFI、MTE 和 GCS 分别保护什么？",
+          "original_line": 113,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[done] 为什么 Android 启动早期能看到 UART 日志，却无法使用 ADB？",
+          "original_line": 126,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] AAOS 中 Linux 内核驱动位于系统栈的什么位置，应用是否通常直接读写硬件？",
+          "original_line": 134,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] Android 字符设备节点无法访问时应检查什么？",
+          "original_line": 140,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 用用户态小程序验证字符驱动时，测试程序的 ABI 与驱动读写协议要核对什么？",
+          "original_line": 148,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/02-Binder驱动.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Binder 驱动怎样用接收映射实现一次拷贝？",
+          "original_line": 5,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 一笔事务的 Binder buffer 如何分配与归还？空间不足时的行为是什么？",
+          "original_line": 18,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Binder 接收窗口分配失败时，怎样判断是地址区、异步预算还是物理内存问题？",
+          "original_line": 27,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Binder 驱动的 binder_proc、binder_thread、binder_node、binder_ref 分别代表什么，谁引用谁？",
+          "original_line": 37,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Framework 的一次 ioctl 到底传了什么，为什么用户态要把“待写数据”和“待读数据”塞进同一个结构体？",
+          "original_line": 61,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] Binder 的引用计数与生命周期是怎样的，为什么会出现“对象已死但句柄还在”？",
+          "original_line": 107,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 进程退出时 Binder 的资源如何回收，binder_flush 与 binder_release 各负责什么？",
+          "original_line": 113,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] servicemanager（ServiceManager）本身是怎么启动和承载的，它和普通服务有什么不同？",
+          "original_line": 146,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 从“一次拷贝”的角度看，Parcel 里传大对象时的拷贝次数会怎么变？",
+          "original_line": 159,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 诊断 Binder 问题时，官方工具与内核侧观测点各能回答什么问题？",
+          "original_line": 167,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Binder 驱动收到事务后，怎样把工作交给服务端线程？",
+          "original_line": 173,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] 从系统调用层重建 Binder 调用语义为什么这么难？BINDER_WRITE_READ 的 ioctl 耗时能当 Binder RPC 耗时吗？",
+          "original_line": 183,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/03-共享内存.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] ashmem 的 pin/unpin 和普通共享内存有什么本质区别，“unpin 不释放”为什么反而是它的核心价值？",
+          "original_line": 5,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] ashmem 内存是怎么跨进程传递的，为什么必须借道 Binder？",
+          "original_line": 32,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android 为什么在传统共享内存之外还需要 ashmem 这类机制，普通 memfd_create 不好用吗？",
+          "original_line": 52,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 内存回收路径上，ashmem、ION 与 cgroup 各自负责哪一段？",
+          "original_line": 58,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] ION 是什么，它为什么被 DMA-BUF heap 取代？",
+          "original_line": 64,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] ION 分配一块 buffer 的内核流程大致是怎样的？",
+          "original_line": 81,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] dma_buf 的 exporter / importer 两个角色分别是谁，谁在什么时候切换？",
+          "original_line": 107,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] GKI 2.0 引入 DMA-BUF heap 的同时关闭了 CONFIG_ION，这中间的分界点在哪？",
+          "original_line": 129,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] 跨 Android 版本排查图形共享内存时，需要核对哪些差异？",
+          "original_line": 151,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 排查“图形内存分配失败”时，按什么顺序区分是分配器、权限、还是内存不足？",
+          "original_line": 157,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 进程 fd、sysfs、debugfs 三个 DMA-BUF 入口怎么分工？进程 fd 大小总和能当系统物理占用吗？",
+          "original_line": 163,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/04-ELF与可执行文件.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[done] 静态链接与动态链接有什么区别？",
+          "original_line": 7,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[done] .a 和 .so 有什么区别？",
+          "original_line": 21,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[done] Android 中的动态链接器是什么，算程序还是库？",
+          "original_line": 43,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] 如何通过编译实测对比静态链接与动态链接的产物差异？",
+          "original_line": 55,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[done] ELF 是什么，怎样查看它的类型和装载信息？",
+          "original_line": 74,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 魔数是什么，ELF 魔数怎样标识文件格式？",
+          "original_line": 111,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[done] 为什么两种链接产物都能被内核直接执行，文件名为什么没有后缀，执行过程有什么区别？",
+          "original_line": 121,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[done] Android 本机可执行文件、ELF、Soong 模块名和设备路径分别是什么？",
+          "original_line": 136,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ldd 的工作原理是什么，与 readelf -d 有什么区别？",
+          "original_line": 146,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] Android 可执行文件存在却无法运行，应按什么顺序排查？",
+          "original_line": 158,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/05-Bionic链接器.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 动态链接器为什么需要“命名空间”这种机制，glibc 的同名机制解决了什么不同的问题？",
+          "original_line": 5,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] 命名空间的四种类型与两个附加标志分别是什么？",
+          "original_line": 32,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] soinfo 是什么，加载一个 so 时它记录了哪些关键字段？",
+          "original_line": 58,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] is_accessible 为什么有两个重载，路径可达与符号可见为什么必须分开判定？",
+          "original_line": 80,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] dlopen 加载一个库的查找流程分哪几步，为什么“用绝对路径”能过第一道却过不了第二道？",
+          "original_line": 125,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] dlopen_ext 与 dlopen 在实现上差在哪，为什么这个差别会导致“库已加载”与“需要加载”两种路径？",
+          "original_line": 149,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] 命名空间之间是怎么建立“共享库”关系的，shared_libs 与 allow_all_shared_libs 有何区别？",
+          "original_line": 167,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] dlsym 的查找有两条路径吗，RTLD_DEFAULT 与 RTLD_NEXT 的差别是什么？",
+          "original_line": 199,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] ld.config 是怎么产生的，设备上的哪个文件是真正生效的那份？",
+          "original_line": 227,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] 动态链接器自己是怎么被加载并完成自举的，AT_BASE 起到了什么作用？",
+          "original_line": 240,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 库搜索的优先级顺序是怎样的，LD_LIBRARY_PATH 排第几？",
+          "original_line": 275,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] public.libraries.txt 与命名空间的 shared_libs 是什么关系，APK 能加载的库由什么决定？",
+          "original_line": 298,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] greylist 在命名空间可达性判定中处于什么位置，它现在还有效吗？",
+          "original_line": 318,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 链接器层面能观测到什么，排查“库加载失败”时应该按什么顺序收集信息？",
+          "original_line": 330,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] Product 分区的接口强制执行与链接器命名空间是什么关系，为什么 Android 11 要把它独立出来？",
+          "original_line": 351,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 跨 Android 版本排查链接器命名空间时，需要核对哪些差异？",
+          "original_line": 369,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 用 dlopen 加载一个不在白名单里的库，有哪些“看起来可行”实际上不行的绕法？",
+          "original_line": 375,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] Bionic 的 malloc 最终走到哪个分配器？为什么不同产品行为不同？",
+          "original_line": 381,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] linker namespace 怎么判定“这个库能不能加载”？报 not accessible 时按什么顺序排查？",
+          "original_line": 387,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] 为什么说 Bionic 的符号解析全是急切的？一次 dlopen 的耗时应该归到哪些阶段？",
+          "original_line": 393,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] VNDK 弃用后，framework 与 vendor 的原生库隔离靠什么维持？Android 17 的 16 KB 链接兼容开关有哪些取值？",
+          "original_line": 399,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/06-BPF与日志服务.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] 为什么“内核支持 BPF”不能证明设备应用能使用？判定 BPF 可用要检查哪四项条件？",
+          "original_line": 7,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 镜像中存在 BPF 对象，为什么不代表设备正在采集？怎样沿 bpfloader 链路逐段确认？",
+          "original_line": 18,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] BPF 程序挂在与 ftrace 相同的 tracepoint 上，Perfetto 会显示 BPF 的聚合结果吗？Android 17 新增的几组 BPF 程序在 Android 13 上能用吗？",
+          "original_line": 36,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] BPF Arena 与普通键值 map 有什么不同？BPF_MAP_TYPE_ARENA 的地址和映射限制是什么？",
+          "original_line": 42,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] 怎样确认 Android 设备上的 sched_ext 调度器当前正在运行？full 与 partial 模式分别接管哪些任务，错误时怎样回退？",
+          "original_line": 53,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] sched_ext 的 select_cpu()、enqueue() 和 dispatch() 怎样分工？任务最终从哪个 DSQ 被 CPU 执行？",
+          "original_line": 70,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] sched_ext 怎样通过 CPU performance target 协同 schedutil？这个目标值能否直接证明关键任务性能提升？",
+          "original_line": 79,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] 一条 Log.d() 从调用到 logd 经过哪些步骤？native 级别过滤能省掉哪些成本？",
+          "original_line": 90,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] Android 17 的普通日志风暴会因 logd socket 满而阻塞主线程吗？写入丢弃和缓冲区裁剪有什么区别？",
+          "original_line": 103,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] MyApp:V *:S 和 --regex 在哪里过滤？如何减少 logd 发送给 logcat 的日志量？",
+          "original_line": 114,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] Android 日志服务整体如何实现？为什么用集中式 logd 进程与有界缓冲，而不是各进程直接写文件？",
+          "original_line": 138,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/07-平台Rust.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] Android 平台为什么引入 Rust？历史漏洞数据能说明什么，不能说明什么？",
+          "original_line": 5,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] Android 平台的 Keystore2 等 Rust Binder 服务是否会经 JNI 和 C++ AIDL 中转？应怎样按组件判断语言边界？",
+          "original_line": 12,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] Android Soong 为设备端 Rust 设置了哪些编译参数？每项显式值和省略行为是什么？",
+          "original_line": 21,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Rust Android 代码未声明 #[global_allocator] 时如何分配？Scudo 与 jemalloc 的适用边界是什么？",
+          "original_line": 32,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] Android 设备构建使用 panic=abort 时，catch_unwind 为什么不能恢复 FFI 调用？错误应该怎样表达？",
+          "original_line": 41,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 评估 Android Rust 系统服务性能时，怎样拆分 Binder、FFI、JNI 和运行时成本？",
+          "original_line": 50,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    },
+    {
+      "path": "knowledge-base/01-android/04-原生层/08-原生层稳定性.md",
+      "covered": false,
+      "questions": [
+        {
+          "original_number": 1,
+          "original_title": "[learning] android:memtagMode 的四个值在记录口径上有什么区别？为什么事件记录里不能把 default 写成 off？",
+          "original_line": 5,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 2,
+          "original_title": "[learning] manifest 的 memtagMode 在什么时机生效？为什么不能用业务远程配置切换已运行进程的 MTE 模式？分批启用有哪些可行路径？",
+          "original_line": 11,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 3,
+          "original_title": "[learning] GWP-ASan 的两层抽样怎么理解？“应用启用了 GWP-ASan”或配置 always 意味着所有 malloc 都受保护吗？",
+          "original_line": 17,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 4,
+          "original_title": "[learning] Recoverable GWP-ASan 是什么？Android 13 上命中 GWP-ASan 会发生什么？两者行为差异有多大？",
+          "original_line": 23,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 5,
+          "original_title": "[learning] MTE 错误报告能不能靠吞掉 SIGSEGV 消除？应用崩溃采集器与 debuggerd 协作时要遵守什么边界？",
+          "original_line": 29,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 6,
+          "original_title": "[learning] 启用 MTE 后崩溃率上升一定是坏事吗？性能收益该怎么评估？",
+          "original_line": 35,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 7,
+          "original_title": "[learning] PLT/GOT、Inline、Trap 三种 Native Hook 分别改写什么？同样是 Hook malloc，覆盖面差在哪？选型从哪里开始？",
+          "original_line": 41,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 8,
+          "original_title": "[learning] bionic linker 对 Native Hook 有哪些硬约束？PLT/GOT Hook 为什么不依赖 RTLD_LAZY 的延迟解析？",
+          "original_line": 47,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 9,
+          "original_title": "[learning] PLT/GOT Hook 安装成功后，哪些调用仍然不会被拦截？为什么“改写成功”不等于“全覆盖”？",
+          "original_line": 53,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 10,
+          "original_title": "[learning] AArch64 Inline Hook 难在哪里？搬迁指令、发布新指令和页大小各要注意什么？",
+          "original_line": 59,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 11,
+          "original_title": "[learning] 代理函数的 ABI 约束和 Hook 的生命周期（停用、卸载、兼容）应如何设计？",
+          "original_line": 65,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 12,
+          "original_title": "[learning] Android 17 对 System.load() 加了什么约束？覆盖哪些加载入口？Android 13 上行为有何不同？",
+          "original_line": 71,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 13,
+          "original_title": "[learning] 只读检查通过就代表库可信吗？可信发布至少需要哪四类校验？",
+          "original_line": 77,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 14,
+          "original_title": "[learning] 发布状态机如何隔离半成品？rename 的原子性边界是什么？",
+          "original_line": 83,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 15,
+          "original_title": "[learning] 为什么“先 fchmod 设只读、再用已打开的 fd 写入”是可行的？文件设为 0400 后为什么仍可能被替换或删除？",
+          "original_line": 89,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 16,
+          "original_title": "[learning] 只读检查通过后，独立 .so 还可能因为什么加载失败？UnsatisfiedLinkError 应该按什么分类处理？",
+          "original_line": 95,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 17,
+          "original_title": "[learning] 新版本原生库加载失败后如何回滚？为什么不能在运行中的进程里热切换原生库？",
+          "original_line": 101,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 18,
+          "original_title": "[learning] “接入了一个 SDK”到底意味着什么？为什么“平均 20~40 个 SDK”这类数字不能当项目结论？",
+          "original_line": 107,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 19,
+          "original_title": "[learning] SDK 的 ContentProvider 初始化发生在 Application.onCreate() 之前吗？Jetpack App Startup 能解决什么、不能解决什么？",
+          "original_line": 113,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 20,
+          "original_title": "[learning] SDK 性能归因要遵守什么测量纪律？“启动变慢来自 SDK”的强证据是什么？",
+          "original_line": 119,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 21,
+          "original_title": "[learning] 为什么同进程内没有可靠的“每 SDK PSS”？内存归因应该怎么做？",
+          "original_line": 125,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 22,
+          "original_title": "[learning] Java 栈顶出现 SDK 类就能判定 Crash 属于 SDK 吗？为什么符号材料是上线条件而不是可选项？",
+          "original_line": 131,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 23,
+          "original_title": "[learning] SDK 的退出能力为什么要在接入时设计？应用自有接口和远程开关各自的边界是什么？",
+          "original_line": 137,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        },
+        {
+          "original_number": 24,
+          "original_title": "[learning] Android 17 上还能为新应用接入 SDK Runtime（SdkSandbox）吗？Android 14~16 的遗留路径要注意什么？",
+          "original_line": 143,
+          "status": "pending_evidence",
+          "destination": null,
+          "validation": "尚未核读"
+        }
+      ]
+    }
+  ]
+}

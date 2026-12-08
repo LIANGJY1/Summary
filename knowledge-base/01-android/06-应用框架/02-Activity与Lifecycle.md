@@ -92,7 +92,7 @@ onCreate 执行时根 View 通常还没有完成首次 layout，因此 getWidth(
 
 **Q9: [learning] 启动指标显示首帧很快但页面仍是骨架，首帧与 reportFullyDrawn 分别表示什么？**
 
-首帧表示界面已开始绘制。reportFullyDrawn() 表示应用认为关键内容已可用，并向系统报告启动完成（Android 官方文档口径）。两者应按各自语义采集：首帧可能只显示占位骨架，不能代替“主要内容已可用”的指标。
+首帧表示界面已开始绘制；reportFullyDrawn() 表示应用认为关键内容已可用，并向系统报告启动完成。AndroidX Activity 的 FullyDrawnReporter 可汇总多个 UI 部件的就绪信号，待全部完成后再调用该接口。首帧可能只显示占位骨架，不能代替“主要内容已可用”的指标。
 
 **Q10: [learning] Activity 生命周期回调里哪些时序操作容易造成白屏、旧界面更新或闪烁？**
 
@@ -163,7 +163,7 @@ ComponentActivity 的答案是最小内核加能力接口化：把 Lifecycle、V
 1. **构造**：init 块试图从上次 NonConfigurationInstances 取回 ViewModelStore 与 lifecycle registry，并注册三个生命周期观察者——ON_STOP 撤销输入、ON_DESTROY 按 isChangingConfigurations 决定是否清 ViewModelStore、ON_CREATE 懒恢复自移除。
 2. **onCreate**：恢复状态、派发 context 给 contextaware 监听者、注入 ReportFragment 作为生命周期驱动源、按 @ContentView 膨胀布局。
 3. **ViewTree 挂载**：setContentView 经 initializeViewTreeOwners 把各 Owner 挂上 decorView 的 tag——此后膨胀出的子视图都能经 ViewTree 静态方法检索到宿主能力，Compose 的 BackHandler 就是这样找到 dispatcher 的。
-4. **ViewModel 存活机制点**：onRetainNonConfigurationInstance 把 ViewModelStore 交系统在配置重建时保留，新实例 ensureViewModelStore 取回——它只跨配置重建存活；onSaveInstanceState 走序列化、可能被进程死亡清掉。两套通道保留期不同，大对象走前者、小而可序列化的状态走后者，选错通道就是“旋转后数据丢了”或“进程恢复后大对象泄漏”两类事故。
+4. **ViewModel 存活机制点**：onRetainNonConfigurationInstance 把 ViewModelStore 交系统在配置重建时保留，新实例 ensureViewModelStore 取回——它只跨配置重建存活；onSaveInstanceState 走序列化、可能被进程死亡清掉。两套通道保留期不同，大对象走前者、小而可序列化的状态走后者，选错通道就是“旋转后数据丢了”或“进程恢复后大对象泄漏”两类问题。
 
 时序细节：onSaveInstanceState 里先把 lifecycle 压到 CREATED 再调 super——保证观察者在保存期看到的状态不高于 CREATED，否则“已保存”会被误当“活跃”继续发 UI 事件。
 
@@ -176,7 +176,7 @@ Dispatcher 把返回键裁决从“全应用一个覆写点”变成“回调栈
 两条执行路径：
 
 1. **一按式**：onBackPressed 从栈顶找第一个 enabled 的回调，命中即 handleOnBackPressed 消费并结束；全栈未命中才走默认关闭。回调经 addCallback(lifecycleOwner, callback) 注册，ON_START 压栈、ON_STOP 摘除、ON_DESTROY 解除。临时禁用用 isEnabled 谓词优于 remove，保住栈位。
-2. **预测式（API 33+）**：注册 OnBackInvokedCallback 桥接，BackEventCompat 承载手势进度三段回调。桥接要求主线程注册；手势一旦开始进入会话锁定，此时要先取消会话再出栈回调，顺序颠倒会崩溃。
+2. **预测式返回**：API 33 起，Dispatcher 会按是否存在启用回调注册 `OnBackInvokedCallback`，让系统知道应用是否要处理返回。API 33 的平台回调只在提交时触发；API 34 起，AndroidX 可通过 `OnBackAnimationCallback` 把开始、进度、取消和提交阶段包装为 `BackEventCompat` 并转给回调。API 34+ 的手势开始时会锁定本次处理回调，取消会话应先清理其进度状态，再移除或替换相关 UI。
 
 两个高频坑：OnBackPressedCallback 绑 viewLifecycleOwner 时视图销毁即自动摘除，绑 Activity 则常驻——选错 owner 表现为“页面关了返回键还在被拦”；Fragment 与 Compose 的接入全部经 ViewTree 检索宿主能力而非直接引用 Activity，跨窗口 Dialog 有断连父级兜底上溯。
 
@@ -197,19 +197,15 @@ ActivityResultRegistry 把“请求-响应”封装成类型化契约（Activity
 
 依据：AndroidLibs/androidx 的 ActivityResultRegistry.kt、ActivityResultContracts.kt 与沉淀文档 §3。
 
-**Q19: [learning] enableEdgeToEdge、FullyDrawnReporter 这些边缘机制各自解决什么？**
+**Q19: [learning] enableEdgeToEdge 怎样兼容不同 Android 版本的系统栏？**
 
-activity 库的边缘机制是一组小型但完整的能力件，各有一处值得记住的设计选择：
+`enableEdgeToEdge()` 让应用内容延伸到系统栏区域，再按 Android 版本配置系统栏外观和 inset 行为。AndroidX Activity 将版本差异拆到不同实现中，减少调用方直接维护窗口标志的分支。
 
-1. **EdgeToEdge**：enableEdgeToEdge 按 API 版本阶梯选实现（Base/21/23/26/28/29/30），各版本只覆写自己变化的窗口 flag 维度——兼容代码按版本分层而不是 flag 堆叠。29+ 把强制对比度裁决交还系统。
-2. **FullyDrawnReporter**：多模块首帧加载各自调用 drawn() 计数，全部归零且未上报过才真正调 reportFullyDrawn()；一次性闸门的状态机防止重复上报，二次查数保证“此刻全部就绪”语义——启动指标以此为终点比首帧更贴近可用。
-3. **ImmLeaksCleaner**：API 23- 的输入法泄漏链（IMM→View→Activity）在 ON_DESTROY 反射置空 mCurRootView，OEM 上反射失败静默降级——典型的伤疤修复代码，不要按常规风格重构它。
-4. **contextaware**：解决“对象先于 Context 诞生”（Fragment 构造期想要 ApplicationContext）：监听者先注册，context 就绪时先补发后登记，CopyOnWriteArraySet 保证广播期间增删安全。
+1. **版本分支：**实现按 API 级别选择窗口配置；低版本需自行处理系统栏透明度和图标明暗，较新版本可使用平台提供的 edge-to-edge 能力。
+2. **强制对比度：**API 29 及以上的导航栏强制对比度由系统策略处理，应用不应假设自绘背景会完全覆盖系统调整。
+3. **内容避让：**内容绘制到系统栏下方后，交互控件仍须按 WindowInsets 留出安全区域；启用 edge-to-edge 不会自动解决所有布局遮挡。
 
-其中 callbackFlow 冷流三段式加 awaitClose 清理（PipHintTracker 等使用）是 Flow 桥接回调 API 的标准形状，可在自研组件里复用同一形状。
-
-依据：AndroidLibs/androidx 的 EdgeToEdge.kt、FullyDrawnReporter、ImmLeaksCleaner 与沉淀文档 §4。
-
+依据：AndroidLibs/androidx/activity 的 EdgeToEdge.kt。
 ## 第三章 LifecycleRegistry
 
 **Q20: [learning] Lifecycle 事件从哪里来？ReportFragment 为什么按 API 29 分两条通道？**
@@ -221,7 +217,7 @@ activity 库的边缘机制是一组小型但完整的能力件，各有一处�
 1. **ReportFragment 注入**：ComponentActivity.onCreate 调 ReportFragment.injectIfNeededIn，向宿主 Activity 挂一个无界面 Fragment——它的生命周期回调与宿主严格同步，是“借 Fragment 生命周期转发 Activity 生命周期”的实现方式。
 2. **API 29+ 通道**：经 ActivityInitializationListener 回调（reportFullyDrawn 等系统接口同路），与事件派发互不干扰。
 3. **API 29- 通道**：ReportFragment 自身的 onCreate/onStart/onResume 直接 dispatch(ON_CREATE/ON_START/ON_RESUME) 对应事件。
-4. **两通道并存**：injectIfNeededIn 同时布置两条，运行时按系统版本各自生效；ProcessLifecycleOwner 也借同一注入机制感知应用前后台。
+4. **两通道并存**：injectIfNeededIn 在所有版本注入 ReportFragment，在 API 29 及以上还注册 ActivityLifecycleCallbacks。前者在旧版本为 Lifecycle 派发事件，也承载 ProcessLifecycleOwner 的启动期回调；API 29 及以上由 ActivityLifecycleCallbacks 提供更精确的事件时序，ProcessLifecycleOwner 使用自己的应用级回调。
 
 排查“某个 observe 没收到 onStart”时先确认事件源这一层：Fragment 注入是否发生（自定义 Activity 未继承 ComponentActivity 且未手动注入就没有事件源）、事件是否被后续状态对齐吞掉（见状态机收敛）。
 
