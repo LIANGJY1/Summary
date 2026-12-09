@@ -115,7 +115,17 @@ init 按第一阶段、SELinux 策略装载和第二阶段接力。独立 ramdis
 
 init 在第一阶段挂载这些文件系统。`/dev` 的大部分设备节点随后由 ueventd 补齐。
 
-**Q9: [learning] Android 启动时如何装载 SELinux 策略？预编译策略校验失败时怎样回退？**
+**Q9: [learning] [tags:init] 为什么 Android 刻意不用 devtmpfs？**
+
+Android 内核刻意关闭 `CONFIG_DEVTMPFS_MOUNT`：不让内核自动往 `/dev` 生成设备节点，改由第一阶段 init 挂一个空 tmpfs、再按 `ueventd.rc` 规则创建节点——因为每个节点都要精确配置属主、权限与 SELinux 标签，内核自动创建的粗粒度节点满足不了这种强制访问控制。
+
+1. **devtmpfs 本来做什么**：通用 Linux 发行版启用它，驱动注册设备时内核自动往 `/dev` 塞节点，省掉用户态建节点的工作。
+2. **Android 改成的两步**：第一阶段先手工 `mknod` 刚需字符设备（`/dev/kmsg`、`random`、`urandom`、`ptmx`、`null`），接通内核日志后统一检查错误；再 `LoadKernelModules()` 加载早期 `.ko` 并扫 `/sys` 生成 `by-name`/`mapper` 链接；第二阶段常驻 ueventd 接管冷启动补齐与热插拔。
+3. **代价与交换**：节点不再"自动出现"，fstab 必须写 `wait` 等 uevent；换来的是每个设备节点的安全边界可控（属主/权限/SELinux 上下文逐一定义）。
+
+依据：K:drivers/base/devtmpfs.c；system/core/init/first_stage_init.cpp:257-268；ueventd.rc。
+
+**Q10: [learning] Android 启动时如何装载 SELinux 策略？预编译策略校验失败时怎样回退？**
 
 Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一份二进制 SELinux 策略。init 的 `SetupSelinux` 汇集 system、system_ext、product、vendor、odm 和 apex 等来源的 CIL 策略，校验后装载并切换到 enforcing。预编译策略与当前分区不匹配时，系统尝试用 `secilc` 现场编译。
 
@@ -129,7 +139,7 @@ Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一
 
 具体哈希文件集合、可选 CIL 输入和 OTA 阶段顺序受 Android 分支影响，排查时应对照设备对应的 init 源码与启动日志。
 
-**Q10: [learning] init 第二阶段主循环如何处理事件？每轮只执行一条命令有什么作用？**
+**Q11: [learning] init 第二阶段主循环如何处理事件？每轮只执行一条命令有什么作用？**
 
 第二阶段 init 使用单线程事件循环。epoll、signalfd 和属性 socket 等事件源把工作送入主循环，循环每轮只推进一条 `Command`，其间处理 SIGCHLD、属性变化和 ctl 控制消息。单轮限制是为了避免长动作长期占住循环，使关机请求和子进程回收仍有机会及时处理。
 
@@ -141,7 +151,7 @@ Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一
 
 该循环适合管理常驻服务和启动时序，不适合承载需要高吞吐的后台任务。
 
-**Q11: [learning] [tags:系统启动] init 怎样监听并回收终止的子进程？僵尸进程为什么必须处理？**
+**Q12: [learning] [tags:系统启动] init 怎样监听并回收终止的子进程？僵尸进程为什么必须处理？**
 
 子进程终止后若父进程不回收，就停留在僵尸态：进程描述符与退出状态仍留在进程表里，积累多了会耗尽 PID 资源，使新进程无法创建。init 作为 PID 1 是用户态进程的最终父进程，必须统一回收终止的子进程。Android 把 SIGCHLD 经 signalfd 纳入 epoll，主循环感知后循环 waitid 收尸，再按服务策略决定重启或清理。
 
@@ -153,7 +163,7 @@ Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一
 
 排查服务残留或 PID 耗尽时，先确认这条信号链是否被长命令或异常阻塞。服务退出日志 "exited with status" 正是 ReapOneProcess 打出的收尸记录。以上按 AAOS 13 `system/core/init/init.cpp` 与 `sigchld_handler.cpp` 核对，文章基于 android-14.0.0_r9，机制一致。
 
-**Q12: [learning] [tags:系统启动] sys.powerctl 怎样触发关机或重启？为什么它不走普通属性动作队列？**
+**Q13: [learning] [tags:系统启动] sys.powerctl 怎样触发关机或重启？为什么它不走普通属性动作队列？**
 
 框架层（如 PowerManagerService）经 SystemProperties.set 写 sys.powerctl 请求关机或重启。init 的属性服务照常接收这次写入，但关机响应不走事件队列：PropertyChanged 回调识别该键后直接 trigger_shutdown，只落标记并唤醒主循环，由主循环在执行任何命令之前统一处理，因此等待属性或 exec 服务期间也能立即响应。
 
@@ -168,7 +178,7 @@ Treble 设备的 system 与 vendor 可独立更新，但内核最终只装载一
 
 排查"设备为什么重启"时，先取 init 日志的 sys.powerctl 记录确认是否框架请求，再与 ro.boot.bootreason 对照区分内核 panic、watchdog 等硬件侧复位。以上按 AAOS 13 init.cpp 与 property_service.cpp 核对。文章（android-14.0.0_r9）概述为"属性服务保存属性、主循环每轮检查"，实现载体是 ShutdownState 标记中转，语义一致。
 
-**Q13: [learning] [tags:系统启动] ueventd 是怎么把空的 /dev 填满的？**
+**Q14: [learning] [tags:系统启动] ueventd 是怎么把空的 /dev 填满的？**
 
 ueventd 是 init 同一二进制的另一种运行形态，主要职责是监听内核 uevent，并按规则创建和配置大部分设备节点。Android 的 `/dev` 通常由 tmpfs 承载，但并非每个节点都只能由 ueventd 创建，启动脚本和其他系统服务也可建立特定节点或符号链接。
 
@@ -180,7 +190,7 @@ ueventd 是 init 同一二进制的另一种运行形态，主要职责是监听
 
 创建设备节点的前提是驱动已注册。遇到节点缺失时，应区分驱动未加载或未匹配，与 ueventd 未按规则创建节点这两类原因。
 
-**Q14: [learning] [tags:系统启动] servicemanager 是什么时候启动的？它为什么必须在大多数服务之前？**
+**Q15: [learning] [tags:系统启动] servicemanager 是什么时候启动的？它为什么必须在大多数服务之前？**
 
 servicemanager（Binder 的上下文管理器）由 init 在很早的阶段以 core 类启动，排在绝大多数 Binder 服务之前：每个 Binder 服务注册时要把“名字→句柄”写进 servicemanager，客户端按名字查询也必须问它——没有它，vold、surfaceflinger、zygote 之间的服务发现无法开始。
 
@@ -188,14 +198,14 @@ servicemanager（Binder 的上下文管理器）由 init 在很早的阶段以 c
 2. **层次**：原生层有 servicemanager。HIDL 时代另有 hwservicemanager 管理硬件服务，两者并存但职责分域。
 3. **排障**：服务注册失败先看 servicemanager 是否存活，再看 sepolicy 是否允许该域的 add——“服务没起来”与“服务起来了但注册被拒”是两类问题。
 
-**Q15: [learning] [tags:系统启动] init 的 selinux_setup 阶段做了什么？为什么第二阶段前要单独走这一步？**
+**Q16: [learning] [tags:系统启动] init 的 selinux_setup 阶段做了什么？为什么第二阶段前要单独走这一步？**
 
 `execv("/system/bin/init", "selinux_setup")` 之后，init 以该参数进入 SetupSelinux()：加载 SELinux 策略（system/vendor 策略合成后装载进内核）、以正确标签挂载 `/sys/fs/selinux` 相关接口、对早期挂载的目录做初始 restorecon，随后再以 `second_stage` 参数 exec 进入 SecondStageMain()。
 
 1. **为什么独立成步**：策略装载后，init 此后的所有动作（启动服务、建 socket、写文件）才受强制访问控制约束——独立阶段保证“策略之后的启动全程受控”，不给策略装载前的窗口启动任何服务。
 2. **排障**：卡住或失败的典型表现是停在加载策略前后的日志。策略本身的问题（neverallow、语法）归 SELinux 专题册。
 
-**Q16: [learning] [tags:系统启动] init 第二阶段（SecondStageMain）按什么顺序做哪些事？之后的运行时骨架是什么？**
+**Q17: [learning] [tags:系统启动] init 第二阶段（SecondStageMain）按什么顺序做哪些事？之后的运行时骨架是什么？**
 
 SecondStageMain 是“真正的 init 常驻体”的起点，初始化顺序大致为：初始化属性域与日志、装载 SELinux 后的策略上下文、建立 epoll 与信号处理（SIGCHLD 由 init 统一 wait 回收）、复位所有 dead 服务状态、依次执行 early-init → init → late-init 触发器的动作队列（rc 解析产物），其中完成 /data 相关挂载、启动 core 类服务，最后进入无限循环：epoll 等待属性设置、子进程退出、文件事件，驱动 action 队列与服务重启。
 
@@ -203,7 +213,7 @@ SecondStageMain 是“真正的 init 常驻体”的起点，初始化顺序大�
 2. **排查意义**：开机卡住时看 init 日志里最后一条 "processing action (...)" / "processing service (...)"，即可定位卡在哪个动作或服务的启动上。
 3. **边界**：init 常驻期的服务监督细节（崩溃、重启次数）见 init 重启策略题与 boot loop 题。
 
-**Q17: [learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？**
+**Q18: [learning] [tags:系统启动] vold 在启动链里处于什么位置？加密设备的解密流程怎么走？**
 
 vold（volume daemon）负责卷管理及文件级加密（FBE）相关的密钥操作。FBE 设备上，框架可在用户解锁前启动，支持 Direct Boot 的组件可访问设备加密（DE）存储；用户解锁后，凭据加密（CE）存储才可供该用户访问。
 
@@ -211,7 +221,7 @@ vold（volume daemon）负责卷管理及文件级加密（FBE）相关的密钥
 2. **排障**：卡在解密阶段看 vold 日志与凭据校验路径。DE/CE 混淆导致的数据“不可见”是常见误判。
 3. **边界**：FBE 两级广播对应用的影响见本册 FBE 题。密钥体系细节归存储与安全专题。
 
-**Q18: [learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？**
+**Q19: [learning] [tags:系统启动] 启动期 SELinux 域经历了哪几次转换？每个阶段 init 跑在什么域里？**
 
 Android 13 的 SELinux setup 阶段在装载策略前仍处于内核初始域。策略装载、必要的 restorecon 与 enforcing 设置完成后，init 重新 exec `/system/bin/init` 并转换到常规 `init` 域。后续服务根据执行文件标签、域转换规则及其服务配置进入目标域。
 
@@ -219,7 +229,7 @@ Android 13 的 SELinux setup 阶段在装载策略前仍处于内核初始域。
 2. **验证方式**：结合目标版本 init 源码、早期启动日志和设备上的进程安全上下文核对。启动完成后的 `ps -AZ` 只能观察当前域，不能还原启动全过程。
 3. **边界**：各服务的域规则书写与 avc 处置归 SELinux 专题册，本册只关心“域随启动阶段流转”这一骨架。
 
-**Q19: [learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？**
+**Q20: [learning] Android 启动时执行的 /init 是什么，为什么源码里有两个 init？**
 
 `/init` 是 ramdisk 根目录中的 ELF 可执行程序，内核启动用户空间时执行它作为 PID 1。AAOS 13 中，它由 Soong 模块 `init_first_stage` 构建。模块名不是设备上的文件名。
 

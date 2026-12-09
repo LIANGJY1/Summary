@@ -13,8 +13,8 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 ### 第一板块：系统底座与工程
 
 1. [系统架构](01-系统架构/README.md)（10 册、159 题）。平台分层与 AAOS 演进、Binder、SystemServer、HAL、ART、JNI 与 Native、包管理、沙箱、权限与 SELinux。
-2. [系统启动](02-系统启动/README.md)（6 册、115 题）。启动链、init、Zygote 与多进程、系统服务、桌面与启动诊断。
-3. [分区与镜像](03-分区与镜像/README.md)（5 册、73 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
+2. [系统启动](02-系统启动/README.md)（6 册、118 题）。启动链、init、Zygote 与多进程、系统服务、桌面与启动诊断。
+3. [分区与镜像](03-分区与镜像/README.md)（5 册、83 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
 4. [原生层](04-原生层/README.md)（8 册、109 题）。内核 GKI 与驱动接入、Binder 驱动、共享内存、ELF 与 Bionic 链接器、BPF 与日志服务、平台 Rust 与稳定性。
 5. [构建系统](05-构建系统/README.md)（4 册、50 题）。Soong 与模块构建、产品配置与裁剪、aconfig 特性开关、内核与模块构建。
 
