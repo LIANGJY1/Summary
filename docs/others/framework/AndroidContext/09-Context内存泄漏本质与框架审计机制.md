@@ -1,69 +1,58 @@
-# 09. Context 内存泄漏本质与框架审计机制
+# 09. Context 内存泄漏原理与框架清理机制
 
-> 本篇是「Context 内存泄漏深度三部曲」的第一篇，回答四个核心问题：为什么泄漏一个 `Context` 会导致几十 MB 内存无法回收？ART 下到底有哪些真正的 GC Root？框架在组件销毁时做了哪三道兜底审计，为什么报警兜底依然救不了内存泄漏？以及 `SystemServiceRegistry`、`InputMethodManager` 等框架层自身存在哪些隐蔽泄漏？
->
-> 源码路径除特别说明外均相对 `frameworks/base/`（`AAOS13_study` 基线），引文只取 AOSP 原始行。
+## 1. 内存泄漏本质与 `mOuterContext` 可达引用链
 
----
-
-## 1. 泄漏本质与 `mOuterContext` 引用爆炸链
-
-**Context 内存泄漏的本质不是 `ContextImpl` 本身占了多大内存，而是“生命周期错配”导致短寿命的 `Activity` 被长寿命对象攥住，顺着 `mOuterContext` 与视图树锁死整片对象图。**
-
-观察 `ContextImpl`、`Activity`（`ContextThemeWrapper`）、`PhoneWindow` 与 `View` 之间的引用关系，只要其中**任意一个节点**被长寿命对象持有，整棵对象图都会在 GC 时被判定为“强可达”而全部存活：
+Context 内存泄漏的核心成因是**对象生命周期错配（Lifecycle Mismatch）**：生命周期长于目标 `Context` 的对象（GC Root 或由 GC Root 可达的常驻对象）持续持有短生命周期 `Activity` 上下文的强引用，导致 GC 无法回收该 `Activity` 及其整个**保留集合（Retained Set）**。
 
 ```mermaid
 flowchart LR
-    GCR["长寿命对象 / GC Root<br/>(静态变量 / 线程 / Binder Stub)"] -->|"直接强引用"| Target["Activity / View / Dialog / ContextImpl"]
+    GCR["GC Root / 长生命周期对象"] -->|"强引用"| Target["Activity / View / Dialog / ContextImpl"]
 
-    subgraph Explode["引用爆炸图 (几十 MB 无法回收)"]
+    subgraph Retained["Retained Set (不可回收对象子图)"]
         direction TB
-        Act["Activity 实例"] -->|"mBase"| CI["ContextImpl"]
-        CI -->|"mOuterContext (双向强引用)"| Act
+        Act["Activity"] -->|"mBase"| CI["ContextImpl"]
+        CI -->|"mOuterContext"| Act
         Act -->|"mWindow"| PW["PhoneWindow"]
-        PW -->|"mDecor"| DV["DecorView (根视图)"]
-        DV -->|"mChildren / mContext"| Views["整棵 ViewTree + Adapter + Bitmap"]
-        CI -->|"mServiceCache[]"| Svc["各缓存系统服务包装器"]
+        PW -->|"mDecor"| DV["DecorView"]
+        DV -->|"mChildren / mContext"| Views["View Hierarchy + Adapter + Drawable/Bitmap"]
+        CI -->|"mServiceCache[]"| Svc["上下文级系统服务缓存实例"]
     end
 
-    Target --> Explode
+    Target --> Retained
 ```
 
-1. **为什么泄漏普通对象只亏几 KB，泄漏 `Context` 却可能亏掉几十 MB？**
-   一个 `Activity` 的 `ContextImpl` 只有几十个字段，但它通过 `mOuterContext`（`core/java/android/app/ContextImpl.java`:3730）强引用着 `Activity`；`Activity` 持有着 `PhoneWindow`，`PhoneWindow` 持有着 `DecorView`，`DecorView` 挂着整棵 `View` 树、列表适配器、图片 `Drawable` / `Bitmap` 以及业务 Presenter/Controller。**哪怕你只持有了页面里一个小小的 `TextView` 或 `ContextImpl`，都会沿着 `View.mContext → Activity` 或 `ContextImpl.mOuterContext → Activity` 把整页内存全部拖死！**
-2. **真泄漏 vs 延迟回收 vs 合法常驻**：
-   - **合法常驻**：引用 `ApplicationContext`（`getApplicationContext()` 返回 `Application` 实例，本就与进程同寿，02 篇）不算泄漏；
-   - **短期延迟回收（Delayed Release）**：例如文本 `Toast` 在 2–3.5 秒展示期内短暂持有，或一个 `Runnable` 延时 200ms 后自行结束并释放，属于短期滞留而非永久泄漏（但高频页面反复销毁期间若恰好 OOM 仍需警惕）；
-   - **真实泄漏**：`Activity.onDestroy()` 之后，GC Root 依然持有对它的永久或超长周期强引用（如静态单例、`INFINITE` 动画、未反注册的跨进程 Binder 监听）。
+1. **高保留内存开销的根源**：`ContextImpl` 通过 `mOuterContext`（`core/java/android/app/ContextImpl.java`:3730）强引用外层 `Activity`，`Activity` 依次持有 `PhoneWindow`、`DecorView`、整棵视图层级以及关联的 `Bitmap` 与业务引用。任何指向页面内单个 `View`（`View.mContext`）或 `ContextImpl` 的外部强引用，都会沿该可达路径阻止整页对象释放。
+2. **内存状态边界区分**：
+   - **合法进程级引用**：持有 `ApplicationContext`（`Application` 实例，生命周期与进程一致）不构成泄漏；
+   - **有限期延迟回收（Delayed Reclamation）**：如异步消息在短时间窗口内结束后立即解除强引用，属于临时滞留而非永久泄漏，但高频页面重建场景下仍可能推高堆水位峰值；
+   - **真实内存泄漏**：`Activity.onDestroy()` 执行完成后，GC Root 仍保有不可自动解除的强引用链。
 
 ---
 
-## 2. ART 虚拟机下的 6 类真实 GC Root
+## 2. ART 运行时中的 6 类 GC Root
 
-很多开发者排查泄漏时只盯着 `static` 静态变量，但在 ART（Android Runtime）可达性分析中，能把 `Activity` 死死钉在堆里的 **GC Root** 主要有以下六类：
+在 ART（Android Runtime）可达性分析（Reachability Analysis）中，导致 `Context` 无法回收的 GC Root 分为六类：
 
 ```mermaid
 flowchart TB
     subgraph Roots["ART 6 类核心 GC Root"]
-        R1["1. 方法区静态字段<br/>(static 变量 / 单例 / 静态集合)"]
-        R2["2. 活跃线程与 ThreadLocal<br/>(未停止 Thread / AnimationHandler)"]
-        R3["3. 主线程消息队列<br/>(Looper → MessageQueue → Message.target)"]
-        R4["4. JNI Global Reference<br/>(WebView Native / C++ 桥接对象)"]
-        R5["5. 内核 Binder 跨进程强引用<br/>(对端持有 BpBinder → 本地 Java Stub)"]
-        R6["6. 系统进程级注册表<br/>(WindowManagerGlobal / LoadedApk / IMM)"]
+        R1["1. 类静态字段 (Static Fields / 单例 / 静态容器)"]
+        R2["2. 活跃线程栈帧与 ThreadLocal (未终止线程 / AnimationHandler)"]
+        R3["3. 主线程消息队列 (Looper → MessageQueue → Message.target)"]
+        R4["4. JNI Global Reference (WebView Native / C++ 桥接层)"]
+        R5["5. 内核 Binder 驱动引用 (对端持 BpBinder → 本地 Java Stub)"]
+        R6["6. 系统进程级注册表 (WindowManagerGlobal / LoadedApk / IMM)"]
     end
-    Roots -->|"强引用链 (this$0 / mContext / mOuterContext)"| Act["已销毁的 Activity"]
+    Roots -->|"强引用链 (this$0 / mContext / mOuterContext)"| Act["已销毁 Activity"]
 ```
-
-其中**第 2 类（`ThreadLocal`）、第 3 类（`MessageQueue`）、第 5 类（Binder `Stub`）与第 6 类（系统进程表）**是最容易在 Code Review 时漏掉的“隐形杀手”（第 `09b` 篇将逐一源码拆解）。
 
 ---
 
-## 3. 框架的三道兜底清理机制与盲区真相
+## 3. 框架销毁期强制清理机制及其局限
 
-当 `Activity` 或 `Service` 销毁时，Framework 并非完全放任不管，而是设计了三道系统级清理与审计防线：
+组件销毁时，Android Framework 执行三项系统侧资源回收与异常审计：
 
-### 3.1 调度与最终清理链：`scheduleFinalCleanup` → `performFinalCleanup`
+### 3.1 `scheduleFinalCleanup` → `performFinalCleanup`
 
 ```java
 final void scheduleFinalCleanup(String who, String what) {
@@ -72,7 +61,7 @@ final void scheduleFinalCleanup(String who, String what) {
 ```
 `core/java/android/app/ContextImpl.java`:3703-3705。
 
-主线程 `ActivityThread$H` 收到 `CLEAN_UP_CONTEXT` 消息后（`core/java/android/app/ActivityThread.java`:2459-2462），转入 `performFinalCleanup`（`core/java/android/app/ContextImpl.java`:3709-3716）：
+`ActivityThread$H` 处理 `CLEAN_UP_CONTEXT` 消息（`core/java/android/app/ActivityThread.java`:2459-2462），调用 `performFinalCleanup`（`core/java/android/app/ContextImpl.java`:3709-3716）：
 
 ```java
 final void performFinalCleanup(String who, String what) {
@@ -84,12 +73,12 @@ final void performFinalCleanup(String who, String what) {
 }
 ```
 
-### 3.2 `Activity` 销毁时的三道关口全序
+### 3.2 `Activity` 销毁期强制清理顺序
 
-在 `ActivityThread.handleDestroyActivity()`（`core/java/android/app/ActivityThread.java`:6090-6121）中，框架按严格顺序执行：
-1. **第一道（窗口泄漏审计）**：调用 `WindowManagerGlobal.getInstance().closeAll(...)` / `closeAllExceptView(...)`（`core/java/android/view/WindowManagerGlobal.java`:529-549），按 `token` 找出所有未 `dismiss()` 的 `Dialog`/`PopupWindow` 窗口，搬出当初 `ViewRootImpl` 记录的现场栈打印 **`WindowLeaked`** 报错，并调用 `removeViewLocked()` 强制拆除 WMS 窗口；
-2. **第二道（注册泄漏审计）**：调用 `ContextImpl.scheduleFinalCleanup()` → `LoadedApk.removeContextRegistrations()`（详见 `08` 篇 6.2 节），清空 `mReceivers` 与 `mServices` 账本中该 `Context` 名下漏掉注销的 `BroadcastReceiver` 和 `ServiceConnection`，向 `AMS` 补发反注册并打印 **`IntentReceiverLeaked` / `ServiceConnectionLeaked`** 报错；
-3. **第三道（无生命周期 Context 自助销毁）**：对于 `createWindowContext()` 造出的没有组件生命周期的 `WindowContext`，框架**无法自动感知何时不用**，必须由调用方主动调用 `ContextImpl.destroy()`（`core/java/android/app/ContextImpl.java`:3849-3854）触发清理。
+`ActivityThread.handleDestroyActivity()`（`core/java/android/app/ActivityThread.java`:6090-6121）依次触发：
+1. **窗口资源清理**：调用 `WindowManagerGlobal.getInstance().closeAll(...)` / `closeAllExceptView(...)`（`core/java/android/view/WindowManagerGlobal.java`:529-549），按 `token` 匹配未关闭的 `Dialog`/`PopupWindow` 窗口，提取 `ViewRootImpl` 创建时的调用栈输出 `WindowLeaked` 异常日志，并执行 `removeViewLocked()` 移除 WMS 侧窗口；
+2. **组件注册项清理**：调用 `ContextImpl.scheduleFinalCleanup()` → `LoadedApk.removeContextRegistrations()`（[08 篇 6.2 节](08-Context与组件启动IPC.md)），移除 `mReceivers`、`mServices` 中未注销条目，向 AMS 发送 `unregisterReceiver`/`unbindService` 并记录 `IntentReceiverLeaked` / `ServiceConnectionLeaked`；
+3. **无生命周期上下文清理**：`createWindowContext()` 创建的 `WindowContext` 无组件生命周期回调，必须由调用方显式触发 `ContextImpl.destroy()`（`core/java/android/app/ContextImpl.java`:3849-3854）释放注册项与 `WindowTokenClient`。
 
 ```mermaid
 sequenceDiagram
@@ -99,47 +88,32 @@ sequenceDiagram
     participant LA as "LoadedApk"
 
     AT->>WMG: "1. handleDestroyActivity → closeAllExceptView(token)"
-    WMG->>WMG: "匹配残余窗口 → 打印 WindowLeaked + removeViewLocked()"
-    AT->>CI: "2. scheduleFinalCleanup() → 投递 CLEAN_UP_CONTEXT"
+    WMG->>WMG: "匹配残留窗口 → 记录 WindowLeaked + removeViewLocked()"
+    AT->>CI: "2. scheduleFinalCleanup() → 发送 CLEAN_UP_CONTEXT"
     CI->>LA: "3. performFinalCleanup() → removeContextRegistrations()"
-    LA->>LA: "补注销 Receiver/ServiceConnection → 打印 Leaked 异常"
+    LA->>LA: "向 AMS 反注册残留项 → 记录 Leaked 异常"
 ```
 
-### 3.3 核心误区澄清：为什么框架兜底了，内存还是漏？
+### 3.3 框架强制清理的边界局限
 
-**框架的兜底只清理“系统服务侧的资源句柄（WMS 窗口、AMS 接收器/服务账本）”，绝对无法切断“应用业务代码里的强引用”！**
-- 假如你写了一个静态单例拿着未关闭的 `Dialog`，即使 `WindowManagerGlobal.closeAll` 把 `DecorView` 从 WMS 摘除了，你的静态单例依然攥着 `Dialog` → `ContextThemeWrapper` → `Activity` → 整棵业务对象，Java Heap 里的 `Activity` 一样永远无法被 GC 回收！
-
----
-
-## 4. Framework 层自身的三大隐蔽泄漏点
-
-除了业务代码写错，Android 框架内部实现机制本身也藏着三个最容易误踩的泄漏点：
-
-### 4.1 `SystemServiceRegistry` 中的 `StaticServiceFetcher` vs `CachedServiceFetcher`
-详见 [05 篇](05-Context与系统服务SystemServiceRegistry.md) 第 3–4 节：`SystemServiceRegistry` 有两类服务工厂：
-- **`CachedServiceFetcher`（127 个）**：缓存在每个 `ContextImpl.mServiceCache[]` 里，随 `Activity` 一起销毁，一般不跨生命期泄漏；
-- **`StaticServiceFetcher`（静态单例，全进程唯一）**：只创建一次、永不释放！如果某个系统服务或自定义扩展服务在 `StaticServiceFetcher.createService(ContextImpl ctx)` 中直接保存了传入的 `Activity` `ContextImpl` 而不取 `ctx.getApplicationContext()`，或者将 `Activity` 传给静态持有的系统管理器（如早期版本的 `AudioManager`、`ClipboardManager`、`MediaRouter`），**第一个调用该服务的 `Activity` 就会被进程级静态单例永久钉死！**
-
-### 4.2 经典系统级 Bug：`InputMethodManager`（IMM）反持 `DecorView`
-`InputMethodManager` 是全进程单例，负责协调输入法软键盘与当前焦点输入框。在 `frameworks/base/core/java/android/view/inputmethod/InputMethodManager.java`:468、853-854 中，`IMM` 内部持有 `mCurRootView`（`ViewRootImpl`），并通过 `ImeFocusController` 记录 `mServedView` 与 `mNextServedView`（`InputMethodManager.java`:935-942）。
-- **泄漏机理**：当带输入框的 `Activity` 关闭时，如果输入法切换或窗口销毁时序在部分 Android 历史版本（尤其是 Android 4.x–9.x）未能及时触发 `ImeFocusController.onWindowDismissed()` / `onViewDetachedFromWindow()`（`core/java/android/view/ImeFocusController.java`:228-242）清空引用，`IMM` 单例就会一直攥着 `mNextServedView` / `mCurRootView` → `DecorView` → `Activity`！直到用户打开下一个界面输入时覆盖它，前一个已销毁的 `Activity` 才被意外释放（俗称“最后一个输入页面的延迟/幽灵泄漏”）。
-- **Android 13 现状**：AOSP 10–13 已通过 `ImeFocusController` 在窗口关闭/Detach 时严格清理状态显著改善了该问题，但在老设备兼容测试（LeakCanary 默认把部分旧系统 IMM 路径标为 Known Android Library Leak）时仍会看到类似引用链。
-
-### 4.3 `ResourcesManager` 与派生主题包装链
-`ResourcesManager` 是进程全局单例，但为防止泄漏，它在 `mResourceReferences` 与 `ActivityResources` 中刻意使用 **`WeakReference<Resources>`**（`core/java/android/app/ResourcesManager.java`:131、245、280）来缓存资源对象，确保 `Activity` 销毁后资源引用可被 GC 回收。但请注意：**如果业务层自己把 `activity.getResources()` 或派生出的 `ContextThemeWrapper` 塞进静态缓存，`ContextThemeWrapper.mBase` 依然强指着 `Activity`，`ResourcesManager` 的弱引用救不了你。**
+框架销毁期清理**仅释放系统服务侧资源句柄（WMS 窗口状态、AMS 注册表）**，无法断开应用业务代码持有的对象强引用。例如：若静态变量持有未关闭的 `Dialog`，即使 `WindowManagerGlobal.closeAll()` 已移除底层窗口，业务侧强引用链（`Static → Dialog → ContextThemeWrapper → Activity`）仍完整存在，Java 堆中 `Activity` 对象依然无法回收。
 
 ---
 
-## 5. 本篇小结
+## 4. Framework 层隐蔽内存泄漏机制
 
-1. **引用爆炸是核心危害**：`ContextImpl.mOuterContext` 与 `Activity`/`PhoneWindow`/`DecorView` 形成强联通图，漏一个等于锁死整页内存。
-2. **认清 6 类 GC Root**：静态字段之外，`ThreadLocal`、主线程 `MessageQueue`、JNI Global Ref、Binder 内核 `Stub` 强引用与系统注册表同样能钉死 `Activity`。
-3. **框架三道兜底不防业务强引用**：`closeAllExceptView`（`WindowLeaked`）与 `removeContextRegistrations`（`IntentReceiverLeaked`/`ServiceConnectionLeaked`）只清系统侧资源，业务强引用依然导致 OOM。
-4. **警惕框架自身耦合点**：`StaticServiceFetcher` 静态系统服务、输入法 `IMM` 焦点缓存及未手动 `destroy()` 的 `WindowContext`。
+### 4.1 `SystemServiceRegistry`：`StaticServiceFetcher` vs `CachedServiceFetcher`
+- `CachedServiceFetcher`（[05 篇第 4 节](05-Context与系统服务SystemServiceRegistry.md)）将服务实例缓存在各自 `ContextImpl.mServiceCache[]` 中，随宿主 `Context` 销毁而释放；
+- `StaticServiceFetcher`（`core/java/android/app/SystemServiceRegistry.java`:2318）在进程内全局唯一缓存。若静态单例服务（或早期系统管理器的静态缓存，如部分历史版本的 `AudioManager`、`MediaRouter`）在构造时直接保存传入的 `Activity` 引用而非 `getApplicationContext()`，首个触发初始化的 `Activity` 将终身不可回收。非 UI 系统服务应优先通过 `ApplicationContext` 获取。
 
-摸清了原理与框架审计机制后，下一篇 `09b` 将直接把镜头对准一线开发中最常踩、也最隐蔽的 **12 大高频与现代 Context 泄漏场景**，逐一给出反模式、GC Root 路径、源码机理与标准解法。
+### 4.2 `InputMethodManager` 焦点视图强引用泄漏
+`InputMethodManager`（IMM）为进程级单例，内部持有 `ViewRootImpl mCurRootView`（`core/java/android/view/inputmethod/InputMethodManager.java`:468、`:853-854`），并通过 `ImeFocusController` 维护 `mServedView` 与 `mNextServedView`（`:935-942`）。
+- **成因**：在 Android 4.x–9.x 部分窗口切换与销毁时序下，若未能及时触发焦点视图置空，IMM 单例会持续持有已销毁 `Activity` 的 `DecorView` 引用，直到下一个可输入窗口覆写该字段（表现为最近关闭的含输入框 `Activity` 延迟释放）。
+- **Android 13 改进**：AOSP 10–13 通过 `ImeFocusController.onViewDetachedFromWindow()` 与 `onWindowDismissed()`（`core/java/android/view/ImeFocusController.java`:228、`:242`）在窗口移除时强制清理焦点视图引用，已基本收敛该系统缺陷。
+
+### 4.3 `ResourcesManager` 弱引用缓存边界
+`ResourcesManager` 作为全局单例，在 `mResourceReferences` 与 `ActivityResources` 中均通过 `WeakReference<Resources>`（`core/java/android/app/ResourcesManager.java`:131、`:245`、`:280`）持有资源引用，避免框架缓存阻止 `Activity` 回收。若应用层以静态集合缓存 `activity.getResources()` 或派生 `ContextThemeWrapper`，其底层强引用仍会导致 `Activity` 泄漏。
 
 ---
 
-[← 上一篇：08 Context 与组件启动 IPC](08-Context与组件启动IPC.md) | [返回总目录](README.md) | [下一篇：09b 高频与现代 Context 泄漏全景解剖 →](09b-高频与现代Context泄漏全景解剖.md)
+[← 上一篇：08 Context 与组件启动 IPC](08-Context与组件启动IPC.md) | [返回总目录](README.md) | [下一篇：09b 高频与现代 Context 泄漏场景剖析 →](09b-高频与现代Context泄漏全景解剖.md)

@@ -1,6 +1,49 @@
-# 0. ContextImpl 创建全流程
+# Context 类型体系与 ContextImpl 创建全流程
 
-本篇回答一个问题：应用代码拿到的 Context 实例，是谁在什么时机、经过哪些步骤造出来的。主线从进程入口 ActivityThread.main 开始，经 AMS 回调 bindApplication，到 LoadedApk 装配、ContextImpl 四个静态工厂、构造器逐字段落地，最后以 Activity 上下文的创建链收尾。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
+## 0.1 三层类型体系与装饰模式
+
+Android 的 `Context` 体系采用**抽象基类 + 包级私有实现 + 装饰器（Decorator）**三层架构：
+
+- **`Context`**（`core/java/android/content/Context.java`:109-120）：抽象契约类，声明 133 个 `public abstract` 方法与跨组件常量（`MODE_PRIVATE`、`BIND_AUTO_CREATE`、`RECEIVER_EXPORTED` 等，`:176`/`:311`/`:601`/`:615`），并提供少量非抽象委托方法（如 `getSystemService(Class)`）。应用无法直接实例化。
+- **`ContextImpl`**（`core/java/android/app/ContextImpl.java`:223）：包级私有（package-private）的唯一完整实现类，持有全部运行时状态（`mMainThread`、`mPackageInfo`、`mToken`、`mUser`、`mContentResolver`、`mBasePackageName`、`mOpPackageName`、`mResourcesManager`、`mResources`、`mDisplay`，`:244-274`）。包级私有访问控制阻止 `android.app` 包外的任何类直接继承或篡改核心实现。
+- **`ContextWrapper`**（`core/java/android/content/ContextWrapper.java`:65-73）：公开的装饰基类，内部持有 `Context mBase`，默认将全部方法调用委托至 `mBase`。`mBase` 仅允许通过构造器或 `attachBaseContext()` 绑定一次，重复调用抛出 `IllegalStateException("Base context already set")`（`:103-108`）。
+
+```mermaid
+flowchart TB
+    C["Context (abstract)"]
+    CI["ContextImpl (package-private)<br/>mMainThread / mPackageInfo / mToken / mServiceCache"]
+    CW["ContextWrapper (mBase)"]
+    CTW["ContextThemeWrapper (独立主题)"]
+    App["Application"]
+    Svc["Service"]
+    Act["Activity"]
+
+    C <|-- CI
+    C <|-- CW
+    CW <|-- App
+    CW <|-- Svc
+    CW <|-- CTW
+    CTW <|-- Act
+    CW -.->|"mBase"| CI
+    CI -.->|"mOuterContext"| Act
+```
+
+## 0.2 包装链解包：`ContextImpl.getImpl`
+
+`ContextWrapper` 允许嵌套（例如 `Dialog` 的上下文链为 `ContextThemeWrapper → Activity → ContextImpl`）。框架内部需要访问底层 `ContextImpl` 字段时，通过 `ContextImpl.getImpl()` 迭代解包（`core/java/android/app/ContextImpl.java`:408-415）：
+
+```java
+static ContextImpl getImpl(Context context) {
+    Context nextContext;
+    while ((context instanceof ContextWrapper) &&
+            (nextContext=((ContextWrapper)context).getBaseContext()) != null) {
+        context = nextContext;
+    }
+    return (ContextImpl)context;
+}
+```
+
+`Application.attach()` 即通过 `ContextImpl.getImpl(context).mPackageInfo` 缓存 `mLoadedApk` 引用（`core/java/android/app/Application.java`:425-428）。
 
 # 1. 进程入口：main 与 attach
 
@@ -30,7 +73,7 @@ public static void main(String[] args) {
 
 `core/java/android/app/ActivityThread.java`:8590-8648。
 
-走读关键步骤。Environment.initForCurrentUser：初始化当前用户的存储环境，此后 getDataDir 等路径才有正确的用户前缀。Looper.prepareMainLooper：为主线程准备消息队列，这是全进程唯一的主线程 Looper，后续所有 Context 的 getMainLooper 都返回它。new ActivityThread()：构造主线程对象，构造器只做一件事：
+Environment.initForCurrentUser：初始化当前用户的存储环境，此后 getDataDir 等路径才有正确的用户前缀。Looper.prepareMainLooper：为主线程准备消息队列，这是全进程唯一的主线程 Looper，后续所有 Context 的 getMainLooper 都返回它。new ActivityThread()：构造主线程对象，构造器只做一件事：
 
 ```java
 ActivityThread() {
@@ -71,7 +114,7 @@ private void attach(boolean system, long startSeq) {
 
 `core/java/android/app/ActivityThread.java`:8274-8333。
 
-走读。sCurrentActivityThread = this：把本实例存入静态字段，currentActivityThread() 此后全局可取。RuntimeInit.setApplicationObject(mAppThread.asBinder())：把 ApplicationThread 的 binder 设为进程级应用对象，崩溃对话框等系统设施据此找到本进程。mgr.attachApplication(mAppThread, startSeq)：跨进程调用 AMS，交付 ApplicationThread binder 与进程序列号。AMS 收到后知道这个进程活了，随后通过 ApplicationThread 回调 bindApplication，把应用信息、配置、provider 列表等下发。startSeq 用于防止迟到的 attach 响应污染已被复用的 ProcessRecord。
+sCurrentActivityThread = this：把本实例存入静态字段，currentActivityThread() 此后全局可取。RuntimeInit.setApplicationObject(mAppThread.asBinder())：把 ApplicationThread 的 binder 设为进程级应用对象，崩溃对话框等系统设施据此找到本进程。mgr.attachApplication(mAppThread, startSeq)：跨进程调用 AMS，交付 ApplicationThread binder 与进程序列号。AMS 收到后知道这个进程活了，随后通过 ApplicationThread 回调 bindApplication，把应用信息、配置、provider 列表等下发。startSeq 用于防止迟到的 attach 响应污染已被复用的 ProcessRecord。
 
 注意此时还没有任何 Context 被创建。attach 只是注册身份，Context 的创建要等 AMS 的 bindApplication 回调。
 
@@ -114,7 +157,7 @@ attach(true, 0) 进入系统分支：
 
 `core/java/android/app/ActivityThread.java`:8317-8333。
 
-走读。系统进程不经过 AMS 回调（它自己就是 AMS 的宿主），所以直接在 attach 里造 Context：先 getSystemContext() 拿系统上下文（见 4.1 节），取它的 mPackageInfo，调 createAppContext 造应用上下文，再 makeApplicationInner(true, null) 强制用默认 Application 类造实例，最后直接调 onCreate。注释说明为什么不设 application object：系统进程崩溃时无法弹对话框，只想直接死掉。
+系统进程不经过 AMS 回调（它自己就是 AMS 的宿主），所以直接在 attach 里造 Context：先 getSystemContext() 拿系统上下文（见 4.1 节），取它的 mPackageInfo，调 createAppContext 造应用上下文，再 makeApplicationInner(true, null) 强制用默认 Application 类造实例，最后直接调 onCreate。注释说明为什么不设 application object：系统进程崩溃时无法弹对话框，只想直接死掉。
 
 getSystemContext 本身是懒创建：
 
@@ -169,7 +212,7 @@ public final void bindApplication(String processName, ApplicationInfo appInfo,
 
 `core/java/android/app/ActivityThread.java`:1254-1313。
 
-走读。这个方法在 binder 线程执行，做两件事：ServiceManager.initServiceCache(services) 把 AMS 下发的系统服务 binder 缓存装入 ServiceManager，此后本进程取系统服务不必每次跨进程查询；把全部参数打包成 AppBindData，发消息到主线程。参数清单就是 Context 创建所需的全部原料：ApplicationInfo（包名、uid、数据目录、targetSdk）、Configuration（屏幕密度、语言、屏幕尺寸）、ProviderInfo 列表（本进程要安装的 ContentProvider）、Instrumentation 信息、兼容性信息。
+这个方法在 binder 线程执行，做两件事：ServiceManager.initServiceCache(services) 把 AMS 下发的系统服务 binder 缓存装入 ServiceManager，此后本进程取系统服务不必每次跨进程查询；把全部参数打包成 AppBindData，发消息到主线程。参数清单就是 Context 创建所需的全部原料：ApplicationInfo（包名、uid、数据目录、targetSdk）、Configuration（屏幕密度、语言、屏幕尺寸）、ProviderInfo 列表（本进程要安装的 ContentProvider）、Instrumentation 信息、兼容性信息。
 
 ## 2.2 主线程消息落地
 
@@ -297,7 +340,7 @@ try {
 
 `core/java/android/app/ActivityThread.java`:7391-7454。
 
-走读这个顺序，它回答了一个经典面试题：ContentProvider.onCreate 和 Application.onCreate 谁先执行？答案是 ContentProvider 先。makeApplicationInner 造 Application 实例并调 attachBaseContext（见 02 篇），但不调 onCreate（第二参数传 null）。接着 installContentProviders 安装并回调所有 Provider 的 onCreate。最后 callApplicationOnCreate 才调 Application.onCreate。所以时序是：Application.attachBaseContext → ContentProvider.onCreate → Application.onCreate。
+上述装配顺序明确了初始化时序：`ContentProvider.onCreate()` 先于 `Application.onCreate()` 执行。makeApplicationInner 造 Application 实例并调 attachBaseContext（见 02 篇），但不调 onCreate（第二参数传 null）。接着 installContentProviders 安装并回调所有 Provider 的 onCreate。最后 callApplicationOnCreate 才调 Application.onCreate。所以时序是：Application.attachBaseContext → ContentProvider.onCreate → Application.onCreate。
 
 StrictMode.allowThreadDiskWrites 临时放开主线程磁盘写限制：Application 与 Provider 初始化可能写磁盘（SharedPreferences、数据库），框架允许这段窗口内的磁盘操作，结束后恢复策略。
 
@@ -326,7 +369,7 @@ public LoadedApk(ActivityThread activityThread, ApplicationInfo aInfo,
 
 `core/java/android/app/LoadedApk.java`:209-222。
 
-走读。setApplicationInfo(aInfo)：存入 ApplicationInfo 并派生各路径字段（APK 路径、资源目录、数据目录、native 库目录）。mPackageName：包名，final 语义，构造即定。mIncludeCode：是否包含代码，资源-only 的包（如纯资源 overlay）为 false。mAppComponentFactory：应用组件工厂，清单声明了 appComponentFactory 属性时反射创建，否则用默认工厂。四大组件的实例化都经这个工厂分派。
+setApplicationInfo(aInfo)：存入 ApplicationInfo 并派生各路径字段（APK 路径、资源目录、数据目录、native 库目录）。mPackageName：包名，final 语义，构造即定。mIncludeCode：是否包含代码，资源-only 的包（如纯资源 overlay）为 false。mAppComponentFactory：应用组件工厂，清单声明了 appComponentFactory 属性时反射创建，否则用默认工厂。四大组件的实例化都经这个工厂分派。
 
 系统包构造器（包级私有，只供 createSystemContext 用）：
 
@@ -352,7 +395,7 @@ LoadedApk(ActivityThread activityThread) {
 
 `core/java/android/app/LoadedApk.java`:261-287。
 
-走读。包名占位 android，各路径全 null：系统包没有真实 APK 路径，资源用 Resources.getSystem()（系统共享资源，每个进程都加载），类加载器用系统类加载器。这是一个壳，等 system_server 启动后调 installSystemApplicationInfo 换上真实信息：
+包名占位 android，各路径全 null：系统包没有真实 APK 路径，资源用 Resources.getSystem()（系统共享资源，每个进程都加载），类加载器用系统类加载器。这是一个轻量占位对象，待 `system_server` 启动后调 installSystemApplicationInfo 换上真实信息：
 
 ```java
 void installSystemApplicationInfo(ApplicationInfo info, ClassLoader classLoader) {
@@ -424,7 +467,7 @@ private LoadedApk getPackageInfo(ApplicationInfo aInfo, CompatibilityInfo compat
 
 `core/java/android/app/ActivityThread.java`:2924-2989。
 
-走读。双账分流：includeCode 为 true 查 mPackages（含代码的包），false 查 mResourcePackages（纯资源包）。弱引用缓存：LoadedApk 无强引用时可被 GC，避免长期持有不再使用的包信息。跨用户与 SDK 沙箱不缓存：不同用户的同一包有不同的数据目录与 uid，必须各建各的。命中后校验资源目录时效：overlay 目录或 overlay 路径变化时调 updateApplicationInfo 更新，保证资源不陈旧。未命中则 new LoadedApk 并入账。
+双缓存映射分流：includeCode 为 true 查 mPackages（含代码的包），false 查 mResourcePackages（纯资源包）。弱引用缓存：LoadedApk 无强引用时可被 GC，避免长期持有不再使用的包信息。跨用户与 SDK 沙箱不缓存：不同用户的同一包有不同的数据目录与 uid，必须各建各的。命中后校验资源目录时效：overlay 目录或 overlay 路径变化时调 updateApplicationInfo 更新，保证资源不陈旧。未命中则 new LoadedApk 并入账。
 
 这个缓存机制解释了一个事实：同一进程内，同一包的所有组件共享同一个 LoadedApk 实例。Application、Activity、Service 的 ContextImpl 里的 mPackageInfo 指向同一个对象。包级信息（ClassLoader、Resources、Application）因此全进程一致。
 
@@ -458,7 +501,7 @@ public Resources getResources() {
 
 `core/java/android/app/LoadedApk.java`:1522-1542。
 
-走读。首次调用才向 ResourcesManager 请求 Resources，参数包括主 APK 资源目录、split 路径、overlay 目录、共享库文件、兼容性信息、类加载器。第一个参数 null 是 activityToken：应用级资源不绑任何窗口令牌。ResourcesManager 内部按这些参数做缓存键，相同参数组合返回同一 ResourcesImpl（见 06 篇）。initializeApplicationPaths 把资源路径注册到 ResourcesManager，供后续按路径查找。
+首次调用才向 ResourcesManager 请求 Resources，参数包括主 APK 资源目录、split 路径、overlay 目录、共享库文件、兼容性信息、类加载器。第一个参数 null 是 activityToken：应用级资源不绑任何窗口令牌。ResourcesManager 内部按这些参数做缓存键，相同参数组合返回同一 ResourcesImpl（见 06 篇）。initializeApplicationPaths 把资源路径注册到 ResourcesManager，供后续按路径查找。
 
 # 4. ContextImpl 的四个静态工厂
 
@@ -481,7 +524,7 @@ static ContextImpl createSystemContext(ActivityThread mainThread) {
 
 `core/java/android/app/ContextImpl.java`:3490-3499。
 
-走读。new LoadedApk(mainThread)：用系统包壳构造器（3.1 节），包名 android，资源取 Resources.getSystem()。构造器第一参数 null：无容器上下文。token 为 null：系统上下文不关联窗口。user 为 null：构造器内回落 Process.myUserHandle()。flags 为 0。setResources 挂上系统资源，再 updateConfiguration 刷成当前全局配置。mContextType 定为 SYSTEM_OR_SYSTEM_UI：算 UI 上下文，可以获取 WindowManager。
+new LoadedApk(mainThread)：调用系统包无路径构造器（3.1 节），包名 android，资源取 Resources.getSystem()。构造器第一参数 null：无容器上下文。token 为 null：系统上下文不关联窗口。user 为 null：构造器内回落 Process.myUserHandle()。flags 为 0。setResources 挂上系统资源，再 updateConfiguration 刷成当前全局配置。mContextType 定为 SYSTEM_OR_SYSTEM_UI：算 UI 上下文，可以获取 WindowManager。
 
 系统上下文全进程一份（getSystemContext 懒创建缓存），供系统设施使用，应用代码接触不到。
 
@@ -506,9 +549,9 @@ static ContextImpl createAppContext(ActivityThread mainThread, LoadedApk package
 
 `core/java/android/app/ContextImpl.java`:3524-3539。
 
-走读。与 createSystemContext 的关键差异：LoadedApk 由调用方传入（真实应用包），资源取 packageInfo.getResources()（应用私有资源）。mContextType 的判定：isSystemOrSystemUI 检查是否系统进程或持 STATUS_BAR_SERVICE 权限，是则定 SYSTEM_OR_SYSTEM_UI，否则定 NON_UI。普通应用的 Application 上下文是 NON_UI：不关联 Display，不算 UI 上下文，从它获取 WindowManager 会触发 StrictMode 报告（见 00 篇 2.7 节）。
+与 `createSystemContext` 的关键差异在于：`LoadedApk` 由调用方传入真实应用包，资源取自 `packageInfo.getResources()`。`mContextType` 通过 `isSystemOrSystemUI` 判定：系统进程或持有 `STATUS_BAR_SERVICE` 权限时为 `CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI`，否则为 `CONTEXT_TYPE_NON_UI`。普通应用的 `Application` 上下文属于 `NON_UI`，不关联 `Display`，从中获取 `WindowManager` 会触发 StrictMode 违规报告（详见 [05 篇第 2 节](05-Context与系统服务SystemServiceRegistry.md)）。
 
-opPackageName 参数允许覆写操作归因包名，供宿主加载系统组件时使用（见 00 篇 2.6 节）。
+`opPackageName` 参数允许覆写操作归因包名，用于宿主进程加载系统组件场景（详见第 5 节）。
 
 createAppContext 的调用点：handleBindApplication（`core/java/android/app/ActivityThread.java`:7327）、LoadedApk.makeApplicationInner（`core/java/android/app/LoadedApk.java`:1627）、Service.createServiceBaseContext（`core/java/android/app/Service.java`:1045-1047）。Application 与 Service 共用这个工厂，但各造各的实例：每个 Service 有独立的 ContextImpl（见 03 篇）。
 
@@ -580,7 +623,7 @@ static ContextImpl createActivityContext(ActivityThread mainThread,
 
 `core/java/android/app/ContextImpl.java`:3543-3603。
 
-走读与 createAppContext 的差异。
+与 `createAppContext` 的核心差异如下：
 
 第一，activityToken 非 null：传入 Activity 的 binder 令牌，资源按令牌关联。ResourcesManager.createBaseTokenResources 以令牌为键创建基础资源，此后该 Activity 的所有配置派生上下文都基于这份资源重建（见 06 篇）。
 
@@ -611,7 +654,7 @@ static ContextImpl createSystemUiContext(ContextImpl systemContext, int displayI
 
 `core/java/android/app/ContextImpl.java`:3510-3519。
 
-走读。SystemUI 用的上下文：自建 WindowTokenClient 令牌，经 createWindowContextBase 挂到指定 Display，令牌与上下文互相绑定，mOwnsToken 为 true 表示上下文负责在释放时解挂令牌。按 displayId 各造一份，多屏 SystemUI 各持各的。
+SystemUI 用的上下文：自建 WindowTokenClient 令牌，经 createWindowContextBase 挂到指定 Display，令牌与上下文互相绑定，mOwnsToken 为 true 表示上下文负责在释放时解挂令牌。按 displayId 各造一份，多屏 SystemUI 各持各的。
 
 ## 4.5 四工厂对比
 
@@ -693,19 +736,11 @@ private ContextImpl(@Nullable ContextImpl container, @NonNull ActivityThread mai
 
 `core/java/android/app/ContextImpl.java`:3606-3670。
 
-逐段走读。
-
-mOuterContext = this：初始指向自己，组件装配后由 setOuterContext 改指包装者（见 00 篇 2.8 节）。
-
-存储标志推断：flags 未指定存储类型时，比较 packageInfo 的数据目录与凭证保护目录、设备保护目录，相等则补上对应标志。这决定了 getSharedPreferences 等方法默认访问哪个存储区（见 07 篇）。
-
-user 回落：null 时取 Process.myUserHandle()，即当前进程的用户。
-
-container 分支：派生上下文（createConfigurationContext、createDisplayContext、createPackageContext 等）传入容器，全盘继承包名、资源、Display、上下文类型等字段，再按派生语义覆写个别字段。无容器时（四个静态工厂）从 packageInfo 取包名，按系统组件跨进程规则定 opPackageName（见 00 篇 2.6 节）。
-
-mContentResolver = new ApplicationContentResolver(this, mainThread)：每个 ContextImpl 各造一份 ContentResolver，但底层 provider 句柄缓存共享于 ActivityThread（见 07 篇）。
-
-构造器不初始化主题、包管理器、目录、服务缓存，这些全部懒初始化，首次索取才创建。
+- **`mOuterContext` 双向引用**（`core/java/android/app/ContextImpl.java`:291-292、`:3611`、`:3730-3738`）：构造期默认初始化为 `this`；在组件装配阶段由框架调用 `setOuterContext()` 指向外层包装组件（`LoadedApk.makeApplicationInner` `:1633`、`ActivityThread.performLaunchActivity` `:4014`、`ActivityThread.handleCreateService` `:4991`）。`ContextImpl` 向上发起跨进程调用时（如 `execStartActivity` 传参 `getOuterContext()`，`:1278-1280`），依赖该反向引用传递真实的组件身份。同时，该双向强引用也是 `ContextImpl` 泄漏导致外层 `Activity` 及其视图层级无法回收的直接路径（详见 [09 篇](09-Context内存泄漏本质与框架审计机制.md)）。
+- **双包名归因（`mBasePackageName` 与 `mOpPackageName`）**（`core/java/android/app/ContextImpl.java`:264-267、`:3652-3663`）：`mBasePackageName` 表示 `Context` 所属包名（`getPackageName()` 返回值）；`mOpPackageName` 用于 AppOps 权限操作归因。当系统组件（`ainfo.uid == Process.SYSTEM_UID`）被加载进非系统应用进程（`ainfo.uid != Process.myUid()`，如系统共享库）时，若 `opPackageName` 仍上报 `android`，AppOps 的 `(package, uid)` 一致性校验将失败，因此构造器将其修正为宿主进程包名 `ActivityThread.currentPackageName()`。
+- **存储标志推断**：`flags` 未显式指定存储类型时，对比 `packageInfo` 的数据目录与凭证保护目录、设备保护目录，匹配后自动补齐对应标志（详见 [07 篇](07-Context与存储.md)）。
+- **`user` 回退与 `container` 继承**：`user` 为 `null` 时回退至 `Process.myUserHandle()`。派生上下文（`createConfigurationContext`、`createDisplayContext` 等）传入非空 `container`，继承包名、资源、`Display` 与上下文类型后再覆写目标字段。
+- **懒初始化边界**：构造器创建独立的 `ApplicationContentResolver`（底层 Provider 句柄共享于 `ActivityThread`）；主题、`PackageManager`、私有目录及 `mServiceCache` 均延迟至首次访问时初始化。
 
 # 6. Activity 上下文的创建链
 
@@ -761,7 +796,7 @@ private Activity performLaunchActivity(ActivityClientRecord r, Intent customInte
 
 `core/java/android/app/ActivityThread.java`:3933-4072。
 
-走读关键顺序。先取 LoadedApk（缓存命中或新建）。createBaseContextForActivity 造 Activity 专属 ContextImpl。mInstrumentation.newActivity 反射构造 Activity 实例（此时 Activity 的 mBase 还是 null）。makeApplicationInner 确保 Application 已创建（首个 Activity 启动时连带创建 Application，已存在则复用，这是 Application.onCreate 先于任何 Activity.onCreate 的保证点）。appContext.setOuterContext(activity)：把 ContextImpl 的反向引用指向 Activity。activity.attach：把 ContextImpl 挂为 Activity 的 mBase，同时装配 Window、令牌、Application 引用等（见 03 篇）。setTheme：按清单声明的主题资源设置主题。callActivityOnCreate：回调 Activity.onCreate。
+先取 LoadedApk（缓存命中或新建）。createBaseContextForActivity 造 Activity 专属 ContextImpl。mInstrumentation.newActivity 反射构造 Activity 实例（此时 Activity 的 mBase 还是 null）。makeApplicationInner 确保 Application 已创建（首个 Activity 启动时连带创建 Application，已存在则复用，这是 Application.onCreate 先于任何 Activity.onCreate 的保证点）。appContext.setOuterContext(activity)：把 ContextImpl 的反向引用指向 Activity。activity.attach：把 ContextImpl 挂为 Activity 的 mBase，同时装配 Window、令牌、Application 引用等（见 03 篇）。setTheme：按清单声明的主题资源设置主题。callActivityOnCreate：回调 Activity.onCreate。
 
 ## 6.2 createBaseContextForActivity
 
@@ -793,7 +828,7 @@ private ContextImpl createBaseContextForActivity(ActivityClientRecord r) {
 
 `core/java/android/app/ActivityThread.java`:4154-4176。
 
-走读。ActivityClient.getInstance().getDisplayId(r.token)：向 ATMS 查询该 Activity 令牌关联的 displayId。createActivityContext：按令牌、displayId、覆写配置造 ContextImpl（4.3 节）。调试分支：系统属性 debug.second-display.pkg 匹配包名时，把 Activity 放到副屏，用 createDisplayContext 派生。正常流程不走这个分支。
+ActivityClient.getInstance().getDisplayId(r.token)：向 ATMS 查询该 Activity 令牌关联的 displayId。createActivityContext：按令牌、displayId、覆写配置造 ContextImpl（4.3 节）。调试分支：系统属性 debug.second-display.pkg 匹配包名时，把 Activity 放到副屏，用 createDisplayContext 派生。正常流程不走这个分支。
 
 # 7. 创建时序总览
 
@@ -817,6 +852,28 @@ private ContextImpl createBaseContextForActivity(ActivityClientRecord r) {
 
 两个关键保证从时序读出。第一，Application.attachBaseContext（步骤 8）先于 ContentProvider.onCreate（步骤 9）先于 Application.onCreate（步骤 10）。第二，Application.onCreate（步骤 10）先于任何 Activity.onCreate（步骤 13），因为步骤 10 在 handleBindApplication 里完成，而步骤 11~13 是后续独立的 launchActivity 消息。
 
+```mermaid
+sequenceDiagram
+    participant AT as "ActivityThread"
+    participant LA as "LoadedApk"
+    participant CI as "ContextImpl"
+    participant App as "Application / Activity"
+
+    AT->>LA: "handleBindApplication → getPackageInfoNoCheck"
+    AT->>CI: "createAppContext() 造应用 ContextImpl"
+    AT->>LA: "makeApplicationInner()"
+    LA->>CI: "createAppContext() + newApplication() + attachBaseContext()"
+    AT->>AT: "installContentProviders() (先于 Application.onCreate)"
+    AT->>App: "callApplicationOnCreate()"
+    Note over AT,App: "后续启动页面: performLaunchActivity"
+    AT->>CI: "createBaseContextForActivity() + setOuterContext()"
+    AT->>App: "activity.attach() → callActivityOnCreate()"
+```
+
 # 8. 本篇小结
 
 Context 的创建是一条从进程入口到组件装配的流水线：main 建 Looper 并 attach 注册身份，AMS 回调 bindApplication 下发原料，handleBindApplication 按序装配配置、LoadedApk、应用上下文、Instrumentation、Application、Provider，最后回调 Application.onCreate。LoadedApk 是包级信息唯一持有者，按包名弱引用缓存，同进程同包共享。ContextImpl 四个静态工厂对应四种身份：系统、应用、Activity、系统 UI，差异在 LoadedApk 来源、令牌有无、上下文类型、资源创建方式。构造器一次性装配全部 final 字段，缓存类字段懒初始化。Activity 上下文经 createBaseContextForActivity 按令牌与 displayId 创建，setOuterContext 与 attach 完成双向绑定后，组件代码才开始执行。
+
+---
+
+[返回总目录](README.md) | [下一篇：02 ApplicationContext 与 Application 生命周期 →](02-ApplicationContext与Application生命周期.md)

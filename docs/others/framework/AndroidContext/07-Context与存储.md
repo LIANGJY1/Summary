@@ -1,8 +1,6 @@
-# 0. Context 与存储
+# Context 与存储
 
-本篇回答：Context 的目录体系怎么组织与懒建，文件操作的路径安全怎么保证，SharedPreferences 的双跳缓存与异步加载写回怎么走，数据库路径怎么解析，ContentResolver 的 provider 句柄怎么缓存，设备保护存储与凭证保护存储怎么切换。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
-
-# 1. 目录体系与懒建
+# 1. 目录体系与懒创建
 
 ## 1.1 目录总览
 
@@ -53,7 +51,7 @@ public File getDataDir() {
 
 `core/java/android/app/ContextImpl.java`:3372-3397。
 
-走读。按存储标志三选一：凭证保护存储（默认，用户解锁后可访问）、设备保护存储（Direct Boot 模式可访问）、默认数据目录。系统进程目录缺失记 wtf（不允许静默），应用进程目录缺失抛 RuntimeException。
+按存储标志三选一：凭证保护存储（默认，用户解锁后可访问）、设备保护存储（Direct Boot 模式可访问）、默认数据目录。系统进程目录缺失记 wtf（不允许静默），应用进程目录缺失抛 RuntimeException。
 
 ## 1.3 懒建模式：getFilesDir 为例
 
@@ -119,7 +117,7 @@ private static File ensurePrivateDirExists(File file, int mode, int gid, String 
 
 `core/java/android/app/ContextImpl.java`:861-903。
 
-走读。普通私有目录权限 0771：属主全权、同组可入、其他用户无从访问。缓存目录权限 02771：多 setgid 位，组 id 设为 cache_app gid，便于系统按组做配额统计。EEXIST 错误视作竞态赢家静默放行（另一线程或进程已建好）。xattr 写入：把目录的 inode 号记到父目录的扩展属性（user.inode_cache / user.inode_code_cache），系统清理缓存时直取 inode 不必逐目录扫描。
+普通私有目录权限 0771：属主全权、同组可入、其他用户无从访问。缓存目录权限 02771：多 setgid 位，组 id 设为 cache_app gid，便于系统按组做配额统计。EEXIST 错误视作竞态赢家静默放行（另一线程或进程已建好）。xattr 写入：把目录的 inode 号记到父目录的扩展属性（user.inode_cache / user.inode_code_cache），系统清理缓存时直取 inode 不必逐目录扫描。
 
 ## 1.5 外部目录：ensureExternalDirsExistOrFilter
 
@@ -158,7 +156,7 @@ private File[] ensureExternalDirsExistOrFilter(File[] dirs, boolean tryCreateInP
 
 `core/java/android/app/ContextImpl.java`:3815-3845。
 
-走读。进程内建不成（权限不足）则求 StorageManager（vold）代建。不可写则 fixupAppDir 修复权限。仍不成置 null 过滤。getExternalCacheDirs 传 tryCreateInProcess=false：外部缓存目录必须由 StorageManagerService 创建以保证配额统计准确（`core/java/android/app/ContextImpl.java`:1034-1041）。
+进程内建不成（权限不足）则求 StorageManager（vold）代建。不可写则 fixupAppDir 修复权限。仍不成置 null 过滤。getExternalCacheDirs 传 tryCreateInProcess=false：外部缓存目录必须由 StorageManagerService 创建以保证配额统计准确（`core/java/android/app/ContextImpl.java`:1034-1041）。
 
 ## 1.6 makeFilename：路径安全
 
@@ -211,7 +209,7 @@ public FileOutputStream openFileOutput(String name, int mode) throws FileNotFoun
 
 `core/java/android/app/ContextImpl.java`:826-846。
 
-走读。checkMode 拒绝世界可读写模式（见 2.2 节）。makeFilename 拼安全路径。首次打开失败（父目录不存在）则补建父目录重试。setFilePermissionsFromMode 按 mode 落权限位。MODE_APPEND 决定追加还是截断。
+checkMode 拒绝世界可读写模式（见 2.2 节）。makeFilename 拼安全路径。首次打开失败（父目录不存在）则补建父目录重试。setFilePermissionsFromMode 按 mode 落权限位。MODE_APPEND 决定追加还是截断。
 
 ## 2.2 checkMode：世界可读写禁令
 
@@ -234,7 +232,7 @@ targetSdk >= N 时，MODE_WORLD_READABLE 与 MODE_WORLD_WRITEABLE 直接抛 Secu
 
 # 3. SharedPreferences
 
-## 3.1 双跳缓存
+## 3.1 二级映射缓存
 
 第一跳，name → File：
 
@@ -268,7 +266,7 @@ public SharedPreferences getSharedPreferences(String name, int mode) {
 
 `core/java/android/app/ContextImpl.java`:615-640。
 
-走读。mSharedPrefsPaths 缓存 name → File 映射，锁 ContextImpl.class（类级锁，全进程串行）。null name 兼容：targetSdk < KITKAT 时字符串化为 "null"，注释直言世界上真有应用传 null。getSharedPreferencesPath 拼 shared_prefs/name.xml（`core/java/android/app/ContextImpl.java`:1075-1077）。
+mSharedPrefsPaths 缓存 name → File 映射，锁 ContextImpl.class（类级锁，全进程串行）。null name 兼容：targetSdk < KITKAT 时字符串化为 "null"，注释直言世界上真有应用传 null。getSharedPreferencesPath 拼 shared_prefs/name.xml（`core/java/android/app/ContextImpl.java`:1075-1077）。
 
 第二跳，File → SharedPreferencesImpl：
 
@@ -307,7 +305,7 @@ public SharedPreferences getSharedPreferences(File file, int mode) {
 
 `core/java/android/app/ContextImpl.java`:645-678。
 
-走读。sSharedPrefsCache 是静态双层 ArrayMap：包名 → File → SharedPreferencesImpl（`core/java/android/app/ContextImpl.java`:233-235）。同一文件全进程只有一个 SP 实例，这是内存即一致的前提。凭证保护存储检查：targetSdk >= O 且用户未解锁时抛 IllegalStateException，Direct Boot 模式下访问凭证加密区被阻断。MODE_MULTI_PROCESS 或 targetSdk < HONEYCOMB 时调 startReloadIfChangedUnexpectedly 探测文件是否被外部改动。
+sSharedPrefsCache 是静态双层 ArrayMap：包名 → File → SharedPreferencesImpl（`core/java/android/app/ContextImpl.java`:233-235）。同一文件全进程只有一个 SP 实例，这是内存即一致的前提。凭证保护存储检查：targetSdk >= O 且用户未解锁时抛 IllegalStateException，Direct Boot 模式下访问凭证加密区被阻断。MODE_MULTI_PROCESS 或 targetSdk < HONEYCOMB 时调 startReloadIfChangedUnexpectedly 探测文件是否被外部改动。
 
 ## 3.2 构造即异步加载
 
@@ -400,7 +398,7 @@ private void loadFromDisk() {
 
 `core/java/android/app/SharedPreferencesImpl.java`:179-247。
 
-走读。.bak 自愈：写盘端先把主文件改名为 .bak 再写新文件，若写盘中崩溃，.bak 留存；加载端见 .bak 存在即删主文件、用 .bak 顶上。stat 基线：记录 mtime 与 size，供 hasFileChangedUnexpectedly 侦测外部改动。解析失败 mMap 置空表而非抛出（存储损坏表现为数据全丢，静默继续），真正异常记 mThrowable 等首个访问者再抛。notifyAll 唤醒全部等待者。
+.bak 自愈：写盘端先把主文件改名为 .bak 再写新文件，若写盘中崩溃，.bak 留存；加载端见 .bak 存在即删主文件、用 .bak 顶上。stat 基线：记录 mtime 与 size，供 hasFileChangedUnexpectedly 侦测外部改动。解析失败 mMap 置空表而非抛出（存储损坏表现为数据全丢，静默继续），真正异常记 mThrowable 等首个访问者再抛。notifyAll 唤醒全部等待者。
 
 ## 3.4 apply：异步写与 ANR 链
 
@@ -442,7 +440,7 @@ public void apply() {
 
 `core/java/android/app/SharedPreferencesImpl.java`:596-645。
 
-走读四步。commitToMemory：修改合入内存表，立即生效，此后 get 读到新值。QueuedWork.addFinisher(awaitCommit)：登记一个等本次落盘的任务，awaitCommit 阻塞在 writtenToDiskLatch 倒计数上。enqueueDiskWrite：真写盘任务进 QueuedWork 队列（专用线程）。notifyListeners：立即通知监听者（内存已变，无需等盘）。
+commitToMemory：修改合入内存表，立即生效，此后 get 读到新值。QueuedWork.addFinisher(awaitCommit)：登记一个等本次落盘的任务，awaitCommit 阻塞在 writtenToDiskLatch 倒计数上。enqueueDiskWrite：真写盘任务进 QueuedWork 队列（专用线程）。notifyListeners：立即通知监听者（内存已变，无需等盘）。
 
 ANR 链的源头在 QueuedWork.addFinisher。ActivityThread 调 QueuedWork.waitToFinish 的时机有四处：handleStopActivity（`core/java/android/app/ActivityThread.java`:5816，现代应用即 onStop 后）、handleServiceArgs（`core/java/android/app/ActivityThread.java`:5192，onStartCommand 后）、handleStopService（`core/java/android/app/ActivityThread.java`:5231，onDestroy 后）、handlePauseActivity（`core/java/android/app/ActivityThread.java`:5537，仅 pre-Honeycomb 应用）。waitToFinish 同步跑完排队写盘任务再逐个运行 finisher（每个 finisher 内 await 对应 apply 的落盘 latch，见 `core/java/android/app/QueuedWork.java`:176-225）。若 SP 写盘慢（文件大、IO 拥塞），主线程卡在 waitToFinish，超时即 ANR。所以现代应用的 SP apply ANR 主要发生在 onStop 而非 onPause。Manifest 广播接收器走另一条路：PendingResult.finish 见有积压工作时把 sendFinished 排到 QueuedWork 队尾（`core/java/android/content/BroadcastReceiver.java`:237-276），不阻塞主线程，但 AMS 的广播超时（前台 10 秒）仍在计时，写盘拖太久照样 ANR。apply 并非完全异步：它把同步等待推迟到了生命周期关口。
 
@@ -469,7 +467,7 @@ public boolean commit() {
 
 `core/java/android/app/SharedPreferencesImpl.java`:736-763。
 
-与 apply 的差异：调用线程同步 await 落盘完成，返回写盘结果布尔值；监听者在落盘后才通知。主线程调 commit 直接扛下整个 fsync，耗时可见。
+与 apply 的差异：调用线程同步 await 落盘完成，返回写盘结果布尔值；监听者在落盘后才通知。主线程调 commit 同步阻塞等待磁盘 fsync 完成，耗时可见。
 
 ## 3.6 MODE_MULTI_PROCESS：轮询近似
 
@@ -611,7 +609,7 @@ public final IContentProvider acquireProvider(
 
 `core/java/android/app/ActivityThread.java`:7687-7708。
 
-走读。acquireExistingProvider 先查 mProviderMap 缓存（按 (authority, userId) 键），命中直接返回，不跨进程。未命中按 ProviderKey 加锁串行化（防并发重复获取），跨进程向 AMS 索要。对端进程尚未发布完时 wait，由 notifyContentProviderPublishStatus 唤醒。拿到 holder 再走 installProvider 计数入账。同一 authority 首次访问一次 AMS 往返，之后全进程复用。
+acquireExistingProvider 先查 mProviderMap 缓存（按 (authority, userId) 键），命中直接返回，不跨进程。未命中按 ProviderKey 加锁串行化（防并发重复获取），跨进程向 AMS 索要。对端进程尚未发布完时 wait，由 notifyContentProviderPublishStatus 唤醒。拿到 holder 再走 installProvider 计数入账。同一 authority 首次访问一次 AMS 往返，之后全进程复用。
 
 # 6. 设备保护存储与凭证保护存储
 
@@ -683,6 +681,22 @@ getFilesDir 在内部存储，其他应用不可访问，卸载即清。getExter
 
 构造即异步加载（3.2 节），首次 get 阻塞等加载完成。大 SP 文件（数百 KB）加载耗时可达数十毫秒。启动路径上的 SP 应提前在子线程预热，或拆分小文件。
 
+## 7.5 存储监听器的引用模型与泄漏风险（`WeakHashMap` 与 `ContentObserver`）
+
+```mermaid
+flowchart LR
+    SP["SharedPreferencesImpl.mListeners"] -->|"WeakHashMap 弱引用 Key"| L1["局部匿名监听器：GC 后回调失效"]
+    CR["ContentService (system_server)"] -->|"Binder Transport 强引用"| Obs["ContentObserver：未反注册导致宿主泄漏"]
+```
+
+存储与数据观察机制存在两类典型引用问题（详见 [09b 篇第 10 节](09b-高频与现代Context泄漏全景解剖.md)）：
+1. **`SharedPreferencesImpl` 的 `WeakHashMap` 引用模型**：`mListeners` 对监听器仅持弱引用。若直接传入匿名局部 Lambda 而不以成员变量保持强引用，GC 后回调将停止触发；若以成员变量持有且涉及跨生命周期缓存，则须在宿主销毁时对称反注册。
+2. **`ContentObserver` 跨进程强引用**：`registerContentObserver()` 将 `IContentObserver.Stub`（`Transport`）跨进程传递至 `ContentService` 持久化持有；页面销毁时未调用 `unregisterContentObserver()` 将导致 Binder 内核强引用阻止宿主 `Activity` 回收。
+
 # 8. 本篇小结
 
-Context 的目录体系挂在 getDataDir 下按用途分子目录，mSync 锁内懒建，ensurePrivateDirExists 落 0771 权限（缓存目录 02771 加 gid 与 xattr），外部目录建不成求 vold 代建。makeFilename 禁路径分隔符防穿越，checkMode 在 N 起拒绝世界可读写。SharedPreferences 走双跳缓存（name→File→SP 实例），全进程同文件单例；构造即异步加载，.bak 自愈，stat 基线侦测外部改动；apply 内存立即生效但 QueuedWork finisher 在 onStop 等关口同步等盘（ANR 链源头），commit 调用线程同步扛 fsync；MODE_MULTI_PROCESS 只是轮询近似。数据库路径支持绝对路径特判，系统包落 /data/system。ContentResolver 每 ContextImpl 各一份但 provider 句柄缓存共享于 ActivityThread，按 (authority, userId) 缓存，首次跨进程此后复用。设备保护与凭证保护存储经标志位切换，getDataDir 三选一。
+Context 的目录体系挂在 getDataDir 下按用途分子目录，mSync 锁内懒建，ensurePrivateDirExists 落 0771 权限（缓存目录 02771 加 gid 与 xattr），外部目录建不成求 vold 代建。makeFilename 禁路径分隔符防穿越，checkMode 在 N 起拒绝世界可读写。SharedPreferences 走二级映射缓存（name→File→SP 实例），全进程同文件单例；构造即异步加载，.bak 自愈，stat 基线侦测外部改动；apply 内存立即生效但 QueuedWork finisher 在 onStop 等关口同步等盘（ANR 链源头），commit 调用线程同步阻塞等待 fsync；MODE_MULTI_PROCESS 只是轮询近似。数据库路径支持绝对路径特判，系统包落 /data/system。ContentResolver 每 ContextImpl 各一份但 provider 句柄缓存共享于 ActivityThread，按 (authority, userId) 缓存，首次跨进程此后复用。设备保护与凭证保护存储经标志位切换，getDataDir 三选一。
+
+---
+
+[← 上一篇：06 Context 与资源系统](06-Context与资源系统.md) | [返回总目录](README.md) | [下一篇：08 Context 与组件启动 IPC →](08-Context与组件启动IPC.md)

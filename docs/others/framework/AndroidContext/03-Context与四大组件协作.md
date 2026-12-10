@@ -1,25 +1,39 @@
-# 0. Context 与四大组件协作
+# Context 与四大组件协作
 
-本篇回答：四大组件各自拿到什么形态的 Context，为什么是这个形态，组件与 Context 之间的装配链怎么走。Activity 与 Service 继承 ContextWrapper 持有专属 ContextImpl，BroadcastReceiver 与 ContentProvider 不是 Context 而是 Context 的消费者，且各自受到不同的能力限制。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
+## 1.1 组件 Context 继承树与设计边界
 
-# 1. 四组件的 Context 形态总览
+```text
+Context（abstract，core/java/android/content/Context.java:120）
+├── ContextImpl（package-private，core/java/android/app/ContextImpl.java:223）
+└── ContextWrapper（core/java/android/content/ContextWrapper.java:71）
+    ├── Application（core/java/android/app/Application.java:57）
+    ├── Service（core/java/android/app/Service.java:315）
+    ├── ContextThemeWrapper（core/java/android/view/ContextThemeWrapper.java:40）
+    │   └── Activity（core/java/android/app/Activity.java:752）
+    └── ReceiverRestrictedContext（core/java/android/app/ContextImpl.java:125，package-private）
+```
 
-| 组件 | 与 Context 的关系 | 拿到的 Context | 上下文类型 | 令牌 |
+- **`Activity` 经 `ContextThemeWrapper` 间接继承**：`Activity` 需要独立的界面主题配置。`ContextThemeWrapper` 覆写了 `getResources()`、`getTheme()`、`setTheme()` 与 `getSystemService()`，实现主题与 `LayoutInflater` 的上下文隔离（见 [06 篇](06-Context与资源系统.md)）。`Application` 与 `Service` 无独立主题需求，直接继承 `ContextWrapper`。
+- **`BroadcastReceiver` 与 `ContentProvider` 不继承 `Context`**：`BroadcastReceiver`（`core/java/android/content/BroadcastReceiver.java`:52）是一次性事件回调对象，`ContentProvider`（`core/java/android/content/ContentProvider.java`:123）是由系统托管的数据访问端点。两者以参数传入或 `attachInfo()` 注入方式持有 `Context`，避免暴露不应具备的生命周期与组件绑定能力（如 `ReceiverRestrictedContext` 显式禁止 `bindService` 与 `registerReceiver`）。
+
+## 1.2 四组件 Context 形态对比
+
+| 组件 | 继承关系 | 底层 ContextImpl | 上下文类型 | 窗口令牌 |
 | --- | --- | --- | --- | --- |
-| Activity | 继承 ContextThemeWrapper | 专属 ContextImpl | ACTIVITY | activityToken |
-| Service | 继承 ContextWrapper | 专属 ContextImpl | NON_UI | null |
-| BroadcastReceiver | 不是 Context，onReceive 参数传入 | ReceiverRestrictedContext 包 Application 的 ContextImpl | NON_UI | null |
-| ContentProvider | 不是 Context，getContext() 读取 | attachInfo 传入的 Context（通常即 Application） | NON_UI | null |
+| `Activity` | 继承 `ContextThemeWrapper` | 专属 `ContextImpl` | `CONTEXT_TYPE_ACTIVITY` | `activityToken` |
+| `Service` | 继承 `ContextWrapper` | 专属 `ContextImpl` | `CONTEXT_TYPE_NON_UI` | `null` |
+| `BroadcastReceiver` | 非 `Context`（`onReceive` 传参） | `ReceiverRestrictedContext` 包装 `Application` 的 `ContextImpl` | `CONTEXT_TYPE_NON_UI` | `null` |
+| `ContentProvider` | 非 `Context`（`getContext()` 获取） | `attachInfo` 注入的 `Context`（通常为 `Application`） | `CONTEXT_TYPE_NON_UI` | `null` |
 
-两个关键差异从表读出。第一，Activity 与 Service 各有专属 ContextImpl，BroadcastReceiver 复用 Application 的 ContextImpl（外面包一层受限壳）。第二，只有 Activity 上下文带令牌且类型为 ACTIVITY，这决定了它能不带 FLAG_ACTIVITY_NEW_TASK 启动 Activity（见第 2 节），而其余组件不能。
+`Activity` 与 `Service` 各自持有独立 `ContextImpl`；`BroadcastReceiver` 复用 `Application` 的 `ContextImpl` 并由 `ReceiverRestrictedContext` 施加能力限制。仅 `Activity` 上下文持有 `activityToken` 且类型为 `CONTEXT_TYPE_ACTIVITY`，支持不带 `FLAG_ACTIVITY_NEW_TASK` 启动目标 `Activity`（见第 2 节）。
 
 # 2. Activity：带令牌的 UI 上下文
 
 ## 2.1 创建链回顾
 
-Activity 的 Context 创建链在 01 篇第 6 节已完整走读：performLaunchActivity → createBaseContextForActivity → ContextImpl.createActivityContext。这里只重述结论：Activity 的 ContextImpl 带 activityToken、类型为 ACTIVITY、资源按令牌与 displayId 创建、mDisplay 非 null。
+Activity 的 Context 创建链在 01 篇第 6 节已完整分析：performLaunchActivity → createBaseContextForActivity → ContextImpl.createActivityContext。这里只重述结论：Activity 的 ContextImpl 带 activityToken、类型为 ACTIVITY、资源按令牌与 displayId 创建、mDisplay 非 null。
 
-## 2.2 Activity.attach 逐段走读
+## 2.2 Activity.attach 实现机制
 
 ContextImpl 造好后，performLaunchActivity 调 activity.attach 完成装配：
 
@@ -80,15 +94,13 @@ final void attach(Context context, ActivityThread aThread,
 
 `core/java/android/app/Activity.java`:8863-8931。
 
-逐段走读。
-
 attachBaseContext(context)：把 ContextImpl 挂为 mBase。Activity 继承 ContextThemeWrapper，attachBaseContext 经 ContextThemeWrapper 透传到 ContextWrapper（`core/java/android/view/ContextThemeWrapper.java`:101-103），最终执行 ContextWrapper.attachBaseContext 的一次性绑定。此后 Activity 的一切 Context 方法沿 mBase 委托到 ContextImpl。
 
 mWindow = new PhoneWindow(this, ...)：创建窗口，第一参数 this 把 Activity 自身作为 Context 传给 PhoneWindow。窗口从此持有 Activity 引用，inflate 布局、解析主题都经它。setCallback(this)：Activity 作为窗口回调，接收按键、触摸、菜单等事件。getLayoutInflater().setPrivateFactory(this)：Activity 作为布局填充器的私有工厂，拦截 Fragment 等标签的创建。
 
-mToken = token：存入 ActivityRecord 的 binder 令牌。这个令牌是 Activity 对系统侧的唯一凭据，后续 finish、startActivityForResult、窗口添加都凭它对账。mApplication = application：存入 Application 引用，getApplication() 返回它。
+mToken = token：存入 ActivityRecord 的 binder 令牌。这个令牌是 Activity 对系统侧的唯一凭据，后续 finish、startActivityForResult、窗口添加都依据该令牌与 AMS 维护状态一致性。mApplication = application：存入 Application 引用，getApplication() 返回它。
 
-mWindow.setWindowManager(...)：从 context.getSystemService(WINDOW_SERVICE) 取 WindowManager，配上 mToken 与组件名。这一步把窗口与 WindowManager 绑定，此后 setContentView 触发的 addView 经 WindowManager 进入 WMS。注意 getSystemService 的调用者是 context（ContextImpl），它的类型为 ACTIVITY，isUiContext 为 true，获取 WindowManager 不触发 StrictMode 报告（见 00 篇 2.7 节）。
+`mWindow.setWindowManager(...)` 从 `context.getSystemService(WINDOW_SERVICE)` 获取 `WindowManager` 并绑定 `mToken` 与组件名，后续 `setContentView` 触发的 `addView` 经该 `WindowManager` 进入 WMS。该调用方 `context` 为 `CONTEXT_TYPE_ACTIVITY`，`isUiContext()` 返回 `true`，不触发 StrictMode 违规报告（详见 [05 篇第 2 节](05-Context与系统服务SystemServiceRegistry.md)）。
 
 ## 2.3 Activity.startActivity：为什么不需要 NEW_TASK
 
@@ -251,7 +263,7 @@ private void handleCreateService(CreateServiceData data) {
 
 `core/java/android/app/ActivityThread.java`:4944-5010。
 
-走读关键步骤。makeApplicationInner 确保 Application 已存在（防重直接返回）。instantiateService 经 AppComponentFactory 反射构造 Service 实例。service.createServiceBaseContext(this, packageInfo) 造 Service 专属 ContextImpl。split 与归因标签派生按需叠加。context.setOuterContext(service) 把反向引用指向 Service。service.attach 装配。service.onCreate 回调。mServices.put 按 token 存入主线程的服务表。serviceDoneExecuting 向 AMS 报告创建完成。
+makeApplicationInner 确保 Application 已存在（防重直接返回）。instantiateService 经 AppComponentFactory 反射构造 Service 实例。service.createServiceBaseContext(this, packageInfo) 造 Service 专属 ContextImpl。split 与归因标签派生按需叠加。context.setOuterContext(service) 把反向引用指向 Service。service.attach 装配。service.onCreate 回调。mServices.put 按 token 存入主线程的服务表。serviceDoneExecuting 向 AMS 报告创建完成。
 
 ## 3.2 createServiceBaseContext：工厂钩子
 
@@ -303,13 +315,13 @@ public final void attach(
 
 `core/java/android/app/Service.java`:1018-1032。
 
-走读。attachBaseContext(context)：挂 mBase。mToken = token：ServiceRecord 的 binder 凭据，stopSelf、startForeground 凭它对账。注意这个 token 与 ContextImpl 的 mToken 不同：Service 的 ContextImpl 里 mToken 为 null（createAppContext 不传令牌），Service 自身的 mToken 字段存 ServiceRecord 凭据。两者用途不同：前者用于窗口归属，后者用于服务生命周期对账。mApplication = application：存 Application 引用。
+attachBaseContext(context)：挂 mBase。mToken = token：ServiceRecord 的 binder 凭据，stopSelf、startForeground 依据该令牌与 AMS 维护状态一致性。注意这个 token 与 ContextImpl 的 mToken 不同：Service 的 ContextImpl 里 mToken 为 null（createAppContext 不传令牌），Service 自身的 mToken 字段存 ServiceRecord 凭据。两者用途不同：前者用于窗口归属，后者用于服务生命周期对账。mApplication = application：存 Application 引用。
 
 ## 3.4 每个 Service 一个独立 ContextImpl
 
 handleCreateService 每次调用都 createServiceBaseContext 造新实例，不复用 Application 的 ContextImpl。这意味着：同一进程里两个 Service 的 getBaseContext() 返回不同对象，getApplicationContext() 返回同一个 Application。Service 的 ContextImpl 与 Application 的 ContextImpl 共享同一个 LoadedApk（同包缓存），因此 ClassLoader、包信息一致，但主题、服务缓存、目录缓存各自独立。
 
-# 4. BroadcastReceiver：受限壳与复用上下文
+# 4. BroadcastReceiver：受限包装类（ReceiverRestrictedContext）与复用上下文
 
 ## 4.1 handleReceiver
 
@@ -372,9 +384,9 @@ private void handleReceiver(ReceiverData data) {
 
 `core/java/android/app/ActivityThread.java`:4738-4809。
 
-走读关键差异。context = (ContextImpl) app.getBaseContext()：直接复用 Application 的 ContextImpl，不造新实例。这与 Activity、Service 各造专属 ContextImpl 形成对比。原因：Receiver 是一次性回调对象，生命周期以毫秒计，不值得为它造独立上下文。split 与归因派生按需叠加，但基底仍是 Application 的 ContextImpl。
+context = (ContextImpl) app.getBaseContext()：直接复用 Application 的 ContextImpl，不造新实例。这与 Activity、Service 各造专属 ContextImpl 形成对比。原因：Receiver 是一次性回调对象，生命周期以毫秒计，不值得为它造独立上下文。split 与归因派生按需叠加，但基底仍是 Application 的 ContextImpl。
 
-receiver.onReceive(context.getReceiverRestrictedContext(), data.intent)：传给 onReceive 的不是裸 ContextImpl，而是 getReceiverRestrictedContext() 返回的受限壳。
+receiver.onReceive(context.getReceiverRestrictedContext(), data.intent)：传给 onReceive 的不是裸 ContextImpl，而是 getReceiverRestrictedContext() 返回的受限包装类 `ReceiverRestrictedContext`。
 
 末尾的 finish 逻辑：onReceive 返回后，若 getPendingResult() 非 null（即未调 goAsync），立即 data.finish() 向 AMS 报告广播处理完毕。若调了 goAsync，PendingResult 被取走，getPendingResult() 返回 null，finish 责任交给应用代码。
 
@@ -429,7 +441,7 @@ class ReceiverRestrictedContext extends ContextWrapper {
 
 `core/java/android/app/ContextImpl.java`:125-205。
 
-走读。ReceiverRestrictedContext 继承 ContextWrapper，本体零逻辑，全部行为靠覆写拦截。registerReceiver：receiver 非 null 即抛 ReceiverCallNotAllowedException；receiver 为 null 时放行，因为那是查询粘性广播的当前值，不实际注册接收器。bindService 三个重载全部无条件抛异常。
+ReceiverRestrictedContext 继承 ContextWrapper，本体零逻辑，全部行为靠覆写拦截。registerReceiver：receiver 非 null 即抛 ReceiverCallNotAllowedException；receiver 为 null 时放行，因为那是查询粘性广播的当前值，不实际注册接收器。bindService 三个重载全部无条件抛异常。
 
 为什么这样限制？Receiver 的 onReceive 在主线程同步执行，执行完毕后 Receiver 对象即可能被回收，进程也可能被杀。若允许在 onReceive 里 bindService，ServiceConnection 的回调会在未来某个时刻到达，届时 Receiver 已不存在，回调无处投递，且绑定关系会阻止进程被回收，违背 Receiver 的短生命周期模型。registerReceiver 同理：注册的接收器需要长期存活，与 Receiver 的一次性语义冲突。
 
@@ -446,7 +458,7 @@ final Context getReceiverRestrictedContext() {
 
 `core/java/android/app/ContextImpl.java`:3721-3726。
 
-注意包装的是 getOuterContext()（即 Application），不是 this（ContextImpl）。所以受限壳的链是 ReceiverRestrictedContext → Application → ContextImpl。
+注意包装的是 getOuterContext()（即 Application），不是 this（ContextImpl）。所以受限包装类 `ReceiverRestrictedContext`的链是 ReceiverRestrictedContext → Application → ContextImpl。
 
 ## 4.3 goAsync：延长广播处理
 
@@ -461,9 +473,9 @@ public final PendingResult goAsync() {
 
 `core/java/android/content/BroadcastReceiver.java`:412-424。
 
-走读。取走 mPendingResult 并置 null。handleReceiver 末尾检查 getPendingResult() 为 null，不自动 finish。应用拿到 PendingResult 后可异步处理，处理完必须调 PendingResult.finish()。javadoc 警告：goAsync 期间的工作仍会阻塞后续广播，过度使用会拖慢后续事件接收。
+取走 mPendingResult 并置 null。handleReceiver 末尾检查 getPendingResult() 为 null，不自动 finish。应用拿到 PendingResult 后可异步处理，处理完必须调 PendingResult.finish()。javadoc 警告：goAsync 期间的工作仍会阻塞后续广播，过度使用会拖慢后续事件接收。
 
-goAsync 不改变 Context 的能力限制：受限壳仍然禁止 bindService 与 registerReceiver。异步处理需要绑定服务时，应把工作交给 Service 或 WorkManager，而非在 Receiver 里绑定。
+goAsync 不改变 Context 的能力限制：受限包装类 `ReceiverRestrictedContext`仍然禁止 bindService 与 registerReceiver。异步处理需要绑定服务时，应把工作交给 Service 或 WorkManager，而非在 Receiver 里绑定。
 
 ## 4.4 peekService：安全的同步查询
 
@@ -486,7 +498,7 @@ public IBinder peekService(Context myContext, Intent service) {
 
 `core/java/android/content/BroadcastReceiver.java`:426-444。
 
-peekService 只查询已发布的 binder，不触发服务创建，不建立绑定关系，因此不受受限壳限制，可在 onReceive 里安全调用。前提是目标服务已被其他组件绑定并发布。
+peekService 只查询已发布的 binder，不触发服务创建，不建立绑定关系，因此不受受限包装类 `ReceiverRestrictedContext`限制，可在 onReceive 里安全调用。前提是目标服务已被其他组件绑定并发布。
 
 # 5. ContentProvider：attachInfo 装配
 
@@ -586,7 +598,7 @@ private ContentProviderHolder installProvider(Context context,
 
 `core/java/android/app/ActivityThread.java`:8117-8194。
 
-走读 Context 选择三分支。同包（context.getPackageName() 等于 Provider 的包名）：直接用传入的 context，即 Application。mInitialApplication 同包：用它。否则：createPackageContext 跨包创建上下文（典型场景：系统进程安装其他包的 Provider）。注释 XXX Need to create the correct context for this provider 说明框架作者也认为这里的 Context 选择有待完善。
+Context 选择包含三个分支：同包（context.getPackageName() 等于 Provider 的包名）：直接用传入的 context，即 Application。mInitialApplication 同包：用它。否则：createPackageContext 跨包创建上下文（典型场景：系统进程安装其他包的 Provider）。注释 XXX Need to create the correct context for this provider 说明框架作者也认为这里的 Context 选择有待完善。
 
 instantiateProvider 经工厂反射构造 Provider 实例，attachInfo(c, info) 装配。
 
@@ -631,7 +643,7 @@ private void attachInfo(Context context, ProviderInfo info, boolean testing) {
 
 `core/java/android/content/ContentProvider.java`:2667-2706。
 
-走读。mContext == null 判空保证只装配一次，注释直言 clients can't change it：装配后客户端改不了元数据。mContext = context：存入 Context，getContext() 此后返回它。从 ProviderInfo 读出读写权限、路径权限、导出标志、单用户标志、authority 并落字段。末尾 ContentProvider.this.onCreate()：回调 Provider 的 onCreate。
+mContext == null 判空保证只装配一次，注释直言 clients can't change it：装配后客户端改不了元数据。mContext = context：存入 Context，getContext() 此后返回它。从 ProviderInfo 读出读写权限、路径权限、导出标志、单用户标志、authority 并落字段。末尾 ContentProvider.this.onCreate()：回调 Provider 的 onCreate。
 
 这个 onCreate 在 installContentProviders 循环里执行，早于 handleBindApplication 后续的 callApplicationOnCreate（见 01 篇 2.3 节）。所以 Provider.onCreate 里可以安全使用 getContext()，但不能假设 Application.onCreate 已执行。
 
@@ -658,8 +670,29 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
 | getSystemService(WINDOW_SERVICE) | 正常 | StrictMode 报告 | StrictMode 报告 | StrictMode 报告 |
 | 专属 ContextImpl | 是 | 是 | 否（复用 Application 的） | 否（用 attachInfo 传入的） |
 
-BroadcastReceiver 的 startActivity 限制需要说明：受限壳没有覆写 startActivity，所以调用会透传到 Application 的 ContextImpl，走 ContextImpl.startActivity 的 NEW_TASK 检查。无 NEW_TASK 时抛 AndroidRuntimeException，与 Service 行为一致。
+BroadcastReceiver 的 startActivity 限制需要说明：受限包装类 `ReceiverRestrictedContext`没有覆写 startActivity，所以调用会透传到 Application 的 ContextImpl，走 ContextImpl.startActivity 的 NEW_TASK 检查。无 NEW_TASK 时抛 AndroidRuntimeException，与 Service 行为一致。
+
+## 6.5 四大组件生命周期与内存泄漏风险特征
+
+```mermaid
+flowchart LR
+    Act["Activity: 短生命周期 + 窗口令牌<br/>(主要被泄漏对象，Retained Set 包含整棵视图树)"]
+    Svc["Service: 独立 ContextImpl<br/>(后台长生命周期易持有外部 Activity 引用)"]
+    Rec["BroadcastReceiver: 复用 Application Context<br/>(动态注册未反注册导致宿主强引用滞留)"]
+    Prv["ContentProvider: 进程级常驻<br/>(严禁以静态或实例字段缓存外部 Activity)"]
+```
+
+| 组件 | 生命周期特征 | 内存泄漏角色 | 高发根因 |
+| --- | --- | --- | --- |
+| `Activity` | 短（随页面关闭销毁） | 主要被泄漏对象 | 被静态单例、非静态 `Handler`、协程、未关闭 `Dialog`/动画强引用持有（见 [09b 篇](09b-高频与现代Context泄漏全景解剖.md)） |
+| `Service` | 中/长（后台存活） | 常见引用持有方 | 绑定或启动回调持有外部 `Activity` 引用未释放，或未按期 `stopSelf()` |
+| `BroadcastReceiver` | 瞬态（单次 `onReceive`） | 注册表引用持有方 | 动态调用 `registerReceiver()` 后未在宿主销毁前反注册，触发 `IntentReceiverLeaked`（见 [08 篇](08-Context与组件启动IPC.md)） |
+| `ContentProvider` | 进程级常驻（早于 `Application.onCreate`） | 持久 GC Root 源头 | 内部缓存或未注销的 `ContentObserver` 持有调用方组件引用 |
 
 # 7. 本篇小结
 
 Activity 经 ContextThemeWrapper 持有专属 ContextImpl（ACTIVITY 类型、带令牌），attach 装配 PhoneWindow 与 WindowManager，startActivity 因有令牌而不需要 NEW_TASK。Service 经 createServiceBaseContext 造专属 ContextImpl（NON_UI、无令牌），每个 Service 各一份，工厂钩子可覆写。BroadcastReceiver 不是 Context，onReceive 收到 ReceiverRestrictedContext 包 Application 的 ContextImpl，registerReceiver 与 bindService 被禁止，goAsync 延长处理但不解除限制，peekService 可安全查询已绑定服务。ContentProvider 不是 Context，attachInfo 一次性装配 mContext 与权限元数据并回调 onCreate，时序早于 Application.onCreate。四组件的 Context 形态差异源于生命周期模型与访问模型的不同：Activity 需要窗口与任务栈归属，Service 需要独立生命周期对账，Receiver 是一次性回调，Provider 是并发访问的数据端点。
+
+---
+
+[← 上一篇：02 ApplicationContext 与 Application 生命周期](02-ApplicationContext与Application生命周期.md) | [返回总目录](README.md) | [下一篇：04 Context 与 PackageManager →](04-Context与PackageManager.md)

@@ -1,6 +1,4 @@
-# 0. Context 与资源系统
-
-本篇回答：Context.getResources() 返回的对象内部是什么结构，ResourcesManager 怎么缓存与复用重量级资源对象，主题怎么装配，配置变化（转屏、语言切换、分屏）怎么传导到每个 Context，以及 createConfigurationContext/createDisplayContext/createWindowContext 派生族的语义差异。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
+# Context 与资源系统
 
 # 1. 三层资源架构
 
@@ -63,7 +61,7 @@ public AssetManager getAssets() {
 
 ResourcesImpl 是重量级对象：打开 APK、解析资源表、缓存 Drawable 与 XML 块，创建成本高。若每个 Context 各造一份，同一应用的 Application、多个 Activity、多个 Service 会重复加载同一套 APK，内存与启动时间都不可接受。
 
-轻重分离后：ResourcesImpl 按 ResourcesKey（APK 路径 + overlay + 配置 + 兼容性信息）缓存于 ResourcesManager，相同参数组合共享同一份；Resources 是薄壳，各 Context 各持一份但指向共享的 impl。配置变化时只需更新 impl，所有指向它的 Resources 自动看到新值。
+轻重分离后：ResourcesImpl 按 ResourcesKey（APK 路径 + overlay + 配置 + 兼容性信息）缓存于 ResourcesManager，相同参数组合共享同一份；Resources 是轻量门面对象，各 Context 各持一份但指向共享的 impl。配置变化时只需更新 impl，所有指向它的 Resources 自动看到新值。
 
 ## 1.3 Resources.getSystem：系统资源
 
@@ -180,7 +178,7 @@ public Resources getResources(
 
 `core/java/android/app/ResourcesManager.java`:1221-1267。
 
-走读。ResourcesKey 由 APK 路径、split 路径、overlay 路径、共享库、displayId、覆写配置、兼容性信息、ResourcesLoader 构成，是缓存池的键。createApkAssetsSupplierNotLocked 在锁外预加载 ApkAssets：注释说明原因，防止持锁期间做重 I/O 阻塞其他线程。activityToken 非 null 走 Activity 分支（rebaseKeyForActivity 把键叠到 Activity 基准配置上），null 走普通分支。
+ResourcesKey 由 APK 路径、split 路径、overlay 路径、共享库、displayId、覆写配置、兼容性信息、ResourcesLoader 构成，是缓存池的键。createApkAssetsSupplierNotLocked 在锁外预加载 ApkAssets：注释说明原因，防止持锁期间做重 I/O 阻塞其他线程。activityToken 非 null 走 Activity 分支（rebaseKeyForActivity 把键叠到 Activity 基准配置上），null 走普通分支。
 
 ## 2.4 createBaseTokenResources：Activity 基础资源
 
@@ -228,7 +226,7 @@ public @Nullable Resources createBaseTokenResources(@NonNull IBinder token,
 
 `core/java/android/app/ResourcesManager.java`:942-995。
 
-走读。getOrCreateActivityResourcesStructLocked 按令牌创建 ActivityResources 结构，记录该 Activity 的基准覆写配置与 displayId。updateResourcesForActivity 更新已有 Resources 引用。findResourcesForActivityLocked 查缓存，命中直接返回。未命中则 createResourcesForActivity 新建。Activity 的所有配置派生上下文（createConfigurationContext）都基于这份基础资源重建。
+getOrCreateActivityResourcesStructLocked 按令牌创建 ActivityResources 结构，记录该 Activity 的基准覆写配置与 displayId。updateResourcesForActivity 更新已有 Resources 引用。findResourcesForActivityLocked 查缓存，命中直接返回。未命中则 createResourcesForActivity 新建。Activity 的所有配置派生上下文（createConfigurationContext）都基于这份基础资源重建。
 
 # 3. ContextImpl 的资源装配
 
@@ -325,7 +323,7 @@ private void initializeTheme() {
 
 `core/java/android/app/ContextImpl.java`:480-487、500-512、516-521。
 
-走读。setTheme 值变化才重建，mSync 锁内成对更新 mThemeResource 与 mTheme。getTheme 懒初始化：首次索取时 selectDefaultTheme 按 targetSdk 选默认主题（未显式设置时），然后 initializeTheme。initializeTheme：mTheme 为 null 则 newTheme，applyStyle(mThemeResource, true) 强制叠加样式。force=true 意味着换肤重入时旧属性被新样式覆盖。
+setTheme 值变化才重建，mSync 锁内成对更新 mThemeResource 与 mTheme。getTheme 懒初始化：首次索取时 selectDefaultTheme 按 targetSdk 选默认主题（未显式设置时），然后 initializeTheme。initializeTheme：mTheme 为 null 则 newTheme，applyStyle(mThemeResource, true) 强制叠加样式。force=true 意味着换肤重入时旧属性被新样式覆盖。
 
 ## 4.2 ContextThemeWrapper 的主题隔离
 
@@ -364,7 +362,7 @@ protected void onApplyThemeResource(Resources.Theme theme, int resId, boolean fi
 
 `core/java/android/view/ContextThemeWrapper.java`:201-216、255-265、247-249。
 
-走读关键差异。首次初始化时先 newTheme，再 getBaseContext().getTheme() 取 base 主题并 setTo 复制为底，最后 onApplyThemeResource 把自己的样式叠加上去。所以 ContextThemeWrapper 的主题 = base 主题打底 + 自己的样式覆盖，未覆盖的属性保持 base 值。ContextImpl 的 initializeTheme 没有 setTo 步骤，直接从空主题开始。
+首次初始化时先 newTheme，再 getBaseContext().getTheme() 取 base 主题并 setTo 复制为底，最后 onApplyThemeResource 把自己的样式叠加上去。所以 ContextThemeWrapper 的主题 = base 主题打底 + 自己的样式覆盖，未覆盖的属性保持 base 值。ContextImpl 的 initializeTheme 没有 setTo 步骤，直接从空主题开始。
 
 这个差异的实际意义：Activity 的主题继承 Application 的主题（base 链），再叠加清单声明的 Activity 主题。Dialog 用 ContextThemeWrapper 包 Activity 时，Dialog 主题继承 Activity 主题再叠加 Dialog 样式。
 
@@ -387,7 +385,7 @@ public Object getSystemService(String name) {
 
 `core/java/android/view/ContextThemeWrapper.java`:221-232。
 
-走读。LayoutInflater.from(getBaseContext()) 取 base 的 inflater，cloneInContext(this) 克隆并换成本 wrapper。此后 inflate 的 View 解析 ?attr 属性时用本 wrapper 的主题，而非 base 的。这就是为什么 new ContextThemeWrapper(activity, R.style.MyDialogTheme) 后 LayoutInflater.from(themedContext) inflate 的布局能拿到 Dialog 主题：inflater 的 context 已换成 themedContext。
+LayoutInflater.from(getBaseContext()) 取 base 的 inflater，cloneInContext(this) 克隆并换成本 wrapper。此后 inflate 的 View 解析 ?attr 属性时用本 wrapper 的主题，而非 base 的。这就是为什么 new ContextThemeWrapper(activity, R.style.MyDialogTheme) 后 LayoutInflater.from(themedContext) inflate 的布局能拿到 Dialog 主题：inflater 的 context 已换成 themedContext。
 
 绕过这里拿 inflater（例如直接用 activity.getSystemService 而非 themedContext 的）是样式没生效类 bug 的常见根源。
 
@@ -438,7 +436,7 @@ public final boolean applyConfigurationToResources(@NonNull Configuration config
 
 `core/java/android/app/ResourcesManager.java`:1477-1531。
 
-走读。seq 检查：新配置的序列号不比当前新则跳过，防乱序。updateFrom 合并新配置，返回变化位掩码。遍历 mResourceImpls 全部缓存条目：弱引用存活则调 applyConfigurationToResourcesLocked 更新，已回收则 removeAt 惰性清除。这就是弱引用缓存的淘汰策略：不需要显式 LRU，GC 回收后遍历清除。
+seq 检查：新配置的序列号不比当前新则跳过，防乱序。updateFrom 合并新配置，返回变化位掩码。遍历 mResourceImpls 全部缓存条目：弱引用存活则调 applyConfigurationToResourcesLocked 更新，已回收则 removeAt 惰性清除。这就是弱引用缓存的淘汰策略：不需要显式 LRU，GC 回收后遍历清除。
 
 ## 5.2 单 impl 的配置灌注
 
@@ -518,7 +516,7 @@ public Context createConfigurationContext(Configuration overrideConfiguration) {
 
 `core/java/android/app/ContextImpl.java`:3019-3047。
 
-走读。container 传 this：继承当前上下文的全部基础字段。mIsConfigurationBasedContext = true：标记为配置上下文。资源带覆写配置创建，此后不再随全局配置变化（覆写配置固定了语言、密度等维度）。典型用途：用指定语言取资源（如应用内语言切换不影响系统语言）。
+container 传 this：继承当前上下文的全部基础字段。mIsConfigurationBasedContext = true：标记为配置上下文。资源带覆写配置创建，此后不再随全局配置变化（覆写配置固定了语言、密度等维度）。典型用途：用指定语言取资源（如应用内语言切换不影响系统语言）。
 
 ## 6.2 createDisplayContext
 
@@ -561,7 +559,7 @@ public Context createDisplayContext(Display display) {
 
 `core/java/android/app/ContextImpl.java`:3052-3086。
 
-走读。资源按指定 Display 的度量校准。mContextType 降为 DISPLAY_CONTEXT（系统上下文派生除外）：不算 UI 上下文（isUiContext 返回 false），因为配置被覆写后不再随屏幕变化更新。mForceDisplayOverrideInResources = true：后续派生始终强制按此 Display 校准。mIsConfigurationBasedContext = false：不算配置上下文。典型用途：向副屏投放内容（车机多屏、Presentation）。
+资源按指定 Display 的度量校准。mContextType 降为 DISPLAY_CONTEXT（系统上下文派生除外）：不算 UI 上下文（isUiContext 返回 false），因为配置被覆写后不再随屏幕变化更新。mForceDisplayOverrideInResources = true：后续派生始终强制按此 Display 校准。mIsConfigurationBasedContext = false：不算配置上下文。典型用途：向副屏投放内容（车机多屏、Presentation）。
 
 ## 6.3 createWindowContext
 
@@ -618,7 +616,7 @@ public Context createPackageContextAsUser(String packageName, int flags, UserHan
 
 `core/java/android/app/ContextImpl.java`:2940-2973。
 
-走读。系统包（android/system）直接克隆当前上下文共享资源，因为系统资源每个进程都已加载。其余包经 getPackageInfo 取目标包的 LoadedApk（可能触发跨进程查 PMS），新建 ContextImpl 并配目标包的资源。CONTEXT_INCLUDE_CODE 标志允许加载目标包的代码（getClassLoader 返回目标包的加载器）。典型用途：访问其他应用的资源（如插件化、动态加载）。
+系统包（android/system）直接克隆当前上下文共享资源，因为系统资源每个进程都已加载。其余包经 getPackageInfo 取目标包的 LoadedApk（可能触发跨进程查 PMS），新建 ContextImpl 并配目标包的资源。CONTEXT_INCLUDE_CODE 标志允许加载目标包的代码（getClassLoader 返回目标包的加载器）。典型用途：访问其他应用的资源（如插件化、动态加载）。
 
 ## 6.5 派生族对比
 
@@ -643,6 +641,21 @@ Dialog 需要窗口令牌与主题。Application 上下文无令牌（NON_UI）�
 
 Resources.getIdentifier 按名字查资源 ID，需要遍历资源表字符串匹配，性能远低于编译期常量 R.xxx。且混淆后资源名可能变化，运行时查名不可靠。仅在动态加载外部资源（无编译期 R 类）时使用。
 
+## 7.4 派生 Context 与 `ResourcesManager` 弱引用缓存机制
+
+```mermaid
+flowchart LR
+    RM["ResourcesManager (进程单例)"] -->|"WeakReference<Resources>"| Res["Resources (轻量门面)"]
+    Res -->|"mResourcesImpl"| Impl["ResourcesImpl (按 ResourcesKey 共享)"]
+    WinCtx["createWindowContext()"] -.->|"无组件生命周期, 释放时须显式调用 destroy()"| Clean["清理 WindowTokenClient 与注册表项"]
+```
+
+`ResourcesManager` 在全局池中采用 `WeakReference<Resources>` 缓存资源实例，避免 `Activity` 销毁后因全局引用无法回收（详见 [09 篇 4.3 节](09-Context内存泄漏本质与框架审计机制.md)）；若应用层以静态字段强引用 `activity.getResources()` 或派生出的 `ContextThemeWrapper`，其底层引用链仍会阻止宿主 `Activity` 回收。此外，`createWindowContext()` 关联 `WindowTokenClient` 且不具备组件生命周期，释放悬浮窗时必须显式调用 `destroy()` 清理其注册项（[09b 篇第 11 节](09b-高频与现代Context泄漏全景解剖.md)）。
+
 # 8. 本篇小结
 
-资源系统三层架构：Resources 薄壳每 Context 一份，ResourcesImpl 重量级按 ResourcesKey 缓存于 ResourcesManager 弱引用池，AssetManager 持 APK 句柄。ContextImpl 经 createResources 辅助方法委托 ResourcesManager.getResources 装配资源，应用上下文走普通分支共享 LoadedApk 资源，Activity 上下文走令牌分支独立基础资源。主题在 ContextImpl 与 ContextThemeWrapper 各有装配逻辑，后者以 base 主题打底再叠加自身样式，LayoutInflater 经 cloneInContext 换上下文保证主题生效。配置变化经 applyConfigurationToResources 遍历全部 impl 原地更新，弱引用条目惰性清除；Activity 级变化经 updateResourcesForActivity 换绑 impl 而 Resources 引用不变。派生族四种：配置覆写、Display 校准、窗口上下文、跨包访问，语义差异在资源来源与上下文类型。
+资源系统三层架构：Resources 轻量门面对象每 Context 一份，ResourcesImpl 重量级按 ResourcesKey 缓存于 ResourcesManager 弱引用池，AssetManager 持 APK 句柄。ContextImpl 经 createResources 辅助方法委托 ResourcesManager.getResources 装配资源，应用上下文走普通分支共享 LoadedApk 资源，Activity 上下文走令牌分支独立基础资源。主题在 ContextImpl 与 ContextThemeWrapper 各有装配逻辑，后者以 base 主题打底再叠加自身样式，LayoutInflater 经 cloneInContext 换上下文保证主题生效。配置变化经 applyConfigurationToResources 遍历全部 impl 原地更新，弱引用条目惰性清除；Activity 级变化经 updateResourcesForActivity 换绑 impl 而 Resources 引用不变。派生族四种：配置覆写、Display 校准、窗口上下文、跨包访问，语义差异在资源来源与上下文类型。
+
+---
+
+[← 上一篇：05 Context 与系统服务 SystemServiceRegistry](05-Context与系统服务SystemServiceRegistry.md) | [返回总目录](README.md) | [下一篇：07 Context 与存储 →](07-Context与存储.md)

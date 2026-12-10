@@ -1,6 +1,6 @@
 # Android 应用框架
 
-> 四大组件、Activity 生命周期与任务栈、Fragment 与页面架构、Handler、异步调度与后台任务、线程与 IPC 稳定性、Parcel 与 ContentProvider、集合与注解及 Android 测试。
+> 四大组件、Activity 生命周期与任务栈、Fragment 与页面架构、Handler、异步调度与后台任务、线程与 IPC 稳定性、Parcel 与 ContentProvider、集合与注解、Android 测试及 Context 机制与内存泄漏。
 
 1. [Android 四大组件：职责、启动方式与生命周期](01-四大组件.md)（10 题）
 2. [Activity 生命周期与 Lifecycle](02-Activity与Lifecycle.md)（23 题）
@@ -12,5 +12,6 @@
 8. [Parcel 与 ContentProvider](08-Parcel与ContentProvider.md)（9 题）
 9. [集合与注解的框架契约](09-集合与注解.md)（9 题）
 10. [Android 测试实践](10-Android测试.md)（5 题）
+11. [Android Context 机制与内存泄漏](11-Context机制.md)（3 题）
 
-共 10 册、176 题。
+共 11 册、179 题。

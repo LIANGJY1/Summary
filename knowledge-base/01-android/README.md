@@ -20,7 +20,7 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 
 ### 第二板块：应用框架与交互
 
-6. [应用框架](06-应用框架/README.md)（10 册、176 题）。四大组件、Activity 与 Lifecycle、Fragment、Handler、异步调度、IPC 稳定性、Parcel 与 Android 测试。
+6. [应用框架](06-应用框架/README.md)（11 册、179 题）。四大组件、Activity 与 Lifecycle、Fragment、Handler、异步调度、IPC 稳定性、Parcel、Android 测试与 Context 机制与内存泄漏。
 7. [应用库](07-应用库/README.md)（5 册、43 题）。Glide、RecyclerView、Retrofit、Room、AppCompat 与 ViewBinding。
 8. [界面与窗口](08-界面与窗口/README.md)（10 册、257 题）。View 绘制、资源与主题、窗口对象与 WMS、多窗口、Compose、车机界面与界面排查。
 9. [图形与图像](09-图形与图像/README.md)（16 册、305 题）。渲染管线与 VSync、GPU 合成、多形态显示、相机视频、图片格式解码与 YUV、花屏诊断。
@@ -39,4 +39,4 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 16. [性能优化](16-性能优化/README.md)（15 册、288 题）。性能分析方法、应用/系统/底层性能调优（全部扁平直达，零嵌套）。
 17. [诊断与监控](17-诊断与监控/README.md)（13 册、244 题）。Perfetto、ftrace、Profiler/Simpleperf、内存剖析、基准与功耗测量、ADB、遥测与线上 APM。
 
-共 17 个专题、147 册、2582 题。
+共 17 个专题、148 册、2582 题。

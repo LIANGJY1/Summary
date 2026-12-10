@@ -1,10 +1,6 @@
-# 0. Context 与 PackageManager
+# Context 与 PackageManager
 
-本篇回答：Context.getPackageManager() 返回什么对象，它怎么创建、怎么缓存，典型查询（getPackageInfo、resolveActivity、queryIntentActivities）的跨进程路径怎么走，进程内缓存怎么失效。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
-
-# 1. 双入口与创建链
-
-## 1.1 Context.getPackageManager
+## 1.1 `Context.getPackageManager` 声明
 
 Context 契约声明：
 
@@ -35,7 +31,7 @@ public PackageManager getPackageManager() {
 
 `core/java/android/app/ContextImpl.java`:434-446。
 
-走读。mPackageManager 非 null 直接返回：每个 ContextImpl 缓存自己的 ApplicationPackageManager 实例。未缓存时取 ActivityThread.getPackageManager() 拿 IPackageManager binder 代理，非 null 则 new ApplicationPackageManager(this, pm) 并缓存。注释 Doesn't matter if we make more than one instance：并发下可能造出多个实例，无妨，因为它们只是薄包装，状态全在 binder 对端。pm 为 null 时返回 null：极早期启动阶段 package 服务尚未注册，getPackageManager 可能返回 null 而非抛异常。
+mPackageManager 非 null 直接返回：每个 ContextImpl 缓存自己的 ApplicationPackageManager 实例。未缓存时取 ActivityThread.getPackageManager() 拿 IPackageManager binder 代理，非 null 则 new ApplicationPackageManager(this, pm) 并缓存。注释 Doesn't matter if we make more than one instance：并发下可能造出多个实例，无妨，因为它们只是薄包装，状态全在 binder 对端。pm 为 null 时返回 null：极早期启动阶段 package 服务尚未注册，getPackageManager 可能返回 null 而非抛异常。
 
 ## 1.2 ActivityThread.getPackageManager：进程级 binder 缓存
 
@@ -52,7 +48,7 @@ public static IPackageManager getPackageManager() {
 
 `core/java/android/app/ActivityThread.java`:2751-2758。
 
-走读。sPackageManager 静态字段缓存 IPackageManager 代理，全进程一份。ServiceManager.getService("package") 取 package 服务的 binder（即 system_server 里 PackageManagerService 的 binder 实体），Stub.asInterface 转成 AIDL 接口代理。此后所有包查询都经这个代理跨进程到 PMS。
+sPackageManager 静态字段缓存 IPackageManager 代理，全进程一份。ServiceManager.getService("package") 取 package 服务的 binder（即 system_server 里 PackageManagerService 的 binder 实体），Stub.asInterface 转成 AIDL 接口代理。此后所有包查询都经这个代理跨进程到 PMS。
 
 ## 1.3 为什么不走 SystemServiceRegistry
 
@@ -132,7 +128,7 @@ public ResolveInfo resolveActivityAsUser(Intent intent, ResolveInfoFlags flags, 
 
 intent.resolveTypeIfNeeded(mContext.getContentResolver())：Intent 的 type 为 null 且 data 是 content:// URI 时，需要经 ContentResolver 查询 Provider 获取 MIME 类型。这个查询可能触发跨进程 Provider 访问，所以必须带 ContentResolver。
 
-第三，opPackageName。权限检查与 app ops 归因需要操作包名（见 00 篇 2.6 节）。
+第三，`opPackageName`。权限检查与 AppOps 操作归因依赖该字段（详见 [01 篇第 5 节](01-ContextImpl创建全流程.md)）。
 
 # 3. 典型调用的跨进程路径
 
@@ -194,7 +190,7 @@ private static final PropertyInvalidatedCache<PackageInfoQuery, PackageInfo>
 
 `core/java/android/content/pm/PackageManager.java`:11092-11112。
 
-走读。容量 32 条目，缓存键是 (packageName, flags, userId) 三元组。recompute 是未命中时的回源钩子。resultEquals 直通 true：PackageInfo 结构太深，深比较成本失控，调试校验跳过。
+容量 32 条目，缓存键是 (packageName, flags, userId) 三元组。recompute 是未命中时的回源钩子。resultEquals 直通 true：PackageInfo 结构太深，深比较成本失控，调试校验跳过。
 
 回源直连 binder：
 
@@ -253,7 +249,7 @@ private static ApplicationInfo maybeAdjustApplicationInfo(ApplicationInfo info) 
 
 `core/java/android/app/ApplicationPackageManager.java`:578-601。
 
-走读。多 ABI 应用（同时含 32 位与 64 位 native 库）在当前运行时指令集匹配副 ABI 时，返回副本并把 nativeLibraryDir 换成 secondaryNativeLibraryDir。原件不动，避免污染缓存。这解释了为什么 System.loadLibrary 在 32 位进程里能找到 32 位库：ApplicationInfo 的库目录已按运行时 ISA 校准。
+多 ABI 应用（同时含 32 位与 64 位 native 库）在当前运行时指令集匹配副 ABI 时，返回副本并把 nativeLibraryDir 换成 secondaryNativeLibraryDir。原件不动，避免污染缓存。这解释了为什么 System.loadLibrary 在 32 位进程里能找到 32 位库：ApplicationInfo 的库目录已按运行时 ISA 校准。
 
 ## 3.3 queryIntentActivities：ParceledListSlice 拆包
 
@@ -276,7 +272,7 @@ public List<ResolveInfo> queryIntentActivitiesAsUser(Intent intent, ResolveInfoF
 
 `core/java/android/app/ApplicationPackageManager.java`:1653-1665。
 
-走读。mPM.queryIntentActivities 跨进程到 PMS，PMS 按 Intent 的 action、category、data 匹配所有已安装应用的 intent-filter，返回匹配列表。返回值用 ParceledListSlice 包装：binder 单次事务有 1MB 上限，大列表分片传输，客户端拆包还原。这是 Android 跨进程传大列表的标准手段。
+mPM.queryIntentActivities 跨进程到 PMS，PMS 按 Intent 的 action、category、data 匹配所有已安装应用的 intent-filter，返回匹配列表。返回值用 ParceledListSlice 包装：binder 单次事务有 1MB 上限，大列表分片传输，客户端拆包还原。这是 Android 跨进程传大列表的标准手段。
 
 ## 3.4 Direct Boot 标志补齐
 
@@ -297,7 +293,7 @@ private long updateFlagsForPackage(long flags, int userId) {
 
 `core/java/android/app/ApplicationPackageManager.java`:2436-2447。
 
-走读。查询带组件细节（GET_ACTIVITIES 等）时，必须显式指定 Direct Boot 匹配行为（MATCH_DIRECT_BOOT_AWARE/UNAWARE/AUTO），否则触发 onImplicitDirectBoot 告警。Direct Boot 模式下（用户未解锁），只有 directBootAware 的组件可用，查询必须明确是否包含非 aware 组件。
+查询带组件细节（GET_ACTIVITIES 等）时，必须显式指定 Direct Boot 匹配行为（MATCH_DIRECT_BOOT_AWARE/UNAWARE/AUTO），否则触发 onImplicitDirectBoot 告警。Direct Boot 模式下（用户未解锁），只有 directBootAware 的组件可用，查询必须明确是否包含非 aware 组件。
 
 # 4. 缓存失效机制
 
@@ -339,4 +335,16 @@ ApplicationPackageManager 的每次未缓存查询都经 binder 到 system_serve
 
 # 6. 本篇小结
 
+```mermaid
+flowchart LR
+    Ctx["Context.getPackageManager()"] --> APM["ApplicationPackageManager<br/>(持 ContextImpl + IPackageManager)"]
+    APM --> Cache["PropertyInvalidatedCache<br/>(进程内 32 条目快照缓存)"]
+    Cache -->|"未命中 / nonce 失效"| AT["ActivityThread.getPackageManager()<br/>(进程级 Binder 单例)"]
+    AT -->|"Binder IPC"| PMS["system_server: PMS"]
+```
+
 Context.getPackageManager 经 ContextImpl 懒创建 ApplicationPackageManager，binder 代理由 ActivityThread.getPackageManager 进程级缓存（ServiceManager.getService("package") + Stub.asInterface）。ApplicationPackageManager 持 ContextImpl（取 userId、ContentResolver、opPackageName）与 IPackageManager 代理。典型查询走 PropertyInvalidatedCache 进程内快照缓存（32 条目，nonce 失效），未命中回源跨进程到 PMS。getApplicationInfo 命中后按运行时 ISA 修正多 ABI 库目录。queryIntentActivities 用 ParceledListSlice 分片传大列表。PackageManager 不走 SystemServiceRegistry 是因为早期可用性与进程级 binder 缓存的需要。
+
+---
+
+[← 上一篇：03 Context 与四大组件协作](03-Context与四大组件协作.md) | [返回总目录](README.md) | [下一篇：05 Context 与系统服务 SystemServiceRegistry →](05-Context与系统服务SystemServiceRegistry.md)

@@ -1,14 +1,10 @@
-# 0. ApplicationContext 与 Application 生命周期
+# ApplicationContext 与 Application 生命周期
 
-本篇回答四个问题：getApplicationContext() 返回的到底是什么对象，Application 实例怎么创建且如何防重，Application 的生命周期回调有哪些且时序如何，多进程下 Application 是什么关系。源码路径相对 `frameworks/base/`，引文只取 AOSP 原始行。
+## 1.1 `getApplicationContext` 委托调用链
 
-# 1. getApplicationContext 返回什么
+从任意 `Context` 调用 `getApplicationContext()` 经过三层方法委托：
 
-## 1.1 返回链：三跳到 Application
-
-从任意 Context 调 getApplicationContext，调用链如下。
-
-第一跳，ContextWrapper 转发给 mBase：
+第一层，`ContextWrapper` 转发给 `mBase`：
 
 ```java
 @Override
@@ -21,7 +17,7 @@ public Context getApplicationContext() {
 
 Activity、Service、Application 都是 ContextWrapper 子类，这一跳把请求送到链底的 ContextImpl。
 
-第二跳，ContextImpl 从 LoadedApk 取 Application：
+第二层，`ContextImpl` 从 `LoadedApk` 读取 `Application`：
 
 ```java
 @Override
@@ -33,9 +29,9 @@ public Context getApplicationContext() {
 
 `core/java/android/app/ContextImpl.java`:472-475。
 
-走读。mPackageInfo 非 null 时（应用上下文、Activity 上下文、Service 上下文都满足），取 mPackageInfo.getApplication()。mPackageInfo 为 null 时（理论上只有极早期系统上下文），回落 mMainThread.getApplication()。正常应用流程走前者。
+mPackageInfo 非 null 时（应用上下文、Activity 上下文、Service 上下文都满足），取 mPackageInfo.getApplication()。mPackageInfo 为 null 时（理论上只有极早期系统上下文），回落 mMainThread.getApplication()。正常应用流程走前者。
 
-第三跳，LoadedApk 直读缓存字段：
+第三层，`LoadedApk` 直接返回缓存字段：
 
 ```java
 Application getApplication() {
@@ -102,7 +98,7 @@ Application 的类注释给出了官方建议：
 
 `core/java/android/app/Application.java`:37-53。
 
-走读关键句。instantiated before any other class when the process is created：进程创建时先于其他类实例化（严格说先于其他组件，ContentProvider 的 onCreate 在 Application.onCreate 之前，见 01 篇）。There is normally no need to subclass Application：通常不需要子类化 Application，静态单例更模块化。If your singleton needs a global context ... include Context.getApplicationContext() as a Context argument：单例需要全局 Context 时，把 getApplicationContext() 作为参数传入。
+instantiated before any other class when the process is created：进程创建时先于其他类实例化（严格说先于其他组件，ContentProvider 的 onCreate 在 Application.onCreate 之前，见 01 篇）。There is normally no need to subclass Application：通常不需要子类化 Application，静态单例更模块化。If your singleton needs a global context ... include Context.getApplicationContext() as a Context argument：单例需要全局 Context 时，把 getApplicationContext() 作为参数传入。
 
 原因在生命周期：Application 与进程同寿，Activity 随时销毁。静态单例若持有 Activity Context，Activity 销毁后单例仍引用它，整棵 View 树与资源无法回收，构成内存泄漏（见 09 篇）。持有 ApplicationContext 则无此问题：它本来就与进程同寿，不存在提前销毁。
 
@@ -212,8 +208,6 @@ private Application makeApplicationInner(boolean forceDefaultAppClass,
 
 `core/java/android/app/LoadedApk.java`:1572-1666。
 
-逐段走读。
-
 第一级防重：mApplication != null 直接返回。LoadedApk 实例字段，同包同进程只造一次。
 
 第二级防重：sApplications 静态全局缓存按包名查。命中时，非 android 包打 wtf 日志（说明有异常路径重复创建），allowDuplicateInstances 为 false 则复用缓存。注释直言 Some apps intentionally call makeApplication() to create a new Application instance... Sigh...：有些应用故意调公开版 makeApplication 造新实例，框架为此保留了 allowDuplicateInstances 通道。公开版 makeApplication 传 true，内部版 makeApplicationInner 传 false：
@@ -257,7 +251,7 @@ public Application newApplication(ClassLoader cl, String className, Context cont
 
 `core/java/android/app/Instrumentation.java`:1390-1397。
 
-走读。getFactory 取 AppComponentFactory（清单可定制），instantiateApplication 反射构造 Application 实例。app.attach(context) 挂 baseContext（1.2 节）。此时 Application 的构造器已执行完毕，但 mBase 刚设好，onCreate 尚未调用。
+getFactory 取 AppComponentFactory（清单可定制），instantiateApplication 反射构造 Application 实例。app.attach(context) 挂 baseContext（1.2 节）。此时 Application 的构造器已执行完毕，但 mBase 刚设好，onCreate 尚未调用。
 
 这个顺序解释了一个实战纪律：Application 子类的构造器里不能调任何 Context 方法（getSharedPreferences、getSystemService 等），因为构造器执行时 attach 尚未发生，mBase 为 null。要做的初始化放 attachBaseContext 或 onCreate。
 
@@ -379,7 +373,7 @@ public void registerComponentCallbacks(ComponentCallbacks callback) {
 
 `core/java/android/content/ContextWrapper.java`:1535-1555。
 
-走读三分支。mBase 已设：直接委托 base，正常路径。mBase 未设且 OVERRIDABLE_COMPONENT_CALLBACKS 未启用（targetSdk < T）：走 super（Context 基类，转到 ApplicationContext），同时记入 mCallbacksRegisteredToSuper 列表供注销时找回。这是旧兼容行为：attach 前注册也能工作，回调挂到 Application 上。mBase 未设且变更已启用（targetSdk >= T）：直接抛 IllegalStateException。A13 起，attach 前注册 ComponentCallbacks 不再允许。
+三分支逻辑：mBase 已设：直接委托 base，正常路径。mBase 未设且 OVERRIDABLE_COMPONENT_CALLBACKS 未启用（targetSdk < T）：走 super（Context 基类，转到 ApplicationContext），同时记入 mCallbacksRegisteredToSuper 列表供注销时找回。这是旧兼容行为：attach 前注册也能工作，回调挂到 Application 上。mBase 未设且变更已启用（targetSdk >= T）：直接抛 IllegalStateException。A13 起，attach 前注册 ComponentCallbacks 不再允许。
 
 OVERRIDABLE_COMPONENT_CALLBACKS 的定义：
 
@@ -481,7 +475,7 @@ public String getCustomApplicationClassNameForProcess(String processName) {
 
 `core/java/android/content/pm/ApplicationInfo.java`:2898-2906。
 
-走读。mAppClassNamesByProcess 按进程名映射定制类名，命中则返回，否则回落 className（清单 application 标签的 android:name）。makeApplicationInner 用 Process.myProcessName() 查这个映射（`core/java/android/app/LoadedApk.java`:1599-1601），所以不同进程可以跑不同的 Application 子类。典型场景：推送进程用轻量 Application，主进程用完整 Application。
+mAppClassNamesByProcess 按进程名映射定制类名，命中则返回，否则回落 className（清单 application 标签的 android:name）。makeApplicationInner 用 Process.myProcessName() 查这个映射（`core/java/android/app/LoadedApk.java`:1599-1601），所以不同进程可以跑不同的 Application 子类。典型场景：推送进程用轻量 Application，主进程用完整 Application。
 
 ## 5.3 进程名
 
@@ -507,6 +501,20 @@ public static String getProcessName() {
 
 第四，多进程不共享 Application 状态。每进程各一份（5.1 节），静态变量跨进程不可见，共享状态走 IPC。
 
+## 6.5 全局回调注册（`ActivityLifecycleCallbacks` / `ComponentCallbacks`）的内存泄漏风险
+
+`Application` 实例生命周期与进程一致，直接持有 `Application` 引用不构成泄漏；反之，若短生命周期组件调用 `application.registerActivityLifecycleCallbacks(...)` 或 `registerComponentCallbacks(...)` 时注册了隐式持有外层 `Activity` 引用的非静态内部类或 Lambda，且在页面销毁时未调用对应的 `unregister*`，进程级回调集合将持续强引用该 `Activity` 直到进程终止（详见 [09b 篇第 9 节](09b-高频与现代Context泄漏全景解剖.md)）。
+
+```mermaid
+flowchart LR
+    App["Application (进程级 GC Root)"] -->|"mActivityLifecycleCallbacks / mComponentCallbacks"| CB["未反注册的非静态内部类/Lambda 回调"]
+    CB -->|"this$0 / 闭包捕获引用"| Act["已销毁 Activity (阻止 GC 回收)"]
+```
+
 # 7. 本篇小结
 
-getApplicationContext() 经 ContextWrapper 转发、ContextImpl 取 LoadedApk.getApplication()、LoadedApk 直读 mApplication 三跳，返回 Application 对象本身。Application 与它的 baseContext（ContextImpl）是两个对象，经 mBase 与 mOuterContext 双向关联。Application 实例由 makeApplicationInner 创建，三级防重（mApplication 字段、sApplications 全局缓存、allowDuplicateInstances 开关），经 Instrumentation.newApplication 反射构造并 attach。生命周期时序：attachBaseContext → ContentProvider.onCreate → Application.onCreate；onTerminate 真机不回调；配置与内存回调经 ComponentCallbacksController 分发；A13 起 attach 前注册 ComponentCallbacks 抛异常。ActivityLifecycleCallbacks 提供 Pre/正/Post 三方观测。多进程各造各的 Application，A13 支持按进程名定制 Application 子类。
+getApplicationContext() 经 ContextWrapper 转发、ContextImpl 取 LoadedApk.getApplication()、`LoadedApk` 读取 `mApplication` 三层委托，最终返回 Application 对象本身。Application 与它的 baseContext（ContextImpl）是两个对象，经 mBase 与 mOuterContext 双向关联。Application 实例由 makeApplicationInner 创建，三级防重（mApplication 字段、sApplications 全局缓存、allowDuplicateInstances 开关），经 Instrumentation.newApplication 反射构造并 attach。生命周期时序：attachBaseContext → ContentProvider.onCreate → Application.onCreate；onTerminate 真机不回调；配置与内存回调经 ComponentCallbacksController 分发；A13 起 attach 前注册 ComponentCallbacks 抛异常。ActivityLifecycleCallbacks 提供 Pre/正/Post 三方观测。多进程各造各的 Application，A13 支持按进程名定制 Application 子类。
+
+---
+
+[← 上一篇：01 ContextImpl 创建全流程](01-ContextImpl创建全流程.md) | [返回总目录](README.md) | [下一篇：03 Context 与四大组件协作 →](03-Context与四大组件协作.md)
