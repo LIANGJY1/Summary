@@ -1,6 +1,6 @@
 # Android SELinux
 
-> 学习资料（文章模式沉淀）。主线：SELinux 拒绝（avc denial）的确认与处置——从"功能静默失效"到四元组定位、audit2allow 与 neverallow 的处理边界、service_manager 用户态检查链、ioctl allowxperm 授权与工作模式验证，覆盖应用与 framework 两级开发者场景。语境：全局 enforcing 自 Android 5.0 起；启动期策略合成与装载见 [02-系统启动.md](../02-系统启动/02-init启动.md)；沙箱三层（UID/SELinux/seccomp）见 [08-应用沙箱.md](08-应用沙箱.md)。命令、策略书写与案例已按 AAOS13_study（Android 13）`system/sepolicy` 与 `car_product/sepolicy` 源码及官方文档（source.android.com《Validate SELinux》）核对，并遵守 [../../WRITING-GUIDE.md](../../WRITING-GUIDE.md)。Q 序列即结构，供 atlas 同源直读。
+> 学习资料（文章模式沉淀）。主线：SELinux 拒绝（avc denial）的确认与处置——从"功能静默失效"到四元组定位、audit2allow 与 neverallow 的处理边界、service_manager 用户态检查链、ioctl allowxperm 授权与工作模式验证，覆盖应用与 framework 两级开发者场景。语境：全局 enforcing 自 Android 5.0 起；启动期策略合成与装载见 [02-系统启动.md](../02-系统启动/02-init启动.md)；沙箱三层（UID/SELinux/seccomp）见 [06-应用沙箱.md](06-应用沙箱.md)。命令、策略书写与案例已按 AAOS13_study（Android 13）`system/sepolicy` 与 `car_product/sepolicy` 源码及官方文档（source.android.com《Validate SELinux》）核对，并遵守 [../../WRITING-GUIDE.md](../../WRITING-GUIDE.md)。Q 序列即结构，供 atlas 同源直读。
 
 **Q1: [done] [tags:SELinux] Android SELinux 是什么？它补上了 Android 哪类访问控制缺口？**
 

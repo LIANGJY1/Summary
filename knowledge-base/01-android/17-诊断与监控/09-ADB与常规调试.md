@@ -41,7 +41,13 @@ Android 17 材料口径另有 `-b <png|jpg|webp>` 把 Bitmap 像素写进托管�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q17 -->
 
-**Q4: [learning] 如何解读 dumpsys activity oom 的 adj 字段？**
+**Q4: [learning] oatdump 和 dexlist 是干什么的？**
+
+oatdump 检查 OAT 或 boot 镜像内容；dexlist 按 `class.method` 列出 DEX 中的方法。Android 13 构建定义包含宿主机和设备端变体，但设备上是否可用取决于构建配置。
+
+oatdump 的 `--oat-file=app.odex` 指定待检查产物，`--symbolize` 输出用于符号化的信息。验证某个方法是否被 AOT 编译时，应在对应产物的输出中检查该方法及其机器码，而不是仅看 OAT 文件是否存在。
+
+**Q5: [learning] 如何解读 dumpsys activity oom 的 adj 字段？**
 
 OOM adjustment 是系统交给 lmkd 的进程保护分数，数值越大在内存压力下通常越早进入回收候选，但它不表示进程已经发生 OOM。基准值在 AAOS13 的 `ProcessList.java` 核对：`FOREGROUND_APP_ADJ = 0`、`VISIBLE_APP_ADJ = 100`、`PERCEPTIBLE_APP_ADJ = 200`、cached 区间从 900 开始（材料按 Android 17 引用的 `psc/Constants.java` 是新版本文件名，数值一致）。
 
@@ -51,7 +57,7 @@ OOM adjustment 是系统交给 lmkd 的进程保护分数，数值越大在内�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q18 -->
 
-**Q5: [learning] gfxinfo 的统计与 framestats 分别适合什么分析？**
+**Q6: [learning] gfxinfo 的统计与 framestats 分别适合什么分析？**
 
 `reset` 清空进程内保存的 HWUI 帧数据以划出可重复的测试窗口。无参数输出 since-reset 的聚合统计。`framestats` 输出环形缓冲区里的逐帧列，解析时读取 `---PROFILEDATA---` 之后的 header 按列名建索引——不同版本会增加字段，按固定列号解析会把后续时间戳整体错位，未填充字段可能用 0、负值或哨兵值，计算差值前要过滤。
 
@@ -61,7 +67,7 @@ AAOS13 的 HWUI 源码核对：`JankTracker` 使用固定 120 项的环形缓冲
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q19 -->
 
-**Q6: [learning] 如何用 SurfaceFlinger --list 与 --latency 排查图层问题？**
+**Q7: [learning] 如何用 SurfaceFlinger --list 与 --latency 排查图层问题？**
 
 Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定层的历史帧时间。层名存在不等于该层当前可见或参与了合成。
 
@@ -74,7 +80,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q34 -->
 
-**Q7: [learning] ANR 排查中 statsd、Perfetto、logcat 与 dumpsys 各提供什么？**
+**Q8: [learning] ANR 排查中 statsd、Perfetto、logcat 与 dumpsys 各提供什么？**
 
 四类证据回答不同问题：statsd 的 `ANROccurred` 报告回答哪个 UID/进程发生 ANR、reason 字段是什么、处理各阶段耗时是否异常。Perfetto 还原 ANR 前主线程处于 runnable、blocked 还是 Binder 等待、谁持有锁。logcat 还原 ActivityManager 的 ANR 判定路径。
 
@@ -84,7 +90,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q34 -->
 
-**Q8: [learning] am start -W 的输出说明什么？冷启动为何不等于清缓存？**
+**Q9: [learning] am start -W 的输出说明什么？冷启动为何不等于清缓存？**
 
 `-S` 会在启动前 force-stop Intent 匹配的包，`-W` 等待启动结果。Android 13 与 17 的输出都是 Status、LaunchState、TotalTime、WaitTime 四项（AAOS13 的 `ActivityManagerShellCommand` 与 `WaitResult` 源码核对。旧版本的 ThisTime 已不再打印）。读法：
 
@@ -96,7 +102,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q30 -->
 
-**Q9: [learning] 性能回归测试怎样固定环境？为何不能用 thermalservice 伪造未降频？**
+**Q10: [learning] 性能回归测试怎样固定环境？为何不能用 thermalservice 伪造未降频？**
 
 数值判定用专用真机：模拟器结果受宿主机、虚拟化、GPU 和存储影响，官方不建议用于性能判定，只适合安装、导航、断言与产物产出的冒烟检查。参考设备要固定序列号、build fingerprint、安全补丁、vendor 镜像、ART Mainline 版本、电池健康与实验室散热方式。目标应用应接近 release：`debuggable=false`、启用 `profileable`（允许 shell 在不打开调试时采集）、与发布一致的 R8 配置、包含 ProfileInstaller。eng 构建、debuggable 目标包和 method tracing 都会改变执行路径。显示模式与亮度保持一致或记录每帧实际 deadline，测动画时保留发布配置的 animation scale。`adb shell am kill-all` 只清理符合条件的后台进程，不能当作“设备已经干净”的证明，串行运行并禁止同设备并行测试。
 
@@ -104,7 +110,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 `cmd thermalservice override-status` 只覆盖 `ThermalManagerService` 向 Framework 暴露的状态等级，不会关闭 Thermal HAL、内核 cpufreq、GPU 降频或厂商 thermal engine——它适合测试应用的 thermal callback，不能用来伪造“未降频”的测量环境。短路径（启动、短滑动）关心冷机状态。游戏、直播等持续负载要测热稳定态，预热数据单独保存、不混入稳态统计，稳态区间由预先定义的滑动窗口条件判定而不是看曲线后现选。
 
-**Q10: [learning] 如何确认 system_ext 的 OverlayFS 后端并恢复调试覆盖？**
+**Q11: [learning] 如何确认 system_ext 的 OverlayFS 后端并恢复调试覆盖？**
 
 先只读采集目标进程看到的挂载、upper 所在文件系统和设备映射，再判断校验状态。确认设备允许且已备份调试修改后，才执行恢复。`dm-0`、`orange` 或 `/mnt/scratch` 单独出现都不能证明完整的后端链路或 verity 状态。
 
@@ -123,7 +129,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 ### 第一章 Android 源码检索
 
-**Q11: [learning] Android Code Search 如何定位代码并验证执行路径？**
+**Q12: [learning] Android Code Search 如何定位代码并验证执行路径？**
 
 先固定版本再打开文件：引用时复制“当前 revision + 行号”的链接（行号会随提交漂移，tag 和路径才是长期复核凭证），`HEAD` 链接只用于跟进开发中代码。搜索用官方过滤器：
 
@@ -141,13 +147,13 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 
 
-**Q12: [learning] 阅读 Android 源码前如何固定版本、项目与设备坐标？**
+**Q13: [learning] 阅读 Android 源码前如何固定版本、项目与设备坐标？**
 
 可复核的源码结论至少记录三个坐标：平台或内核版本、Repo 管理的 Git 项目、项目内文件路径。Android 平台与 Android Common Kernel 分属不同仓库和版本线，应分别记录对应 tag；不能只写“Android 17”或“最新代码”。
 
 设备行为还要绑定 build fingerprint、API level、内核版本、厂商版本与复现条件。厂商可能修改 Framework、HAL、内核配置和性能策略；AOSP 只能作为公共机制参照，设备 trace、日志、配置和符号才是运行现场证据。
 
-**Q13: [learning] 如何从 Logcat 日志追到源码与引入版本？**
+**Q14: [learning] 如何从 Logcat 日志追到源码与引入版本？**
 
 按六步从设备现场追到源码再返回现场：
 
@@ -164,7 +170,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 ### 第三章 Layout Inspector
 
-**Q14: [learning] Layout Inspector 能证明什么？开启属性检查为何重启 Activity？**
+**Q15: [learning] Layout Inspector 能证明什么？开启属性检查为何重启 Activity？**
 
 Layout Inspector 查看运行中 debuggable 应用的 View/Compose 结构：节点是否存在、父子关系、bounds 与属性、Compose 的重组与跳过计数。它给的是组件树与当前属性快照——一个节点在 Component Tree 里存在，只证明应用进程内有这个 UI 对象，不保证它有可见像素，也不保证输入事件送达。一帧为何变慢归 Perfetto，窗口与 layer 状态归 Winscope。
 
@@ -172,7 +178,7 @@ Layout Inspector 查看运行中 debuggable 应用的 View/Compose 结构：节�
 
 ### 第四章 GAPS 目标方法触达
 
-**Q15: [learning] GAPS 的静态路径与动态触达分别证明什么？**
+**Q16: [learning] GAPS 的静态路径与动态触达分别证明什么？**
 
 分静态路径重建与动态目标触达两个阶段：静态阶段从 APK/DEX 反向构建调用图，生成从 Android 入口到目标方法的路径与交互指令。动态阶段在设备上执行这些指令，用日志插桩或 Frida Hook 观察目标方法是否真的被调用。静态命中不等于设备上会执行，动态触达也只回答“方法被执行过”，不回答“它造成性能问题”。
 

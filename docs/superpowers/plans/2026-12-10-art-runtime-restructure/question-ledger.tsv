@@ -1,0 +1,45 @@
+old_path	old_q	tag	body_sha256	action	new_path	new_q	title
+05-ART运行时.md	1	learning	2eb796eea3180ca3	move	18-ART虚拟机/01-运行时概念与形态.md	3	Android 中的 ART 如何理解
+05-ART运行时.md	2	learning	b457122f8851417f	move	18-ART虚拟机/01-运行时概念与形态.md	4	故障隔离是什么
+05-ART运行时.md	3	learning	cac97cb3e9280b51	move	18-ART虚拟机/01-运行时概念与形态.md	1	托管运行时是什么
+05-ART运行时.md	4	learning	7f1f865351bbb9cb	move	18-ART虚拟机/01-运行时概念与形态.md	2	Android 为什么选择托管运行时
+05-ART运行时.md	5	learning	79a074f85e897d81	move	18-ART虚拟机/02-编译管线与DEX格式.md	1	Android 构建产物有什么
+05-ART运行时.md	6	learning	826cc5f6a878f7fb	move	18-ART虚拟机/02-编译管线与DEX格式.md	2	D8 是什么
+05-ART运行时.md	7	learning	cb2ef808107529bc	move	18-ART虚拟机/02-编译管线与DEX格式.md	3	dex2oat 是什么
+05-ART运行时.md	8	learning	065239f5e796a19b	move	18-ART虚拟机/02-编译管线与DEX格式.md	4	boot.art 是什么
+05-ART运行时.md	9	learning	a29df1d6d7158192	move	18-ART虚拟机/02-编译管线与DEX格式.md	5	Android 为什么用 .dex 替代 .class
+05-ART运行时.md	10	learning	139f86e930f7d06d	move	18-ART虚拟机/02-编译管线与DEX格式.md	6	常量池怎么理解
+05-ART运行时.md	11	learning	6102bb5672436e63	move	18-ART虚拟机/02-编译管线与DEX格式.md	7	字面量与符号引用是什么
+05-ART运行时.md	12	learning	f9ea12434d96519e	move	18-ART虚拟机/02-编译管线与DEX格式.md	8	栈式与虚拟寄存器指令集是什么
+05-ART运行时.md	13	learning	58efa2a33748b6b2	move	18-ART虚拟机/01-运行时概念与形态.md	5	Dalvik 与 JVM 有什么区别
+05-ART运行时.md	14	learning	2ef24f2b86888c33	move	18-ART虚拟机/03-类加载与链接.md	3	类加载的 define、verify、initialize
+05-ART运行时.md	15	learning	73f3a474fc883f55	move	18-ART虚拟机/03-类加载与链接.md	5	ART 怎么加速跨 ClassLoader
+05-ART运行时.md	16	learning	db3bc32de6617fe3	move	18-ART虚拟机/03-类加载与链接.md	1	Android 的系统 ClassLoader
+05-ART运行时.md	17	learning	295bb37991c96cf1	move	18-ART虚拟机/03-类加载与链接.md	2	双亲委派模型怎样工作
+05-ART运行时.md	18	learning	1d58bcaa696ca5dd	move	18-ART虚拟机/03-类加载与链接.md	4	DEX 文件里如何定位一个类
+05-ART运行时.md	19	learning	6e99bc76b16edeee	move	18-ART虚拟机/04-dexopt与编译策略.md	1	应用侧可用哪几种编译过滤器
+05-ART运行时.md	20	learning	aab6ad49d8f888b9	move	18-ART虚拟机/04-dexopt与编译策略.md	2	pm.dexopt.* 各场景
+05-ART运行时.md	21	learning	c42389ae22e91777	move	18-ART虚拟机/04-dexopt与编译策略.md	4	AOT 编译产物何时失效
+05-ART运行时.md	22	learning	4dc79d168450a0b0	move	18-ART虚拟机/04-dexopt与编译策略.md	5	ART 的反优化
+05-ART运行时.md	23	learning	176ccc107f7fab0f	move	18-ART虚拟机/04-dexopt与编译策略.md	3	云端下发 profile
+05-ART运行时.md	24	learning	17dc0fe725872be1	merge	12-内存与存储/01-内存管理.md	Q7/Q11	Android 17 ART 的分代
+05-ART运行时.md	25	learning	c0d2e480004dc75a	move	18-ART虚拟机/04-dexopt与编译策略.md	6	Profile、DM、SDM、SDC
+05-ART运行时.md	26	learning	241155d720875336	move	18-ART虚拟机/04-dexopt与编译策略.md	7	安装一个带 SDM
+05-ART运行时.md	27	learning	636d184ddc8a528f	move	18-ART虚拟机/04-dexopt与编译策略.md	8	运行时怎么使用 SDM
+05-ART运行时.md	28	learning	0368472fe69a5d31	move	18-ART虚拟机/04-dexopt与编译策略.md	9	SDM 能省掉
+05-ART运行时.md	29	learning	62d26a0e7c461d5c	move	18-ART虚拟机/01-运行时概念与形态.md	6	常用的 dalvik.vm.*
+05-ART运行时.md	30	learning	77ec1a44231ce4bf	move	17-诊断与监控/08-交付与功耗测量.md	after-Q2	怎么在设备上验证/触发 AOT
+05-ART运行时.md	31	learning	207487f0ec544d28	move	17-诊断与监控/09-ADB与常规调试.md	after-Q3	oatdump 和 dexlist
+05-ART运行时.md	32	learning	2022a7a33d4391cd	split	17-诊断与监控/05-原生内存与符号化.md + 02-Perfetto分析实战.md	tombstone/track	ART 的崩溃在 tombstone
+05-ART运行时.md	33	learning	d8c3318f01b69328	move	18-ART虚拟机/04-dexopt与编译策略.md	10	发现旧 oat 或 vdex
+05-ART运行时.md	34	learning	7e94186f041fefc1	move	18-ART虚拟机/04-dexopt与编译策略.md	11	车机 Launcher 目录中的 oat
+06-JNI与Native.md	1	learning	620ae94b6160cc8b	move	18-ART虚拟机/05-JNI与Native边界.md	1	Android 中 JNI 连接了哪两类代码？ART 在调用 native 方法
+06-JNI与Native.md	2	learning	a0aa18988c42620e	move	18-ART虚拟机/05-JNI与Native边界.md	2	Android JNI 静态注册和动态注册有什么区别？应该如何选择？**
+06-JNI与Native.md	3	learning	50876a99d3524907	move	18-ART虚拟机/05-JNI与Native边界.md	3	native 崩溃日志只有 pc 0x… libfoo.so 时，怎样定位源码行
+06-JNI与Native.md	4	learning	30a9c0c3dd517518	move	18-ART虚拟机/05-JNI与Native边界.md	4	JNI 中反复调用 GetStringUTFChars 或 GetByteArr
+06-JNI与Native.md	5	learning	c396e8bb77f6bfaa	move	18-ART虚拟机/05-JNI与Native边界.md	5	Android 的 @FastNative 和 @CriticalNative 
+06-JNI与Native.md	6	learning	856e3629418f1e39	move	18-ART虚拟机/05-JNI与Native边界.md	6	native 自建线程调用 FindClass 为什么可能找不到应用类？跨线程使
+06-JNI与Native.md	7	learning	218e1d318e96ddf2	move	18-ART虚拟机/05-JNI与Native边界.md	7	GetStringCritical 返回的指针能否保存到函数调用之外？criti
+06-JNI与Native.md	8	learning	d3adec97c83d9f7a	move	18-ART虚拟机/05-JNI与Native边界.md	8	Get<Type>ArrayElements 的三种 Release 模式有什么
+06-JNI与Native.md	9	done	274e7750215bab80	move	18-ART虚拟机/05-JNI与Native边界.md	9	Android 中 Native 代码、库和服务如何区分？**
+06-JNI与Native.md	10	learning	93dd534a1d4cd3c2	move	18-ART虚拟机/05-JNI与Native边界.md	10	ABI 是什么，与 API 有什么区别？**

@@ -126,7 +126,7 @@ cc_prebuilt_library_shared {
 4. **特权身份与分区对齐：**需要 `privileged` 级权限时设 `privileged: true`，并通过 `required` 关联一个 `prebuilt_etc` 模块（`sub_dir: "permissions"`）安装 `privapp-permissions-*.xml` 白名单。白名单必须与 APK 声明相同的分区属性（如同时设 `system_ext_specific: true`），跨分区白名单不生效。
 5. **优化开关：**`optimize.enabled` 控制 R8 压缩混淆，`dex_preopt.enabled` 控制构建期 DEX 预优化，两者相互独立。
 
-核对权限定义与白名单规则见 [权限系统](../01-系统架构/09-权限系统.md)。
+核对权限定义与白名单规则见 [权限系统](../01-系统架构/07-权限系统.md)。
 
 **Q9: [learning] android_library、java_library 与预编译 import 模块如何选型，可执行 JAR 如何运行？**
 

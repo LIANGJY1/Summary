@@ -1,6 +1,6 @@
 # 进程、启动与 ART
 
-系统服务依赖内核回收、调度与 Native 故障处理。底层机制见 [内存回收与功耗硬件](15-内存回收与功耗.md) 与 [内核调度与 CPU 频率](14-内核调度与频率.md)。ART profile 产物由[Baseline Profile 工具主题](../17-诊断与监控/08-交付与功耗测量.md)说明，native heap 采样与内存错误检测见[heapprofd](../17-诊断与监控/05-原生内存与符号化.md)和[内存诊断工具](../17-诊断与监控/05-原生内存与符号化.md)。
+系统服务依赖内核回收、调度与 Native 故障处理。底层机制见 [内存回收与功耗硬件](15-内存回收与功耗.md) 与 [内核调度与 CPU 频率](14-内核调度与频率.md)。ART 运行时机制总览见 [ART 运行时](../18-ART运行时/README.md)。ART profile 产物由[Baseline Profile 工具主题](../17-诊断与监控/08-交付与功耗测量.md)说明，native heap 采样与内存错误检测见[heapprofd](../17-诊断与监控/05-原生内存与符号化.md)和[内存诊断工具](../17-诊断与监控/05-原生内存与符号化.md)。
 
 **Q1: [learning] 并发 GC 时代 GC 还会拖慢启动吗，HeapTaskDaemon 在 Perfetto 里 Running 就等于在 GC 吗？**
 

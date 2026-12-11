@@ -105,7 +105,25 @@ JVM .class（4 条指令）                DEX（2 条指令，registers size 2�
 1. **指令集（静态格式）**：栈式指令（如 `iadd`）隐式操作栈顶、不带操作数编号；寄存器指令（如 `add-int v0, p0, p1`）必须显式携带寄存器编号。两者写入 `.class` 与 `.dex` 的二进制格式截然不同。
 2. **执行方式（运行策略）**：同一种栈式指令集（JVM）既可解释执行也可 JIT/AOT 编译执行；同一种寄存器指令集（ART）同样支持解释、JIT 与 AOT 混合执行。
 
-**Q12: [done] .dex 文件是什么？**
+**Q12: [learning] 五大方法调用指令如何区分静态绑定与动态派发？**
+
+字节码用五条调用指令把方法调用分成两类：`invokestatic` 与 `invokespecial` 的目标在编译期定死（静态绑定），`invokevirtual` 与 `invokeinterface` 在运行期查表确定实际目标（动态派发，多态的机制基础）；`invokedynamic` 在 JVM 上运行期动态引导，在 Android 上由 D8 构建期脱糖。
+
+1. **invokestatic**：静态方法，编译期确定目标，零虚表开销（工具类静态调用）。
+2. **invokespecial**：构造方法 `<init>`、`private`、`super` 方法，编译期确定——`private` 不可能被子类覆写，无需查表。
+3. **invokevirtual**：普通实例方法，运行期按对象实际类型查虚方法表（vtable）。正例：`ViewGroup.dispatchDraw()` 持基类 `View` 引用调 `draw()`，路由到各自定义 View 的实现；反事实：若全用静态绑定，自定义控件的多态体系直接失效。
+4. **invokeinterface**：接口方法，运行期查接口方法表（IMT），如 `Runnable.run()`、`OnClickListener.onClick()`。
+5. **invokedynamic**：Lambda/方法引用，JVM 靠运行期引导方法动态确定目标；DEX 指令集没有对应指令，D8 在构建期脱糖成普通类与方法调用。
+
+Android 侧的对应与实测：
+
+1. **DEX 指令族**：`invoke-virtual`/`invoke-super`/`invoke-direct`/`invoke-static`/`invoke-interface`（`art/libdexfile/dex/dex_instruction_list.h`:134-138）；`invokespecial` 的语义对应 `invoke-direct`，super 调用对应 `invoke-super`；另有 `invoke-polymorphic`/`invoke-custom`（:274-276）供方法句柄使用。vtable 与 IMT 内嵌在 `mirror::Class` 中（`art/runtime/mirror/class.h`、`art/runtime/imtable.h`）。
+2. **脱糖实测**（本机 d8，build-tools 35.0.0）：两个无状态 lambda 被脱糖为两个独立合成类（`$$ExternalSyntheticLambda0/1`），每个调用点都是 `new-instance`——D8 默认不做单例复用。
+3. **对照匿名内部类**：手写匿名内部类同样每处一个类，膨胀方法数，且隐式捕获外部实例（`this$0`）——捕获 Activity 即引发泄漏；无状态 lambda 脱糖后不捕获外部实例，这是它相对匿名内部类的关键收益。
+
+依据：《JVM 与 ART 虚拟机深度剖析》01 篇 §1.3；art/libdexfile/dex/dex_instruction_list.h:134-138、274-276；art/runtime/imtable.h、mirror/class.h；本机 d8/dexdump 实测。
+
+**Q13: [done] .dex 文件是什么？**
 
 .dex（Dalvik Executable）是面向 Android 运行时（Dalvik 与 ART）设计的二进制字节码格式，由构建工具将多个 .class 合并转换而成，直接打包在 APK 根目录（如 `classes.dex`）。
 
@@ -115,7 +133,7 @@ JVM .class（4 条指令）                DEX（2 条指令，registers size 2�
 4. **65536 方法数上限**：DEX 的 `invoke-virtual`、`invoke-static` 等调用指令（`35c`/`3rc` 格式）将目标方法索引（`method_idx`）固定为 16 位无符号整数（$2^{16} = 65536$，即 64K；字段与类型索引同理），源于早期移动设备为压缩包体与内存所做的位宽权衡。
 5. **MultiDex 拆分而非改 32 位**：16 位索引已固化在 DEX 指令格式中，改为 32 位会破坏旧系统向下兼容；超限时拆分为 `classes.dex`、`classes2.dex` 等多文件，每个文件独立享有 65536 索引空间（Android 5.0+ ART 原生支持加载多 DEX）。
 
-**Q13: [done] Android 为什么用 .dex 替代 .class？**
+**Q14: [done] Android 为什么用 .dex 替代 .class？**
 
 .dex 针对移动设备解决了 .class 常量池冗余与栈式指令过多两大瓶颈，使 APK 更小、内存映射更省、执行更省电。
 
@@ -123,21 +141,21 @@ JVM .class（4 条指令）                DEX（2 条指令，registers size 2�
 2. **降低执行开销**：虚拟寄存器指令集大幅减少出入栈指令与内存读写，契合移动端 ARM 处理器特性。
 3. **统一平台无关分发**：Java 与 Kotlin 均统一转为 .dex 打入 APK，设备端再按本机架构编译优化。
 
-**Q14: [done] D8 是什么，与 R8、dx 有何关系？**
+**Q15: [done] D8 是什么，与 R8、dx 有何关系？**
 
 D8 是 Android 默认的 .dex 编译器，负责将 .class 转换为 .dex；R8 在 D8 之上叠加代码裁剪、优化与混淆，是 AGP Release 构建的默认工具；dx 是已被 D8 取代的早期工具。
 
 1. **D8 三项职责**：多类合并与常量池全局去重、栈式字节码转虚拟寄存器字节码、Java 8+ 语法脱糖。
 2. **R8 增量能力**：在完成 dexing 的同时执行 Tree Shaking（删除无用类与方法）、方法内联优化与类名/成员重命名混淆。
 
-**Q15: [learning] 语法脱糖（Desugaring）是什么？**
+**Q16: [learning] 语法脱糖（Desugaring）是什么？**
 
 脱糖是 D8/R8 在构建期把高版本语言语法糖翻译为低版本 ART 也能直接执行的常规字节码的过程。
 
 1. **核心动因**：标准 JVM 用 `invokedynamic` 指令在运行期动态支持 Lambda 表达式与方法引用，但 DEX 指令集及旧版 Android 系统并不原生支持这些特性。
 2. **转换方式**：构建期将 Lambda、方法引用、接口 `default`/`static` 方法等改写为普通的合成类与静态方法调用写入 .dex，使应用无需升级目标设备的系统版本即可使用新语法。
 
-**Q16: [done] AOT 与 JIT 编译是什么？**
+**Q17: [done] AOT 与 JIT 编译是什么？**
 
 AOT（Ahead-Of-Time）是在程序运行前把字节码提前编译为本机机器码并落盘；JIT（Just-In-Time）是在程序运行期监控热点方法并即时编译进内存。
 
@@ -145,7 +163,7 @@ AOT（Ahead-Of-Time）是在程序运行前把字节码提前编译为本机机�
 2. **JIT 权衡**：安装零编译耗时、不额外占磁盘，但每次冷启动需重新解释预热并消耗运行期 CPU 与电量。
 3. **ART 演进方向**：Android 7.0 起采用“解释 + JIT 热点采样 + 空闲后台 AOT”混合模式，兼顾安装速度、存储占用与峰值性能。
 
-**Q17: [done] dex2oat 是什么，为什么需要 .vdex 和 .odex 两个文件？**
+**Q18: [done] dex2oat 是什么，为什么需要 .vdex 和 .odex 两个文件？**
 
 dex2oat 是 ART 的设备端 AOT 编译器，基于 APK 里的 .dex 派生生成 .vdex 与 .odex 两个本地缓存文件（原始 .dex 仍保留在 APK 中作为真源），避免每次启动 App 都重复“解压 → 安全校验 → 慢速解释”。拆成两个文件，是因为**“安全校验结果”和“本机机器码”的失效频率不同**。
 
@@ -164,7 +182,7 @@ dex2oat 是 ART 的设备端 AOT 编译器，基于 APK 里的 .dex 派生生成
 
 依据：art/dex2oat/dex2oat.cc。
 
-**Q18: [done] boot.art 与 boot.oat 是什么，如何生成和使用？**
+**Q19: [done] boot.art 与 boot.oat 是什么，如何生成和使用？**
 
 boot.art 是核心系统类（`java.*`、`android.*`）预初始化后的“堆内存对象快照”，boot.oat 是这些系统类方法对应的 AOT 原生机器码；两者成对配合，让全机进程启动时“零解析、零编译、共享一份物理内存”地直接使用系统类。
 
@@ -186,7 +204,7 @@ boot.art 是核心系统类（`java.*`、`android.*`）预初始化后的“堆�
 
 实测（Android 13 模拟器）：位于 `/system/framework/<abi>/boot*.art` 与 `boot*.oat`，`/proc/<pid>/maps` 中 `system_server` 与 `SystemUI` 共享同虚拟地址的 `boot.oat` 只读可执行映射，`boot.art` 经重定位后挂载为镜像内存区。
 
-**Q19: [done] Android 编译管线依次产出哪五类产物？**
+**Q20: [done] Android 编译管线依次产出哪五类产物？**
 
 Android 代码依次经过“开发机构建期（平台无关）→ 设备端编译期（绑定本机 ISA 与 boot image）”两段管线，形成完整的五类产物链：
 

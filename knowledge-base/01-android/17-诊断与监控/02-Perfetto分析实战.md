@@ -261,7 +261,15 @@ Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q15 -->
 
-**Q18: [learning] D 状态能证明磁盘 I/O 慢吗？**
+**Q18: [learning] Perfetto 里 ART 的 GC/JIT 线程轨道怎么读？**
+
+ART 的后台维护线程在 Perfetto 里各有专属轨道，slice 语义不同：HeapTaskDaemon 的每个 slice 是一次 GC 任务，Jit thread pool 的长 slice 才是在编译热点方法。
+
+1. **HeapTaskDaemon**：线程上每个 slice 是一次 GC 任务，slice 密集 = 频繁 GC/内存抖动。
+2. **Jit thread pool**：空闲时长期睡在任务队列是正常态，长 slice 才是在编译热点方法。
+3. **因果纪律**：判“GC 导致掉帧”要看 GC slice 与主线程 SuspendAll/慢帧是否重叠。时间相近本身不能证明因果。
+
+**Q19: [learning] D 状态能证明磁盘 I/O 慢吗？**
 
 不能。`TASK_UNINTERRUPTIBLE` 只说明等待条件不会被普通信号打断，来源覆盖块 I/O、swap、内存回收、页迁移、驱动等待和内核同步路径。磁盘 I/O 只是常见来源之一。没有进一步证据时应写“Uninterruptible Sleep，原因未由本次 trace 识别”。
 
@@ -272,7 +280,7 @@ Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q17 -->
 
-**Q19: [learning] 长时间 Running 能说明什么？中断时间归属谁？**
+**Q20: [learning] 长时间 Running 能说明什么？中断时间归属谁？**
 
 Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户态执行，也可能在系统调用或异常处理的内核态执行。HardIRQ 会暂停当前任务但不一定发生 `sched_switch`，中断返回路径上执行的 SoftIRQ 同样不切换任务——这些时间都计入外层线程的 Running 区间。把整段 Running 都算成应用函数时间会系统性高估应用开销。
 
@@ -286,7 +294,7 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q18 -->
 
-**Q20: [learning] Runnable 变长能证明调度器选错了吗？**
+**Q21: [learning] Runnable 变长能证明调度器选错了吗？**
 
 不是。Runnable（`R`/`R+`）只证明线程具备运行条件却未上 CPU，候选原因要按约束来源排查：
 
@@ -299,7 +307,7 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q19 -->
 
-**Q21: [learning] 主线程长时间 Sleeping 时如何追查唤醒源？**
+**Q22: [learning] 主线程长时间 Sleeping 时如何追查唤醒源？**
 
 `S` 是可中断睡眠，常见于 Looper 的 `epoll_wait()`、futex/条件变量、同步 Binder 等回复和定时器。空闲线程长期 Sleeping 是健康的；需要分析的是业务 slice 或帧窗口内的长 `S`。按因果路径追查：
 
@@ -317,7 +325,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q20 -->
 
-**Q22: [learning] 如何结合业务窗口解释线程状态与 ANR？**
+**Q23: [learning] 如何结合业务窗口解释线程状态与 ANR？**
 
 整条线程生命周期的状态占比会被 Looper 的正常睡眠主导，对一次掉帧或一次启动没有解释力。可靠的统计是把状态裁进边界明确的业务区间——由应用写入的自定义 trace 标记（如 `cold_start`）或 FrameTimeline 帧窗口。
 
@@ -332,7 +340,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q33 -->
 
-**Q23: [learning] Binder 调用耗时长时如何区分服务端执行与客户端调度等待？**
+**Q24: [learning] Binder 调用耗时长时如何区分服务端执行与客户端调度等待？**
 
 用 `android.binder` 标准库的两张表拆解（工具侧材料口径）。`android_binder_txns` 配对客户端事务与服务端 reply。同步与 oneway 必须按 `is_sync` 分组——异步事务没有同步等待关系，`client_dur` 语义不同，两组数不能合成一个延迟分布。`android_sync_binder_thread_state_by_txn` 已对同步事务两端区间分别做 `SPAN_JOIN`，按 `thread_state_type` 区分：`binder_txn` 是客户端区间，`binder_reply` 是服务端区间。
 
@@ -344,7 +352,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q36 -->
 
-**Q24: [learning] 如何拼合 doFrame、FrameTimeline、锁与调度证据？**
+**Q25: [learning] 如何拼合 doFrame、FrameTimeline、锁与调度证据？**
 
 先定位对象再用区间求交。用 `android.frames.timeline` 的 `android_frames` 取得帧窗口、`doFrame` slice 与 UI/RenderThread 的 `utid`，`android_frames_overrun` 给出 deadline 超额（正值为超期，负值为余量）。`actual_frame_timeline_count`、`draw_frame_count` 等完整性列异常说明时间线关联失败，自动化统计要保留这些列。
 
@@ -358,7 +366,7 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q4 -->
 
-**Q25: [learning] 火焰图的 cumulative、self 与宽度分别表示什么？**
+**Q26: [learning] 火焰图的 cumulative、self 与宽度分别表示什么？**
 
 不能当执行时长。火焰图横向宽度是当前所选指标的聚合值：周期性 `linux.perf` 样本常见是样本数，pprof 可能是 CPU 纳秒或分配字节，Collapsed Stack 是行尾计数。单次持续时间需要 `slice.dur`、方法跟踪或其他区间证据。两个值的含义：
 
@@ -371,7 +379,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q6 -->
 
-**Q26: [learning] 分析 trace 时如何区分已验证事实与假设？**
+**Q27: [learning] 分析 trace 时如何区分已验证事实与假设？**
 
 因为可复查性要求每条结论都能由保存的命令重新执行，而口头判断（“主线程卡在 Binder”“GPU 阻塞”）无法重放。scratchpad 是调查过程中的工作记录，文件名为 trace 文件名追加 `_analysis.md`。trace 目录只读或由外部系统管理时放入获准的工作目录，并记录 trace 散列值与权限受控存储中的文件标识。三张表各有硬约束：
 
@@ -383,7 +391,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q8 -->
 
-**Q27: [learning] 如何用 thread_state 诊断长 slice？**
+**Q28: [learning] 如何用 thread_state 诊断长 slice？**
 
 不等。`dur` 是 wall time（经过时间），可能覆盖 CPU 执行，也可能覆盖调度等待、Binder、锁、futex 或 I/O。判断顺序五步：
 
@@ -397,7 +405,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q9 -->
 
-**Q28: [learning] 开放式 trace 调查如何组织并确定停止条件？**
+**Q29: [learning] 开放式 trace 调查如何组织并确定停止条件？**
 
 六类方向按触发条件选入，避免无边界的全量扫描（每类都是“先查什么、再查什么、常见误判是什么”）：
 
@@ -428,7 +436,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 ## 第四章 调频与图形缓冲案例
 
-**Q29: [learning] 冷启动 Running 在低频 CPU 上能证明 governor 响应慢吗？**
+**Q30: [learning] 冷启动 Running 在低频 CPU 上能证明 governor 响应慢吗？**
 
 不能，低频 Running 只支持“调频响应晚于该段工作”这一假设，归因前要逐项排除替代解释：
 
@@ -442,7 +450,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q14 -->
 
-**Q30: [learning] 连续渲染与后台批处理的频率分析关注点有何不同？**
+**Q31: [learning] 连续渲染与后台批处理的频率分析关注点有何不同？**
 
 渲染负载按帧切窗、盯相位关系：滑动、动画和游戏的帧循环有重复节奏，应分别观察 UI 线程、RenderThread、GPU 提交线程与 SurfaceFlinger。频率升降总是落后于负载相位可能带来周期性波动，但线程迁往不同 capacity CPU、Runnable 排队或 GPU fence 等待也会产生相似现象。频率高不保证帧按期完成，频率低也不必然异常——帧内工作量少时低频正是能效目标。判断依据是相同设备、相同温度、相同 workload 下的帧时序与频率变化对照。
 
@@ -452,7 +460,7 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q16 -->
 
-**Q31: [learning] 如何筛选 Buffer Stuffing 候选帧？**
+**Q32: [learning] 如何筛选 Buffer Stuffing 候选帧？**
 
 `actual_frame_timeline_slice` 是 Trace Processor 的内置表（无需 INCLUDE 标准库，按材料核对的 v57.2 口径），按 `jank_type` 筛选并保留身份字段：
 
@@ -479,7 +487,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q17 -->
 
-**Q32: [learning] QueuedBuffer、BufferTX 与队列长度分别代表什么？**
+**Q33: [learning] QueuedBuffer、BufferTX 与队列长度分别代表什么？**
 
 三者分属三层，不能当同一个队列长度读：
 
@@ -491,7 +499,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q18 -->
 
-**Q33: [learning] 如何组合证据定位 BufferQueue 背压？**
+**Q34: [learning] 如何组合证据定位 BufferQueue 背压？**
 
 背压是“下游消费不及使 Producer 拿不到 slot”的因果结论，单一信号只证明积压存在、不证明因果方向。需要同一 layer 上的成组证据在同一时间线吻合——FrameTimeline 的 Buffer Stuffing 分类、BLAST 计数器高位、Producer 等待 slice，以及可解释的 acquire、latch、present、release 时序。四类容易混淆的等待：
 
@@ -504,7 +512,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q19 -->
 
-**Q34: [learning] 多 Surface 阻塞分析为何要先还原队列拓扑？**
+**Q35: [learning] 多 Surface 阻塞分析为何要先还原队列拓扑？**
 
 因为不同出图路径的 Producer、Consumer 与队列互不相同，跨队列拼接事件会把“同时发生”写成“因果”。按路径区分：
 
@@ -518,7 +526,7 @@ SQL 侧的核对方法：把 Producer 等待 slice（`dequeueBuffer`、`waitForB
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q29 -->
 
-**Q35: [learning] Android 13 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？**
+**Q36: [learning] Android 13 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？**
 
 API 33 即 Android 13（按 AAOS13 源码核对），提供 `postVsyncCallback(VsyncCallback)` 一次性回调：下一帧执行后即移除，连续观测要再次注册并控制日志与分配成本。回调在 `Choreographer` 绑定的 Looper 线程执行。公开方法：`FrameData.getFrameTimeNanos()`、`getFrameTimelines()`（按时间排序的候选数组）与 `getPreferredFrameTimeline()`（平台选中项）。`FrameTimeline.getVsyncId()`（与 HWUI、SF trace 关联的 VSYNC id）、`getExpectedPresentationTimeNanos()` 与 `getDeadlineNanos()`，后两者使用 `System.nanoTime()` 时基（本地核对 javadoc 与实现）。
 

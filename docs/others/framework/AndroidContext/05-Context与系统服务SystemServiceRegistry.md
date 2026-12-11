@@ -1,44 +1,91 @@
-# Context 与系统服务：SystemServiceRegistry
+# Context 与系统服务：`SystemServiceRegistry` 架构与缓存机制
 
-# 1. 调用链总览
+## 1. 是什么：`getSystemService()` 的双层路由与三类 Fetcher
 
-`getSystemService` 的完整调用链如下：
+`Context.getSystemService(String name)` 与泛型重载 `getSystemService(Class<T> serviceClass)`（`core/java/android/content/Context.java`:4279-4285）是应用访问 Android 系统服务（如 `WindowManager`、`LayoutInflater`、`ActivityManager`、`NotificationManager` 等）的统一入口。
 
-```text
-Context.getSystemService(Class) → 映射到服务名
-  → Context.getSystemService(String)（抽象契约）
-    → ContextImpl.getSystemService(String)（StrictMode 视觉上下文校验 + 转发）
-      → SystemServiceRegistry.getSystemService(ContextImpl, String)（查表）
-        → ServiceFetcher.getService(ContextImpl)（取实例）
-          → CachedServiceFetcher：按 ContextImpl 槽位缓存 + 并发状态机控制
-          → StaticServiceFetcher：进程级单例
-            → createService(ContextImpl)（延迟初始化）
+底层由包级静态注册表 `SystemServiceRegistry`（`core/java/android/app/SystemServiceRegistry.java`:263-289）与每个 `ContextImpl` 内部的缓存数组 `mServiceCache` 协同完成：
+
+```mermaid
+flowchart LR
+    Call["context.getSystemService(Class / String)"] --> Guard["ContextImpl.getSystemService<br/>校验 WINDOW_SERVICE 与 isUiContext()"]
+    Guard --> Reg["SystemServiceRegistry.getSystemService<br/>查 SYSTEM_SERVICE_FETCHERS"]
+    Reg --> F1["CachedServiceFetcher<br/>按 mCacheIndex 存入 ctx.mServiceCache"]
+    Reg --> F2["StaticServiceFetcher<br/>进程级静态单例 sCachedInstance"]
+    Reg --> F3["StaticApplicationContextServiceFetcher<br/>自动解包并传入 ApplicationContext"]
 ```
 
-按 `Class` 获取的泛型版本为 `Context` 基类非抽象方法，先经 `getSystemServiceName(Class)` 映射为服务名再委托字符串版本，确保子类覆写 `getSystemService(String)` 生效（`core/java/android/content/Context.java`:4279-4285）：
+| 策略类 | 缓存作用域 | 典型服务 | 传入 `createService()` 的参数 |
+|---|---|---|---|
+| `CachedServiceFetcher` | **Context 级**（`ctx.mServiceCache[mCacheIndex]`） | `WindowManager`、`LayoutInflater`、`AudioManager` | 当前 `ContextImpl`（含独立主题/Display/Token） |
+| `StaticServiceFetcher` | **进程级**（Fetcher 自身字段） | `ActivityManager`、`AlarmManager`、`ConnectivityManager`（部分） | 无 `Context` 参数（纯全局 Binder 封装） |
+| `StaticApplicationContextServiceFetcher` | **进程级**（Fetcher 自身字段） | 需 `Context` 但必须进程唯一的服务 | 自动降级为 `ctx.getApplicationContext()` |
+
+---
+
+## 2. 为什么这样设计
+
+### 2.1 为什么用下标数组 `mServiceCache[]` 而不是每个 `ContextImpl` 维护一个 `HashMap`
+
+一个应用进程中会频繁创建大量 `Activity` 与包装 `Context`，而系统注册的服务多达上百个：
+- 若每个 `ContextImpl` 都持有一个 `HashMap<String, Object>`，不仅会产生大量 `Entry` 对象与哈希冲突开销，还会增加内存碎片。
+- `SystemServiceRegistry` 在类加载（`static {}` 块）时为每个 `CachedServiceFetcher` 分配一个全局递增的整型下标 `mCacheIndex = sServiceCacheSize++`（`core/java/android/app/SystemServiceRegistry.java`:2202-2213）。每个 `ContextImpl` 只需分配定长数组 `Object[] mServiceCache` 与 `int[] mServiceInitializationStateArray`（`core/java/android/app/ContextImpl.java`:378-380），即可实现 **$O(1)$ 随机访问且零哈希开销**的懒加载缓存。
+
+### 2.2 为什么 `CachedServiceFetcher.getService()` 必须在无锁状态下调用 `createService()`
+
+很多系统服务的初始化存在**嵌套依赖**（例如服务 A 的 `createService(ctx)` 内部又调用了 `ctx.getSystemService(B)`）。
+- 如果在持有 `synchronized (cache)` 锁期间直接调用 `createService(ctx)`，一旦服务 A 与服务 B 在不同线程交叉初始化，或者服务内部跨线程同步等待主线程，就会直接引发死锁或严重锁竞争。
+- 因此 `SystemServiceRegistry` 采用**四态状态机 + 锁外初始化**（`STATE_UNINITIALIZED` → `STATE_INITIALIZING` → `STATE_READY` / `STATE_NOT_FOUND`）：首个线程在锁内抢占初始化权后立即**释放 `cache` 锁**再执行 `createService(ctx)`，其余并发线程通过 `cache.wait()` 挂起等待 `notifyAll()`。
+
+### 2.3 为什么必须区分 `mContextType` 并在非 UI Context 获取 `WINDOW_SERVICE` 时告警
+
+`WindowManager`、`LayoutInflater`、`WallpaperManager` 等可视化服务强依赖屏幕显示区域（`Display`）、窗口边界（`Bounds`）与窗口令牌（`IBinder mToken`）。
+- `Application` 与 `Service` 的 `mContextType` 为 `CONTEXT_TYPE_NON_UI`，既没有绑定的屏幕视觉区域，也没有合法的窗口令牌。若使用它们获取 `WindowManager`，在多屏/分屏/折叠屏设备上会拿到错误的屏幕指标，甚至导致弹窗 `BadTokenException`。
+- Android 11+ 在 `ContextImpl.getSystemService(String)`（`core/java/android/app/ContextImpl.java`:2428-2445）中加入了严格校验：当开启 `StrictMode` 的 `vmIncorrectContextUseEnabled` 时，从非 UI Context 获取 `WINDOW_SERVICE` 会触发 `StrictMode.onIncorrectContextUsed` 与错误日志。
+
+---
+
+## 3. 实现原理与核心源码
+
+### 3.1 `getSystemService(Class)` 的二次路由与类型安全校验
+
+`Context.getSystemService(Class<T>)` 并非直接查找服务实例，而是先反查服务名，再走字符串入口并做类型强转：
 
 ```java
-public final @Nullable <T> T getSystemService(@NonNull Class<T> serviceClass) {
+// core/java/android/content/Context.java:4279-4285
+public final <T> T getSystemService(@NonNull Class<T> serviceClass) {
+    // Throw away the result if we don't have a valid service name.
     String serviceName = getSystemServiceName(serviceClass);
-    return serviceName != null ? (T)getSystemService(serviceName) : null;
+    return serviceName != null ? (T) getSystemService(serviceName) : null;
 }
 ```
 
-# 2. 五档 `CONTEXT_TYPE` 与 `WINDOW_SERVICE` 上下文校验
+### 3.2 `ContextImpl` 的 5 档上下文分类与 `StrictMode` 拦截
 
-`ContextImpl` 通过 `mContextType` 将上下文划分为五个等级（`core/java/android/app/ContextImpl.java`:314、320、325、330、338）：
-
-| 常量 | 值 | 语义边界 | `isUiContext()` |
-| --- | --- | --- | --- |
-| `CONTEXT_TYPE_NON_UI` | `0` | 非 UI 上下文（如 `Application`、`Service`），不关联 `Display` | `false` |
-| `CONTEXT_TYPE_DISPLAY_CONTEXT` | `1` | 关联指定 `Display`，但不接收动态配置变更 | `false` |
-| `CONTEXT_TYPE_ACTIVITY` | `2` | `Activity` 及其派生上下文 | `true` |
-| `CONTEXT_TYPE_WINDOW_CONTEXT` | `3` | `WindowContext` 及其派生上下文 | `true` |
-| `CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI` | `4` | 系统上下文或 `SystemUI` 上下文 | `true` |
-
-`isUiContext()` 的判定实现（`core/java/android/app/ContextImpl.java`:2458-2471）：
+`ContextImpl` 定义了 5 种上下文类型（`core/java/android/app/ContextImpl.java`:314, 320, 325, 330, 338），其中只有前 3 类在 `isUiContext()` 中返回 `true`：
 
 ```java
+// core/java/android/app/ContextImpl.java:2428-2445
+@Override
+public Object getSystemService(String name) {
+    if (vmIncorrectContextUseEnabled()) {
+        if (WINDOW_SERVICE.equals(name) && !isUiContext()) {
+            final String errorMessage = "Tried to access visual service "
+                    + SystemServiceRegistry.getSystemServiceClassName(name)
+                    + " from a non-visual Context:" + getOuterContext();
+            // ...
+            final Exception exception = new IllegalAccessException(errorMessage);
+            StrictMode.onIncorrectContextUsed(message, exception);
+            Log.e(TAG, errorMessage + " " + message, exception);
+        }
+    }
+    return SystemServiceRegistry.getSystemService(this, name);
+}
+```
+
+```java
+// core/java/android/app/ContextImpl.java:2458-2471
+@Override
 public boolean isUiContext() {
     switch (mContextType) {
         case CONTEXT_TYPE_ACTIVITY:
@@ -55,210 +102,42 @@ public boolean isUiContext() {
 }
 ```
 
-`ContextImpl.getSystemService(String)` 在转发前执行视觉上下文校验：
+注意：`CONTEXT_TYPE_DISPLAY_CONTEXT`（通过 `createDisplayContext()` 创建）虽然绑定了特定 `Display`，但没有窗口管理能力与 `WindowToken`，因此 `isUiContext()` 依然返回 `false`。若需在 `Service` 中弹窗，必须使用 `createWindowContext()`（`CONTEXT_TYPE_WINDOW_CONTEXT`）。
+
+### 3.3 `SystemServiceRegistry` 的三张静态映射与模块扩展
+
+`SystemServiceRegistry` 内部维护三张只读 `ArrayMap`（类加载完成后不再修改）：
+
+- `SYSTEM_SERVICE_NAMES` (`Map<Class<?>, String>`)：支持 `getSystemService(Class)` 的类名反查。
+- `SYSTEM_SERVICE_FETCHERS` (`Map<String, ServiceFetcher<?>>`)：按服务名索引对应的创建工厂。
+- `SYSTEM_SERVICE_CLASS_NAMES` (`Map<String, String>`)：用于错误提示与调试输出。
+
+在 `static {}` 静态初始化块（`core/java/android/app/SystemServiceRegistry.java`:294-303）中通过 `registerService()` 完成上百个系统服务的注册，并在末尾通过模块化钩子（`:2068-2086`）注册 APEX/Mainline 独立模块服务（如 `MediaFrameworkPlatformInitializer`、`StatsFrameworkInitializer` 等）。
+
+### 3.4 `CachedServiceFetcher` 无锁并发初始化状态机
+
+`CachedServiceFetcher.getService(ContextImpl ctx)` 是整个服务获取体系并发控制最精密的部分：
 
 ```java
-@Override
-public Object getSystemService(String name) {
-    if (vmIncorrectContextUseEnabled()) {
-        // Check incorrect Context usage.
-        if (WINDOW_SERVICE.equals(name) && !isUiContext()) {
-            final String errorMessage = "Tried to access visual service "
-                    + SystemServiceRegistry.getSystemServiceClassName(name)
-                    + " from a non-visual Context:" + getOuterContext();
-            final String message = "WindowManager should be accessed from Activity or other "
-                    + "visual Context. Use an Activity or a Context created with "
-                    + "Context#createWindowContext(int, Bundle), which are adjusted to "
-                    + "the configuration and visual bounds of an area on screen.";
-            final Exception exception = new IllegalAccessException(errorMessage);
-            StrictMode.onIncorrectContextUsed(message, exception);
-            Log.e(TAG, errorMessage + " " + message, exception);
-        }
-    }
-    return SystemServiceRegistry.getSystemService(this, name);
-}
-```
-
-`core/java/android/app/ContextImpl.java`:2428-2445。
-
-`vmIncorrectContextUseEnabled()` 是 StrictMode VM 策略开关。启用后，从非 UI 上下文获取 `WINDOW_SERVICE` 会触发 StrictMode 违规回调并输出错误日志，但不会阻断对象返回，属于运行期诊断校验。检查完成后转发至 `SystemServiceRegistry.getSystemService(this, name)`。
-
-# 3. SystemServiceRegistry：三张表
-
-## 3.1 表结构
-
-```java
-public final class SystemServiceRegistry {
-    ...
-    // Service registry information.
-    // This information is never changed once static initialization has completed.
-    private static final Map<Class<?>, String> SYSTEM_SERVICE_NAMES =
-            new ArrayMap<Class<?>, String>();
-    private static final Map<String, ServiceFetcher<?>> SYSTEM_SERVICE_FETCHERS =
-            new ArrayMap<String, ServiceFetcher<?>>();
-    private static final Map<String, String> SYSTEM_SERVICE_CLASS_NAMES = new ArrayMap<>();
-
-    private static int sServiceCacheSize;
-
-    private static volatile boolean sInitializing;
-
-    // Not instantiable.
-    private SystemServiceRegistry() { }
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:263-289。
-
-三张表各司一职。SYSTEM_SERVICE_NAMES：Class → 服务名，供 getSystemService(Class) 反查名字。SYSTEM_SERVICE_FETCHERS：服务名 → ServiceFetcher 工厂，供 getSystemService(String) 取实例。SYSTEM_SERVICE_CLASS_NAMES：服务名 → 类简名，供诊断日志用。注释 This information is never changed once static initialization has completed：静态初始化完成后不再变化，运行期只读。
-
-sServiceCacheSize：缓存槽位计数器，每个 CachedServiceFetcher 注册时领一个递增下标。私有构造器封死实例化：纯静态工具类。
-
-## 3.2 注册：static 块一次性登记
-
-```java
-static {
-    //CHECKSTYLE:OFF IndentationCheck
-    registerService(Context.ACCESSIBILITY_SERVICE, AccessibilityManager.class,
-            new CachedServiceFetcher<AccessibilityManager>() {
-        @Override
-        public AccessibilityManager createService(ContextImpl ctx) {
-            return AccessibilityManager.getInstance(ctx);
-        }});
-    ...
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:294-303。
-
-类加载时 static 块执行，上百个 registerService 调用一次性登记全部服务（其中 CachedServiceFetcher 127 个、StaticServiceFetcher 9 个，另有模块扩展入口经 registerStaticService/registerContextAwareService 间接注册）。注册的是怎么造（fetcher 工厂），而非服务本体。服务实例在首次 getSystemService 时才创建。
-
-registerService 写三张表：
-
-```java
-private static <T> void registerService(@NonNull String serviceName,
-        @NonNull Class<T> serviceClass, @NonNull ServiceFetcher<T> serviceFetcher) {
-    SYSTEM_SERVICE_NAMES.put(serviceClass, serviceName);
-    SYSTEM_SERVICE_FETCHERS.put(serviceName, serviceFetcher);
-    SYSTEM_SERVICE_CLASS_NAMES.put(serviceName, serviceClass.getSimpleName());
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:1937-1942。
-
-一次登记三向可查。
-
-## 3.3 查表主入口
-
-```java
-public static Object getSystemService(ContextImpl ctx, String name) {
-    if (name == null) {
-        return null;
-    }
-    final ServiceFetcher<?> fetcher = SYSTEM_SERVICE_FETCHERS.get(name);
-    if (fetcher == null) {
-        if (sEnableServiceNotFoundWtf) {
-            Slog.wtf(TAG, "Unknown manager requested: " + name);
-        }
-        return null;
-    }
-
-    final Object ret = fetcher.getService(ctx);
-    if (sEnableServiceNotFoundWtf && ret == null) {
-        // Some services do return null in certain situations, so don't do WTF for them.
-        switch (name) {
-            case Context.CONTENT_CAPTURE_MANAGER_SERVICE:
-            case Context.APP_PREDICTION_SERVICE:
-            case Context.INCREMENTAL_SERVICE:
-            case Context.ETHERNET_SERVICE:
-                return null;
-        }
-        Slog.wtf(TAG, "Manager wrapper not available: " + name);
-        return null;
-    }
-    return ret;
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:1885-1911。
-
-name 为 null 返回 null。查 SYSTEM_SERVICE_FETCHERS 取 fetcher，未知名返回 null（开关开启时记 wtf）。fetcher.getService(ctx) 取实例。ret 为 null 时，白名单服务（CONTENT_CAPTURE_MANAGER_SERVICE 等四个）允许空结果不记 wtf，其余记 wtf。白名单存在的原因：这些服务在特定设备或配置下确实不可用，空结果是正常状态而非错误。
-
-# 4. CachedServiceFetcher：按上下文缓存
-
-## 4.1 槽位分配
-
-```java
-static abstract class CachedServiceFetcher<T> implements ServiceFetcher<T> {
-    private final int mCacheIndex;
-
-    CachedServiceFetcher() {
-        // Note this class must be instantiated only by the static initializer of the
-        // outer class (SystemServiceRegistry), which already does the synchronization,
-        // so bare access to sServiceCacheSize is okay here.
-        mCacheIndex = sServiceCacheSize++;
-    }
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:2202-2213。
-
-构造即领全局递增槽位号 mCacheIndex。登记顺序定缓存下标，全进程一致。注释说明为什么免锁：只在 static 初始化器里实例化，类加载机制已保证同步。
-
-ContextImpl 构造时按槽位总数开缓存数组：
-
-```java
-// The system service cache for the system services that are cached per-ContextImpl.
-@UnsupportedAppUsage
-final Object[] mServiceCache = SystemServiceRegistry.createServiceCache();
-```
-
-`core/java/android/app/ContextImpl.java`:378-380。
-
-```java
-public static Object[] createServiceCache() {
-    return new Object[sServiceCacheSize];
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:1874-1876。
-
-每个 ContextImpl 各持一份 Object 数组，长度等于 CachedServiceFetcher 的注册总数。按下标存取，O(1) 查缓存。
-
-## 4.2 并发状态机控制：getService
-
-```java
-@Override
-@SuppressWarnings("unchecked")
+// core/java/android/app/SystemServiceRegistry.java:2220-2281
 public final T getService(ContextImpl ctx) {
     final Object[] cache = ctx.mServiceCache;
     final int[] gates = ctx.mServiceInitializationStateArray;
     boolean interrupted = false;
 
     T ret = null;
-
     for (;;) {
         boolean doInitialize = false;
         synchronized (cache) {
-            // Return it if we already have a cached instance.
             T service = (T) cache[mCacheIndex];
             if (service != null) {
                 ret = service;
-                break; // exit the for (;;)
+                break;
             }
-
-            // If we get here, there's no cached instance.
-
-            // Grr... if gate is STATE_READY, then this means we initialized the service
-            // once but someone cleared it.
-            // We start over from STATE_UNINITIALIZED.
-            // Similarly, if the previous attempt returned null, we'll retry again.
             if (gates[mCacheIndex] == ContextImpl.STATE_READY
                     || gates[mCacheIndex] == ContextImpl.STATE_NOT_FOUND) {
                 gates[mCacheIndex] = ContextImpl.STATE_UNINITIALIZED;
             }
-
-            // It's possible for multiple threads to get here at the same time, so
-            // use the "gate" to make sure only the first thread will call createService().
-
-            // At this point, the gate must be either UNINITIALIZED or INITIALIZING.
             if (gates[mCacheIndex] == ContextImpl.STATE_UNINITIALIZED) {
                 doInitialize = true;
                 gates[mCacheIndex] = ContextImpl.STATE_INITIALIZING;
@@ -266,19 +145,14 @@ public final T getService(ContextImpl ctx) {
         }
 
         if (doInitialize) {
-            // Only the first thread gets here.
-
             T service = null;
             @ServiceInitializationState int newState = ContextImpl.STATE_NOT_FOUND;
             try {
-                // This thread is the first one to get here. Instantiate the service
-                // *without* the cache lock held.
+                // 关键：在不持有 cache 锁的状态下执行 createService(ctx)
                 service = createService(ctx);
                 newState = ContextImpl.STATE_READY;
-
             } catch (ServiceNotFoundException e) {
                 onServiceNotFound(e);
-
             } finally {
                 synchronized (cache) {
                     cache[mCacheIndex] = service;
@@ -287,293 +161,33 @@ public final T getService(ContextImpl ctx) {
                 }
             }
             ret = service;
-            break; // exit the for (;;)
+            break;
         }
-        // The other threads will wait for the first thread to call notifyAll(),
-        // and go back to the top and retry.
-        synchronized (cache) {
-            // Repeat until the state becomes STATE_READY or STATE_NOT_FOUND.
-            // We can't respond to interrupts here; just like we can't in the "doInitialize"
-            // path, so we remember the interrupt state here and re-interrupt later.
-            while (gates[mCacheIndex] < ContextImpl.STATE_READY) {
-                try {
-                    // Clear the interrupt state.
-                    interrupted |= Thread.interrupted();
-                    cache.wait();
-                } catch (InterruptedException e) {
-                    // This shouldn't normally happen, but if someone interrupts the
-                    // thread, it will.
-                    Slog.w(TAG, "getService() interrupted");
-                    interrupted = true;
-                }
-            }
-        }
+        // 其他并发线程进入 synchronized (cache) 等待 cache.wait()，并暂存中断标志
+        // ...
     }
-    ...
     return ret;
 }
 ```
 
-`core/java/android/app/SystemServiceRegistry.java`:2215-2306。
-
-锁内查缓存：cache[mCacheIndex] 非 null 直接返回，热路径一次 synchronized 即完成。
-
-状态重置：gates 为 STATE_READY 或 STATE_NOT_FOUND 但缓存为 null，说明实例曾被清除或上次创建失败，重置为 STATE_UNINITIALIZED 允许重试。
-
-首线程选举：gates 为 STATE_UNINITIALIZED 时，当前线程置 doInitialize = true 并把状态改为 STATE_INITIALIZING。锁保证只有一个线程能走到这里。
-
-锁外创建：doInitialize 为 true 的线程在锁外调 createService(ctx)。注释 Instantiate the service without the cache lock held：创建可能耗时（取 binder、构造对象），持锁会阻塞其他服务获取。创建成功 newState = STATE_READY，ServiceNotFoundException 则 newState = STATE_NOT_FOUND。finally 锁内写缓存、写状态、notifyAll 唤醒等待者。
-
-其他线程等待：doInitialize 为 false 的线程锁内 wait，直到 gates >= STATE_READY，然后回到循环顶部重查缓存。中断状态记住并在最后恢复，不吞中断。
-
-四态定义：
-
-```java
-static final int STATE_UNINITIALIZED = 0;
-static final int STATE_INITIALIZING = 1;
-static final int STATE_READY = 2;
-static final int STATE_NOT_FOUND = 3;
-```
-
-`core/java/android/app/ContextImpl.java`:382-385。
-
-这个设计比双检锁更精细：双检锁只防重复创建，这里还处理了创建失败重试、实例被清除后重建、等待者中断恢复三种情况。
-
-## 4.3 注册示例：四种构造模式
-
-CachedServiceFetcher 的 createService 有四种典型构造模式。
-
-模式一，取 binder 转型注入（AlarmManager）：
-
-```java
-registerService(Context.ALARM_SERVICE, AlarmManager.class,
-        new CachedServiceFetcher<AlarmManager>() {
-    @Override
-    public AlarmManager createService(ContextImpl ctx) throws ServiceNotFoundException {
-        IBinder b = ServiceManager.getServiceOrThrow(Context.ALARM_SERVICE);
-        IAlarmManager service = IAlarmManager.Stub.asInterface(b);
-        return new AlarmManager(service, ctx);
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:354-363。
-
-ServiceManager.getServiceOrThrow 取 binder，缺失即抛 ServiceNotFoundException。Stub.asInterface 转 AIDL 代理，注入 Manager 构造器。
-
-模式二，传外部上下文与主线程 Handler（ActivityManager）：
-
-```java
-registerService(Context.ACTIVITY_SERVICE, ActivityManager.class,
-        new CachedServiceFetcher<ActivityManager>() {
-    @Override
-    public ActivityManager createService(ContextImpl ctx) {
-        return new ActivityManager(ctx.getOuterContext(), ctx.mMainThread.getHandler());
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:326-333。
-
-getOuterContext() 传组件身份（Activity/Application），主线程 Handler 供应用侧回调派发。
-
-模式三，每上下文一份的 UI 对象（WindowManager、LayoutInflater）：
-
-```java
-registerService(Context.WINDOW_SERVICE, WindowManager.class,
-        new CachedServiceFetcher<WindowManager>() {
-    @Override
-    public WindowManager createService(ContextImpl ctx) {
-        return new WindowManagerImpl(ctx);
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:936-944。
-
-```java
-registerService(Context.LAYOUT_INFLATER_SERVICE, LayoutInflater.class,
-        new CachedServiceFetcher<LayoutInflater>() {
-    @Override
-    public LayoutInflater createService(ContextImpl ctx) {
-        return new PhoneLayoutInflater(ctx.getOuterContext());
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:629-637。
-
-WindowManagerImpl 与 PhoneLayoutInflater 必须绑上下文：前者需要 Display 与窗口令牌，后者需要主题。不同 Activity 各拿各的实例。
-
-模式四，主题隔离包装（NotificationManager）：
-
-```java
-registerService(Context.NOTIFICATION_SERVICE, NotificationManager.class,
-        new CachedServiceFetcher<NotificationManager>() {
-    @Override
-    public NotificationManager createService(ContextImpl ctx) {
-        final Context outerContext = ctx.getOuterContext();
-        return new NotificationManager(
-            new ContextThemeWrapper(outerContext,
-                    Resources.selectSystemTheme(0,
-                            outerContext.getApplicationInfo().targetSdkVersion,
-                            com.android.internal.R.style.Theme_Dialog,
-                            com.android.internal.R.style.Theme_Holo_Dialog,
-                            com.android.internal.R.style.Theme_DeviceDefault_Dialog,
-                            com.android.internal.R.style.Theme_DeviceDefault_Light_Dialog)),
-            ctx.mMainThread.getHandler());
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:659-675。
-
-NotificationManager 用 ContextThemeWrapper 包一层系统主题，防止应用主题污染通知样式。
-
-# 5. StaticServiceFetcher：进程级单例
-
-```java
-static abstract class StaticServiceFetcher<T> implements ServiceFetcher<T> {
-    private T mCachedInstance;
-
-    @Override
-    public final T getService(ContextImpl ctx) {
-        synchronized (StaticServiceFetcher.this) {
-            if (mCachedInstance == null) {
-                try {
-                    mCachedInstance = createService();
-                } catch (ServiceNotFoundException e) {
-                    onServiceNotFound(e);
-                }
-            }
-            return mCachedInstance;
-        }
-    }
-
-    public abstract T createService() throws ServiceNotFoundException;
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:2318-2339。
-
-以自身为锁懒建单例，mCachedInstance 全进程一份，与传入上下文完全无关。createService 无 ContextImpl 参数：这些服务不需要上下文。
-
-典型示例（InputManager）：
-
-```java
-registerService(Context.INPUT_SERVICE, InputManager.class,
-        new StaticServiceFetcher<InputManager>() {
-    @Override
-    public InputManager createService() {
-        return InputManager.getInstance();
-    }});
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:567-575。
-
-InputManager.getInstance() 本身就是进程级单例，输入管线天然进程级，无需按上下文分身。全类共 9 个 StaticServiceFetcher 注册。
-
-## 5.1 两种缓存层级对比
-
-| 维度 | CachedServiceFetcher | StaticServiceFetcher |
-| --- | --- | --- |
-| 缓存位置 | ContextImpl.mServiceCache 数组 | fetcher 自身 mCachedInstance 字段 |
-| 实例数量 | 每个 ContextImpl 各一份 | 全进程一份 |
-| 锁 | 缓存数组对象 | fetcher 自身 |
-| createService 参数 | ContextImpl | 无 |
-| 典型服务 | WindowManager、LayoutInflater、ActivityManager | InputManager、CountryDetector |
-| 注册数量 | 127 | 9 |
-
-选择依据：服务是否需要上下文。需要 Display、主题、userId、Handler 的走 Cached；不需要的走 Static。
-
-## 5.2 模块扩展入口
-
-Mainline 模块（apex）通过 registerStaticService 与 registerContextAwareService 注册自己的服务包装器：
-
-```java
-public static <TServiceClass> void registerStaticService(
-        @NonNull String serviceName, @NonNull Class<TServiceClass> serviceWrapperClass,
-        @NonNull StaticServiceProducerWithBinder<TServiceClass> serviceProducer) {
-    ensureInitializing("registerStaticService");
-    ...
-    registerService(serviceName, serviceWrapperClass,
-            new StaticServiceFetcher<TServiceClass>() {
-                @Override
-                public TServiceClass createService() throws ServiceNotFoundException {
-                    return serviceProducer.createService(
-                            ServiceManager.getServiceOrThrow(serviceName));
-                }});
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:2068-2086。
-
-ensureInitializing 守卫只许在静态初始化期调用：
-
-```java
-private static void ensureInitializing(String methodName) {
-    Preconditions.checkState(sInitializing, "Internal error: %s"
-            + " can only be called during class initialization.", methodName);
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:1863-1866。
-
-运行期调用即抛 IllegalStateException。这保证了注册表不可变：运行期只读，无并发写入风险。
-
-# 6. 服务缺失的分级告警
-
-```java
-public static void onServiceNotFound(ServiceNotFoundException e) {
-    // We're mostly interested in tracking down long-lived core system
-    // components that might stumble if they obtain bad references; just
-    // emit a tidy log message for normal apps
-    if (android.os.Process.myUid() < android.os.Process.FIRST_APPLICATION_UID) {
-        Log.wtf(TAG, e.getMessage(), e);
-    } else {
-        Log.w(TAG, e.getMessage());
-    }
-}
-```
-
-`core/java/android/app/SystemServiceRegistry.java`:2345-2354。
-
-系统进程（uid < FIRST_APPLICATION_UID）记 wtf（可能触发 dropbox 甚至崩溃），普通应用仅记 warn。原因：系统组件长期驻留，拿到坏引用影响面大；应用进程随时可重启，warn 足够。
-
-# 7. 实战问题
-
-## 7.1 getSystemService 返回 null 的三种情况
-
-服务名未注册（拼写错误或自定义名字）：fetcher 为 null，返回 null。服务 binder 缺失（ServiceNotFoundException）：createService 抛异常被捕获，缓存写入 null，返回 null。白名单服务在特定设备不可用：正常返回 null。应用代码应判空，尤其是非核心服务。
-
-## 7.2 从 Application 取 WindowManager 会怎样
-
-能取到，但 StrictMode 开启时报告违规（第 2 节）。取到的 WindowManagerImpl 绑的是 Application 的 ContextImpl，无 Display 无令牌，addView 时无法正确放置窗口。正确做法：从 Activity 取，或用 createWindowContext 创建带 Display 的上下文。
-
-## 7.3 同一服务从不同 Activity 获取是否同一实例
-
-CachedServiceFetcher 注册的服务：不是。每个 Activity 的 ContextImpl 各有缓存数组，各造各的实例。WindowManager、LayoutInflater 因此每 Activity 一份。StaticServiceFetcher 注册的服务：是。全进程一份，与上下文无关。
-
-## 7.4 getSystemService(Class) 与 getSystemService(String) 的性能差异
-
-Class 版多一次 SYSTEM_SERVICE_NAMES 查表（Class → String），然后走 String 版同一路径。差异可忽略，Class 版类型安全无需强转，推荐优先使用。
-
-## 7.5 系统服务缓存与 Context 内存泄漏风险（`StaticServiceFetcher` vs `CachedServiceFetcher`）
-
-```mermaid
-flowchart LR
-    subgraph Cached["CachedServiceFetcher (127 个)"]
-        CI["ContextImpl.mServiceCache[]"] -->|"生命周期与宿主 ContextImpl 一致"| Svc1["WindowManagerImpl / LayoutInflater"]
-    end
-    subgraph Static["StaticServiceFetcher (进程级单例)"]
-        Reg["SystemServiceRegistry 静态缓存"] -->|"GC Root (生命周期与进程一致)"| Svc2["全局 Manager 单例"]
-        Svc2 -.->|"若内部持有传入的 Activity 引用"| Leak["首个 Activity 实例无法被 GC 回收"]
-    end
-```
-
-从内存生命周期视角看，两类 `ServiceFetcher` 的引用作用域截然不同（详见 [09 篇第 4.1 节](09-Context内存泄漏本质与框架审计机制.md)）：
-1. **`CachedServiceFetcher`**：实例缓存在各自 `ContextImpl.mServiceCache[]` 数组中，随宿主 `Activity` 销毁而同步释放；
-2. **`StaticServiceFetcher`**：实例由 `SystemServiceRegistry` 静态字段长期持有、全进程唯一。对于采用静态单例或内部静态缓存的系统服务，若初始化阶段缓存了调用方传入的 `Activity` 引用而非 `getApplicationContext()`，将导致该 `Activity` 永久保持 GC 可达。因此，获取非 UI 类系统服务应统一通过 `applicationContext.getSystemService(...)` 调用；同时需关注 `InputMethodManager` 单例持有焦点 `ViewRootImpl` 引用的框架级泄漏路径（[09 篇 4.2 节](09-Context内存泄漏本质与框架审计机制.md)）。
-
-# 8. 本篇小结
-
-getSystemService 经 ContextImpl 上下文校验后转发 SystemServiceRegistry。注册表三张表（Class→名、名→fetcher、名→类简名）在 static 块一次性登记 138 个服务，运行期只读。CachedServiceFetcher 按 ContextImpl 缓存数组存取，槽位号注册时分配，并发状态机控制保证并发下只首线程创建、其余等待重查，创建在锁外执行。StaticServiceFetcher 以自身为锁懒建进程级单例，9 个上下文无关服务走它。服务缺失分级告警：系统进程 wtf，应用 warn。UI 服务（WindowManager）从非 UI 上下文获取触发 StrictMode 报告但不阻断。
+**细节要点**：
+1. 为什么等待线程要 `interrupted |= Thread.interrupted();`？因为服务初始化过程不允许响应线程中断而半途返回 `null`，因此先屏蔽并记录中断状态，待拿到服务实例后在 `finally` 中再通过 `Thread.currentThread().interrupt()` 恢复中断标志。
+2. `StaticServiceFetcher`（`core/java/android/app/SystemServiceRegistry.java`:2318-2354）的 `createService()` 则直接无参构造并缓存在 Fetcher 自己的 `mCachedInstance` 中（使用 `synchronized (this)` 双重检查）。**绝不能让 `StaticServiceFetcher` 持有任何传入的 `ContextImpl`（尤其是 `Activity`）引用**，否则会造成进程级永久内存泄漏；需要进程级缓存且又必须传入 `Context` 的服务，统一使用 `StaticApplicationContextServiceFetcher`（内部强制传入 `ctx.getApplicationContext()`）。
 
 ---
 
-[← 上一篇：04 Context 与 PackageManager](04-Context与PackageManager.md) | [返回总目录](README.md) | [下一篇：06 Context 与资源系统 →](06-Context与资源系统.md)
+## 4. 有什么用、常见陷阱与面试追问
+
+### 4.1 常见工程陷阱
+
+1. **用 `Application` 获取 `LayoutInflater` 导致主题失效**：`LayoutInflater` 对应 `CachedServiceFetcher`，绑定到具体 `Context`。使用 `ApplicationContext` 获取的 `LayoutInflater` 加载布局时，丢失了 `Activity` 的 `Theme`（如 Material 组件样式、暗黑模式覆写属性），会退化为系统默认主题甚至崩溃（如 `Theme.AppCompat` 校验失败）。
+2. **用 `Application` 获取 `WindowManager` 弹窗或读屏幕宽高**：在 Android 11+ 的折叠屏、自由窗口（Freeform）与车载多屏场景下，`ApplicationContext` 并不感知 `Activity` 所在的局部窗口边界，在开启 `StrictMode` 时会直接上报违规；正确的做法是 UI 相关逻辑统一使用 `Activity` 或 `createWindowContext()`。
+
+### 4.2 面试高频追问
+
+1. **Q：为什么 `Activity.getSystemService(WINDOW_SERVICE)` 和 `Application.getSystemService(WINDOW_SERVICE)` 拿到的 `WindowManager` 不一样？**
+   - **答**：`WINDOW_SERVICE` 注册在 `CachedServiceFetcher` 中，每个 `ContextImpl` 都有独立的 `mServiceCache` 槽位。通过 `Activity` 获取时，内部创建的 `WindowManagerImpl` 绑定了该 `Activity` 的 `Display` 与 `mToken`（用于识别所属应用窗口）；通过 `Application` 获取时没有合法的 `Activity` `mToken`，不仅无法直接弹出应用级 `Dialog`，在 Android 11+ 还会因 `isUiContext()` 为 `false` 触发 `StrictMode` 异常。
+2. **Q：`SystemServiceRegistry` 怎么解决多个线程同时第一次调用 `getSystemService()` 的线程安全与死锁问题？**
+   - **答**：它结合了“槽位状态数组 `mServiceInitializationStateArray` + 锁外初始化”。第一个线程在 `synchronized (cache)` 内将状态设为 `STATE_INITIALIZING` 后立即释放锁，在**无锁状态**下调用 `createService(ctx)`（防止服务初始化期间嵌套获取其他服务引发死锁），完成后再加锁写入 `cache[mCacheIndex]`、将状态更新为 `STATE_READY` 并 `notifyAll()` 唤醒等待线程。
+3. **Q：如果在 `StaticServiceFetcher` 里直接缓存了第一个传入的 `Activity`，会发生什么？**
+   - **答**：`StaticServiceFetcher` 是静态单例，生命周期与整个应用进程绑定。一旦缓存了 `Activity` 引用，该 `Activity` 及其整棵 `View` 树将永远无法被 GC 回收。因此 Framework 明确规定 `StaticServiceFetcher.createService()` 不接收 `Context` 参数；确实需要进程级 `Context` 的服务必须使用 `StaticApplicationContextServiceFetcher`，框架会在内部强制传入 `ctx.getApplicationContext()`。

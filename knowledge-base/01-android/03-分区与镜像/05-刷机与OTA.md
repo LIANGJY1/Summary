@@ -132,7 +132,7 @@ DeltaPerformer 是 update_engine 里"照单施工"的组件：OTA 期间它接�
 
 依据：Android 13 `system/core/fs_mgr/libsnapshot/include/libsnapshot/snapshot.h`、`frameworks/base` `UpdateEngine.java` 与 AOSP Virtual A/B 文档。
 
-**Q11: [learning] COW 是什么？**
+**Q11: [done] 写时复制 COW 是什么？**
 
 COW（Copy-on-Write，写时复制）是一种"先共享、改动时才复制"的机制：多个使用者共享同一份原始数据，谁要改，先把要改的部分复制一份再改，原数据保持不动。
 

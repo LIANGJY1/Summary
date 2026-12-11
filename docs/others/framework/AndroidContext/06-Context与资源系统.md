@@ -1,336 +1,53 @@
-# Context 与资源系统
+# Context 与资源系统：`Resources`、`ResourcesManager` 与派生上下文
 
-# 1. 三层资源架构
+## 1. 是什么：资源访问的三层解耦架构
 
-## 1.1 Resources、ResourcesImpl、AssetManager
+Android 应用的每一个 `Context` 都通过 `getResources()`、`getAssets()` 与 `getTheme()` 访问资源。为了兼顾**"不同页面独立配置/主题"**与**"重型 APK 资源索引全局复用"**，Framework 将资源系统拆解为三层：
 
-资源系统由三层对象构成，轻重分离：
-
-- Resources：轻量包装器，每个 Context 各持一份，持有 mResourcesImpl 引用，对外提供 getString、getDrawable、getDimension 等取值 API。
-- ResourcesImpl：重量级实现，持有 AssetManager、DisplayMetrics、Configuration，负责实际的资源解析与缓存。多个 Resources 可共享同一个 ResourcesImpl。
-- AssetManager：native 层 APK 资产加载器，持有已打开的 APK 文件句柄与资源表，提供按 ID 取原始值的能力。
-
-Resources 的类声明：
-
-```java
-public class Resources {
+```mermaid
+flowchart LR
+    C["ContextImpl / ContextThemeWrapper<br/>独立 Theme 与 mResources 引用"] --> R["Resources<br/>轻量 Java 门面 (可多实例)"]
+    R --> RI["ResourcesImpl<br/>持有 Configuration + DisplayMetrics"]
+    RI --> AM["AssetManager + ApkAssets<br/>Native C++ 层只读资源表 (跨实例共享)"]
+    RM["ResourcesManager<br/>进程级单例 (WeakReference 缓存池)"] -. "按 ResourcesKey 复用" .-> RI
 ```
 
-`core/java/android/content/res/Resources.java`:140。
+| 层级 | 核心类 | 内存开销与共享粒度 | 核心职责 |
+|---|---|---|---|
+| **上下文主题层** | `ContextThemeWrapper` (`mTheme`) | 每个 `Activity` / 主题包装器独享 | 维护独立的 `Resources.Theme`，并拦截 `LAYOUT_INFLATER_SERVICE` |
+| **资源门面层** | `Resources` | 轻量级 Java 对象，按需创建 | 提供 `getString()` / `getDrawable()` API，通过 `ResourcesImpl` 委派实际加载 |
+| **配置与资产层** | `ResourcesImpl` + `AssetManager` | 重型 Native 映射，由 `ResourcesManager` 按 `ResourcesKey` 复用 | 维护当前 `Configuration`、`DisplayMetrics` 与 APK 压缩包只读索引 |
 
-ResourcesImpl 的核心字段：
+---
 
-```java
-@UnsupportedAppUsage
-final AssetManager mAssets;
-private final DisplayMetrics mMetrics = new DisplayMetrics();
-private final DisplayAdjustments mDisplayAdjustments;
-...
-@UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-private final Configuration mConfiguration = new Configuration();
-```
+## 2. 为什么这样设计
 
-`core/java/android/content/res/ResourcesImpl.java`:163-171。
+### 2.1 为什么把 `Resources` 和 `ResourcesImpl` 拆成两层
 
-mAssets：AssetManager，APK 资产的唯一持有者。mMetrics：显示度量（密度、宽高像素）。mConfiguration：当前配置（语言、屏幕尺寸、方向等）。资源取值时按 mConfiguration 选择匹配的资源限定符（如 values-zh、drawable-xhdpi），按 mMetrics 做密度换算。
+在分屏、多窗口、车载多屏或应用内局部切换语言/夜间模式时，同一个进程中可能同时存在多个不同配置（`dpi`、`locale`、`uiMode`、窗口尺寸）的 `Context`：
+- 如果每次配置变化都重新打开 APK 解析 `resources.arsc`（即重建 `AssetManager`），不仅耗时而且会造成成倍的 Native 内存浪费。
+- 拆分之后，**同一份 APK 路径与 Overlay 组合对应同一个 `ResourcesKey`**。`ResourcesManager` 将重型的 `ResourcesImpl` 与 `AssetManager` 缓存在全局映射中复用；上层的 `Resources` 仅是一个薄门面，且允许多个 `Resources` 实例指向同一个 `ResourcesImpl`，从而在配置刷新或热更新时可以整体替换 `ResourcesImpl` 指针而无需销毁业务持有的 `Resources` 引用。
 
-Resources 到 AssetManager 的委托：
+### 2.2 为什么 `ResourcesManager` 用 `WeakReference<Resources>` 管理实例
 
-```java
-public final AssetManager getAssets() {
-    return mResourcesImpl.getAssets();
-}
-```
+`ResourcesManager` 是全局单例，进程生命周期内永不销毁：
+- 如果它对所有创建过的 `Resources` 保持强引用，那么每次调用 `createConfigurationContext()` 或销毁 `Activity` 时，对应的 `Resources` 及其内部回调、加载器引用将永远无法释放。
+- 因此 `ResourcesManager` 使用 `WeakReference<Resources>`（`core/java/android/app/ResourcesManager.java`:116-132）登记资源实例，并在全局配置变更（`applyConfigurationToResources()`）或 `Activity` 配置变更（`updateResourcesForActivity()`）时顺便清理已被 GC 回收的弱引用槽位。
 
-`core/java/android/content/res/Resources.java`:2863-2865。
+### 2.3 为什么 `Activity` 继承 `ContextThemeWrapper` 而 `Service` 继承 `ContextWrapper`
 
-final 禁止子类覆写。ContextImpl 的 getAssets 再委托给 Resources：
+`Service` 运行在后台，没有 UI 视图树，不需要解析 `Theme` 属性；而 `Activity` 需要加载 XML 布局、渲染 `View` 与弹窗，必须拥有独立的主题覆盖能力。将 `Theme` 隔离在 `ContextThemeWrapper` 中，既避免了非 UI 组件承担主题对象与 `LayoutInflater` 克隆的内存开销，又允许 `Activity` 在不污染 `Application` 全局主题的前提下调用 `setTheme()`。
 
-```java
-@Override
-public AssetManager getAssets() {
-    return getResources().getAssets();
-}
-```
+---
 
-`core/java/android/app/ContextImpl.java`:420-422。
+## 3. 实现原理与核心源码
 
-完整链：Context.getAssets → ContextImpl.getResources().getAssets() → Resources.mResourcesImpl.getAssets() → AssetManager。
+### 3.1 `ContextThemeWrapper` 的主题覆盖与 `LayoutInflater` 绑定
 
-## 1.2 为什么轻重分离
-
-ResourcesImpl 是重量级对象：打开 APK、解析资源表、缓存 Drawable 与 XML 块，创建成本高。若每个 Context 各造一份，同一应用的 Application、多个 Activity、多个 Service 会重复加载同一套 APK，内存与启动时间都不可接受。
-
-轻重分离后：ResourcesImpl 按 ResourcesKey（APK 路径 + overlay + 配置 + 兼容性信息）缓存于 ResourcesManager，相同参数组合共享同一份；Resources 是轻量门面对象，各 Context 各持一份但指向共享的 impl。配置变化时只需更新 impl，所有指向它的 Resources 自动看到新值。
-
-## 1.3 Resources.getSystem：系统资源
+`ContextThemeWrapper` 通过懒加载构建独立的 `Resources.Theme`，并先以 `baseContext` 的主题打底，再强制叠加自身样式：
 
 ```java
-public static Resources getSystem() {
-    synchronized (sSync) {
-        Resources ret = mSystem;
-        if (ret == null) {
-            ret = new Resources();
-            mSystem = ret;
-        }
-        return ret;
-    }
-}
-```
-
-`core/java/android/content/res/Resources.java`:265-274。
-
-进程级唯一系统资源实例，加载 framework-res.apk。系统上下文（createSystemContext）与系统包 LoadedApk 用它。应用代码不应使用：它不随应用配置变化，取到的值可能与当前屏幕密度、语言不匹配。
-
-# 2. ResourcesManager：全局单例与缓存池
-
-## 2.1 单例
-
-```java
-public static ResourcesManager getInstance() {
-    synchronized (ResourcesManager.class) {
-        if (sResourcesManager == null) {
-            sResourcesManager = new ResourcesManager();
-        }
-        return sResourcesManager;
-    }
-}
-```
-
-`core/java/android/app/ResourcesManager.java`:316-323。
-
-锁内懒建，全进程一份。ActivityThread 构造时取它（`core/java/android/app/ActivityThread.java`:3010-3012），ContextImpl 构造时也取它（`core/java/android/app/ContextImpl.java`:3637）。
-
-## 2.2 缓存池
-
-```java
-/**
- * A mapping of ResourceImpls and their configurations. These are heavy weight objects
- * which should be reused as much as possible.
- */
-@UnsupportedAppUsage
-private final ArrayMap<ResourcesKey, WeakReference<ResourcesImpl>> mResourceImpls =
-        new ArrayMap<>();
-
-/**
- * A list of Resource references that can be reused.
- */
-@UnsupportedAppUsage
-private final ArrayList<WeakReference<Resources>> mResourceReferences = new ArrayList<>();
-private final ReferenceQueue<Resources> mResourcesReferencesQueue = new ReferenceQueue<>();
-```
-
-`core/java/android/app/ResourcesManager.java`:116-132。
-
-mResourceImpls：ResourcesKey → 弱引用 ResourcesImpl。注释 These are heavy weight objects which should be reused as much as possible：重量级对象尽量复用。弱引用意味着 impl 的生死由使用它的 Resources 决定：无强引用时 GC 可回收，管理器不阻止回收。mResourceReferences：弱引用 Resources 列表，供配置变化时遍历通知。
-
-## 2.3 getResources：键构造与分支
-
-```java
-public Resources getResources(
-        @Nullable IBinder activityToken,
-        @Nullable String resDir,
-        @Nullable String[] splitResDirs,
-        @Nullable String[] legacyOverlayDirs,
-        @Nullable String[] overlayPaths,
-        @Nullable String[] libDirs,
-        @Nullable Integer overrideDisplayId,
-        @Nullable Configuration overrideConfig,
-        @NonNull CompatibilityInfo compatInfo,
-        @Nullable ClassLoader classLoader,
-        @Nullable List<ResourcesLoader> loaders) {
-    try {
-        Trace.traceBegin(Trace.TRACE_TAG_RESOURCES, "ResourcesManager#getResources");
-        final ResourcesKey key = new ResourcesKey(
-                resDir,
-                splitResDirs,
-                combinedOverlayPaths(legacyOverlayDirs, overlayPaths),
-                libDirs,
-                overrideDisplayId != null ? overrideDisplayId : INVALID_DISPLAY,
-                overrideConfig,
-                compatInfo,
-                loaders == null ? null : loaders.toArray(new ResourcesLoader[0]));
-        classLoader = classLoader != null ? classLoader : ClassLoader.getSystemClassLoader();
-
-        // Preload the ApkAssets required by the key to prevent performing heavy I/O while the
-        // ResourcesManager lock is held.
-        final ApkAssetsSupplier assetsSupplier = createApkAssetsSupplierNotLocked(key);
-
-        if (overrideDisplayId != null) {
-            rebaseKeyForDisplay(key, overrideDisplayId);
-        }
-
-        Resources resources;
-        if (activityToken != null) {
-            Configuration initialOverrideConfig = new Configuration(key.mOverrideConfiguration);
-            rebaseKeyForActivity(activityToken, key, overrideDisplayId != null);
-            resources = createResourcesForActivity(activityToken, key, initialOverrideConfig,
-                    overrideDisplayId, classLoader, assetsSupplier);
-        } else {
-            resources = createResources(key, classLoader, assetsSupplier);
-        }
-        return resources;
-    } finally {
-        Trace.traceEnd(Trace.TRACE_TAG_RESOURCES);
-    }
-}
-```
-
-`core/java/android/app/ResourcesManager.java`:1221-1267。
-
-ResourcesKey 由 APK 路径、split 路径、overlay 路径、共享库、displayId、覆写配置、兼容性信息、ResourcesLoader 构成，是缓存池的键。createApkAssetsSupplierNotLocked 在锁外预加载 ApkAssets：注释说明原因，防止持锁期间做重 I/O 阻塞其他线程。activityToken 非 null 走 Activity 分支（rebaseKeyForActivity 把键叠到 Activity 基准配置上），null 走普通分支。
-
-## 2.4 createBaseTokenResources：Activity 基础资源
-
-```java
-public @Nullable Resources createBaseTokenResources(@NonNull IBinder token,
-        @Nullable String resDir,
-        @Nullable String[] splitResDirs,
-        @Nullable String[] legacyOverlayDirs,
-        @Nullable String[] overlayPaths,
-        @Nullable String[] libDirs,
-        int displayId,
-        @Nullable Configuration overrideConfig,
-        @NonNull CompatibilityInfo compatInfo,
-        @Nullable ClassLoader classLoader,
-        @Nullable List<ResourcesLoader> loaders) {
-    try {
-        ...
-        final ResourcesKey key = new ResourcesKey(...);
-        ...
-        synchronized (mLock) {
-            // Force the creation of an ActivityResourcesStruct.
-            getOrCreateActivityResourcesStructLocked(token);
-        }
-
-        // Update any existing Activity Resources references.
-        updateResourcesForActivity(token, overrideConfig, displayId);
-
-        synchronized (mLock) {
-            Resources resources = findResourcesForActivityLocked(token, key,
-                    classLoader);
-            if (resources != null) {
-                return resources;
-            }
-        }
-
-        // Now request an actual Resources object.
-        return createResourcesForActivity(token, key,
-                /* initialOverrideConfig */ Configuration.EMPTY, /* overrideDisplayId */ null,
-                classLoader, /* apkSupplier */ null);
-    } finally {
-        ...
-    }
-}
-```
-
-`core/java/android/app/ResourcesManager.java`:942-995。
-
-getOrCreateActivityResourcesStructLocked 按令牌创建 ActivityResources 结构，记录该 Activity 的基准覆写配置与 displayId。updateResourcesForActivity 更新已有 Resources 引用。findResourcesForActivityLocked 查缓存，命中直接返回。未命中则 createResourcesForActivity 新建。Activity 的所有配置派生上下文（createConfigurationContext）都基于这份基础资源重建。
-
-# 3. ContextImpl 的资源装配
-
-## 3.1 createResources 辅助方法
-
-```java
-private static Resources createResources(IBinder activityToken, LoadedApk pi, String splitName,
-        @Nullable Integer overrideDisplayId, Configuration overrideConfig,
-        CompatibilityInfo compatInfo, List<ResourcesLoader> resourcesLoader) {
-    final String[] splitResDirs;
-    final ClassLoader classLoader;
-    try {
-        splitResDirs = pi.getSplitPaths(splitName);
-        classLoader = pi.getSplitClassLoader(splitName);
-    } catch (NameNotFoundException e) {
-        throw new RuntimeException(e);
-    }
-    return ResourcesManager.getInstance().getResources(activityToken,
-            pi.getResDir(),
-            splitResDirs,
-            pi.getOverlayDirs(),
-            pi.getOverlayPaths(),
-            pi.getApplicationInfo().sharedLibraryFiles,
-            overrideDisplayId,
-            overrideConfig,
-            compatInfo,
-            classLoader,
-            resourcesLoader);
-}
-```
-
-`core/java/android/app/ContextImpl.java`:2875-2897。
-
-从 LoadedApk 取全部路径参数，委托 ResourcesManager.getResources。派生上下文工厂（createPackageContext、createConfigurationContext 等）都经它。
-
-## 3.2 两种装配路径
-
-应用上下文（createAppContext）：资源取 packageInfo.getResources()（LoadedApk 懒创建，见 01 篇 3.3 节），activityToken 为 null，走普通分支。同包所有应用级 Context 共享同一份 Resources（LoadedApk 缓存）。
-
-Activity 上下文（createActivityContext）：资源取 resourcesManager.createBaseTokenResources(activityToken, ...)，按令牌关联，走 Activity 分支。每个 Activity 各一份基础 Resources，配置变化时按令牌独立更新。
-
-## 3.3 setResources
-
-```java
-void setResources(Resources r) {
-    if (r instanceof CompatResources) {
-        ((CompatResources) r).setContext(this);
-    }
-    mResources = r;
-}
-```
-
-`core/java/android/app/ContextImpl.java`:3688-3693。
-
-CompatResources 是兼容包装器，需要反向持有 Context。普通 Resources 直接赋值。
-
-# 4. 主题装配
-
-## 4.1 ContextImpl 的主题
-
-```java
-@Override
-public void setTheme(int resId) {
-    synchronized (mSync) {
-        if (mThemeResource != resId) {
-            mThemeResource = resId;
-            initializeTheme();
-        }
-    }
-}
-...
-@Override
-public Resources.Theme getTheme() {
-    synchronized (mSync) {
-        if (mTheme != null) {
-            return mTheme;
-        }
-
-        mThemeResource = Resources.selectDefaultTheme(mThemeResource,
-                getOuterContext().getApplicationInfo().targetSdkVersion);
-        initializeTheme();
-
-        return mTheme;
-    }
-}
-
-private void initializeTheme() {
-    if (mTheme == null) {
-        mTheme = mResources.newTheme();
-    }
-    mTheme.applyStyle(mThemeResource, true);
-}
-```
-
-`core/java/android/app/ContextImpl.java`:480-487、500-512、516-521。
-
-setTheme 值变化才重建，mSync 锁内成对更新 mThemeResource 与 mTheme。getTheme 懒初始化：首次索取时 selectDefaultTheme 按 targetSdk 选默认主题（未显式设置时），然后 initializeTheme。initializeTheme：mTheme 为 null 则 newTheme，applyStyle(mThemeResource, true) 强制叠加样式。force=true 意味着换肤重入时旧属性被新样式覆盖。
-
-## 4.2 ContextThemeWrapper 的主题隔离
-
-Activity 继承 ContextThemeWrapper，主题行为与 ContextImpl 不同：
-
-```java
-@Override
+// core/java/android/view/ContextThemeWrapper.java:201-216
 public Resources.Theme getTheme() {
     if (mTheme != null) {
         return mTheme;
@@ -342,7 +59,10 @@ public Resources.Theme getTheme() {
 
     return mTheme;
 }
-...
+```
+
+```java
+// core/java/android/view/ContextThemeWrapper.java:255-265
 private void initializeTheme() {
     final boolean first = mTheme == null;
     if (first) {
@@ -354,23 +74,12 @@ private void initializeTheme() {
     }
     onApplyThemeResource(mTheme, mThemeResource, first);
 }
-
-protected void onApplyThemeResource(Resources.Theme theme, int resId, boolean first) {
-    theme.applyStyle(resId, true);
-}
 ```
 
-`core/java/android/view/ContextThemeWrapper.java`:201-216、255-265、247-249。
-
-首次初始化时先 newTheme，再 getBaseContext().getTheme() 取 base 主题并 setTo 复制为底，最后 onApplyThemeResource 把自己的样式叠加上去。所以 ContextThemeWrapper 的主题 = base 主题打底 + 自己的样式覆盖，未覆盖的属性保持 base 值。ContextImpl 的 initializeTheme 没有 setTo 步骤，直接从空主题开始。
-
-这个差异的实际意义：Activity 的主题继承 Application 的主题（base 链），再叠加清单声明的 Activity 主题。Dialog 用 ContextThemeWrapper 包 Activity 时，Dialog 主题继承 Activity 主题再叠加 Dialog 样式。
-
-## 4.3 LayoutInflater 的主题来源
-
-ContextThemeWrapper 覆写 getSystemService 拦截 LAYOUT_INFLATER_SERVICE：
+更关键的是，`ContextThemeWrapper` 拦截了 `getSystemService(LAYOUT_INFLATER_SERVICE)`：
 
 ```java
+// core/java/android/view/ContextThemeWrapper.java:221-232
 @Override
 public Object getSystemService(String name) {
     if (LAYOUT_INFLATER_SERVICE.equals(name)) {
@@ -383,279 +92,56 @@ public Object getSystemService(String name) {
 }
 ```
 
-`core/java/android/view/ContextThemeWrapper.java`:221-232。
+**核心逻辑**：`LayoutInflater` 内部持有的 `mContext` 决定了 XML 中 `?attr` 主题属性（如 colorPrimary）的解析来源。`cloneInContext(this)` 将 `LayoutInflater` 的上下文替换为当前的 `ContextThemeWrapper`，从而使当前 `Activity` 或局部包装类的主题真正生效。
 
-LayoutInflater.from(getBaseContext()) 取 base 的 inflater，cloneInContext(this) 克隆并换成本 wrapper。此后 inflate 的 View 解析 ?attr 属性时用本 wrapper 的主题，而非 base 的。这就是为什么 new ContextThemeWrapper(activity, R.style.MyDialogTheme) 后 LayoutInflater.from(themedContext) inflate 的布局能拿到 Dialog 主题：inflater 的 context 已换成 themedContext。
+### 3.2 `ResourcesManager` 的全局缓存与动态更新
 
-绕过这里拿 inflater（例如直接用 activity.getSystemService 而非 themedContext 的）是样式没生效类 bug 的常见根源。
+`ResourcesManager`（`core/java/android/app/ResourcesManager.java`:316-323）是进程级单例，内部维护两类核心索引：
+1. **进程级资源池**：以 `ResourcesKey`（包含 `mResDir`、Split APK、Overlay 路径、`mDisplayId`、`mOverrideConfiguration` 等）为键缓存 `WeakReference<ResourcesImpl>`，命中相同配置时直接复用 `ResourcesImpl`。
+2. **Activity 级资源分组**：通过 `mActivityResourceReferences`（以 `IBinder activityToken` 为键）记录每个 `Activity` 关联的所有 `Resources` 弱引用。当 `Activity` 在多窗口间拖拽或屏幕旋转时，系统触发 `updateResourcesForActivity(activityToken, overrideConfig, displayId)`（`core/java/android/app/ResourcesManager.java`:1284-1335），精准重算该 `Activity` 及其派生 `Resources` 的配置，而不影响其他组件。
 
-# 5. 配置变化传导
+系统级静态资源（如 `android.R.*` 框架默认资源）则由 `Resources.getSystem()`（`core/java/android/content/res/Resources.java`:265-274）返回全局只读实例 `mSystem`，仅包含系统框架资源，无法解析应用自身包内的资源 ID。
 
-## 5.1 applyConfigurationToResources
+### 3.3 四种派生 `Context` 的语义与差异
 
-全局配置变化（转屏、语言切换、密度变化）由 ActivityThread 收到后调 ResourcesManager.applyConfigurationToResources：
+`ContextImpl` 提供了四种创建派生上下文的方法，各自拥有明确的边界与生命周期约束：
 
-```java
-public final boolean applyConfigurationToResources(@NonNull Configuration config,
-        @Nullable CompatibilityInfo compat) {
-    synchronized (mLock) {
-        try {
-            ...
-            if (!mResConfiguration.isOtherSeqNewer(config) && compat == null) {
-                ...
-                return false;
-            }
-
-            int changes = mResConfiguration.updateFrom(config);
-            ...
-            final DisplayMetrics displayMetrics = getDisplayMetrics(config);
-            Resources.updateSystemConfiguration(config, displayMetrics, compat);
-
-            ApplicationPackageManager.configurationChanged();
-
-            Configuration tmpConfig = new Configuration();
-
-            for (int i = mResourceImpls.size() - 1; i >= 0; i--) {
-                ResourcesKey key = mResourceImpls.keyAt(i);
-                WeakReference<ResourcesImpl> weakImplRef = mResourceImpls.valueAt(i);
-                ResourcesImpl r = weakImplRef != null ? weakImplRef.get() : null;
-                if (r != null) {
-                    applyConfigurationToResourcesLocked(config, compat, tmpConfig, key, r);
-                } else {
-                    mResourceImpls.removeAt(i);
-                }
-            }
-
-            return changes != 0;
-        } finally {
-            ...
-        }
-    }
-}
-```
-
-`core/java/android/app/ResourcesManager.java`:1477-1531。
-
-seq 检查：新配置的序列号不比当前新则跳过，防乱序。updateFrom 合并新配置，返回变化位掩码。遍历 mResourceImpls 全部缓存条目：弱引用存活则调 applyConfigurationToResourcesLocked 更新，已回收则 removeAt 惰性清除。这就是弱引用缓存的淘汰策略：不需要显式 LRU，GC 回收后遍历清除。
-
-## 5.2 单 impl 的配置灌注
+| 创建方法 | 源码锚点 | `mContextType` | 是否随全局配置自动更新 | 核心用途与约束 |
+|---|---|---|---|---|
+| `createConfigurationContext(config)` | `ContextImpl.java`:3019-3047 | 继承调用方（若由 DisplayContext 派生则保留 Display 校准） | **否**（独立覆写 `overrideConfiguration`） | 应用内局部切换语言、字号或固定横竖屏资源读取 |
+| `createDisplayContext(display)` | `ContextImpl.java`:3052-3086 | `CONTEXT_TYPE_DISPLAY_CONTEXT`（非 UI） | **否**（`mIsConfigurationBasedContext = false`） | 针对副屏/车载多屏加载对应 `DisplayMetrics` 资源；**不能用于弹窗** |
+| `createWindowContext(type, options)` | `ContextImpl.java`:3092-3101 | `CONTEXT_TYPE_WINDOW_CONTEXT`（**UI Context**） | **是**（注册窗口令牌监听，随窗口边界变化） | Android 11+ 在 `Service` 中安全获取 `WindowManager` 弹窗；用完建议销毁或绑定生命周期 |
+| `createPackageContext(pkg, flags)` | `ContextImpl.java`:2940-2973 | `CONTEXT_TYPE_NON_UI` | 取决于基础配置 | 跨包加载其他已安装应用的资源或类（如插件化/系统设置读三方图标） |
 
 ```java
-private void applyConfigurationToResourcesLocked(@NonNull Configuration config,
-        @Nullable CompatibilityInfo compat, Configuration tmpConfig,
-        ResourcesKey key, ResourcesImpl resourcesImpl) {
-    ...
-    tmpConfig.setTo(config);
-    if (key.hasOverrideConfiguration()) {
-        tmpConfig.updateFrom(key.mOverrideConfiguration);
-    }
-    ...
-    resourcesImpl.updateConfiguration(tmpConfig, dm, compat);
-}
+// core/java/android/app/ContextImpl.java:3057-3085 (createDisplayContext 关键状态设置)
+context.setResources(createResources(mToken, mPackageInfo, mSplitName, displayId,
+        overrideConfig, display.getDisplayAdjustments().getCompatibilityInfo(),
+        mResources.getLoaders()));
+context.mDisplay = display;
+context.mContextType = mContextType == CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI
+        ? CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI : CONTEXT_TYPE_DISPLAY_CONTEXT;
+context.mForceDisplayOverrideInResources = true;
+context.mIsConfigurationBasedContext = false;
 ```
 
-`core/java/android/app/ResourcesManager.java`:1535-1560。
-
-全局配置叠 key 的覆写配置得 tmpConfig，再调 impl.updateConfiguration 原地更新。impl 对象不换，内部配置与度量刷新，所有指向它的 Resources 自动看到新值。
-
-## 5.3 Activity 级配置变化
-
-分屏尺寸变化、Activity 移屏等场景走 updateResourcesForActivity：
-
-```java
-public void updateResourcesForActivity(@NonNull IBinder activityToken,
-        @Nullable Configuration overrideConfig, int displayId) {
-    ...
-    synchronized (mLock) {
-        final ActivityResources activityResources =
-                getOrCreateActivityResourcesStructLocked(activityToken);
-
-        boolean movedToDifferentDisplay = activityResources.overrideDisplayId != displayId;
-        if (Objects.equals(activityResources.overrideConfig, overrideConfig)
-                && !movedToDifferentDisplay) {
-            // They are the same and no change of display id, no work to do.
-            return;
-        }
-        ...
-        // Rebase each Resources associated with this Activity.
-        ...
-    }
-}
-```
-
-`core/java/android/app/ResourcesManager.java`:1284-1335。
-
-按令牌找到该 Activity 的全部 Resources，按新覆写配置推导新 ResourcesKey，findOrCreate 新 impl，与当前 impl 不同才 setImpl 原地换绑。Activity 持有的 Resources 引用始终不变，变的只是内部 impl，View 层无感。
-
-# 6. 派生上下文族
-
-## 6.1 createConfigurationContext
-
-```java
-@Override
-public Context createConfigurationContext(Configuration overrideConfiguration) {
-    if (overrideConfiguration == null) {
-        throw new IllegalArgumentException("overrideConfiguration must not be null");
-    }
-    ...
-    ContextImpl context = new ContextImpl(this, mMainThread, mPackageInfo, mParams,
-            mAttributionSource.getAttributionTag(),
-            mAttributionSource.getNext(),
-            mSplitName, mToken, mUser, mFlags, mClassLoader, null);
-    context.mIsConfigurationBasedContext = true;
-
-    final int displayId = getDisplayId();
-    final Integer overrideDisplayId = mForceDisplayOverrideInResources
-            ? displayId : null;
-    context.setResources(createResources(mToken, mPackageInfo, mSplitName, overrideDisplayId,
-            overrideConfiguration, getDisplayAdjustments(displayId).getCompatibilityInfo(),
-            mResources.getLoaders()));
-    return context;
-}
-```
-
-`core/java/android/app/ContextImpl.java`:3019-3047。
-
-container 传 this：继承当前上下文的全部基础字段。mIsConfigurationBasedContext = true：标记为配置上下文。资源带覆写配置创建，此后不再随全局配置变化（覆写配置固定了语言、密度等维度）。典型用途：用指定语言取资源（如应用内语言切换不影响系统语言）。
-
-## 6.2 createDisplayContext
-
-```java
-@Override
-public Context createDisplayContext(Display display) {
-    if (display == null) {
-        throw new IllegalArgumentException("display must not be null");
-    }
-
-    ContextImpl context = new ContextImpl(this, mMainThread, mPackageInfo, mParams,
-            ...);
-
-    final int displayId = display.getDisplayId();
-
-    // Ensure the resources display metrics are adjusted to match the provided display.
-    Configuration overrideConfig = new Configuration();
-    overrideConfig.setTo(display.getDisplayAdjustments().getConfiguration(),
-            ActivityInfo.CONFIG_WINDOW_CONFIGURATION, 1);
-
-    context.setResources(createResources(mToken, mPackageInfo, mSplitName, displayId,
-            overrideConfig, display.getDisplayAdjustments().getCompatibilityInfo(),
-            mResources.getLoaders()));
-    context.mDisplay = display;
-    // Inherit context type if the container is from System or System UI context to bypass
-    // UI context check.
-    context.mContextType = mContextType == CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI
-            ? CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI : CONTEXT_TYPE_DISPLAY_CONTEXT;
-    // Display contexts and any context derived from a display context should always override
-    // the display that would otherwise be inherited from mToken (or the global configuration if
-    // mToken is null).
-    context.mForceDisplayOverrideInResources = true;
-    // The configuration is overridden by display adjustments' configuration and won't receive
-    // configuration changes. This context won't be regarded as having the proper configuration
-    // anymore.
-    context.mIsConfigurationBasedContext = false;
-    return context;
-}
-```
-
-`core/java/android/app/ContextImpl.java`:3052-3086。
-
-资源按指定 Display 的度量校准。mContextType 降为 DISPLAY_CONTEXT（系统上下文派生除外）：不算 UI 上下文（isUiContext 返回 false），因为配置被覆写后不再随屏幕变化更新。mForceDisplayOverrideInResources = true：后续派生始终强制按此 Display 校准。mIsConfigurationBasedContext = false：不算配置上下文。典型用途：向副屏投放内容（车机多屏、Presentation）。
-
-## 6.3 createWindowContext
-
-```java
-@NonNull
-@Override
-public WindowContext createWindowContext(@WindowType int type,
-        @Nullable Bundle options) {
-    if (getDisplay() == null) {
-        throw new UnsupportedOperationException("Please call this API with context associated"
-                + " with a display instance, such as Activity or context created via"
-                + " Context#createDisplayContext(Display), or try to invoke"
-                + " Context#createWindowContext(Display, int, Bundle)");
-    }
-    return createWindowContextInternal(getDisplay(), type, options);
-}
-```
-
-`core/java/android/app/ContextImpl.java`:3092-3101。
-
-要求上下文已关联 Display，否则抛 UnsupportedOperationException 并给出正确做法。WindowContext 类型为 WINDOW_CONTEXT，算 UI 上下文，可获取 WindowManager 并添加指定类型的窗口。典型用途：Service 里添加悬浮窗（配合 SYSTEM_ALERT_WINDOW 权限）。
-
-## 6.4 createPackageContext
-
-```java
-@Override
-public Context createPackageContextAsUser(String packageName, int flags, UserHandle user)
-        throws NameNotFoundException {
-    if (packageName.equals("system") || packageName.equals("android")) {
-        // The system resources are loaded in every application, so we can safely copy
-        // the context without reloading Resources.
-        return new ContextImpl(this, mMainThread, mPackageInfo, mParams,
-                ...);
-    }
-
-    LoadedApk pi = mMainThread.getPackageInfo(packageName, mResources.getCompatibilityInfo(),
-            flags | CONTEXT_REGISTER_PACKAGE, user.getIdentifier());
-    if (pi != null) {
-        ContextImpl c = new ContextImpl(this, mMainThread, pi, mParams,
-                ...);
-        ...
-        c.setResources(createResources(mToken, pi, null, overrideDisplayId, null,
-                getDisplayAdjustments(displayId).getCompatibilityInfo(), null));
-        if (c.mResources != null) {
-            return c;
-        }
-    }
-
-    // Should be a better exception.
-    throw new PackageManager.NameNotFoundException(
-            "Application package " + packageName + " not found");
-}
-```
-
-`core/java/android/app/ContextImpl.java`:2940-2973。
-
-系统包（android/system）直接克隆当前上下文共享资源，因为系统资源每个进程都已加载。其余包经 getPackageInfo 取目标包的 LoadedApk（可能触发跨进程查 PMS），新建 ContextImpl 并配目标包的资源。CONTEXT_INCLUDE_CODE 标志允许加载目标包的代码（getClassLoader 返回目标包的加载器）。典型用途：访问其他应用的资源（如插件化、动态加载）。
-
-## 6.5 派生族对比
-
-| 工厂 | 资源变化 | 上下文类型 | 随全局配置变化 | 典型用途 |
-| --- | --- | --- | --- | --- |
-| createConfigurationContext | 覆写配置 | 继承容器 | 否（覆写固定） | 应用内语言切换 |
-| createDisplayContext | 按 Display 校准 | DISPLAY_CONTEXT | 否 | 副屏投放 |
-| createWindowContext | 按 Display 校准 | WINDOW_CONTEXT | 是 | Service 悬浮窗 |
-| createPackageContext | 目标包资源 | 继承容器 | 是 | 跨包资源访问 |
-
-# 7. 实战问题
-
-## 7.1 为什么不应静态缓存 Resources
-
-Resources 的配置随全局变化更新（第 5 节），但 createConfigurationContext 派生的 Resources 配置固定。静态缓存 Activity 的 Resources 本身不会泄漏（Resources 不持 Activity 引用），但若缓存的是 Context 则构成泄漏（见 09 篇）。正确做法：每次用时从当前 Context 取 getResources，不跨配置变化缓存取值结果（如 getString 的返回字符串在语言切换后陈旧）。
-
-## 7.2 Dialog 为什么用 Activity 而非 Application 作 Context
-
-Dialog 需要窗口令牌与主题。Application 上下文无令牌（NON_UI），WindowManager 无法正确放置窗口；主题也不对（Application 主题是应用级，Dialog 需要对话框主题）。用 Activity 作 Context 并包 ContextThemeWrapper 换对话框主题，是标准做法。
-
-## 7.3 getIdentifier 为什么不推荐
-
-Resources.getIdentifier 按名字查资源 ID，需要遍历资源表字符串匹配，性能远低于编译期常量 R.xxx。且混淆后资源名可能变化，运行时查名不可靠。仅在动态加载外部资源（无编译期 R 类）时使用。
-
-## 7.4 派生 Context 与 `ResourcesManager` 弱引用缓存机制
-
-```mermaid
-flowchart LR
-    RM["ResourcesManager (进程单例)"] -->|"WeakReference<Resources>"| Res["Resources (轻量门面)"]
-    Res -->|"mResourcesImpl"| Impl["ResourcesImpl (按 ResourcesKey 共享)"]
-    WinCtx["createWindowContext()"] -.->|"无组件生命周期, 释放时须显式调用 destroy()"| Clean["清理 WindowTokenClient 与注册表项"]
-```
-
-`ResourcesManager` 在全局池中采用 `WeakReference<Resources>` 缓存资源实例，避免 `Activity` 销毁后因全局引用无法回收（详见 [09 篇 4.3 节](09-Context内存泄漏本质与框架审计机制.md)）；若应用层以静态字段强引用 `activity.getResources()` 或派生出的 `ContextThemeWrapper`，其底层引用链仍会阻止宿主 `Activity` 回收。此外，`createWindowContext()` 关联 `WindowTokenClient` 且不具备组件生命周期，释放悬浮窗时必须显式调用 `destroy()` 清理其注册项（[09b 篇第 11 节](09b-高频与现代Context泄漏全景解剖.md)）。
-
-# 8. 本篇小结
-
-资源系统三层架构：Resources 轻量门面对象每 Context 一份，ResourcesImpl 重量级按 ResourcesKey 缓存于 ResourcesManager 弱引用池，AssetManager 持 APK 句柄。ContextImpl 经 createResources 辅助方法委托 ResourcesManager.getResources 装配资源，应用上下文走普通分支共享 LoadedApk 资源，Activity 上下文走令牌分支独立基础资源。主题在 ContextImpl 与 ContextThemeWrapper 各有装配逻辑，后者以 base 主题打底再叠加自身样式，LayoutInflater 经 cloneInContext 换上下文保证主题生效。配置变化经 applyConfigurationToResources 遍历全部 impl 原地更新，弱引用条目惰性清除；Activity 级变化经 updateResourcesForActivity 换绑 impl 而 Resources 引用不变。派生族四种：配置覆写、Display 校准、窗口上下文、跨包访问，语义差异在资源来源与上下文类型。
+特别注意：`WindowContext` 内部向系统窗口管理器注册了 `WindowTokenClient` 监听以实时接收配置与边界变化，因此不再使用时必须释放引用，避免长期滞留服务端回调。
 
 ---
 
-[← 上一篇：05 Context 与系统服务 SystemServiceRegistry](05-Context与系统服务SystemServiceRegistry.md) | [返回总目录](README.md) | [下一篇：07 Context 与存储 →](07-Context与存储.md)
+## 4. 有什么用、常见陷阱与面试追问
+
+### 4.1 常见工程陷阱
+
+1. **用 `ApplicationContext.getResources()` 读取横竖屏或暗黑模式适配值**：`Activity` 可能处于分屏模式或覆盖了局部 `uiMode` / `smallestScreenWidthDp`，此时 `Application` 的 `Resources` 仅反映全局配置，会导致尺寸或颜色判断与当前页面实际布局不一致。**原则**：UI 相关的 dp 与 sp 换算、主题色与屏幕尺寸读取必须使用 `Activity` 或 `WindowContext`。
+2. **`Resources.getSystem()` 误区**：`Resources.getSystem()` 只能读取系统框架资源（如状态栏高度 `status_bar_height`），传入应用自身的 `R.string.*` 会直接抛出 `Resources.NotFoundException`。
+3. **`ContextThemeWrapper` 套壳后忘记通过 `getSystemService(LAYOUT_INFLATER_SERVICE)` 获取 Inflater**：在自定义弹窗或局部换肤时，如果用 `new ContextThemeWrapper(context, R.style.MyTheme)` 包裹后，仍使用旧 `Activity` 的 `LayoutInflater` 加载布局，新主题将完全不生效。必须调用 `LayoutInflater.from(wrappedContext)`。
+
+### 4.2 面试高频追问
+
+1. **Q：为什么用 `Application` 的 `Context` 加载布局（`LayoutInflater.from(app)`）会丢失主题样式？**
+   - **答**：`Application` 继承自 `ContextWrapper` 而非 `ContextThemeWrapper`，没有独立的 `mTheme` 覆写流程，也未覆写 `getSystemService(LAYOUT_INFLATER_SERVICE)`。使用 `Application` 构造的 `LayoutInflater` 在解析 XML 中的 `?attr` 主题属性时，使用的是系统默认基础主题而非 `Activity` 在 `AndroidManifest.xml` 或 `setTheme()` 中指定的主题，导致样式错乱或 AppCompat 组件校验异常。
+2. **Q：`createDisplayContext` 和 `createWindowContext` 都能绑定屏幕，为什么在 `Service` 里弹窗必须用 `createWindowContext`？**
+   - **答**：`createDisplayContext` 仅将 `Resources` 的 `DisplayMetrics` 校准到指定屏幕，其 `mContextType` 是 `CONTEXT_TYPE_DISPLAY_CONTEXT`（`isUiContext()` 返回 `false`），没有向 `WindowManagerService` 申请窗口令牌，也无法感知分屏/自由窗口下的真实区域变化；而 `createWindowContext`（API 30+）会创建 `WindowTokenClient` 并向服务端注册窗口区域监听，`isUiContext()` 返回 `true`，既能合法获取 `WindowManager` 添加悬浮窗，也能实时接收窗口配置变更。
+3. **Q：Android 如何在不重启进程的情况下，支持多个 `Activity` 拥有不同的语言或夜间模式？**
+   - **答**：依托 `Resources` 与 `ResourcesImpl` 的分离以及 `ResourcesManager` 的 `ResourcesKey` 机制。每个 `Activity` 可以通过 `applyOverrideConfiguration()` 或 `AppCompatDelegate` 生成带有独立 `overrideConfiguration` 的 `ResourcesKey`，`ResourcesManager` 为其匹配或新建对应的 `ResourcesImpl`，而底层的 `ApkAssets` / `AssetManager` 只读资源表仍在进程内共享，避免重复加载 APK。
