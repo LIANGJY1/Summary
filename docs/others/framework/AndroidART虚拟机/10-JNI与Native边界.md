@@ -1,10 +1,10 @@
-# 09. JNI 与 Native 边界：Java 和 C/C++ 对话的三大红线
+# 10. JNI 与 Native 边界：Java 和 C/C++ 对话的三大红线
 
 > 在 Android 里，画界面（Skia/OpenGL）、跨进程（Binder）、解码大图（Bitmap Native 像素堆）底层全是 C/C++，它们和你的 Java/Kotlin 代码之间靠 **JNI（Java Native Interface）** 传话。**为什么 C++ 绝对不能直接保存 Java 对象的内存地址？为什么 `JNIEnv*` 跨线程一用就崩？为什么一段 C++ 死循环或慢速 IO 会把整个 App 的 UI 线程一起卡死？**本章以“Java 调 C++ 处理一个 `String`”为主线，讲透跨界开发的三条保命红线。
 
 ---
 
-## 9.1 第一条红线：`JNIEnv*` 线程私有，绝对不能存全局跨线程用
+## 10.1 第一条红线：`JNIEnv*` 线程私有，绝对不能存全局跨线程用
 
 当 Java 调用一个 `native` 方法进入 C++ 时，ART 会自动递给你两个指针参数：`JNIEnv* env` 和 `jobject thiz`。
 
@@ -18,11 +18,11 @@
 
 ---
 
-## 9.2 第二条红线：C++ 绝不能存 Java 对象的裸指针，且必须防两类引用泄漏
+## 10.2 第二条红线：C++ 绝不能存 Java 对象的裸指针，且必须防两类引用泄漏
 
 ### 为什么不能直接拿 Java 对象的内存地址？
 
-想一想第 06 篇刚讲的 **ART 并发复制 GC**：GC 随时会把堆里的 `User`、`String` 对象从旧房间（From-Space）搬到新房间（To-Space）！如果 C++ 手里攥着的是旧房间的裸内存地址，下一毫秒对象搬走了，C++ 再去读写就会直接野指针崩溃！
+想一想第 07 篇刚讲的 **ART 并发复制 GC**：GC 随时会把堆里的 `User`、`String` 对象从旧房间（From-Space）搬到新房间（To-Space）！如果 C++ 手里攥着的是旧房间的裸内存地址，下一毫秒对象搬走了，C++ 再去读写就会直接野指针崩溃！
 
 因此 JNI 规定：**C++ 只能拿“间接门牌号（引用句柄）”**，对象搬家时由 ART 统一更新门牌背后的真实地址。门牌分三种：
 
@@ -34,7 +34,7 @@
 
 ---
 
-## 9.3 第三条红线：`kRunnable` ↔ `kNative` 状态切换与 `MutatorLock`
+## 10.3 第三条红线：`kRunnable` ↔ `kNative` 状态切换与 `MutatorLock`
 
 ![JNI 跨界调用时的 kRunnable 与 kNative 状态切换及 MutatorLock 协同](images/10-jni-mutator-lock.png)
 
@@ -50,19 +50,10 @@ ART 用一把全局读写锁 **`MutatorLock`** 协调业务线程和 GC 线程�
 
 ---
 
-## 9.4 补全闭环：ART 反射为什么慢，以及 Hidden API 是怎么拦你的？
-
-1. **ART 反射为什么比桌面 JVM 更怕高频调用？**
-   - 桌面 HotSpot JVM 在同一个方法被反射调用超过 15 次后，会触发 **Inflation** 机制动态生成普通字节码代理，之后交给 JIT 内联，越调越快；
-   - **Android ART 没有 Inflation**：你每次调 `Method.invoke()` 都必须老老实实跨越 JNI 进 C++，完成线程状态切换、把参数装进 `Object[]` 再拆箱、做权限检查，最后再切回 Java——**彻底阻断编译器内联**。因此业务高频路径应缓存 `Method`/`Field`，或优先用 ViewBinding / Room / Hilt 等编译期生成方案。
-2. **Android 9+ Hidden API 拦截**：
-   - 以前用 `field.setAccessible(true)` 就能反射系统私有字段；从 Android 9 开始，即便调用了 `setAccessible(true)`，ART 依然会在 C++ 层按 DEX 里的名单标记（SDK / 灰名单 / 黑名单）结合 App 的 `targetSdkVersion` 与平台签名做最终裁决，命中黑名单直接抛异常拒绝访问。
-
 > **底层源码映射（可按需深挖）**
 > - JNI 引用表：`art/runtime/jni/jni_internal.cc`:882、`:906`；
-> - 反射入口：`art/runtime/reflection.cc`:696 `InvokeMethod()`；
-> - Hidden API 裁决：`art/runtime/hidden_api.cc`:572 `ShouldDenyAccessToMemberImpl()`（更深入的反射与隐藏 API 专题见姊妹篇 [Android 类加载与反射 06–08 篇](../Android类加载与反射深度剖析/README.md)）。
+> - 理解了 JNI 跨界开销后，下一篇我们将看到为什么 **Android ART 的反射每次都必须跨越 JNI 边界进入 `art/runtime/reflection.cc`**，以及这与桌面 JVM 的本质区别。
 
 ---
 
-[← 上一篇：08-并发内存模型与Monitor锁](08-并发内存模型与Monitor锁.md) | [返回总目录](README.md) | [下一篇：10-内存与GC线上排障 →](10-内存与GC线上排障.md)
+[← 上一篇：09-并发内存模型与Monitor锁](09-并发内存模型与Monitor锁.md) | [返回总目录](README.md) | [下一篇：11-反射机制与性能真相：JVM-Inflation与ART调用链 →](11-反射机制与性能真相：JVM-Inflation与ART调用链.md)

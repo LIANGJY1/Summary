@@ -1,10 +1,10 @@
-# 08. 并发内存模型与 Monitor 锁：为什么多线程会出诡异 Bug
+# 09. 并发内存模型与 Monitor 锁：为什么多线程会出诡异 Bug
 
 > 你有没有遇到过这种诡异 Bug：单线程跑得好好的代码，放到多线程里突然“后台循环停不下来”，或者全局单例莫名其妙抛出 `NullPointerException`？这背后不是 Java 出了错，而是**手机里的 ARM64 多核芯片有私有高速缓存和指令重排**。本章先用 2 段 5 行代码看懂 JMM 与 `volatile`，再把 `synchronized` 底层怎么靠对象头 4 字节实现“轻量锁 → 重量锁”彻底讲透。
 
 ---
 
-## 8.1 两个 5 行代码 Bug：看懂 ARM64 缓存、重排与 `volatile`
+## 9.1 两个 5 行代码 Bug：看懂 ARM64 缓存、重排与 `volatile`
 
 ### Bug 1：后台任务死循环停不下来（可见性问题）
 
@@ -55,7 +55,7 @@ public static Repo getInstance() {
 
 ---
 
-## 8.2 `synchronized` 的幕后：ART 对象头 4 字节的“两级锁”
+## 9.2 `synchronized` 的幕后：ART 对象头 4 字节的“两级锁”
 
 ### 1. 为什么同步块里抛异常不会导致死锁？
 
@@ -90,4 +90,4 @@ public static Repo getInstance() {
 
 ---
 
-[← 上一篇：07-混合执行引擎与dexopt编译](07-混合执行引擎与dexopt编译.md) | [返回总目录](README.md) | [下一篇：09-JNI与Native边界 →](09-JNI与Native边界.md)
+[← 上一篇：08-混合执行引擎与dexopt编译](08-混合执行引擎与dexopt编译.md) | [返回总目录](README.md) | [下一篇：10-JNI与Native边界 →](10-JNI与Native边界.md)
