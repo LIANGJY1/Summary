@@ -1,0 +1,27 @@
+old_q	tag	body_sha256	title
+1	learning	8326b7b05a734df6	**Q1: [learning] JVM 规范中的运行时数据区如何按线程共享边界划分？*
+2	learning	50e9e718d37dd1ac	**Q2: [learning] 一次 Java 方法调用在虚拟机栈里对应什么？栈帧由哪
+3	learning	827759173a3ad135	**Q3: [learning] HotSpot 的永久代和元空间为什么不能当作 JVM
+4	learning	8300ab294ad90ff2	**Q4: [learning] 运行时常量池是什么，与 Class 文件里的常量池表是
+5	learning	73db3b9afa101e01	**Q5: [learning] 类在什么条件下才会被卸载？为什么元空间泄漏常与类加载器
+6	learning	f5e15fc87bbbb082	**Q6: [learning] Java 垃圾回收怎样判断对象可回收？引用计数为何不是
+7	learning	7b32eac6adad860d	**Q7: [learning] 强、软、弱和虚引用分别表达什么保留意图？**
+8	learning	dec38ce8e35a3fc4	**Q8: [learning] 对象不可达之后会被立刻回收吗？finalize 的两阶
+9	learning	a0a477c115da6287	**Q9: [learning] 标记清除、复制和标记整理各自会付出什么成本？**
+10	learning	44aba42b37db7560	**Q10: [learning] Minor GC、Major GC、Mixed GC
+11	learning	5b382be79ac2ac9a	**Q11: [learning] 对象在分代堆里怎样流动？大对象、年龄阈值和分配担保各
+12	learning	a0bab93534610b30	**Q12: [learning] CMS 为什么只应作为历史收集器理解？**
+13	learning	2029c701b95f66ec	**Q13: [learning] CMS 并发标记之后的预清理与可中断预清理做什么？*
+14	learning	d08920df04e5bbe6	**Q14: [learning] ParNew、Serial Old 与 Parall
+15	learning	9a7f1adda8b7a6cc	**Q15: [learning] Serial、Parallel 与 CMS 各追求什
+16	learning	a99589a05269fb76	**Q16: [learning] JDK、JRE 和 JVM 分别包含什么？**
+17	learning	674bca52cad91ae7	**Q17: [learning] JVM 规范中的运行时数据区与 Java 内存模型有
+18	learning	5117a84da9ca0c6d	**Q18: [learning] JVM 的主要组成部分怎样协作执行 Java 程序？
+19	learning	63f3780d83f263eb	**Q19: [learning] Java 源文件从编译到 JVM 执行要经过什么过程
+20	learning	18bdd4869cce898d	**Q20: [learning] JVM 是独立常驻进程，还是随 Java 程序启动？
+21	learning	07b34e1a9392898c	**Q21: [learning] 为什么同一份 .class 字节码可以跨平台运行，也
+22	learning	ba20a26e56b9bbc8	**Q22: [learning] 对象一定在堆上分配吗？HotSpot 的 TLAB、
+23	learning	1720d938d04fce4b	**Q23: [learning] 执行 new 指令后，虚拟机按哪些步骤创建一个对象？
+24	learning	cdbbc2d0ec3e6cad	**Q24: [learning] HotSpot 对象在堆里的内存布局由哪三部分组成？
+25	learning	b558d363ad772d9d	**Q25: [learning] 栈上的 reference 如何访问堆上的对象？句柄
+26	learning	3d1ea2963e38b463	**Q26: [learning] JVM 的哪些实现可以替代 HotSpot？它的四大

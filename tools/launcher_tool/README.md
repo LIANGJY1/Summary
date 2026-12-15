@@ -6,12 +6,12 @@
 
 ## 文件与入口
 
-- `feishu_checkin.py` — 打卡脚本（USB/无线通用）：唤醒 → PIN 解锁 → 飞书 → 工作台 → 考勤系统 → 考勤签到 → 截图 → 取消常亮并熄屏。**日常入口已迁 atlas 工具页**，此处仅 bot 后端与 `/feishu-checkin` 直跑
+- `feishu_checkin.py` — 打卡脚本（USB/无线通用）：唤醒 → PIN 解锁 → 飞书 → 工作台 → 考勤系统 → 考勤签到 → 截图 → 恢复熄屏超时并立即熄屏。**2026-12 深度优化版**：端口自动发现（adb devices → 状态文件 `~/.local/share/atlas/feishu_adb_port` → 5555，成功端口持久化）、链路自修复（shell 无响应 → 断开重连×2 → 重启 adb server×2，ping 区分不在网）、PIN/启动/熄屏合并单调用 + 截止时间轮询（提速约一半）、两种模式结束一律立即熄屏、「考勤签到」不出现时内置一次完整重启兜底。旧式 `IP 5555 PIN` 调用兼容。旧版备份：`feishu_checkin.py.bak-20261214`。**日常入口已迁 atlas 工具页**，此处仅 bot 后端与 `/feishu-checkin` 直跑
 - `launcher_tool.py` — GUI/CLI 启动器：`python3 launcher_tool.py --list`（打卡脚本注册已移除）
 - `settings.json` — 启动器运行时簿记（打卡参数与调度已于 2026-09-29 清理）
-- ZCode 命令 `/feishu-checkin`（`~/.zcode/commands/feishu-checkin.md`）→ 直跑本脚本 USB 模式
+- ZCode 命令 `/checkin`、`/checkin-test`（`~/.zcode/commands/`）→ 直跑本脚本无线模式（USB 仅参数指定时）
 
-atlas 侧直跑等价命令：`python3 feishu_checkin.py <手机IP> 5555 <PIN>`（无线）或 `python3 feishu_checkin.py usb 5555 <PIN>`（USB）。
+atlas 侧直跑等价命令：`python3 feishu_checkin.py <手机IP> <PIN>`（无线，端口自动发现）或 `python3 feishu_checkin.py usb <PIN>`（USB）；旧式带 `5555` 端口的调用仍兼容（显式端口仅作为首选候选，失败后仍会自动发现）。
 
 ## adb 连接通道现状（2026-09-29）
 
@@ -30,19 +30,26 @@ atlas 侧直跑等价命令：`python3 feishu_checkin.py <手机IP> 5555 <PIN>`�
 1. 手机上读端口：设置 → 开发者选项 → 无线调试 → 「IP 地址和端口」。
    注意：vivo 设置**搜索**「无线调试」无结果，必须走开发者选项列表滚动找（或 `adb shell am start -a com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS` 直达）。
 2. `adb connect <IP>:<端口>`。
-3. 或不碰手机：对手机 IP 扫描临时端口段 32768-60999 找到 adb 端口再 connect（agent 可代劳）。
+3. 或不碰手机：用状态文件 `~/.local/share/atlas/feishu_adb_port` 里记住的端口 connect（脚本每次成功后自动更新）。
+   ⚠️ 2026-12-11 实测：对手机 IP 扫描临时端口段的方法**已失效**——公司网络对全段 TCP SYN 做代理，254 个地址全部报「open」，无法据此定位手机；端口变化时只能从手机上现读。
 
 现取手机 IP：`adb -s <USB序列号> shell ip -f inet addr show wlan0`（需 USB 短暂在线）。
 
 ## 故障排查 playbook（按优先级）
 
+> 2026-12 起，以下多数坑已内置到脚本的自动处理里：端口漂移（自动发现+状态文件）、半失联 shell 挂起（断开重连/重启 adb server 自修复）、导航被吞页面不跳转（「考勤签到」不出现时自动完整重启一次）、流程中黑屏（熄屏超时临时调大到 10 分钟，未插电也生效）、`dump` 137 与「USB 已连接」弹窗（轮询兜底/自动点取消）。**脚本最终仍失败时，按它打印的「诊断：…」信息对照下列条目手诊。**
+
 1. **`adb devices` 为空**：先 `lsusb | grep 2d95`——没有 = 物理层没连上（线/口/hub 问题），重试命令无意义；修连接或换通道。
 2. **线接触不良（设备几秒就掉线）**：别掐时间跑 USB 全流程。后台轮询抢在线窗口（几秒就够）：现取手机 wlan0 IP → `adb tcpip 5555` → `adb connect IP:5555` → 无线跑完整打卡（2026-09-23、09-28 两次实测有效）。
-3. **无线 connect 超时**：多半 IP 漂了（或手机重启丢了 tcpip 模式），按上文重连流程处理。
-4. **`uiautomator dump` 被杀（退出码 137）**：考勤系统是 WebView 小程序，加载中取不到界面树，属正常现象。脚本已用 `check=False` + `tap_text` 5 次重试兜底，不要改回 `check=True`。
+3. **无线 connect 超时 / ping 手机 IP 100% 丢包**：手机不在网（WiFi 断开/深度休眠、关机、连了别的网），远程无解，物理检查手机；WiFi 重连后 IP 变了 → 从手机 WLAN 详情现读新 IP 更新 atlas 配置。注意手机 WiFi 省电时 ping 有丢包、延迟 300-500ms 属正常，只要不是 100% 丢包就还能连。
+4. **`uiautomator dump` 被杀（退出码 137）**：考勤系统是 WebView 小程序，加载中取不到界面树，属正常现象。脚本已用轮询兜底，不要改回 `check=True`。
 5. **「签到超时，请重新签到」弹窗**：考勤页面会话过期（常见于脚本半路崩掉、页面停留过久）。在旧页面反复点按钮无效，重跑完整流程（force-stop 飞书重进拿新会话）。
 6. **adb 连接刚建立几秒内 `input keyevent` 被拒（exit 1）**：系统未稳定的竞态，等设备稳定在线数秒再发指令。
 7. **「USB 已连接」系统弹窗挡界面**：脚本已自动识别并点「取消」。
+8. **设备 `offline` 且断开重连无效**（2026-10-10/12-10 两次实测）：`adb kill-server && adb start-server` 强制全新握手后再 connect，可能需重试 1-2 次；脚本已自动做。
+9. **流程中截图全黑**（2026-12-08 实测）：屏幕在流程中熄了（未插电时 `svc power stayon` 不生效；且 `keyevent 26` 是开关切换，屏幕本亮时反而熄屏）。新版已用 `screen_off_timeout` 临时调大 + 唤醒前先查亮屏状态修复。
+10. **点了「考勤系统」页面停在工作台不跳转**（2026-12-01 实测）：点击被页面过渡吞掉。新版对「考勤签到」内置一次完整重启兜底。
+11. **周一/节假日傍晚才打第一卡**：会被系统记成「上班签到」，当天工时为 0。属用户操作习惯问题，脚本侧已加打印提醒不了——当天首卡打在 17 点后时，离开前记得再跑一次补下班卡，必要时找考勤管理员。
 
 ## 打卡结果确认
 
@@ -52,4 +59,6 @@ atlas 侧直跑等价命令：`python3 feishu_checkin.py <手机IP> 5555 <PIN>`�
 
 - 排查连接问题先分层：物理层（lsusb/总线枚举）→ 授权层（adb devices 状态）→ 传输层（IP/端口），别跳层重试。
 - 设备短暂在线的窗口足够完成「切无线」这一步；无线一通即摆脱坏线。
-- 配置文件里存的 IP/端口会过期，涉及无线连接一律现取。
+- 配置文件里存的 IP/端口会过期，涉及无线连接一律现取（脚本已用状态文件自动记住端口）。
+- 公司网络对全段 TCP SYN 做代理：任何端口扫描都显示「open」（2026-12-11 实测 254/254），**扫描不能用来定位设备**，判断设备在网与否只能靠 ping + adb 握手。
+- 无线链路的「半失联」有三种形态，修复手段逐级加强：① 连接在但 shell 挂起 → disconnect+connect；② 设备 `offline`、重连无效 → 重启本地 adb server；③ connect 成功但握手即掉 → server 重启后再重试 1-2 次。脚本 `ensure_ready()` 已按此梯度自动处理。
