@@ -87,6 +87,7 @@ import atlas.AppStore
 import atlas.core.DeviceTools
 import atlas.core.FeishuCheckin
 import atlas.core.Log
+import atlas.core.MdToPdf
 import atlas.core.PetDebugTools
 import atlas.core.Prompts
 import atlas.core.QuestionStatus
@@ -98,6 +99,7 @@ import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.dragData
 import java.io.File
 import javax.swing.JFileChooser
+import javax.swing.filechooser.FileNameExtensionFilter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -115,6 +117,7 @@ enum class ToolsDestination(
 ) {
     LOG_DECRYPT("日志解密", "解密 27HM 车机日志压缩包或目录", ToolCategory.DOCUMENTS),
     QUIZ_EXPORT("题库导出", "将同源题目与答案按文档导出为 PDF", ToolCategory.DOCUMENTS),
+    MD_TO_PDF("MD 转 PDF", "拖入 Markdown 文件，在同目录生成主题样式 PDF", ToolCategory.DOCUMENTS),
     PROMPTS("提示词库", "管理和复制常用提示词", ToolCategory.DOCUMENTS),
     DEVICE_TOOLS("设备工具箱", "推送 APK、截图、查看日志与维护 ADB", ToolCategory.DEVICES),
     AAOS_DEBUG("AAOS 调试", "执行预设或自定义命令，查看实时输出", ToolCategory.DEVICES),
@@ -145,6 +148,7 @@ internal fun filterTools(query: String): List<ToolsDestination> {
 private fun isToolRunning(store: AppStore, tool: ToolsDestination): Boolean = when (tool) {
     ToolsDestination.LOG_DECRYPT -> store.hcToolRun.value?.running == true
     ToolsDestination.QUIZ_EXPORT -> store.quizExportRun.value?.running == true
+    ToolsDestination.MD_TO_PDF -> store.mdToPdfRun.value?.running == true
     ToolsDestination.AAOS_DEBUG -> store.aaosRunner.state.value.running
     ToolsDestination.PET_DEBUG -> store.petDebugRun.value.running
     ToolsDestination.PHONE_AUTO -> store.feishuRun.value?.running == true || store.feishuWirelessBusy.value
@@ -511,6 +515,7 @@ private fun ToolWorkspace(
                         when (tool) {
                             ToolsDestination.LOG_DECRYPT -> HcLogDecryptCard(store)
                             ToolsDestination.QUIZ_EXPORT -> QuizExportCard(store)
+                            ToolsDestination.MD_TO_PDF -> MdToPdfCard(store)
                             ToolsDestination.PROMPTS -> PromptsCard(store, Modifier.fillMaxSize())
                             ToolsDestination.DEVICE_TOOLS -> DeviceToolboxCard(store)
                             ToolsDestination.AAOS_DEBUG -> AaosDebugView(store)
@@ -2479,6 +2484,32 @@ private fun choosePath(directory: Boolean, title: String): String? {
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
 }
 
+/** ThemeSpec → 导出 palette：复用 Atlas 任意内置或自定义主题的浅/深色板。 */
+internal fun ThemeSpec.toExportPalette(dark: Boolean): QuizExport.ExportPalette {
+    fun hex(c: Color): String = "#%06X".format(0xFFFFFF and c.toArgb())
+    return QuizExport.ExportPalette(
+        background = hex(background),
+        surface = hex(surface),
+        text = hex(onSurface),
+        title = hex(mdH1),
+        h2 = hex(mdH2),
+        h3 = hex(mdH3),
+        muted = hex(muted),
+        ok = hex(okGreen),
+        codeBg = hex(mdInlineCodeBg),
+        codeText = hex(mdInlineCode),
+        preBg = hex(codeBlockSurface()),
+        preBorder = hex(outlineVariant),
+        figBg = if (dark) "#F5F6F7" else "#FFFFFF",
+        figCaption = if (dark) "#6B7075" else "#57606A",
+        link = hex(mdLink),
+        tableBorder = hex(outline),
+        quoteBorder = hex(outline),
+        quoteText = hex(mdQuote),
+        strong = hex(mdBold),
+    )
+}
+
 /** 当前主题 → 导出 palette：直接取 Theme/MaterialTheme 已暴露的色值，导出跟随当前深浅色。 */
 @Composable
 private fun exportPalette(): QuizExport.ExportPalette {
@@ -2490,6 +2521,8 @@ private fun exportPalette(): QuizExport.ExportPalette {
         surface = hex(scheme.surface),
         text = hex(scheme.onSurface),
         title = hex(Theme.MdH1),
+        h2 = hex(Theme.MdH2),
+        h3 = hex(Theme.MdH3),
         muted = hex(Theme.Muted),
         ok = hex(Theme.OkGreen),
         codeBg = hex(Theme.MdInlineCodeBg),
@@ -2599,6 +2632,277 @@ private fun QuizExportCard(store: AppStore) {
                         lines = r.tail,
                         store = store,
                         title = "导出日志",
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun chooseMarkdownFiles(): List<File> {
+    val chooser = JFileChooser(File(System.getProperty("user.home")))
+    chooser.fileSelectionMode = JFileChooser.FILES_ONLY
+    chooser.isMultiSelectionEnabled = true
+    chooser.dialogTitle = "选择 Markdown 文件"
+    chooser.fileFilter = FileNameExtensionFilter("Markdown 文件 (*.md, *.markdown)", "md", "markdown")
+    return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+        chooser.selectedFiles.toList().ifEmpty { listOfNotNull(chooser.selectedFile) }
+    } else {
+        emptyList()
+    }
+}
+
+/** MD 转 PDF 卡片：复用 Atlas 现有主题（默认跟随当前主题，可一键切换）+ 拖入即在同目录生成 PDF。 */
+@Composable
+private fun MdToPdfCard(store: AppStore) {
+    val ui = atlasUiTokens()
+    val dragHover = remember { mutableStateOf(false) }
+    val run = store.mdToPdfRun.value
+    val running = run?.running == true
+
+    // 枚举 Atlas 全部现成主题（内置 + 自定义，同名自定义优先，与 resolveTheme 一致）
+    val customThemes = remember(store.settings.customThemes) {
+        store.settings.customThemes.mapNotNull { CustomTheme.decode(it) }
+    }
+    val allThemes = remember(customThemes) {
+        val customByName = customThemes.associateBy { it.name }
+        val builtIns = AtlasThemes.ALL.map { def ->
+            val override = customByName[def.name]
+            if (override != null) ThemeDefinition(override.name, override.light, override.dark) else def
+        }
+        val builtInNames = AtlasThemes.ALL.map { it.name }.toSet()
+        val extras = customThemes.filter { it.name !in builtInNames }
+            .map { ThemeDefinition(it.name, it.light, it.dark) }
+        builtIns + extras
+    }
+
+    val activeGlobalName = store.settings.themeName.ifBlank { AtlasThemes.DEFAULT.name }
+    val activeGlobalDark = store.settings.darkTheme
+    var selectedThemeName by remember(activeGlobalName) {
+        mutableStateOf(allThemes.firstOrNull { it.name == activeGlobalName }?.name ?: AtlasThemes.DEFAULT.name)
+    }
+    var selectedDark by remember(activeGlobalDark) { mutableStateOf(activeGlobalDark) }
+
+    val selectedDef = allThemes.firstOrNull { it.name == selectedThemeName } ?: AtlasThemes.DEFAULT
+    val selectedSpec = selectedDef.spec(selectedDark)
+    val palette = remember(selectedSpec, selectedDark) { selectedSpec.toExportPalette(selectedDark) }
+    val themeLabel = "${selectedDef.name} · ${if (selectedDark) "深色" else "浅色"}"
+
+    val currentPalette by rememberUpdatedState(palette)
+    val currentThemeLabel by rememberUpdatedState(themeLabel)
+
+    val dropReceiver = remember(store) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) { dragHover.value = true }
+            override fun onExited(event: DragAndDropEvent) { dragHover.value = false }
+            override fun onEnded(event: DragAndDropEvent) { dragHover.value = false }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                dragHover.value = false
+                if (store.mdToPdfRun.value?.running == true) return false
+                val paths = (event.dragData() as? androidx.compose.ui.draganddrop.DragData.FilesList)
+                    ?.readFiles().orEmpty()
+                val files = paths.map { File(Tools.normalizeDroppedPath(it)) }
+                val mdFiles = files.filter { MdToPdf.isMarkdownFile(it) }
+                return when {
+                    files.isEmpty() -> false
+                    mdFiles.isEmpty() -> {
+                        store.showToast("仅支持 Markdown 文件（.md / .markdown）")
+                        false
+                    }
+                    else -> {
+                        Log.i("工具页：MD 转 PDF 拖入 ${mdFiles.size} 个文件")
+                        store.runMdToPdf(mdFiles, currentPalette, currentThemeLabel)
+                        true
+                    }
+                }
+            }
+        }
+    }
+
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // PDF 主题选择（复用 Atlas 内置与自定义主题，默认跟随当前主题）
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("PDF 主题", style = ui.typography.caption, color = Theme.Muted)
+                allThemes.forEach { def ->
+                    AtlasSelectChip(
+                        label = def.name,
+                        selected = def.name == selectedDef.name,
+                        onClick = { selectedThemeName = def.name },
+                    )
+                }
+                Box(
+                    Modifier.width(1.dp).height(16.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                )
+                AtlasSelectChip(label = "浅色", selected = !selectedDark, onClick = { selectedDark = false })
+                AtlasSelectChip(label = "深色", selected = selectedDark, onClick = { selectedDark = true })
+                // 迷你主题色卡预览
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = selectedSpec.background,
+                    border = BorderStroke(1.dp, selectedSpec.outline.copy(alpha = 0.65f)),
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(selectedSpec.mdH1))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(selectedSpec.mdH2))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(selectedSpec.mdLink))
+                    }
+                }
+            }
+
+            // 拖入区：拖入一个或多个 .md 文件即刻在同目录生成同名 .pdf
+            val zoneInteraction = remember { MutableInteractionSource() }
+            val pointerHovered by zoneInteraction.collectIsHoveredAsState()
+            val activeHover = dragHover.value || (pointerHovered && !running)
+            val zoneColor = when {
+                dragHover.value -> Theme.Selected
+                activeHover -> Theme.Hover
+                else -> Color.Transparent
+            }
+            val borderColor = if (activeHover) Theme.Focus else MaterialTheme.colorScheme.outlineVariant
+            Column(
+                Modifier.fillMaxWidth()
+                    .height(132.dp)
+                    .dragAndDropTarget(
+                        shouldStartDragAndDrop = { true },
+                        target = dropReceiver,
+                    )
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(zoneColor)
+                    .hoverable(zoneInteraction)
+                    .then(if (!running) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+                    .drawBehind {
+                        val radiusPx = 14.dp.toPx()
+                        val path = Path().apply {
+                            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radiusPx)))
+                        }
+                        drawPath(
+                            path,
+                            color = borderColor,
+                            style = Stroke(
+                                width = if (activeHover) 1.8.dp.toPx() else 1.2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 7.dp.toPx())),
+                            ),
+                        )
+                    }
+                    .clickable(enabled = !running, interactionSource = zoneInteraction, indication = null) {
+                        val chosen = chooseMarkdownFiles()
+                        if (chosen.isNotEmpty()) {
+                            Log.i("工具页：MD 转 PDF 选择 ${chosen.size} 个文件")
+                            store.runMdToPdf(chosen, palette, themeLabel)
+                        }
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (running) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                        Text("正在转换（${run.stage}）…", style = ui.typography.body, color = Theme.Accent)
+                    }
+                    if (run.currentFile.isNotBlank()) {
+                        Text(run.currentFile, style = ui.typography.caption, color = Theme.Muted)
+                    }
+                } else {
+                    Text(
+                        if (dragHover.value) "松开即可在同目录生成 PDF" else "把 Markdown 文件拖到这里",
+                        style = ui.typography.body,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (activeHover) Theme.Accent else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        "支持单个或多个 .md / .markdown 文件，直接输出到源文件同目录；点击此处也可选择",
+                        style = ui.typography.caption,
+                        color = Theme.Muted,
+                    )
+                }
+            }
+
+            // 转换结果：逐文件快捷打开文件 / 打开目录 / 复制文件
+            run?.let { r ->
+                if (!r.running) {
+                    val ok = r.exitCode == 0 && r.outputs.any { it.success }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (ok) Theme.OkGreen else Theme.BadRed))
+                        Text(
+                            r.message.ifEmpty { if (ok) "完成" else "未成功" },
+                            style = ui.typography.secondary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    if (r.outputs.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            r.outputs.forEach { item ->
+                                val outFile = File(item.outputPath)
+                                Surface(
+                                    Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Theme.Elevated.copy(alpha = 0.55f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Box(
+                                            Modifier.size(7.dp).clip(CircleShape)
+                                                .background(if (item.success) Theme.OkGreen else Theme.BadRed),
+                                        )
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                outFile.name,
+                                                style = ui.typography.secondary,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                if (item.success) shortenHome(outFile.parent.orEmpty())
+                                                else item.error ?: "转换失败",
+                                                style = ui.typography.caption,
+                                                color = if (item.success) Theme.Muted else Theme.BadRed,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (item.success) {
+                                            QuietTextAction("打开文件", onClick = {
+                                                runCatching { atlas.platform.Platform.openFile(outFile) }
+                                                    .onFailure { store.showToast("无法打开文件") }
+                                            })
+                                            QuietTextAction("打开目录", onClick = {
+                                                outFile.parent?.let { openDirectory(store, it) }
+                                            })
+                                            QuietTextAction("复制文件", onClick = {
+                                                if (atlas.platform.Platform.setClipboardFile(outFile)) store.showToast("文件已复制")
+                                                else store.showToast("复制文件失败")
+                                            })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (r.tail.isNotEmpty()) {
+                    ToolOutputBox(
+                        lines = r.tail,
+                        store = store,
+                        color = if (!r.running && r.exitCode != 0) Theme.BadRed else Theme.Muted,
+                        title = "转换日志",
                     )
                 }
             }

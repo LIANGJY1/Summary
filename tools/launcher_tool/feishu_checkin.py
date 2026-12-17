@@ -183,9 +183,23 @@ class AdbDevice:
 
         for _ in range(2):  # 阶段3: 重启本地 adb server 强制全新握手
             print("重启本地 adb server …")
-            self._adb("kill-server", timeout=10)
-            self._adb("start-server", timeout=10)
+            try:
+                self._adb("disconnect", timeout=5)  # 先断开全部传输，避免卡死的连接阻塞 kill-server
+            except Exception:
+                pass
+            try:
+                self._adb("kill-server", timeout=8)
+            except subprocess.TimeoutExpired:
+                print("kill-server 超时（server 被卡死传输阻塞），pkill 强杀 adb 进程 …")
+                try:
+                    subprocess.run(["pkill", "-f", "adb"], capture_output=True, timeout=5)
+                except Exception:
+                    pass
             time.sleep(1.5)
+            try:
+                self._adb("start-server", timeout=10)
+            except Exception:
+                pass
             if self._try_candidates(ports):
                 return True
 
@@ -193,19 +207,31 @@ class AdbDevice:
         return False
 
     # ---------- 屏幕与解锁 ----------
-    def wake_if_needed(self):
-        """keyevent 26 是开关切换：先查亮屏状态，防止把亮着的屏幕切灭。"""
+    def _screen_awake(self) -> bool:
         try:
             r = self._shell("dumpsys power | grep -c 'mWakefulness=Awake'", timeout=10)
-            awake = r.stdout.strip().splitlines()[:1] == ["1"]
+            return r.stdout.strip().splitlines()[:1] == ["1"]
         except subprocess.TimeoutExpired:
-            awake = True  # 查询不动就别按电源键
-        if awake:
-            print("屏幕已亮，跳过唤醒")
-        else:
-            print("唤醒屏幕")
+            return True  # 查询不动就别按电源键
+
+    def wake_if_needed(self):
+        """keyevent 26 是开关切换：先查亮屏状态，防止把亮着的屏幕切灭。
+
+        唤醒后验证确实点亮，未亮则再按（keyevent 可能被吞——连接刚建立时的已知竞态；
+        vivo 息屏显示下尤其常见）。
+        """
+        for attempt in range(3):
+            if self._screen_awake():
+                if attempt:
+                    print(f"屏幕已亮（第 {attempt + 1} 次唤醒生效）")
+                else:
+                    print("屏幕已亮，跳过唤醒")
+                return
+            print(f"唤醒屏幕（第 {attempt + 1} 次）")
             self._run(["shell", "input", "keyevent", "26"], timeout=15)
-            time.sleep(0.8)
+            time.sleep(1.0)
+        if not self._screen_awake():
+            print("警告：多次唤醒后屏幕仍未亮，继续流程（后续导航失败会走完整重启兜底）")
 
     def keep_awake_and_extend(self) -> str:
         """熄屏超时临时调大（未插电也生效，svc stayon 只对插电有效）。返回原值。"""
@@ -251,6 +277,18 @@ class AdbDevice:
         )
 
     # ---------- UI 查找 ----------
+    def wait_feishu_ready(self, deadline: float = 8.0) -> bool:
+        """等飞书主界面渲染出内容（修复链路测试拍到冷启动白屏的竞态）。"""
+        start = time.time()
+        while time.time() - start < deadline:
+            xml = self.dump_ui()
+            if xml and any(k in xml for k in ("消息", "工作台", "邮箱")):
+                print(f"飞书界面已渲染（{time.time() - start:.1f}s）")
+                return True
+            time.sleep(1.0)
+        print("警告：飞书界面渲染超时，仍按当前状态截图")
+        return False
+
     def dump_ui(self) -> str:
         """rm+dump+cat 单次调用，避免 pull 往返与读到上一次的旧文件。"""
         try:
@@ -360,6 +398,16 @@ def _find_adb() -> str:
     return "adb"
 
 
+def _navigate_and_punch(device) -> bool:
+    """启动飞书并完成三步导航（工作台 → 考勤系统 → 考勤签到）。"""
+    device.launch_feishu()
+    if not device.wait_and_tap("工作台", 15.0):
+        return False
+    if not device.wait_and_tap("考勤系统", 8.0):
+        return False
+    return device.wait_and_tap("考勤签到", 15.0)
+
+
 def run_checkin(device, pin: str):
     start = time.time()
     orig_timeout = "30000"
@@ -367,19 +415,13 @@ def run_checkin(device, pin: str):
         device.wake_if_needed()
         orig_timeout = device.keep_awake_and_extend()
         device.unlock(pin)
-        device.launch_feishu()
-        for text, deadline in [("工作台", 12.0), ("考勤系统", 8.0)]:
-            if not device.wait_and_tap(text, deadline):
-                raise CheckinFail(text)
-        if not device.wait_and_tap("考勤签到", 15.0):
-            # 历史故障：点击被吞、页面停在上一页不跳转。完整重启拿新会话重试一次。
-            print("考勤签到未出现，执行一次完整重启重试 …")
+        if not _navigate_and_punch(device):
+            # 历史故障：唤醒键被吞屏幕没亮（流程全跑在黑屏上）、点击被吞页面不跳转、
+            # WebView 会话过期等。完整重启一次：重新唤醒+解锁拿新会话。
+            print("导航失败，执行一次完整重启重试（重新唤醒+解锁）…")
             device.wake_if_needed()
             device.unlock(pin)
-            device.launch_feishu()
-            if not (device.wait_and_tap("工作台", 12.0)
-                    and device.wait_and_tap("考勤系统", 8.0)
-                    and device.wait_and_tap("考勤签到", 15.0)):
+            if not _navigate_and_punch(device):
                 raise CheckinFail("考勤签到（重启后）")
         # 等成功弹窗渲染出来再截图（2026-12-14 实测：立即截图只拍到「正在签到中」加载态）
         device.wait_and_tap("打卡成功", 8.0, tap=False)
@@ -416,7 +458,7 @@ def run_link_test(device, pin: str):
             "monkey -p com.ss.android.lark -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1",
             timeout=20,
         )
-        time.sleep(2.0)
+        device.wait_feishu_ready(8.0)
         device.screenshot("/tmp/feishu_checkin_linktest.png")
         print(f"链路测试完成（耗时 {time.time() - start:.1f} 秒，已熄屏）")
     finally:

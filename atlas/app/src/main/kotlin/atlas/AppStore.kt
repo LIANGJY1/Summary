@@ -14,6 +14,7 @@ import atlas.core.Log
 import atlas.core.MarkdownImages
 import atlas.core.MdStores
 import atlas.core.MdStores.CardEntry
+import atlas.core.MdToPdf
 import atlas.core.NoteFile
 import atlas.core.PetDebugTools
 import atlas.core.BugBoard
@@ -251,6 +252,134 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
                 showToast("题库导出失败：${e.message}")
             }
             tempDir.deleteRecursively()
+        }
+    }
+
+    /** 工具页：MD 转 PDF 运行状态（跨页签保留；Chrome 渲染在 scope 的 IO 协程里跑） */
+    val mdToPdfRun = mutableStateOf<MdToPdf.ConvertRun?>(null)
+
+    /** 工具页：将拖入或选择的 Markdown 文件在同目录生成复用 Atlas 主题的 PDF（支持单文件与多文件批量）。 */
+    fun runMdToPdf(mdFiles: List<File>, palette: QuizExport.ExportPalette, themeLabel: String = "") {
+        if (mdToPdfRun.value?.running == true) return
+        val targets = mdFiles.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+            .filter { MdToPdf.isMarkdownFile(it) }
+        if (targets.isEmpty()) {
+            mdToPdfRun.value = MdToPdf.ConvertRun(
+                running = false,
+                message = "未找到有效的 Markdown 文件",
+                exitCode = 1,
+                tail = listOf("仅支持 .md / .markdown 文件"),
+            )
+            showToast("仅支持 Markdown 文件（.md / .markdown）")
+            return
+        }
+        val chrome = QuizExport.findChrome()
+        if (chrome == null) {
+            mdToPdfRun.value = MdToPdf.ConvertRun(
+                running = false,
+                message = "未找到 Chrome/Chromium",
+                exitCode = 1,
+                tail = listOf("MD 转 PDF 需要本机 Chrome 或 Chromium，请先安装"),
+            )
+            showToast("未找到 Chrome/Chromium，无法生成 PDF")
+            return
+        }
+        val total = targets.size
+        val themeInfo = if (themeLabel.isNotBlank()) "主题：$themeLabel" else "复用当前主题"
+        Log.i("工具页：MD 转 PDF count=$total ($themeInfo)")
+        mdToPdfRun.value = MdToPdf.ConvertRun(
+            running = true,
+            stage = "准备转换",
+            currentFile = targets.first().name,
+            tail = listOf("待转换 $total 个文件 · $themeInfo"),
+        )
+        scope.launch {
+            val tempDir = java.nio.file.Files.createTempDirectory("atlas-md-to-pdf").toFile()
+            val logs = mutableListOf("待转换 $total 个文件 · $themeInfo")
+            val outputs = mutableListOf<MdToPdf.OutputItem>()
+            try {
+                targets.forEachIndexed { idx, mdFile ->
+                    val prefix = if (total > 1) "[${idx + 1}/$total] " else ""
+                    val dstPdf = MdToPdf.outputPdfFor(mdFile)
+                    runCatching {
+                        mdToPdfRun.value = MdToPdf.ConvertRun(
+                            running = true,
+                            stage = "${prefix}生成 HTML",
+                            currentFile = mdFile.name,
+                            outputs = outputs.toList(),
+                            tail = logs + "${prefix}解析 ${mdFile.name}",
+                        )
+                        val mdText = mdFile.readText(Charsets.UTF_8)
+                        val htmlFile = File(tempDir, "md_$idx.html")
+                        htmlFile.writeText(
+                            MdToPdf.buildDocumentHtml(
+                                md = mdText,
+                                baseDir = mdFile.absoluteFile.parentFile,
+                                palette = palette,
+                                title = mdFile.nameWithoutExtension,
+                            ),
+                            Charsets.UTF_8,
+                        )
+                        val rawPdf = File(tempDir, "md_${idx}_raw.pdf")
+                        mdToPdfRun.value = MdToPdf.ConvertRun(
+                            running = true,
+                            stage = "${prefix}Chrome 渲染",
+                            currentFile = mdFile.name,
+                            outputs = outputs.toList(),
+                            tail = logs + "${prefix}Chrome 渲染 ${mdFile.name}",
+                        )
+                        val proc = ProcessBuilder(QuizExport.chromeCommand(chrome, htmlFile.absolutePath, rawPdf.absolutePath))
+                            .redirectErrorStream(true)
+                            .start()
+                        val chromeOut = proc.inputStream.bufferedReader().readText()
+                        if (!proc.waitFor(120, TimeUnit.SECONDS)) {
+                            proc.destroyForcibly()
+                            error("Chrome 渲染超时（120s）")
+                        }
+                        if (proc.exitValue() != 0 || !rawPdf.isFile) {
+                            error("Chrome 渲染失败 exit=${proc.exitValue()}：${chromeOut.takeLast(300)}")
+                        }
+                        mdToPdfRun.value = MdToPdf.ConvertRun(
+                            running = true,
+                            stage = "${prefix}主题底垫层",
+                            currentFile = mdFile.name,
+                            outputs = outputs.toList(),
+                            tail = logs + "${prefix}应用主题底色 ${dstPdf.name}",
+                        )
+                        if (!Platform.applyPdfBackground(rawPdf, dstPdf, palette.background)) {
+                            error("当前平台不支持 PDF 垫底（需桌面端 PDFBox）")
+                        }
+                        dstPdf
+                    }.onSuccess { pdf ->
+                        outputs += MdToPdf.OutputItem(mdFile.absolutePath, pdf.absolutePath, success = true)
+                        logs += "${prefix}已生成：${pdf.absolutePath}"
+                        Log.i("工具页：MD 转 PDF 成功 ${pdf.absolutePath}")
+                    }.onFailure { e ->
+                        outputs += MdToPdf.OutputItem(mdFile.absolutePath, dstPdf.absolutePath, success = false, error = e.message)
+                        logs += "${prefix}失败（${mdFile.name}）：${e.message}"
+                        Log.e("工具页：MD 转 PDF 失败 ${mdFile.absolutePath}", e)
+                    }
+                }
+                val okCount = outputs.count { it.success }
+                val failCount = outputs.size - okCount
+                val summary = when {
+                    failCount == 0 && okCount == 1 -> "已生成 ${File(outputs.first().outputPath).name}"
+                    failCount == 0 -> "已生成 $okCount 份 PDF"
+                    okCount == 0 -> "转换失败（$failCount 个文件）"
+                    else -> "完成 $okCount 份，失败 $failCount 份"
+                }
+                mdToPdfRun.value = MdToPdf.ConvertRun(
+                    running = false,
+                    stage = "完成",
+                    message = summary,
+                    outputs = outputs.toList(),
+                    exitCode = if (failCount == 0) 0 else 1,
+                    tail = logs.toList(),
+                )
+                showToast(summary)
+            } finally {
+                tempDir.deleteRecursively()
+            }
         }
     }
 

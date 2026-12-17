@@ -35,6 +35,8 @@ object QuizExport {
         val quoteBorder: String,
         val quoteText: String,
         val strong: String,
+        val h2: String = title,
+        val h3: String = text,
     ) {
         fun mermaidColors() = MermaidSvgColors(
             nodeFill = figBg,

@@ -23,6 +23,7 @@
 | `atlas/` | Atlas 产品项目；先读 `PRD.md`。产品调研在 `research/`，桌面端代码在 `app/`，Android 端在 `app-android/` | 需求与变更日志写入 `PRD.md`；代码按工程流程维护；共享代码的平台差异收敛到 `atlas.platform` |
 | `skills/`、`tools/`、`ai/` | Skills 镜像、自用工具、AI 工具手册与工作流 | `tools/skills/` **禁止手改**；修改 `~/.agents/skills` 后同步镜像。其他内容遵守各自规则 |
 | `excerpts/`、`juejin-articles-index.md` | 读书摘录、文章索引 | 索引由用户维护。`excerpts/` 遵守其 `CONTEXT.md` |
+| `trading/` | 个人股票交易体系、复盘与记录；**`trading/交易体系框架.md` 为第一可信文档** | 规则与执行标准以 `trading/交易体系框架.md` 为唯一事实源；其余文档可能未同步校对，冲突时一律以框架为准 |
 | `project/hc`、`yadi`、`WMS Viewer`、`honda27m-appstore-tools` | 项目资料、设计文档与工具链 | 按项目内规则维护 |
 | `/home/liang/Project/MyProject/AAOS13_study` | AAOS 13 源码学习副本 | **允许修改**；不得将学习副本改动描述为量产项目成果 |
 | `/home/liang/Project/MyProject/AndroidLibs` | Glide、Retrofit、AndroidX、Corretto 17 源码学习仓库 | **允许修改**。遵守其 `CONTEXT.md`。可迁移结论沉淀到 knowledge-base，架构解读写入 `project/project-architecture/` |

@@ -12,6 +12,7 @@
 | `project/` | 项目资料：`hc/`（车机 CloudOS/SDK 分析、问题解析流程框架）、`yadi/`（桌宠需求与设计）、`WMS Viewer/`（窗口树可视化工具）、`honda27m-appstore-tools/`（Honda 27M AppStore UI 走查工具链） |
 | `tools/` | 自用工具：`launcher_tool/`（ADB 脚本启动器 + 飞书签到）、`uicheck/`（UI 检查服务） |
 | `skills/` | Agent skills 备份镜像（与 `~/.agents/skills` 保持一致） |
+| `trading/` | 个人交易体系与复盘（以 `交易体系框架.md` 为第一可信文档） |
 
 ## 根目录文件
 

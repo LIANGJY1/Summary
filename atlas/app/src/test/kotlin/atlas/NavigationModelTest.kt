@@ -23,7 +23,7 @@ class NavigationModelTest {
         }
         assertEquals(
             listOf(
-                listOf("日志解密", "题库导出", "提示词库"),
+                listOf("日志解密", "题库导出", "MD 转 PDF", "提示词库"),
                 listOf("设备工具箱", "AAOS 调试", "萌宠调试", "WMS 查看器"),
                 listOf("任务自动化", "输入法修复", "Codex 登录修复"),
             ),
@@ -41,7 +41,8 @@ class NavigationModelTest {
     fun `工具侧栏筛选支持按标题说明分类匹配且忽略大小写`() {
         assertEquals(ToolsDestination.entries, filterTools("   "))
         assertEquals(listOf(ToolsDestination.CODEX_PROXY), filterTools("codex"))
-        assertEquals(listOf(ToolsDestination.QUIZ_EXPORT), filterTools("PDF"))
+        assertEquals(listOf(ToolsDestination.QUIZ_EXPORT, ToolsDestination.MD_TO_PDF), filterTools("PDF"))
+        assertEquals(listOf(ToolsDestination.MD_TO_PDF), filterTools("markdown"))
         assertEquals(
             listOf(
                 ToolsDestination.DEVICE_TOOLS,

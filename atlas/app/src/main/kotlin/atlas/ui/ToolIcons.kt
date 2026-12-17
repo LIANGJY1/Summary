@@ -23,6 +23,7 @@ private val strokeBrush = SolidColor(Color.Black)
 internal fun ToolsDestination.icon(): ImageVector = when (this) {
     ToolsDestination.LOG_DECRYPT -> ToolDecryptIcon
     ToolsDestination.QUIZ_EXPORT -> ToolExportIcon
+    ToolsDestination.MD_TO_PDF -> ToolMdToPdfIcon
     ToolsDestination.PROMPTS -> ToolPromptsIcon
     ToolsDestination.DEVICE_TOOLS -> ToolDeviceIcon
     ToolsDestination.AAOS_DEBUG -> ToolTerminalIcon
@@ -80,6 +81,35 @@ internal val ToolExportIcon: ImageVector by lazy {
             moveTo(11.7f, 7.4f)
             lineTo(13.8f, 9.5f)
             lineTo(11.7f, 11.6f)
+        }
+    }
+}
+
+/** MD 转 PDF：文档折角 + 向下转换箭头。 */
+internal val ToolMdToPdfIcon: ImageVector by lazy {
+    toolIcon("ToolMdToPdf") {
+        path(
+            stroke = strokeBrush,
+            strokeLineWidth = 1.45f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            // 文档外框与折角
+            moveTo(3.2f, 2.2f)
+            lineTo(9.4f, 2.2f)
+            lineTo(12.8f, 5.6f)
+            lineTo(12.8f, 13.8f)
+            lineTo(3.2f, 13.8f)
+            close()
+            moveTo(9.2f, 2.2f)
+            lineTo(9.2f, 5.8f)
+            lineTo(12.8f, 5.8f)
+            // 文档内向下箭头
+            moveTo(8.0f, 7.6f)
+            lineTo(8.0f, 11.6f)
+            moveTo(6.1f, 9.9f)
+            lineTo(8.0f, 11.8f)
+            lineTo(9.9f, 9.9f)
         }
     }
 }
