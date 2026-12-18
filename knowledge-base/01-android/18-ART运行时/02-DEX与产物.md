@@ -215,3 +215,22 @@ Android 代码依次经过“开发机构建期（平台无关）→ 设备端�
 5. **boot.art / boot.oat**：系统固件预置的核心系统类堆快照与机器码，由 Zygote `mmap` 映射并供全机共享。
 
 依据：《Android ART 虚拟机》01 篇 §1.1。
+
+**Q21: [learning] APK 里的资源 XML 是文本还是二进制？**
+
+是二进制。APK 内 `res/` 下的所有 XML 都经 AAPT2 编译：标签与属性名进字符串池、属性值写成 resource id＋类型值，文件头为 `03 00 08 00`（RES_XML_TYPE chunk）；Android Studio APK Analyzer 显示的文本是它**解码后的视图**，不是文件本体。
+
+实测（本机 aapt2 构建最小 APK）：
+
+```text
+源码 res/layout/demo.xml    344 B，开头 3C 3F 78 6D（<?xm）
+APK 内同名条目              312 B，开头 03 00 08 00（RES_XML_TYPE chunk）
+人读还原                    aapt2 dump xmltree / Studio APK Analyzer
+```
+
+1. **解码视图的标志**：属性值出现 `@ref/0x7f0a001d`、`?ref/0x7f0403b2` 这类 resource id 数字写法——纯文本源码写的是 `@anim/xxx` 名字；`<?xml` 头也是分析器合成的。
+2. **资源混淆的舞台在编译之后**：AndResGuard/AGP shrinker 改的正是二进制的路径表与资源名，所以混淆产物里是 `Lw.xml`、`OX.xml` 这类两字母名——名字能被改，反证资源早已编译。
+3. **存储形态**：APK 内条目独立 deflate 压缩，小文件压缩后可能反而变大（317B → 335B 属正常）。
+4. **边界**：`res/raw/` 与 `assets/` 下的文件不经 AAPT2 编译、原样存储；系统持久化文件 packages.xml 是另一种二进制 XML（ABX 魔数，见应用包管理册）——资源编译格式与 ABX 互不通用，解析器也各自独立。
+
+依据：本机 aapt2 compile/link＋xxd 实测（build-tools 35.0.0）；AndResGuard/AGP resource shrinker 机制。

@@ -125,7 +125,7 @@ AAOS13 实现核对（本地源码）：每个应用的 GL/Vulkan/ANGLE 加载�
 
 资源关闭责任按 API 界定：ImageReader.acquire 得到的每个 Image 要及时 close（未关闭会占用 maxImages 配额和对应 buffer）。Surface、SurfaceTexture、MediaCodec、camera session 按生命周期关闭，Surface 销毁后 buffer 仍可能由 consumer 或 fence 短暂持有。OpenGL ES 资源要在属于相应 share group 的 context 中调用匹配的 delete API，删除后 driver 仍可等引用它的命令完成再释放。Vulkan 要区分 object 与 bound memory——销毁 VkImage 不会隐式替代 vkFreeMemory，suballocation 要交还应用 allocator，不要用 vkDeviceWaitIdle 当生产修复。
 
-可通过 [DMA-BUF 的持有与系统统计](../04-原生层/03-共享内存.md) 区分进程引用与系统唯一缓冲区。
+可通过 [DMA-BUF 的持有与系统统计](../04-原生层/02-共享内存.md) 区分进程引用与系统唯一缓冲区。
 
 **Q13: [learning] SurfaceView 和 TextureView 谁更省内存？BufferQueue 的 buffer 数是固定的吗？**
 

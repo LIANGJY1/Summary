@@ -4,7 +4,7 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 
 ## 写入路由规则
 
-1. **子系统功能与机制**（原理、API 契约、常规实现与功能排障）→ 归入对应子系统目录（`01`–`15`）。
+1. **子系统功能与机制**（原理、API 契约、常规实现与功能排障）→ 归入对应子系统目录（`01`–`15`、`18`、`19`）。
 2. **性能指标、瓶颈归因与调优方法**（卡顿、启动耗时、功耗、后台治理、调度调频）→ 归入 [性能优化](16-性能优化/README.md)。
 3. **观测、剖析与线上监控工具**（Perfetto、Simpleperf、Profiler、ADB、Statsd、APM 工具用法）→ 归入 [诊断与监控](17-诊断与监控/README.md)。
 
@@ -12,15 +12,15 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 
 ### 第一板块：系统底座与工程
 
-1. [系统架构](01-系统架构/README.md)（8 册、126 题）。平台分层与 AAOS 演进、Binder、SystemServer、HAL、包管理、沙箱、权限与 SELinux。
+1. [系统架构](01-系统架构/README.md)（7 册、104 题）。平台分层与 AAOS 演进、SystemServer、HAL、包管理、沙箱、权限与 SELinux。
 2. [系统启动](02-系统启动/README.md)（6 册、118 题）。启动链、init、Zygote 与多进程、系统服务、桌面与启动诊断。
 3. [分区与镜像](03-分区与镜像/README.md)（5 册、83 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
-4. [原生层](04-原生层/README.md)（8 册、109 题）。内核 GKI 与驱动接入、Binder 驱动、共享内存、ELF 与 Bionic 链接器、BPF 与日志服务、平台 Rust 与稳定性。
+4. [原生层](04-原生层/README.md)（7 册、97 题）。内核 GKI 与驱动接入、共享内存、ELF 与 Bionic 链接器、BPF 与日志服务、平台 Rust 与稳定性。
 5. [构建系统](05-构建系统/README.md)（4 册、50 题）。Soong 与模块构建、产品配置与裁剪、aconfig 特性开关、内核与模块构建。
 
 ### 第二板块：应用框架与交互
 
-6. [应用框架](06-应用框架/README.md)（11 册、179 题）。四大组件、Activity 与 Lifecycle、Fragment、Handler、异步调度、IPC 稳定性、Parcel、Android 测试与 Context 机制与内存泄漏。
+6. [应用框架](06-应用框架/README.md)（11 册、170 题）。四大组件、Activity 与 Lifecycle、Fragment、Handler、异步调度、线程与多进程稳定性、ContentProvider、Android 测试与 Context 机制与内存泄漏。
 7. [应用库](07-应用库/README.md)（5 册、43 题）。Glide、RecyclerView、Retrofit、Room、AppCompat 与 ViewBinding。
 8. [界面与窗口](08-界面与窗口/README.md)（10 册、257 题）。View 绘制、资源与主题、窗口对象与 WMS、多窗口、Compose、车机界面与界面排查。
 9. [图形与图像](09-图形与图像/README.md)（16 册、305 题）。渲染管线与 VSync、GPU 合成、多形态显示、相机视频、图片格式解码与 YUV、花屏诊断。
@@ -38,6 +38,7 @@ Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`dep
 15. [AAOS 集成](15-AAOS集成/README.md)（6 册、58 题）。车机架构与整车边界、CarService、VHAL 与车控信号、车辆电源与用户、CarLauncher 与 Kanzi 同步。
 16. [性能优化](16-性能优化/README.md)（15 册、288 题）。性能分析方法、应用/系统/底层性能调优（全部扁平直达，零嵌套）。
 17. [诊断与监控](17-诊断与监控/README.md)（13 册、244 题）。Perfetto、ftrace、Profiler/Simpleperf、内存剖析、基准与功耗测量、ADB、遥测与线上 APM。
-18. [ART 运行时](18-ART运行时/README.md)（10 册、89 题）。架构与演进、DEX 与产物、启动与孵化、类加载与链接、内存与对象、垃圾回收、编译与执行、并发与锁、反射与审计、JNI 与原生交互。
+18. [ART 运行时](18-ART运行时/README.md)（10 册、90 题）。架构与演进、DEX 与产物、启动与孵化、类加载与链接、内存与对象、垃圾回收、编译与执行、并发与锁、反射与审计、JNI 与原生交互。
+19. [Binder 通信](19-Binder通信/README.md)（9 册、50 题）。架构与 IPC 选型、驱动与一次拷贝、内核对象与生命周期、ServiceManager 与服务发现、Native 与 JNI 映射、AIDL 与 Proxy/Stub、Parcel 与大数据传输、事务调度与异步通信、异常稳定性与诊断。
 
-共 18 个专题、156 册、2659 题。
+共 19 个专题、163 册、2667 题。
