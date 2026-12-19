@@ -1,44 +1,34 @@
-# Android 知识目录
+# Android 与 AAOS
 
-Android 与 AAOS 知识全库统一采用**一级专题目录直达单册（`depth = 1`，零深层嵌套）**，按“系统底座 → 应用与交互 → 媒体连接服务 → 车机性能与诊断”四大板块组织。内容维护遵守 [写作指南](../WRITING-GUIDE.md) 和 [知识路由](../ROUTING.md)。
+8 个目录，62 个专题，169 册、2667 题。待补内容列在各专题索引中。
 
-## 写入路由规则
+## 按目录查找
 
-1. **子系统功能与机制**（原理、API 契约、常规实现与功能排障）→ 归入对应子系统目录（`01`–`15`、`18`、`19`）。
-2. **性能指标、瓶颈归因与调优方法**（卡顿、启动耗时、功耗、后台治理、调度调频）→ 归入 [性能优化](16-性能优化/README.md)。
-3. **观测、剖析与线上监控工具**（Perfetto、Simpleperf、Profiler、ADB、Statsd、APM 工具用法）→ 归入 [诊断与监控](17-诊断与监控/README.md)。
+1. [系统架构](01-系统架构/README.md)（28 册、262 题）。Android 分层、内核与驱动、HAL、Native、ART、Binder。
+2. [构建与启动](02-构建与启动/README.md)（15 册、240 题）。系统编译、应用构建、分区与镜像、系统启动、OTA。
+3. [系统服务](03-系统服务/README.md)（24 册、475 题）。SystemServer、AMS、ATMS、PMS、权限与安全、内存管理、存储管理、电源管理、网络、蓝牙、设备接入、用户与账号。
+4. [应用框架](04-应用框架/README.md)（23 册、383 题）。应用组件、消息与线程、View、Compose、资源与主题、Bitmap、应用库、应用架构。
+5. [窗口与输入](05-窗口与输入/README.md)（13 册、275 题）。WMS、WM-Shell、Input、IME。
+6. [图形与多媒体](06-图形与多媒体/README.md)（17 册、309 题）。图形渲染、SurfaceFlinger、显示、Camera、视频编解码、Audio、媒体播放。
+7. [AAOS](07-AAOS/README.md)（20 册、182 题）。车控、车辆电源、车机用户、车机应用、车载网络、座舱多屏、车载音频、倒车与环视、SDV、整车集成、CarSystemUI、CarLauncher、CarSettings。
+8. [性能与诊断](08-性能与诊断/README.md)（29 册、541 题）。应用性能、系统性能、调试工具、APM、兼容性测试、车载测试、应用测试。
 
-## 专题入口
+## 车机系统应用
 
-### 第一板块：系统底座与工程
+[CarLauncher 桌面](07-AAOS/12-CarLauncher/01-CarLauncher.md) · [CarSystemUI 系统界面](07-AAOS/11-CarSystemUI/01-CarSystemUI.md) · [CarSettings 设置](07-AAOS/13-CarSettings/01-CarSettings.md)
 
-1. [系统架构](01-系统架构/README.md)（7 册、104 题）。平台分层与 AAOS 演进、SystemServer、HAL、包管理、沙箱、权限与 SELinux。
-2. [系统启动](02-系统启动/README.md)（6 册、118 题）。启动链、init、Zygote 与多进程、系统服务、桌面与启动诊断。
-3. [分区与镜像](03-分区与镜像/README.md)（5 册、83 题）。分区布局与动态分区、系统镜像、引导与挂载、AVB 与 remount、刷机与 OTA / Virtual A/B。
-4. [原生层](04-原生层/README.md)（7 册、97 题）。内核 GKI 与驱动接入、共享内存、ELF 与 Bionic 链接器、BPF 与日志服务、平台 Rust 与稳定性。
-5. [构建系统](05-构建系统/README.md)（4 册、50 题）。Soong 与模块构建、产品配置与裁剪、aconfig 特性开关、内核与模块构建。
+Launcher3、SystemUI 和 Settings 的通用机制随车载场景讲解。
 
-### 第二板块：应用框架与交互
+## 常用入口
 
-6. [应用框架](06-应用框架/README.md)（11 册、170 题）。四大组件、Activity 与 Lifecycle、Fragment、Handler、异步调度、线程与多进程稳定性、ContentProvider、Android 测试与 Context 机制与内存泄漏。
-7. [应用库](07-应用库/README.md)（5 册、43 题）。Glide、RecyclerView、Retrofit、Room、AppCompat 与 ViewBinding。
-8. [界面与窗口](08-界面与窗口/README.md)（10 册、257 题）。View 绘制、资源与主题、窗口对象与 WMS、多窗口、Compose、车机界面与界面排查。
-9. [图形与图像](09-图形与图像/README.md)（16 册、305 题）。渲染管线与 VSync、GPU 合成、多形态显示、相机视频、图片格式解码与 YUV、花屏诊断。
-10. [输入系统](10-输入系统/README.md)（10 册、201 题）。输入设备、Linux 虚拟设备、事件读取与分发、窗口焦点、手势返回、按键旋钮与输入法。
+1. **AMS**　[广播投递](03-系统服务/02-AMS/01-广播投递.md) · [进程启动与 attach](03-系统服务/03-ATMS/01-Activity启动与Task.md) · [ANR](08-性能与诊断/02-系统性能/04-ANR诊断.md)
+2. **ATMS**　[Activity 启动与 Task 复用](03-系统服务/03-ATMS/01-Activity启动与Task.md) · [多窗口与 TaskSnapshot](05-窗口与输入/01-WMS/03-多窗口与快照.md)
+3. **PMS**　[应用安装与校验](03-系统服务/04-PMS/01-PMS.md) · [权限检查](03-系统服务/05-权限与安全/02-Permission.md)
+4. **WMS**　[窗口布局](05-窗口与输入/01-WMS/02-WMS布局.md) · [输入焦点](05-窗口与输入/03-Input/06-窗口与焦点.md) · [SurfaceFlinger 合成](06-图形与多媒体/02-SurfaceFlinger/01-合成与HWC.md)
+5. **AAOS**　[CarService](07-AAOS/01-车控/02-CarService.md) · [VHAL](07-AAOS/01-车控/03-VHAL.md) · [CarLauncher](07-AAOS/12-CarLauncher/01-CarLauncher.md) · [CarAudioService](07-AAOS/07-车载音频/01-CarAudioService.md)
 
-### 第三板块：媒体、资源、连接与服务
+## 学习路径
 
-11. [音频](11-音频/README.md)（6 册、94 题）。AOSP 音频、音频焦点、车机音频与路由、播放链路与延迟、蓝牙音频与全链路排查。
-12. [内存与存储](12-内存与存储/README.md)（6 册、165 题）。内存治理与回收压缩、应用内存实践、存储与 I/O 实践。
-13. [网络与连接](13-网络与连接/README.md)（11 册、199 题）。网络框架、蜂窝无线、传输协议、多 APN/VPN、车载网络、蓝牙连接同步与排障。
-14. [平台服务](14-平台服务/README.md)（6 册、47 题）。广播、通知、位置、生物识别、AVF 虚拟化与平台 AI、Keystore 与完整性校验。
-
-### 第四板块：车机集成、运行时、性能与诊断
-
-15. [AAOS 集成](15-AAOS集成/README.md)（6 册、58 题）。车机架构与整车边界、CarService、VHAL 与车控信号、车辆电源与用户、CarLauncher 与 Kanzi 同步。
-16. [性能优化](16-性能优化/README.md)（15 册、288 题）。性能分析方法、应用/系统/底层性能调优（全部扁平直达，零嵌套）。
-17. [诊断与监控](17-诊断与监控/README.md)（13 册、244 题）。Perfetto、ftrace、Profiler/Simpleperf、内存剖析、基准与功耗测量、ADB、遥测与线上 APM。
-18. [ART 运行时](18-ART运行时/README.md)（10 册、90 题）。架构与演进、DEX 与产物、启动与孵化、类加载与链接、内存与对象、垃圾回收、编译与执行、并发与锁、反射与审计、JNI 与原生交互。
-19. [Binder 通信](19-Binder通信/README.md)（9 册、50 题）。架构与 IPC 选型、驱动与一次拷贝、内核对象与生命周期、ServiceManager 与服务发现、Native 与 JNI 映射、AIDL 与 Proxy/Stub、Parcel 与大数据传输、事务调度与异步通信、异常稳定性与诊断。
-
-共 19 个专题、163 册、2667 题。
+1. **应用冷启动**　[Zygote](02-构建与启动/04-系统启动/04-Zygote.md) → [AMS 与 ATMS](03-系统服务/03-ATMS/01-Activity启动与Task.md) → [Activity 生命周期](04-应用框架/01-应用组件/03-Activity生命周期.md) → [View 绘制](04-应用框架/03-View/01-View绘制.md)
+2. **触摸到显示**　[InputReader](05-窗口与输入/03-Input/04-InputReader.md) → [InputDispatcher](05-窗口与输入/03-Input/05-InputDispatcher.md) → [应用事件分发](05-窗口与输入/03-Input/07-应用事件分发.md) → [VSync](06-图形与多媒体/01-图形渲染/01-VSync.md) → [SurfaceFlinger](06-图形与多媒体/02-SurfaceFlinger/01-合成与HWC.md)
+3. **车辆信号**　[整车架构](07-AAOS/01-车控/01-整车架构.md) → [VHAL](07-AAOS/01-车控/03-VHAL.md) → [CarService](07-AAOS/01-车控/02-CarService.md) → [车机界面](07-AAOS/04-车机应用/02-车机UI.md)

@@ -1,6 +1,6 @@
 # JVM 系列（掘金 · 无限进化）
 
-> 掘金作者 [无限进化](https://juejin.cn/user/108212996024855) 的 JVM 系列 4 篇本地存档（抓取于 2026-12-15），正文逐字保留，图片 25 张全部转存 `images/`（按"文章号-序号.png"命名）。系列知识点已按小节口径出题进 `knowledge-base/04-language/java/09-JVM运行时.md`（26 题）；ART 侧对应题见 `knowledge-base/01-android/18-ART运行时/`（各题附“JVM 对照”）。
+> 掘金作者 [无限进化](https://juejin.cn/user/108212996024855) 的 JVM 系列 4 篇本地存档（抓取于 2026-12-15），正文逐字保留，图片 25 张全部转存 `images/`（按"文章号-序号.png"命名）。系列知识点已按小节口径出题进 `knowledge-base/04-language/java/09-JVM运行时.md`（26 题）；ART 侧对应题见 `knowledge-base/01-android/01-系统架构/05-ART/`（各题附“JVM 对照”）。
 
 | 篇 | 标题 | 原文链接 | 本地 | 图片 |
 | --- | --- | --- | --- | --- |

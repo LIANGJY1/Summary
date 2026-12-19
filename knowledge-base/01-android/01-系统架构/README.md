@@ -1,15 +1,10 @@
 # 系统架构
 
-> 围绕 Android 与 AAOS 平台核心骨架组织为 7 册正交专题：分层与演进（含 AAOS 扩展）、服务宿主与硬件抽象（SystemServer / HAL）、交付底座（应用包管理）、安全与隔离体系（应用沙箱 / 权限系统 / SELinux）。Binder 跨进程通信体系见 [19-Binder通信](../19-Binder通信/README.md)；ART 运行时与 JNI 机制见 [18-ART运行时](../18-ART运行时/README.md)；AAOS 车机专题深挖见 [AAOS 集成](../15-AAOS集成/README.md)。
+28 册、262 题。
 
-## 目录
-
-1. [平台分层与演进](01-分层与演进.md)（11 题）
-2. [SystemServer](02-SystemServer.md)（11 题）
-3. [HAL](03-HAL.md)（6 题）
-4. [应用包管理：安装、校验与归档](04-应用包管理.md)（19 题）
-5. [应用沙箱](05-应用沙箱.md)（19 题）
-6. [Android 权限系统](06-权限系统.md)（11 题）
-7. [Android SELinux](07-SELinux.md)（27 题）
-
-共 7 册、104 题。
+1. [Android 分层](01-Android分层/README.md)（2 册、19 题）。Android 软件栈、进程边界、平台演进与虚拟化。
+2. [内核与驱动](02-内核与驱动/README.md)（1 册、15 题）。GKI、内核模块与 Android 设备驱动接入。
+3. [HAL](03-HAL/README.md)（1 册、6 题）。硬件接口、厂商实现、服务注册与版本兼容。
+4. [Native](04-Native/README.md)（6 册、82 题）。ELF、Bionic、BPF 与日志、Rust、Native 稳定性、共享内存。
+5. [ART](05-ART/README.md)（9 册、90 题）。ART 架构、DEX、ART 启动、类加载、对象与内存、GC、JIT 与 AOT、并发与锁、JNI。
+6. [Binder](06-Binder/README.md)（9 册、50 题）。Binder 与 IPC、Binder 驱动、Binder 对象、ServiceManager、JNI 映射、AIDL、Parcel、事务调度、Binder 异常。

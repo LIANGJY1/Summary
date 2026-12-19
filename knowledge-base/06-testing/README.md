@@ -10,7 +10,7 @@
 
 与相邻目录分工：
 
-1. Android 平台机制、Android 专属测试框架行为与平台缺陷 → [01-android/](../01-android)。
+1. Android 平台机制、Android 专属测试框架行为与平台缺陷 → [Android](../01-android/README.md)。
 2. 单个项目的测试事件与排查过程 → Summary 根目录的 `issue/`。
 3. 项目阶段判断、质量投入、流程治理等非技术项目经验 → [08-项目经验/](../08-项目经验)。
 
