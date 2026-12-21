@@ -1,41 +1,46 @@
 # 平台 Rust 与 FFI
 
-> 学习资料（文章模式沉淀）。边界：本文回答 Android 平台引入 Rust 的安全动机、Rust Binder 服务调用链、设备端编译配置、分配器与 panic 边界，以及系统服务性能测量方法。平台语言全景归 [分层与演进](../01-Android分层/01-Android分层.md)。源码版本分别注明。Q 序列供 atlas 同源直读。
+> 边界：本文回答 Android 平台引入 Rust 的安全动机、Rust Binder 服务调用链、设备端编译配置、分配器与 panic 边界，以及系统服务性能测量方法。平台语言全景归 [分层与演进](../01-Android分层/01-Android分层.md)。源码版本分别注明。Q 序列供 atlas 同源直读。
 
-**Q1: [learning] Android 平台为什么引入 Rust？历史漏洞数据能说明什么，不能说明什么？**
+**Q1: [learning] Android 平台为什么引入 Rust？**
 
-Android 引入 Rust 的主要动机是降低新增 native 代码中的内存安全缺陷。Google 在 2021 年公布的历史统计称，当时 Android 高严重性漏洞中约 70% 与内存安全有关。这是说明投入方向的历史数据，不是当前漏洞比例，也不能直接代表 Rust 已消除同类漏洞。
+Android 引入 Rust 主要为了降低新增原生代码的内存安全风险。Google 2021 年公布的历史数据中，约七成 Android 高严重性漏洞涉及内存安全，不能把该比例当作当前统计。
 
-1. **治理对象：**优先把新代码和能够独立替换的组件写成 Rust，逐步降低新增 C/C++ 内存安全风险。既有系统规模和接口依赖意味着迁移是渐进过程，平台会长期保留 C++、Rust 等混合实现。
-2. **判断边界：**Rust 的类型与所有权机制可在编译期约束许多悬垂引用、越界访问和数据竞争来源，但 `unsafe`、FFI、逻辑错误及依赖实现仍需审查。语言迁移是降低一类风险的工程手段，不等于组件自动安全。
+1. **机制**。所有权、借用检查和类型约束能在编译期排除许多悬垂引用及数据竞争，安全索引还会检查越界。
+2. **边界**。unsafe 代码、外部函数接口（Foreign Function Interface，FFI）和第三方依赖仍需审查。语言机制也不能自动消除业务逻辑错误。
+3. **落地**。先覆盖新增代码和可独立替换的组件，保留明确的跨语言所有权契约，避免一次性重写成熟系统。
 
-**Q2: [learning] Keystore2 这样的 Rust Binder 服务会先经 JNI 和 C++ AIDL 中转吗？怎样判断服务实际使用的语言边界？**
+**Q2: [learning] Keystore2 这样的 Rust Binder 服务会先经 JNI 和 C++ AIDL 中转吗？**
 
-不能只凭客户端语言推断服务端实现。Android 17 的 Keystore2 由 Rust 服务进程启动，并以 Rust Binder API 注册服务；Java 客户端通过 Binder 事务调用服务，不要求每次调用都经过 JNI 或 C++ AIDL。判断其他组件时，检查其入口进程、AIDL backend、服务注册和 FFI bridge。
+Rust 服务可以直接使用 Rust AIDL 后端处理 Binder 请求，无需先实现一套 C++ 服务。客户端自己的 Java 到原生桥接则是另一层。
 
-这是 Keystore2 在 `android-17.0.0_r1` 的实现结论，不能据此把同一子系统或其他 Android 版本统称为 Rust 实现。
+1. **客户端**。Java 代理封送请求，经 BinderProxy 的 Java 原生接口（Java Native Interface，JNI）进入原生 Binder 栈。
+2. **跨进程**。Binder 传递事务码和按契约编码的数据，双方无需使用同一种语言。
+3. **服务端**。Keystore2 的 Rust 入口注册服务，Rust 生成代码分派给实现。判断其他组件时应核对目标版本的入口和生成后端。
 
-**Q3: [learning] AAOS 13 的 Soong 为设备端 Rust 设置了哪些编译参数？如何确认省略参数后的行为？**
+依据：AOSP android-17.0.0_r1 的 system/security/keystore2 服务入口。
 
-AAOS 13 所用 Soong Rust 配置在设备全局设置 `opt-level=3`、`overflow-checks=on`、`force-unwind-tables=yes`、`panic=abort`，并默认对适用的 Rust 最终链接启用 ThinLTO。下面的省略行为依据 Rust 编译器文档与 Soong 配置说明，项目模块仍可能覆写属性。
+**Q3: [learning] AAOS 13 的 Soong 为设备端 Rust 设置了哪些编译参数？**
 
-1. **优化级别：**`-C opt-level=3` 请求 LLVM 执行最高常规优化级别，面向运行性能。省略时 rustc 默认是 `0`，不执行常规优化。Android 在设备构建中显式设为 `3`，不能据此推断每个热点都更快，仍需测量。
-2. **整数溢出检查：**`-C overflow-checks=on` 在运行时检测整数溢出并触发 panic。省略时检查是否启用取决于 debug assertions，启用断言时开启，否则关闭。AAOS 13 设备配置显式开启它，所以即使采用优化构建也不能按常见 release 默认值推断为关闭。
-3. **栈展开表：**`-C force-unwind-tables=yes` 强制生成 unwind tables，供目标平台栈展开或诊断使用。省略时行为取决于 target。不能从 `panic=abort` 推断表一定被删除，也不能仅凭该选项推算二进制体积变化。
-4. **panic 策略：**`-C panic=abort` 让 panic 终止进程而不进行 Rust 栈展开。省略时默认值取决于 target，Rust Reference 说明多数 target 默认 `unwind`。Android 设备构建在此显式选择 `abort`。
-5. **ThinLTO：**Soong 的 Rust `lto.thin` 属性默认是 `true`，构建器在适用的最终链接类型上追加 `-C lto=thin`，让 LLVM 跨 crate 做 ThinLTO。模块显式设为 `false` 时不会走这个默认分支。这不等于 Rust 对所有 crate 输出形态都统一附加该参数，例如 rlib 编译路径不追加最终链接参数。
-6. **版本核对：**AAOS 13 的具体设备参数应以 `build/soong/rust/config/global.go` 和 `build/soong/rust/builder.go` 为准。Soong 的 `lto.thin` 属性行为应看同一源码版本的 `rust/compiler.go`。Android 分支和模块配置变化时，应重新检查最终 rustc 命令，不能把当前 Soong 主分支行为倒推成旧版本事实。
+AAOS 13 的 Soong 显式配置了优化、整数溢出检查、栈展开表和 panic 策略。最终链接还须看产物类型及模块配置。
 
-**Q4: [learning] Rust Android 代码的堆分配怎样关联到 native allocator？Scudo 与 jemalloc 的适用边界是什么？**
+1. `-C opt-level=3` 请求高等级常规优化，省略时 rustc 默认为 0。实际提速要用目标负载验证。
+2. `-C overflow-checks=on` 开启整数溢出检查，检测到溢出会触发 panic。省略时取决于调试断言，优化构建也不能据此推定关闭。
+3. `-C force-unwind-tables=yes` 强制生成栈展开表，便于诊断，省略时由目标平台决定。保留展开表不等于允许从 panic 恢复。
+4. `-C panic=abort` 指定 panic 时终止进程。省略时由目标决定，许多目标默认选择 unwind。
+5. `lto.thin` 默认开启，适用的最终链接会加入 `-C lto=thin` 做跨 crate 优化。显式关闭会跳过该分支，rlib 等中间产物不按最终链接处理。
 
-Rust `String`、`Vec` 等堆容器通过当前程序的全局分配器分配内存；全局分配器由目标和构建选择，不能仅凭没有看到 `#[global_allocator]` 就断定具体实现。Android 11 起 Scudo 用于 native 代码，低内存设备仍可能使用 jemalloc；具体产品应以设备配置为准。
+依据：AAOS 13 的 build/soong/rust/config/global.go、builder.go、compiler.go 和 rustc 的 Codegen Options。
 
-1. **Rust 分配入口：**`#[global_allocator]` 选择 Rust 全局分配器；Rust 文档指出默认分配器由目标实现决定。核对 Android 产物时，应继续检查所用 Rust 标准库和最终 allocator 符号绑定，不能把所有 target 的默认值视为相同。
-2. **常规设备：**Android 11 起 Scudo 服务 native 堆分配，提供 chunk 元数据校验、延迟释放队列和其他一致性检查，用于缓解堆越界、释放后使用、重复释放等问题。产品配置可能改变具体实现，排查时要核对目标设备。
-3. **低内存设备：**Android 文档说明低内存设备仍使用 jemalloc。不能将 Scudo 描述为所有 Android 设备唯一的 allocator，也不能把某个设备的分配器选择直接推广到所有产品。
-4. **安全能力边界：**Scudo 是缓解机制，不是完整的内存错误检测器，也不等同于 ASan。不能假定它为每次分配都在对象两侧建立 guard page，性能分析要针对实际 allocator 与负载。
+**Q4: [learning] Rust Android 代码的堆分配怎样关联到 native allocator？**
 
-**Q5: [learning] Android 设备构建使用 panic=abort 时，catch_unwind 为什么不能恢复 FFI 调用？错误应该怎样表达？**
+Rust 的 String、Vec 等通过当前程序选定的分配器取得堆存储。只有请求最终转到平台分配入口时，Bionic 的分配器选择才与这些内存直接相关。
+
+1. **查 Rust 侧**。检查是否声明全局分配器、目标标准库的默认实现和最终符号绑定。没有显式声明并不能单独证明使用了哪一种分配器。
+2. **查设备侧**。Android 11 起多数设备采用 Scudo，部分低内存产品仍使用 jemalloc。用实际分配调用栈核对。
+3. **查释放边界**。跨语言传递缓冲区时，要约定由谁释放及使用哪套分配接口。平台使用同一底层分配器也不保证两侧容器布局和析构规则兼容。
+
+**Q5: [learning] Android 设备构建使用 panic=abort 时，catch_unwind 为什么不能恢复 FFI 调用？**
 
 `catch_unwind` 只能捕获通过栈展开传播的 Rust panic。Android 设备构建使用 `panic=abort` 时，panic 直接终止进程，所以它不能在 FFI 入口恢复调用。跨语言边界的可预期失败应使用显式错误结果，而不是把 panic 当作常规控制流。
 
@@ -46,11 +51,11 @@ Rust `String`、`Vec` 等堆容器通过当前程序的全局分配器分配内�
 
 **Q6: [learning] 评估 Android Rust 服务性能时，怎样拆分 Binder、FFI、JNI 和业务成本？**
 
-按调用边界测量，不用语言标签或空函数微基准推断服务性能。Perfetto 用于观察端到端时间线，simpleperf 用于采样 CPU 热点；先定位排队、复制、锁、分配或硬件调用，再决定优化位置。
+按调用边界测量，不用语言标签或空函数微基准推断服务性能。Perfetto 用于观察端到端时间线，simpleperf 用于采样 CPU 热点。先定位排队、复制、锁、分配或硬件调用，再决定优化位置。
 
 1. **Binder：**区分调用方等待、服务端排队与执行、序列化、内核事务和回复时间。只在服务函数内计时会漏掉排队和调度延迟。
-2. **FFI/JNI：**分别记录桥接调用、字符串/数组转换、分配与复制；检查对象所有权和线程附着成本。只比较跨边界空调用不足以代表真实负载。
+2. **FFI/JNI：**分别记录桥接调用、字符串/数组转换、分配与复制。检查对象所有权和线程附着成本。只比较跨边界空调用不足以代表真实负载。
 3. **服务工作：**观察数据库、锁等待、HAL/TEE 等业务阶段，避免把它们的时间归因给语言边界。
-4. **产物与内存：**用 ELF/size 工具查看二进制构成，用堆采样和进程内存指标检查分配与驻留内存；确保符号和 build ID 匹配后再解读采样。
+4. **产物与内存：**用 ELF/size 工具查看二进制构成，用堆采样和进程内存指标检查分配与驻留内存。确保符号和 build ID 匹配后再解读采样。
 
 比较前固定设备、构建、负载和采样条件，并用同一指标重复测量。只有剖析数据指出 bridge 或 linkage 是主要成本时，才优先改这些边界。

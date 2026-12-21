@@ -1,59 +1,64 @@
 # JNI 与原生交互
 
-> 学习资料（文章模式沉淀）。主线：JNI 边界与注册、Native 崩溃符号化、JNI 引用与数组释放、FastNative/CriticalNative、跨线程规则、Native 与 ABI 概念。Q 序列即结构，供 Atlas 同源直读。
+> 从原生库和调用约定到 JNI 注册、跨线程引用及资源释放。以 Android Developers《JNI tips》《Android ABIs》为基础。
 
-**Q1: [learning] JNI 的作用是什么，ART 调用 native 方法时做什么？**
+**Q1: [done] Android 中 Native 代码、库与服务如何区分？**
 
-JNI（Java Native Interface）是 Java/Kotlin 托管代码与 C/C++ 原生实现之间的互操作接口；调用 `native` 方法时，ART 负责定位已绑定的 C/C++ 函数指针并完成托管态与原生态的边界转换。
+在 Android 语境中，Java/Kotlin 属托管代码（managed code，即便经 ART 编译为机器码归属不变），C/C++ 编译的原生实现属 Native，按载体与运行边界分为三类：
+
+1. **应用 Native 库**：随 APK 打包的 `.so`（按目标架构存放），加载进应用进程经 JNI 与 Java/Kotlin 互调。
+2. **平台 Native 库**：Bionic、Skia、SQLite 等系统共享库，映射到使用它们的进程空间。
+3. **Native 服务**：如 SurfaceFlinger、HAL 服务，作为独立可执行程序与独立进程运行（Linux 内核代码运行在内核态，不属于用户态 Native 库）。
+
+依据：Android Developers《Android NDK: Concepts》《JNI tips》；AOSP《Architecture overview》。
+
+**Q2: [learning] ABI 与 API 有何区别？**
+
+API（Application Programming Interface）约定源码如何调用，ABI（Application Binary Interface）约定已编译代码如何衔接。
+
+1. **API** 规定函数名、参数类型、返回值和行为。调用者需要按声明编写源码。
+2. **ABI** 规定目标指令集、调用约定、符号和数据布局。例如 arm64-v8a 的库不能直接加载到 32 位 ARM 进程中。
+3. **兼容性**。即使函数声明未变，改变跨库传递的结构体布局也可能使旧调用方读错字段。
+
+依据：Android Developers《Android ABIs》。
+
+**Q3: [learning] JNI 的作用是什么，ART 调用 native 方法时做什么？**
+
+JNI（Java Native Interface）是 Java/Kotlin 托管代码与 C/C++ 原生实现之间的互操作接口。调用 `native` 方法时，ART 负责定位已绑定的 C/C++ 函数指针并完成托管态与原生态的边界转换。
 
 1. **典型调用边界**：Framework 调用 Skia 图形绘制、libbinder 通信等底层库时均经 JNI 进入原生实现。
 2. **职责边界**：JNI 仅提供跨语言调用协议，不自动管理原生内存释放、线程附着分离或跨线程对象生命周期，这些必须由原生代码显式维护。
 
-**Q2: [learning] JNI 静态注册与动态注册有何区别？**
+**Q4: [learning] JNI 静态注册与动态注册有何区别？**
 
-静态注册依赖导出函数名与 Java 签名的命名约定，动态注册则在库加载时通过 `RegisterNatives` 显式建立映射表；性能敏感或需隐藏内部符号的项目优先选动态注册。
+静态注册依靠约定的导出符号，动态注册通过 RegisterNatives 显式绑定方法名、签名和函数指针。两者都必须保持托管声明与原生签名一致。
 
-1. **静态注册**：函数按 `Java_包名_类名_方法名` 导出，首次调用由 ART 按约定符号查找；Java 类名或签名变动时 C++ 函数名必须同步修改，易受混淆影响。
-2. **动态注册**：在 `JNI_OnLoad` 中调用 `RegisterNatives` 集中绑定方法名、签名与函数指针；实现函数可保持内部符号不对外导出，避免首次按名称检索符号表。
+1. **按名称查找**。常见短名按 Java、包、类和方法名编码，重载时可能需要带参数描述符的长名。映射失败通常在首次调用时暴露。
+2. **显式注册**。在 JNI_OnLoad 中集中注册并检查结果，可提前暴露名称或签名错误，原生实现函数也无需逐个导出。
+3. **混淆边界**。显式注册仍可能依赖字符串形式的类名和方法名，需确保构建后名称与注册表一致。
 
-**Q3: [learning] 仅见 pc 偏移与 so 名时如何符号化 Native 崩溃？**
+**Q5: [learning] Native 自建线程调用 FindClass 为何找不到应用类？**
 
-定位源码行必须使用与崩溃版本构建 ID 完全匹配的**未 strip 动态库**，并输入崩溃回溯中的**库内相对偏移**（而非进程绝对 PC 地址）。
+原生自建线程附着后通常没有应用 Java 调用栈，FindClass 无法据此选择应用类加载器。退回系统类加载器后，系统类可见，应用类却可能不可见。
 
-1. **获取匹配符号库**：从同次构建产物中保留未 strip 的 `.so`（ndk-build 在 `obj/local/<abi>/`，CMake/AGP 在 `build/intermediates/cxx/<build-type>/<hash>/obj/<abi>`）。
-2. **批量与单点符号化**：整份日志用 `adb logcat | ndk-stack -sym <目录>` 或 `ndk-stack -sym <目录> -dump <tombstone>`；单条偏移用 `llvm-symbolizer --obj=<未 strip 库> 0x<相对偏移>`。
-3. **线上无 tombstone 取证**：Android 12（API 31）起可通过 `ApplicationExitInfo.getTraceInputStream()` 读取本应用 native crash 的 tombstone protobuf（受循环缓冲区覆盖与空值限制）；旧版本或备选采集可接入 Crashpad/Breakpad 上报 minidump 离线符号化。
+1. **准备类信息**。在 JNI_OnLoad 或带正确加载上下文的入口查找类，将 jclass 转为强全局引用，并按需缓存方法和字段标识。查找失败时先处理待决异常。
+2. **准备线程**。JavaVM 可跨线程共享，JNIEnv 仅供所属线程使用。原生自建线程按需调用 AttachCurrentThread，并在退出前分离。
+3. **管理引用**。长循环及时删除局部引用，停止使用缓存后删除全局引用。强全局类引用也可能延长定义加载器的生命周期。
 
-**Q4: [learning] JNI 字符串或数组访问导致 Native Heap 增长如何排查？**
+**Q6: [learning] JNI 字符串或数组访问导致 Native Heap 增长如何排查？**
 
-`GetStringUTFChars`、`GetByteArrayElements` 等接口可能返回堆副本或 VM 锁定指针，无论 `isCopy` 取何值，每次 Get 都必须在所有返回路径上配对调用 Release，否则会导致 Native Heap 线性泄漏。
+优先检查每次成功取得的指针是否都配对释放。漏释放可能保留原生副本，也可能使托管数组长期无法移动。
 
-1. **确认增长归属**：用 `dumpsys meminfo` 确认 Native Heap/PSS 随操作次数线性增长而 Java Heap 无同趋势。
-2. **排查漏释放路径**：用 C++ RAII 包装 Get/Release，确保异常、早退分支均自动释放，切忌根据 `isCopy` 跳过 Release。
-3. **工具定位**：调试环境开启 CheckJNI（`android:debuggable` 或 `debug.checkjni=1`）捕获契约违规，配合 `heapprofd` 关联具体 Native 分配调用栈。
-
-**Q5: [learning] @FastNative 与 @CriticalNative 减少什么开销及有何限制？**
-
-两者均针对短小高频 JNI 调用，通过跳过常规线程挂起检查来压缩跨界开销；代价是执行期间会延迟 GC 挂起，因此严禁耗时或阻塞。
-
-1. `@FastNative`：保留标准 `JNIEnv*` 与 Java 对象参数能力，仅延迟调用期挂起检查；禁止在内部执行阻塞 I/O、长时间等待或回调 Java。
-2. `@CriticalNative`：仅限静态方法，参数与返回值不得含任何 Java 对象，ABI 直接省略 `JNIEnv*` 与 `jclass` 参数，原生签名必须严格对齐。
-3. **版本兼容边界**：Android 8 起平台内部实现，Android 8–11 必须用 `RegisterNatives` 显式注册，Android 14（API 34）起成为 CTS 公开 API；Android 7 及以下会忽略注解，对 `@CriticalNative` 可能因 ABI 不匹配直接崩溃。
-
-**Q6: [learning] Native 自建线程调用 FindClass 为何找不到应用类？**
-
-Native 自建线程经 `AttachCurrentThread` 附着到 ART 后，缺乏原始 Java 调用栈的应用类加载器上下文，`FindClass` 会退回系统类加载器，因此能找到系统类却找不到应用类。
-
-1. **预缓存类与 ID**：在 `JNI_OnLoad` 或有正确上下文的 Java 入口中提前 `FindClass` 并转为全局引用（`NewGlobalRef`），一并缓存 `jmethodID`/`jfieldID` 供后台线程复用。
-2. **指针与线程规则**：`JavaVM*` 进程共享，`JNIEnv*` 线程私有严禁跨线程传递；自建线程回调前须 `AttachCurrentThread`，退出前须 `DetachCurrentThread`。
-3. **引用释放规则**：自建线程的局部引用在 `Detach` 前不会自动清空，长循环必须显式 `DeleteLocalRef`；全局引用用完必须 `DeleteGlobalRef`。
+1. **核对路径**。逐一检查 GetStringUTFChars 与 ReleaseStringUTFChars、GetByteArrayElements 与 ReleaseByteArrayElements 的对应关系，覆盖异常和提前返回。
+2. **避免误判**。isCopy 为假也要释放。可用 C++ 作用域对象在析构时归还指针。
+3. **验证归因**。重复触发相同操作并观察原生分配栈与存活量。CheckJNI 可辅助发现接口误用，仅凭内存总量上升不能证明泄漏。
 
 **Q7: [learning] GetStringCritical 返回的指针为何不能跨区保存？**
 
-`GetStringCritical` 可能直接暴露 VM 内部字符数组并临时抑制 GC 移动，只能作为短时借用指针使用，严禁保存到配对 `ReleaseStringCritical` 之后。
+GetStringCritical 可能返回直接指向托管存储的指针，也可能返回副本。指针只在本次借用期间有效。
 
-1. **临界区约束**：Get 与 Release 之间必须极短，禁止阻塞、等待锁或调用其他 JNI 函数，否则会拖延 GC 与线程挂起。
-2. **配对铁律**：无论 `isCopy` 为何值，每次成功 Get 均须严格配对 `ReleaseStringCritical`，不可缓存到全局变量或异步任务。
+1. **借用期间**。只做短时计算，避免阻塞或调用其他 JNI 接口，防止长时间妨碍垃圾回收。
+2. **归还之后**。每次成功获取都要配对 ReleaseStringCritical。若异步任务还需要内容，应在归还前复制到自己管理的内存中。
 
 **Q8: [learning] Release<Type>ArrayElements 的三种模式如何选择？**
 
@@ -63,22 +68,20 @@ Native 自建线程经 `AttachCurrentThread` 附着到 ART 后，缺乏原始 Ja
 2. `JNI_ABORT`：不回写副本修改并直接释放资源，适用于只读访问（注意：若 VM 返回的是直接数组指针，原地修改已生效，不能靠它回滚数据）。
 3. `JNI_COMMIT`：将副本修改写回 Java 数组但不释放资源，后续仍须再调用一次 `0` 或 `JNI_ABORT` 结束访问。
 
-**Q9: [done] Android 中 Native 代码、库与服务如何区分？**
+**Q9: [learning] @FastNative 与 @CriticalNative 减少哪些开销？**
 
-在 Android 语境中，Java/Kotlin 属托管代码（managed code，即便经 ART 编译为机器码归属不变），C/C++ 编译的原生实现属 Native，按载体与运行边界分为三类：
+两者通过减少常规 JNI 线程状态切换降低高频短调用开销。执行期间可能延迟垃圾回收需要的线程挂起，不能长时间等待锁或执行阻塞操作。
 
-1. **应用 Native 库**：随 APK 打包的 `.so`（按 ABI 存放），加载进应用进程经 JNI 与 Java/Kotlin 互调。
-2. **平台 Native 库**：Bionic、Skia、SQLite 等系统共享库，映射到使用它们的进程空间。
-3. **Native 服务**：如 SurfaceFlinger、HAL 服务，作为独立可执行程序与独立进程运行（Linux 内核代码运行在内核态，不属于用户态 Native 库）。
+1. **@FastNative** 保留 JNIEnv 和对象参数，原生函数沿用常规 JNI 签名。
+2. **@CriticalNative** 仅适用于无对象参数和对象返回值的静态方法，原生签名省去 JNIEnv 和 jclass。签名写错可能导致崩溃。
+3. **兼容性**。Android 8–11 需显式注册，Android 14 起纳入公开兼容性测试范围。更早的 Android 7 及以下会忽略注解，不能直接使用省略参数的签名。
 
-依据：Android Developers《Android NDK: Concepts》《JNI tips》；AOSP《Architecture overview》。
+依据：Android Developers《JNI tips》中的 Faster native calls。
 
-**Q10: [learning] ABI 与 API 有何区别？**
+**Q10: [learning] 只有回溯中的 so 名和 pc 偏移，能定位 JNI 崩溃源码行吗？**
 
-API（Application Programming Interface，应用程序接口）约束源码级“调用什么、如何传参”；ABI（Application Binary Interface，应用二进制接口）约束编译后的二进制“如何在底层衔接”。
+还需要匹配该架构和构建的调试信息。JNI 调用附近的崩溃也可能发生在下游库，不能只凭方法名归因。
 
-1. **API 维度**：面向开发者约定函数/方法签名、返回值或 HTTP 协议（如 `UserRepository.findById(id)`），屏蔽内部实现。
-2. **ABI 维度**：面向机器码与链接器约定 CPU 指令集、调用约定、符号规则与数据结构内存布局（如 `lib/arm64-v8a/libfoo.so`）。
-3. **独立性**：API 兼容不等于 ABI 兼容——若 Native 库函数名未变但更改了调用约定或结构体对齐布局，已编译的调用方依然会加载失败或崩溃。
-
-依据：Android Developers《Android NDK: Concepts》《Android ABIs》。
+1. **匹配构建**。用回溯的 Build ID 核对同次构建保留的未剥离库或独立调试符号。只有同名文件无法保证地址一致。
+2. **确认地址**。Android 原生回溯中已换算的库内相对 pc 可以用于符号化。若只有进程绝对地址，还需要对应映射和加载偏移。
+3. **还原调用点**。用 llvm-symbolizer 解析单个相对地址，或用 ndk-stack 处理整段回溯。缺少行号信息时，可能只能恢复函数名。

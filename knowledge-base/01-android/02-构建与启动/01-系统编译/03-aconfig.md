@@ -16,7 +16,7 @@ aconfig 是 Android 14 起引入的特性发布开关基础设施，贯穿声明
 
 特性发布 flag 默认为 `READ_WRITE` 且 `DISABLED`，由具体的 release config 覆盖状态与权限。
 
-**Q2: [learning] 声明一个 aconfig 标志需要哪些字段，package、container 和 namespace 分别管什么？**
+**Q2: [learning] aconfig 标志的声明字段分别控制什么？**
 
 `.aconfig` 文件在顶层定义 `package` 与 `container`，每个 `flag` 必填 `name`、`namespace`、`description` 和 `bug`，其中 `package` 与 `name` 组合构成全局唯一键。
 
@@ -34,7 +34,7 @@ aconfig 是 Android 14 起引入的特性发布开关基础设施，贯穿声明
 
 **Q3: [learning] aconfig 构建期如何接入 Soong 并生成各语言访问器？**
 
-构建期由 `aconfig` 工具根据 `.aconfig` 声明生成语言对应的访问器库，业务代码统一调用生成的 getter（如 Java 的 `Flags.isMyFlagEnabled()`），不自行解析底层存储文件。
+构建期由 `aconfig` 工具根据 `.aconfig` 声明生成语言对应的访问器库，业务代码统一调用生成的 getter（如 Java 中通过 Flags 类的静态方法读取），不自行解析底层存储文件。
 
 ```bp
 aconfig_declarations {
@@ -75,20 +75,14 @@ release config 是位于 `build/release/aconfig/` 下的一组标志值配置目
 2. **配置方式：**在 `*_flag_values.textproto` 中按 `package` 和 `name` 设定 `state` 与 `permission`，再通过 `Android.bp` 的 `aconfig_values` 模块（`package`、`srcs`）将值文件接入构建。
 3. **排障与自建边界：**未提供值文件或未纳入 `aconfig_values.srcs` 时，flag 静默保持 `DISABLED` 而不会编译报错。AOSP 内置配置由 Google 维护，自建镜像应定义独立的 release config。
 
-**Q6: [learning] 一个 aconfig 标志从声明到运行生效经过哪几步，如何逐层排查？**
+**Q6: [learning] aconfig 声明存在但功能没开启，怎样分层定位？**
 
-端到端链路共 8 步，任一环缺失都会导致 flag 不生效或构建失败：
+先区分构建时没有生成访问器、生成了错误默认值，还是设备上的实际读值被覆盖。
 
-1. **声明：**在 `.aconfig` 写入 `package`、`container` 与 `flag` 字段。
-2. **注册声明：**用 `aconfig_declarations` 通过 `srcs` 收录声明文件。
-3. **配置值：**在目标 release config 的 textproto 中设定 `state` 与 `permission`。
-4. **注册值文件：**用 `aconfig_values` 收录对应 textproto。
-5. **代码生成：**codegen 生成 Java、C/C++ 或 Rust 访问器库。
-6. **模块依赖：**消费方在 `Android.bp` 依赖访问器库与所需运行时库。
-7. **生成存储产物：**构建系统按分区/container 打包 aconfig 存储文件进镜像。
-8. **设备装载与读取：**开机时 `aconfigd` 装载存储，业务代码经访问器读取生效值。
-
-排查分工：访问器缺失通常在构建期报错，值文件遗漏或选错 release config 则常表现为静默 `DISABLED`。现场定位应依次核对 release config、生成代码、镜像内存储文件以及设备端 `aflags list` 输出。
+1. **构建失败**。检查 aconfig_declarations 的输入、包名和容器，以及业务模块是否依赖相应语言访问器。
+2. **默认值不符**。核对目标 release config 实际选中的值集和权限，不能只看源码树里是否存在某个值文件。
+3. **设备值不符**。核对生成代码使用的后端、对应容器的存储产物和设备本地覆盖。若访问器已经返回编译期常量，应回到构建配置排查。
+4. **功能仍不变**。比较业务读取时刻和标志生效时间，确认进程是否缓存旧值或还依赖其他条件。
 
 ## 第二章 运行期存储、aflags 与版本治理
 
@@ -123,7 +117,7 @@ adb shell aflags unset <package>.<flag_name>
 1. **list：**列出设备当前可见的 flag 及其生效状态（包含本地覆盖，不等同于源码默认值）。
 2. **enable / disable：**将指定完整限定名的可写（`READ_WRITE`）flag 在设备侧覆盖为启用或禁用，不修改源码或镜像默认值，对 `READ_ONLY` 标志无效。
 3. **unset：**清除本地覆盖，恢复由镜像存储与系统配置决定的生效值。
-4. **立即生效选项：**Android 17 的 `aflags` 默认要求重启后生效；支持 `-i`/`--immediate` 的 enable/disable/unset 命令可要求立即应用覆盖。旧分支的参数与默认行为以设备端 `aflags <子命令> --help` 为准。
+4. **立即生效选项：**Android 17 的 `aflags` 默认要求重启后生效。支持 `-i`/`--immediate` 的 enable/disable/unset 命令可要求立即应用覆盖。旧分支的参数与默认行为以设备端 `aflags <子命令> --help` 为准。
 
 **Q10: [learning] aconfig 跨版本演进（Android 14–17）与整数型 flag 支持现状是什么？**
 
@@ -133,7 +127,7 @@ aconfig 的 schema、模板与存储格式随 Android 版本快速演进，跨�
     1. **Android 14（API 34）：**AOSP 引入 aconfig 特性发布基础设施。
     2. **Android 15（API 35）：**持续完善新存储与工具链，具体能力按目标分支核对。
     3. **Android 17（API 37）源码快照：**存储格式升级至 v4，新增 `ReadWriteInt64`、`ReadOnlyInt64`、`FixedReadOnlyInt64` 类型与 `FlagValueType` 枚举，同时将 system 侧 `aconfigd` 演进为 Rust 实现并合并 legacy DeviceConfig 模板。
-2. **整数型 flag 现状：**Android 17 源码快照已出现整数型 schema/存储类型和 `RELEASE_ACONFIG_ENABLE_INT_FLAG` 门控。它们是否能从业务模块声明、经 Soong 生成并由目标语言访问器读取，取决于目标分支完整工具链；不能仅凭 schema、存储格式或 `aflags` 可见性推断业务 API 已可用。
+2. **整数型 flag 现状：**Android 17 源码快照已出现整数型 schema/存储类型和 `RELEASE_ACONFIG_ENABLE_INT_FLAG` 门控。它们是否能从业务模块声明、经 Soong 生成并由目标语言访问器读取，取决于目标分支完整工具链。不能仅凭 schema、存储格式或 `aflags` 可见性推断业务 API 已可用。
 
 **Q11: [learning] 自建 Android 镜像维护 aconfig flag 时，有哪些运行期治理风险？**
 
