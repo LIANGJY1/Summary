@@ -10,9 +10,11 @@ Glide 4 的请求从目标尺寸和缓存查找开始，到资源交付才完成
 
 依据为 Glide 4《Targets》《Caching》和《RequestListener》。图片缓存、预取和可见时间分析见[加载链路与加载库](../06-Bitmap/03-图片加载.md)。
 
-**Q2: [learning] Glide.with() 的不同入口如何决定请求绑定到哪个生命周期？选错入口会有什么后果？**
+**Q2: [learning] Glide.with() 的不同入口如何决定请求绑定到哪个生命周期？**
 
-每个 with() 重载都在选择“请求跟谁的生命周期走”。RequestManager 是把宿主生命周期事件翻译成请求暂停、恢复和清除动作的管理对象：传入 FragmentActivity 或 androidx Fragment 时，请求绑定该宿主的 Lifecycle，宿主停止就暂停、销毁就清除。传入 Application Context、在后台线程调用，或使用已废弃的 framework Activity 与 Fragment 重载时，请求退化为进程级的应用管理器，永不暂停也不随页面清理。选错入口不会报错，而是暂停与清理语义静默丢失，或请求被过早取消。
+每个 with() 重载都在选择“请求跟谁的生命周期走”。RequestManager 是把宿主生命周期事件翻译成请求暂停、恢复和清除动作的管理对象：传入 FragmentActivity 或 androidx Fragment 时，请求绑定该宿主的 Lifecycle，宿主停止就暂停、销毁就清除。
+
+传入 Application Context、在后台线程调用，或使用已废弃的 framework Activity 与 Fragment 重载时，请求退化为进程级的应用管理器，永不暂停也不随页面清理。选错入口不会报错，而是暂停与清理语义静默丢失，或请求被过早取消。
 
 入口解析按传入对象的类型分为四类：
 
@@ -46,7 +48,7 @@ Engine.load 在同一把锁内依次查活跃资源表和内存缓存，命中�
 
 **Q4: [learning] 内存缓存未命中后，DecodeJob 如何依次查找磁盘缓存和原始来源？**
 
-DecodeJob 依次尝试变换后资源缓存、原始数据缓存和原始来源，具体步骤受磁盘缓存策略控制。来源数据允许缓存且写入成功时，会从缓存文件读回并解码；策略不允许或写入失败时可直接解码来源数据。
+DecodeJob 依次尝试变换后资源缓存、原始数据缓存和原始来源，具体步骤受磁盘缓存策略控制。来源数据允许缓存且写入成功时，会从缓存文件读回并解码。策略不允许或写入失败时可直接解码来源数据。
 
 三个生成器按尝试顺序如下：
 
@@ -92,7 +94,7 @@ into() 会取出 View tag 中保存的旧请求，与按当前配置新建的请
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 RequestBuilder.into 与 SingleRequest.begin。
 
-**Q6: [learning] asBitmap()、asDrawable() 等 as() 方法确定的 TranscodeType 如何影响 Target 类型与转码路径？**
+**Q6: [learning] Glide 的转码类型怎样影响 Target 选择？**
 
 TranscodeType 是最终交给 Target 的资源类型，由 RequestManager.as(Class) 在构建 RequestBuilder 时写死为 transcodeClass。它决定 into(ImageView) 生成哪种 Target、解码产物经过哪个 Transcoder，以及默认过渡动画。它不是网络原始数据的类型，也不是解码中间产物的类型。
 
@@ -109,7 +111,7 @@ transcodeClass 影响三处分发：
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 RequestManager.as、ImageViewTargetFactory.buildTarget 与 DecodePath。
 
-**Q7: [learning] thumbnail() 与 error() 如何与主请求组成请求树？缩略图与备用请求各在什么时机生效？**
+**Q7: [learning] thumbnail() 与 error() 如何与主请求组成请求树？**
 
 RequestBuilder 不一定只生成一个 SingleRequest：配置了 thumbnail() 时，主请求与缩略图请求由 ThumbnailRequestCoordinator 并发驱动。配置了 error(RequestBuilder) 时，ErrorRequestCoordinator 在主请求失败后启动备用请求。两类协调器本身也实现 Request 接口，对 RequestTracker 和 Target 而言，整棵树只是“一个请求”，调度代码不需要特判。
 
@@ -128,7 +130,7 @@ RequestBuilder 用 isThumbnailBuilt 标志防止同一个 builder 同时充当�
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 RequestBuilder.buildThumbnailRequestRecursive、RequestBuilder.getThumbnailPriority、ThumbnailRequestCoordinator 与 ErrorRequestCoordinator。
 
-**Q8: [learning] placeholder()、error() 与 fallback() 三种占位图分别在什么时机显示？RequestListener 返回 true 会改变什么？**
+**Q8: [learning] placeholder()、error() 与 fallback() 三种占位图分别在什么时机显示？**
 
 三者对应三种互斥场景：placeholder 在加载进行中显示，error 在加载失败后显示，fallback 只在 load() 传入的 model 为 null 时优先显示。失败路径按“model 为空先取 fallback，否则取 error，都没有再退回 placeholder”取第一张非空图。RequestListener 的 onResourceReady 或 onLoadFailed 返回 true 表示接管显示，Glide 不再设置图片、占位图和动画。
 
@@ -142,7 +144,7 @@ load(null) 是合法调用，它走失败路径并优先显示 fallback，用于
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 SingleRequest.begin、SingleRequest.setErrorPlaceholder 与 SingleRequest.onLoadFailed。
 
-**Q9: [learning] AppGlideModule、注解处理器与 GlideApp 如何参与 Glide 初始化？不写任何模块会怎样？**
+**Q9: [learning] AppGlideModule、注解处理器与 GlideApp 如何参与 Glide 初始化？**
 
 Glide.get() 首次调用时尝试加载编译期生成的 GeneratedAppGlideModuleImpl，汇总应用与库模块并调用 applyOptions。Registry 首次构建时再调用 registerComponents 注册组件。不配置模块时仍可使用默认缓存与网络组件。
 
@@ -158,7 +160,7 @@ Glide 3 时代的 Manifest 模块用 meta-data 声明，由 ManifestParser 运�
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 Glide.get、Glide.initializeGlide、RegistryFactory 与 GeneratedAppGlideModule。
 
-**Q10: [learning] 网络断开又恢复后，Glide 如何自动重试失败请求？该功能依赖什么条件？**
+**Q10: [learning] 网络断开又恢复后，Glide 如何自动重试失败请求？**
 
 RequestManager 构造时经 ConnectivityMonitorFactory 创建网络监听，监听随宿主 onStart 注册、onStop 注销。网络从断开变为连通时调用 requestTracker.restartRequests()，对所有未完成且未清除的请求执行 clear 后 begin，暂停中的请求则放入待处理集合等页面恢复。前提是应用声明了 ACCESS_NETWORK_STATE 权限，否则工厂返回空实现 NullConnectivityMonitor，功能静默缺失。
 
@@ -173,7 +175,7 @@ RequestManager 构造时经 ConnectivityMonitorFactory 创建网络监听，监�
 
 **Q11: [learning] Glide 的内存缓存与 Bitmap 池默认预算如何按设备计算？**
 
-MemorySizeCalculator 按“屏数”计量：一屏等于屏幕像素数乘以 4 字节，内存缓存目标 2 屏。Bitmap 池目标在 Android 8.0 之前为 4 屏，8.0 及以上为 1 屏，低内存的 8.0 及以上设备为 0 屏。预算上限是 memoryClass 的 0.4 倍，低内存设备为 0.33 倍；先预留数组池，再用剩余预算约束内存缓存和 Bitmap 池，超出时按目标比例缩减。数组池默认 4 MB，低内存设备减半。
+MemorySizeCalculator 按“屏数”计量：一屏等于屏幕像素数乘以 4 字节，内存缓存目标 2 屏。Bitmap 池目标在 Android 8.0 之前为 4 屏，8.0 及以上为 1 屏，低内存的 8.0 及以上设备为 0 屏。预算上限是 memoryClass 的 0.4 倍，低内存设备为 0.33 倍。先预留数组池，再用剩余预算约束内存缓存和 Bitmap 池，超出时按目标比例缩减。数组池默认 4 MB，低内存设备减半。
 
 按预算规则，四个要点如下：
 

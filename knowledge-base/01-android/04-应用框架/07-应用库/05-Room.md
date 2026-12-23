@@ -1,8 +1,8 @@
 # Room
 
-> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移设计策略与离线优先事务的实战归 [应用存储实践](../../03-系统服务/07-存储管理/02-应用存储.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。Q 序列即结构，供 atlas 同源直读。
+> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移设计策略与离线优先事务的实战归 [应用存储实践](../../03-系统服务/07-存储管理/02-应用存储.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。
 
-**Q1: [learning] @Database 与 @Dao 的实现代码从哪里来？为什么 SQL 写错在编译期就报错？**
+**Q1: [learning] @Database 与 @Dao 的实现代码从哪里来？**
 
 Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成数据库和 DAO 实现，并检查查询与已声明数据库结构是否匹配。处理器配置随 Room 版本和构建工具变化，应以项目实际使用版本为准。
 
@@ -17,7 +17,7 @@ Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成�
 
 依据：Android Developers《Add Room dependencies》与 Jetpack Room 发布说明（KSP 生成、Room 3.0 移除 KAPT）。
 
-**Q2: [learning] 表数据变了，LiveData 或 Flow 收集端是怎么知道的？**
+**Q2: [learning] 表数据变了，LiveData 或 Flow 收集端是如何知道的？**
 
 靠 InvalidationTracker 的表级失效通知：Room 在建库时给监控的表安装失效追踪，事务提交后该表被标记失效，收集端（LiveData 或 Flow）收到通知后重新执行查询并把新结果投递出去——观察的是“表有没有变化”，不是“哪一行变了”。
 
@@ -32,7 +32,7 @@ Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成�
 
 依据：androidx.room 源码（InvalidationTracker）与 Jetpack 发布说明（多实例失效 API）。
 
-**Q3: [learning] suspend DAO 方法在哪个线程执行？事务应该怎么写？**
+**Q3: [learning] suspend DAO 方法在哪个线程执行？**
 
 suspend DAO 方法由 Room 内部的查询执行器调度，不在调用方线程、也不在主线程。事务用 `withTransaction { }` 挂起块或 @Transaction 注解表达，块内可以安全调用其他 suspend DAO 方法而共享同一个事务。
 
@@ -45,9 +45,9 @@ suspend DAO 方法由 Room 内部的查询执行器调度，不在调用方线�
 
 依据：Android Developers《Access data using Room DAOs》（suspend/Flow 支持与 withTransaction 语义）。
 
-**Q4: [learning] 迁移在机制层怎么被校验和执行？autoMigration 依赖什么？**
+**Q4: [learning] 迁移在机制层怎么被校验和执行？**
 
-以 Room 2.6.1 为例，打开已有 Room 数据库时，Room 读取保存的 identity hash 并与生成代码中的期望值比较。升级时寻找已注册的迁移路径，执行迁移后验证结构；找不到路径时，默认抛异常，也可显式配置破坏性重建。
+以 Room 2.6.1 为例，打开已有 Room 数据库时，Room 读取保存的 identity hash 并与生成代码中的期望值比较。升级时寻找已注册的迁移路径，执行迁移后验证结构。找不到路径时，默认抛异常，也可显式配置破坏性重建。
 
 机制要素：
 

@@ -1,47 +1,62 @@
 # CarSystemUI
 
-> 从车机系统栏的定制与启动入手，结合通用 SystemUI 的窗口入口，定位依赖注入、窗口重建与输入恢复问题。
+**Q1: [learning] 如何判断车机界面改动是否属于 CarSystemUI？**
 
-**Q1: [learning] 收到“车机页面改不动”的需求后，如何判断应改应用、SystemUI、CarService 还是车辆层？**
+先确认谁创建界面，再查谁决定它的行为。系统栏、通知和锁屏通常由 CarSystemUI 呈现，业务页面和桌面内容分别由应用与 CarLauncher 维护。
 
-按从上到下的可改动性分四层：
+1. **界面内容**。修改状态栏图标、音量面板或空调面板，先查 packages/apps/Car/SystemUI 中对应的模块。
+2. **窗口行为**。系统栏遮挡应用时，先查窗口边界与 Insets，再区分应用适配问题和 WMS 布局策略。
+3. **车辆状态**。若空调面板显示值错误，先核对 CarService 的属性回调与 VHAL 上报值，再判断是否需要修改界面绑定。
 
-1. **应用内容层**：车机应用自己的 Activity 或模板应用，负责呈现具体功能界面。
-2. **系统窗口层**：车机 Launcher、SystemUI（系统栏、状态栏、通知、用户切换、音量、车控对话框等），本地实现位于 `packages/apps/Car/SystemUI/src/com/android/systemui/car/`，模块目录包括 systembar、statusbar、notification、userswitcher、volume、systemdialogs、toast、keyguard、cluster、hvac、voicerecognition、window（本地 AAOS13 源码核对）。
-3. **系统服务层**：CarService 下的各服务，负责焦点、驾驶状态、UX 限制、投影、电源策略、占用区、输入等，代码在 `packages/services/Car/service/src/com/android/car/`（本地核对）。
-4. **车辆与显示层**：VHAL、显示与电源策略。
+依据为 AAOS 13 的 CarSystemUI 与 packages/services/Car。
 
-改动前先分清面向整机的策略和单应用内容，再确认具体拥有者。SystemUI 或 Launcher 的职责不等于所有“车机通用外观”都归 WMS。窗口管理、系统 UI、CarService 与车辆控制是不同改动边界。
+**Q2: [learning] AAOS 13 如何在 SystemUI 启动时装配车机组件？**
 
-**Q2: [learning] AAOS 的 CarSystemUI 怎样通过 AppComponentFactory 接入车机组件？**
+CarSystemUI 通过清单中的 AppComponentFactory 选择车机初始化器。初始化器构建车机 Dagger 依赖图，后续仍沿用 SystemUI 的服务启动流程。
 
-CarSystemUI 通过合并构建和 `AppComponentFactory` 替换依赖图来复用原生 SystemUI 启动流程，不需要 fork 原生源码。前提是目标 SystemUI 代码已通过 Dagger 暴露可替换的根组件边界。
+1. CarSystemUIAppComponentFactory.createSystemUIInitializer() 返回 CarSystemUIInitializer。
+2. 初始化器通过 DaggerCarGlobalRootComponent.builder() 创建根组件，并在准备 CarSysUIComponent 时初始化车机窗口管理组件。
+3. 只有系统用户进程会得到 RootTaskDisplayAreaOrganizer。其他用户获得空的 Optional，不能假定每个用户都能组织根任务。
+4. SystemUIService 通过 startServicesIfNeeded() 启动依赖图中注册的 CoreStartable。
 
-1. CarSystemUI 在 manifest 声明 `CarSystemUIAppComponentFactory`。
-2. 进程创建时，factory 将 Dagger 根组件替换为车机实现，例如 `CarGlobalRootComponent` 与 `CarWMComponent`。
-3. 原生 `SystemUIService` 继续执行 `startServicesIfNeeded`，再由 Dagger 展开 `CoreStartable` 服务。
-4. 这种方式把定制集中在依赖图边界。若目标代码尚未 Dagger 化或组件边界不稳定，就不能直接假设可用同一方式替换。
-5. `CarSystemUIInitializer` 只为 system user 注入 `RootTaskDisplayAreaOrganizer`。此隔离与驾驶员用户的桌面内容不是一回事。
-6. `car_service` 进程死亡不会按此机制直接杀死 CarSystemUI。客户端会经历 Binder 断连并尝试重连，依赖 CarService 的 UI 能力可能暂时不可用。排查时分别观察服务端重启和客户端恢复状态。
+依据为 AAOS 13 CarSystemUIAppComponentFactory.java 与 CarSystemUIInitializer.java。
 
-**Q3: [learning] CarSystemUI 将依赖注入接到 platform SystemUI 时，CarSysUIComponent 与 OEM Module 的扩展边界是什么？**
+**Q3: [learning] 新增车机组件后如何排查 Dagger MissingBinding？**
 
-AAOS CarSystemUI 在其实现中扩展 platform SystemUI 的依赖图。新增绑定应沿既有子组件和 Module 接入，避免创建互不兼容的并行组件树。
+沿报错中的依赖链找到第一个无法提供的类型，再确认提供它的模块是否安装在请求方可见的组件中。AAOS 13 的 CarSysUIComponent 扩展 SysUIComponent，车机绑定应接入现有依赖图。
 
-1. **组件关系**：AAOS 13 的 CarSystemUI 使用 `CarSysUIComponent extends SysUIComponent` 将车辆专属绑定接到 platform SystemUI 组件层。
-2. **OEM 扩展**：OEM 按项目扩展点添加 Binder 或 Dagger Module，并遵守现有依赖图生命周期。不要假定任何任意自建 component 都能替代宿主依赖图。
-3. **排查绑定**：遇到 MissingBinding 或单例作用域错误，沿构造注入关系检查 binding 所属 Module、子组件安装位置和 scope。
-4. **图形化工具**：仓库自带 daggervis 脚本可导出组件图，适合检查绑定关系。RRO 只能替换允许覆盖的资源，不能改变 Dagger 绑定。
+1. 核对构造注入或提供方法的类型、限定符和返回值。
+2. 检查 Module 的安装位置。父组件不能直接取得只存在于子组件中的绑定。
+3. 核对作用域与组件生命周期。作用域不兼容和绑定缺失需要分别处理。
 
-**Q4: [learning] Android 17 的 SystemUI 有哪三个独立窗口入口，SceneContainer 为什么让“一张固定架构图”失效？**
+例如组件只在车机分支提供，绑定却安装在未被该构建采用的模块中，即使实现类存在也无法注入。RRO 只能替换允许覆盖的资源，不能补充 Dagger 绑定。
 
-状态栏（`TYPE_STATUS_BAR`，标题 `StatusBar`）、通知抽屉/锁屏主窗口（`TYPE_NOTIFICATION_SHADE`，标题 `NotificationShade`）与三按钮导航栏（`TYPE_NAVIGATION_BAR`）都通过各自的 `WindowManager.addView()` 路径创建，窗口由谁创建用 `dumpsys window` 确认，合成阶段再到 SurfaceFlinger Layers 按名称与时间找对应图层。一个窗口也可能产生多个 Layer，窗口名与 Layer 数没有一一对应。Android 17 同时保留 legacy shade（`super_notification_shade.xml` 根为 `NotificationShadeWindowView`）与 SceneContainer（Compose 与 View 混合树）两条路径，并有 `status_bar_ui_thread`、`notification_shade_ui_thread` 等专用线程开关——这些 flag 属于 Android 17 语境，AAOS13 的 SystemUI 只有 legacy 路径。AOSP tag 只能证明代码存在，目标产品是否执行由构建配置与运行时 flag 决定，分析前要用 `aflags list`、线程列表与窗口列表记录实际分支。Scene 开启后通知行仍走 View 体系（含 NSSL），所以通知列表观察点在两条路径下都要保留。
+**Q4: [learning] 如何区分 SystemUI 的状态栏、通知面板和导航栏窗口？**
 
-**Q5: [learning] CarSystemUI 或 TaskPanel 重启后界面空白、焦点或 rotary 失效，应检查哪些恢复与输入边界？**
+先从 WMS 确认窗口类型和所属进程，再用对应时间的 SurfaceFlinger 图层确认显示结果。一个窗口可以产生多个图层。
 
-这类问题通常来自服务重启后的状态恢复或焦点链路，不是单一的旋钮驱动故障。应分别检查 TaskPanel 创建、用户解锁、Keyguard、HUN 与列表焦点。
+1. TYPE_STATUS_BAR 对应状态栏。
+2. TYPE_NOTIFICATION_SHADE 对应通知面板及相关锁屏内容。
+3. TYPE_NAVIGATION_BAR 对应导航栏，具体窗口取决于显示和导航模式。
 
-1. **面板空白**：SystemUI 崩溃重启后不一定再次收到 user unlock 事件，因此 TaskPanel/rootTask 创建时要检查当前用户是否已解锁，并在满足条件时重置面板。AOSP 修复线索包括 Bug 394411179。同类还包括 day/night 切换崩溃和车辆未连接时 Configuration 变化导致的空指针。
-2. **ScalableUI 焦点**：新窗口管理下 TaskPanel 需独立焦点处理。AOSP `scalable_ui_task_focus` flag（Bug 422571603）用于灰度验证。缺失时嵌入任务可能无法接收按键或 rotary 焦点。
-3. **Keyguard 与 rotary**：Keyguard 放开 rotary focus 后，若目标 View 仍处于 paused 状态，需先恢复 View 状态再请求焦点。Bug 263440452 是对应修复线索。
-4. **排查顺序**：先确认目标窗口/TaskPanel 是否已创建，再确认用户解锁和窗口焦点，随后检查 Keyguard、HUN 与列表的焦点迁移，最后检查 CarInputManager/RotaryController 是否把输入路由到当前焦点。
+以上是 AOSP SystemUI 的常见分工。AAOS 13 还会通过车载系统栏组件管理多个显示，排查时用 `dumpsys window` 按显示 ID 和窗口类型查找，避免只按手机端窗口标题匹配。
+
+**Q5: [learning] CarSystemUI 重启后 TaskPanel 为什么可能空白？**
+
+在使用 TaskPanel 的产品上，用户可能早已解锁。重启后的 CarSystemUI 若只等待下一次解锁事件，就可能错过面板初始化时机。
+
+1. 对齐用户解锁与 SystemUI 进程启动时间，确认面板所属用户和显示。
+2. 创建 TaskPanel 或根任务时主动读取当前解锁状态，同时订阅后续变化。重复回调需避免重复创建任务。
+3. 若根任务已经存在，再核对嵌入任务是否恢复、窗口边界和图层是否可见。
+
+AOSP 问题 394411179 是这一恢复路径的排查线索。若画面已恢复但旋钮无效，应转查输入焦点。
+
+**Q6: [learning] TaskPanel 已显示却不响应旋钮，怎样定位焦点丢失？**
+
+先区分事件未送达窗口，还是已经到达窗口但控件未恢复焦点。面板可见不能证明嵌入任务或内部列表已取得焦点。
+
+1. 核对 CarInputManager 与旋钮控制器记录的目标显示和事件。
+2. 在采用 Scalable UI 的产品上，检查 TaskPanel 自身的任务焦点及 scalable_ui_task_focus 开关。相关 AOSP 问题为 422571603。
+3. 对齐锁屏或悬浮通知退出的时间。若目标视图仍处于暂停状态，应先恢复交互，再请求旋钮焦点。相关 AOSP 问题为 263440452。
+
+如果 CarService 同时发生重启，还要核对 Binder 重连和输入监听恢复记录，不能据此直接判定 CarSystemUI 也已重启。

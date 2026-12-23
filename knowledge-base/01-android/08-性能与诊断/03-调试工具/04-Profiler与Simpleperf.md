@@ -10,15 +10,15 @@
 
 1. **System Trace：**记录带时间戳的系统事件、线程状态、调度、渲染与部分系统进程信息。Android 10 及以上采用 Perfetto 格式。先用它区分执行、等待、调度和渲染并圈定窗口；没有显式 tracepoint 的普通方法不会自动展开。
 2. **Callstack Sample：**周期性采样运行中的调用栈，给出 CPU 时间分布。已确认时间主要花在 Running 且缺方法标记时，用它找高占比路径；它不记录线程睡眠期间的墙钟等待。
-3. **Record Java/Kotlin Methods：**ART 在方法进入和退出时插桩记录调用层级。只有调用顺序仍不清楚时再缩小场景录制；插桩会改变时序，官方建议控制在约 5 秒内，并用无插桩 trace 或基准测试复核绝对耗时。
+3. **Record Java/Kotlin Methods：**ART 在方法进入和退出时插桩记录调用层级。调用顺序仍不清楚时再缩小场景录制；插桩会改变时序，官方建议控制在约 5 秒内，并用无插桩 trace 或基准测试复核绝对耗时。
 
-Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 26）及以上忽略该上限；这不意味着可以无成本长时间录制。
+Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 26）及以上忽略该上限。这不意味着可以无成本长时间录制。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q3 -->
 
 **Q2: [learning] Callstack Sample 的函数占比能代表单次耗时吗？**
 
-某函数命中 30% 的样本，表示它在所选采样窗口和事件口径下约占相应 CPU 权重；不说明单次调用持续时间或调用次数。Android Studio 的 Callstack Sample 要求 Android 8.0（API 26）及以上。
+某函数命中 30% 的样本，表示它在所选采样窗口和事件口径下约占相应 CPU 权重。不说明单次调用持续时间或调用次数。Android Studio 的 Callstack Sample 要求 Android 8.0（API 26）及以上。
 
 解释结果时分开三类限制：
 
@@ -36,28 +36,27 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 2. **debuggable：**开放 Java/Kotlin allocations、heap dump 和 Interaction timeline 等完整数据。debug 构建会改变 Java、JNI 与编译优化行为，测到的绝对时间未必代表发布包。
 3. **量产现场：**Android 15（API 35）起 ProfilingManager 提供受系统限流和脱敏约束的生产采集入口，适用于开发机不在场的样本。
 
-材料口径的推荐环境为 API 29+、带 Google Play 的测试设备与 AGP 7.3+；采集能力仍须以目标 Studio、设备和构建版本验证。
+材料口径的推荐环境为 API 29+、带 Google Play 的测试设备与 AGP 7.3+。采集能力仍须以目标 Studio、设备和构建版本验证。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q10 -->
 
 **Q4: [learning] 如何解读 Memory Profiler 曲线并判断泄漏？**
 
-分类统计来自系统报告的 App 私有已提交内存页，不包含与系统或其他 App 共享的页面，因此不等于 RSS 或 PSS。Graphics 包含图形缓冲区队列、GL surface 和 GL texture 等 CPU/GPU 共享内存，不是独立的 GPU 显存。曲线上升只是候选时段：缓存扩容、延迟 GC、原生分配器保留空闲页、Bitmap 或图形缓冲区的生命周期，以及测试路径没有回到同一状态，都能产生相似曲线。进程 RSS 没有立即下降也不等价于 Java 对象仍存活。泄漏结论需要可重复路径、明确的生命周期预期、多轮 GC 后对象数仍单调增长，以及从 GC Root 追到的引用链。
+分类统计来自系统报告的 App 私有已提交内存页，不包含与系统或其他 App 共享的页面，因此不等于 RSS 或 PSS。Graphics 包含图形缓冲区队列、GL surface 和 GL texture 等 CPU/GPU 共享内存，不是独立的 GPU 显存。
+
+曲线上升只是候选时段：缓存扩容、延迟 GC、原生分配器保留空闲页、Bitmap 或图形缓冲区的生命周期，以及测试路径没有回到同一状态，都能产生相似曲线。进程 RSS 没有立即下降也不等价于 Java 对象仍存活。泄漏结论需要可重复路径、明确的生命周期预期、GC 后对象仍被超期持有，以及从 GC Root 追到的引用链。
 
 配套任务上，Java/Kotlin allocation 默认 Full 记录全部分配、可切 Sampled（结果为估计值），Android 7.1 及以下最多保存 65,535 条分配记录而 Android 8.0 及以上没有这项限制（材料口径）。Native allocation 任务按累计分配字节数触发采样（材料标注当前默认 2,048 字节），其 Native Remaining Size 只描述窗口内分配减释放的净变化，不能直接证明窗口结束后仍有泄漏。
 
 <!-- 来源：03-resource-domains/01-memory-performance.md · Q15 -->
 
-**Q5: [learning] 如何观测 Java 分配与 GC？能否依赖 GcWatcher？**
+**Q5: [learning] 如何观测 Java 分配与 GC？**
 
-开发期有两条工具链：
+先看哪些调用路径在分配，再对照 GC 发生的时间和停顿。
 
-1. **Android Studio Java/Kotlin allocations：**提供 sampled 模式以降低高分配应用的观测影响。分析 churn 按窗口内累计次数与字节排序；分析泄漏按结束时仍存活的数量与引用排序，两者使用不同口径。
-2. **Perfetto heapprofd：**Android 12 起可指定 `--heaps com.android.art` 记录 Java 分配调用栈。
-
-ART allocation profile 只记对象创建位置，不提供删除时间或引用图；存活关系仍需 heap dump。Total 包含已回收对象，不能当作存活堆大小。
-
-线上只保留经过开销评估的场景指标。不要复制 BinderInternal.GcWatcher（framework 隐藏 API，AAOS13 中仍靠 WeakReference 与 finalize 感知 GC）：finalization 的执行时间没有确定性，不能当每次 GC 的精确通知，更不能当线上 GC 计数器。System.gc() 只发出 GC 请求，不保证立即执行也不消除分配源，测试工具可用，产品代码靠修正分配速率与生命周期。
+1. Android Studio 的 Java/Kotlin allocations 可按调用栈汇总次数和字节。Android 12 起也可用 heapprofd 的 `--heaps com.android.art` 采样 Java 分配栈。
+2. 在 Perfetto 中打开 ART 相关事件，区分并发 GC 总时长与暂停应用线程的区间，对照主线程和帧时间判断影响。
+3. 分配累计量包含已回收对象，分析存活关系要看堆快照。finalize 回调时间不确定，不适合作为逐次 GC 通知。
 
 ## 第二章 Simpleperf 采样与微架构
 
@@ -137,38 +136,40 @@ Topdown（自顶向下微架构分析）把处理器的执行机会按 slot 分�
 
 先确认设备支持哪些 PMU 事件，再做组计数，最后才做热点采样：`simpleperf list`/`list raw`/`stat --print-hw-counter` 列出内核封装事件、raw 事件与硬件 counter 数量。`stat` 时把 `cpu-cycles,instructions` 与 `cache-references,cache-misses` 分组（同组事件尽量同时调度，可计算 IPC 与 miss ratio，发生 multiplexing 时输出中的 enabled/running 时间和警告必须保留）。确认 cache 事件与慢样本相关后，再用 `record -e cache-misses:u` 配合 `report --sort dso,symbol` 定位符号。
 
-低 IPC 不能单独证明 memory-bound：branch miss、指令 cache/TLB 压力、长依赖链、锁等待附近的短运行片段、前端/后端 stall、不同核心宽度与频率、PMU multiplexing 都会拉低 IPC。判断 memory-bound 至少要观察 cache/TLB refill、backend stall、内存带宽或访问延迟采样中的一部分，并通过改变数据布局或工作集做可控实验，确认延迟或吞吐随之改善。边界：不存在“cache miss 超过 10% 就该优化”的通用阈值。不同 cluster 可能使用不同 PMU，线程迁移会影响结果解释。普通 cache-miss 采样只能提示热点指令附近，不能单独证实 false sharing。
+低 IPC 不能单独证明 memory-bound：branch miss、指令 cache/TLB 压力、长依赖链、锁等待附近的短运行片段、前端/后端 stall、不同核心宽度与频率、PMU multiplexing 都会拉低 IPC。
+
+判断 memory-bound 至少要观察 cache/TLB refill、backend stall、内存带宽或访问延迟采样中的一部分，并通过改变数据布局或工作集做可控实验，确认延迟或吞吐随之改善。边界：不存在“cache miss 超过 10% 就该优化”的通用阈值。
+
+不同 cluster 可能使用不同 PMU，线程迁移会影响结果解释。普通 cache-miss 采样只能提示热点指令附近，不能单独证实 false sharing。
 
 ## 第三章 ProfilingManager 受管剖析
 
-**Q12: [learning] ProfilingManager 解决什么问题？哪些 Android 版本支持？**
+**Q12: [learning] ProfilingManager 解决什么问题？**
 
 ProfilingManager 补足量产设备上“问题发生时没有开启分析工具”的取证空档：应用可以在运行中请求 system trace、Java heap dump、heap profile 和 stack sampling，采集完成后通过回调拿到结果文件路径，不需要连接开发机。
 
 版本边界必须点明：平台类 `android.os.ProfilingManager` 自 Android 15（API 35）引入，AndroidX Core 1.15.0 起提供 `androidx.core.os.Profiling` 与各 request builder 封装，系统触发（trigger）能力再分 API 36、36.1、API 37 三档（材料口径）。
 
-Android 13 上不存在该 API——本地 AAOS13 树的 frameworks/base 与 packages/modules 下均无 ProfilingManager 对应类（本地源码核对），Android 13 及更早的替代是连接开发机对 debuggable/profileable 构建采集，或降级使用 Android vitals、FrameMetrics/JankStats、`ApplicationExitInfo` 等指标与记录。它属于 Mainline 模块、可经 Google Play 系统更新独立更新，因此设备实际行为可能与固定 AOSP tag 的源码有差异。
+Android 13 上不存在该 API——本地 AAOS13 树的 frameworks/base 与 packages/modules 下均无 ProfilingManager 对应类（本地源码核对），Android 14 及更早的替代是连接开发机对 debuggable/profileable 构建采集，或降级使用 Android vitals、FrameMetrics/JankStats、`ApplicationExitInfo` 等指标与记录。它属于 Mainline 模块、可经 Google Play 系统更新独立更新，因此设备实际行为可能与固定 AOSP tag 的源码有差异。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q29 -->
 
 **Q13: [learning] ProfilingManager 显式请求何时算成功？**
 
-不等于。请求经 Binder 进入系统服务后还要依次通过并发状态、限流与参数检查，任一阶段失败都映射到错误码，只有 `errorCode` 为 `ERROR_NONE` 且 `getResultFilePath()` 非 null 才有文件。限流按 profiling 类型的资源成本在小时/天/周窗口以及应用 UID 与整机预算上分别检查，不是固定“每小时几次”，返回 `ERROR_FAILED_RATE_LIMIT_*` 时应退避而不是循环重试。
+以结果回调为准。只有错误码为 `ERROR_NONE` 且 `getResultFilePath()` 返回有效路径，才有可用的采集文件。
 
-显式请求的要素：按问题选 builder——SystemTraceRequestBuilder 看线程时间线与调度交叠、JavaHeapDumpRequestBuilder 看对象存活与 GC Root 引用链、HeapProfileRequestBuilder 看持续分配调用栈、StackSamplingRequestBuilder 要低开销热点线索。`executor` 与 request-specific listener 必须成对传入，两者都为 null 仅在已注册全局 listener 时有意义，没有任何 listener 的请求会被丢弃。
-
-`tag` 只取前 20 个字母、数字和连字符并转小写进入文件名，不能承载用户数据。heap dump 是某一时刻的快照、没有时长参数。`BufferFillPolicy` 只属于 system trace 请求，`RING_BUFFER` 保留停止点前的时间窗、`DISCARD` 保留采集开头的早期证据（材料口径）。结果文件只能通过返回的 `resultFilePath` 访问，成功结果用它去重。`ProfilingResult` 没有唯一结果 ID，失败时路径为 null。
+1. 请求级 listener 和 executor 成对提供，或预先注册全局 listener。调用返回时系统仍可能因参数、并发状态或限额拒绝请求。
+2. 分别记录进程与整机限流错误，遇到限流应退避。不同采集类型成本不同，不能按固定每小时次数估计配额。
+3. 按成功结果路径去重，失败时保留错误码。tag 会被规范化和截短，不适合充当唯一 ID，也不能携带用户信息。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q30 -->
 
 **Q14: [learning] ProfilingTrigger 如何采集事件前后的 trace？**
 
-注册 trigger 只是允许系统在条件满足时采样，不保证每次事件都有产物：系统会周期性、带随机性地启动后台 trace 并用 ring buffer 保存最近数据，事件发生时只有后台 trace 正在运行且配额充足，才会生成当前 trace 的快照——后台 trace 未运行、限流命中都会导致“事件发生了但没有文件”。两个启动 trigger 的窗口完全不同（材料按 API 36/37 口径）：`APP_FULLY_DRAWN` 保存触发点之前 ring buffer 里已在运行的后台 trace，适合看启动尾段与触发前的系统活动。
+按触发类型区分已有轨迹的快照与新开的采集。注册只表示允许系统尝试，实际结果受采样、限额和设备能力影响。
 
-`COLD_START` 为这次冷启动新开一份 system trace 并同时做 stack sampling，使用 DISCARD 保留采集开头，在应用调用 `reportFullyDrawn()` 时停止、未调用时默认约 5 秒停止。两者的起点、停止点和产物都不同，样本必须按 trigger type 分组统计，不能混进同一个分位数。trigger 结果只送到全局 listener，进程重启后可再次投递。
-
-版本上 API 36 提供 `APP_FULLY_DRAWN` 与 `ANR`，SDK extension 36.1 增加部分终止类 trigger 与 `requestRunningSystemTrace()`，API 37 增加 `OOM`、`COLD_START` 等。OOM trigger 不能替代 native OOM 或 lmkd 证据；自定义异常处理器需继续调用默认处理器。trigger 结果使用全局 listener，进程退出后可能在下次启动时重新投递。
-
-实验设备可用 `profiling_testing` 的 DeviceConfig 开关关闭限流或指定测试包，测试后必须恢复。
+1. API 36 的 `APP_FULLY_DRAWN` 与 `ANR` 依赖系统后台 trace。触发时若正在录制，可以从环形缓冲区保留事件前的现场。
+2. API 37 的 `COLD_START` 针对当次冷启动新开系统追踪和栈采样，保留开头，直到应用报告完全绘制或超时。
+3. 结果通过全局 listener 交付，可能在进程重启后送达。按触发器类型区分样本，不能把两种启动窗口混算。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q23 -->

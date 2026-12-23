@@ -1,6 +1,6 @@
 # ContentProvider 机制与实践
 
-**Q1: [learning] 进程启动时 ContentProvider 为什么早于 Application.onCreate() 初始化？initOrder 能保证什么？**
+**Q1: [learning] 进程启动时 ContentProvider 为什么早于 Application.onCreate() 初始化？**
 
 应用进程绑定时，Android 会先创建并附加 `Application`，再安装、发布清单中的 ContentProvider，最后调用 `Application.onCreate()`。因此 Provider 的 `onCreate()` 会阻塞同进程后续 Provider 安装和 `Application.onCreate()`。若它做磁盘扫描、数据库迁移或同步网络等待，远程调用方也可能同时等待该进程发布 Provider。
 
@@ -20,7 +20,27 @@ Provider 发布和应用初始化也不是一个原子阶段：
 3. 两条路径若争用同一数据库锁或 I/O，首次 `query()` 仍可能被间接拖慢。
 4. 有初始化依赖时应显式声明依赖或由应用统一组织，不能依赖多个库碰巧设置了不同的 `initOrder`。
 
-**Q2: [learning] 跨进程查询如何返回 Cursor？为什么 moveToNext() 仍可能走 Binder？大结果集该怎样分页？**
+**Q2: [learning] 包可见性怎样影响跨应用 ContentProvider 查找？**
+
+在 Android 11 及以上，面向 API 30 及以上的调用方可能因包可见性过滤而解析不到目标 authority。结果为空不等于提供方一定不存在。
+
+1. **确认目标** → 检查 authority 拼写、目标用户和组件启用状态。
+2. **确认可见** → 若不符合自动可见条件，可在清单的 queries 内按 provider 的 authorities 或目标包名声明查询需求。
+3. **确认授权** → 组件可见后仍要满足导出、读写权限或临时 URI 授权，查询声明不授予数据访问权。
+
+依据为 Android 13 的 ContentProviderHelper.getContentProviderImpl 与 ComputerEngine.resolveContentProvider。
+
+**Q3: [learning] 怎样选择稳定与非稳定的 ContentProviderClient？**
+
+关键是提供方进程死亡时，调用方能否独立恢复。稳定引用不能保证远端进程永不退出。
+
+1. **稳定客户端** → acquireContentProviderClient 建立稳定依赖，提供方异常死亡时系统可能终止依赖它的进程。
+2. **非稳定客户端** → acquireUnstableContentProviderClient 不建立同样的死亡依赖。调用失败时捕获 DeadObjectException，释放失效客户端，再按需重新获取。
+3. **重试边界** → 查不到提供方时可能返回空值。写操作中途失联不能证明写入未发生，重试前应核对结果或保证幂等。
+
+两类客户端用完都应主动关闭。依据为 ContentResolver 的客户端获取接口与 Android 13 的 ActivityThread.releaseProvider。
+
+**Q4: [learning] 跨进程 Cursor 移动时为什么仍可能调用 Binder？**
 
 跨进程 Cursor 通过 `CursorWindow` 分批提供行数据。Binder 传递窗口文件描述符和控制元数据，而不是一次性传输整个结果集。客户端访问当前有效窗口中的列值通常不需要远程取数，但换窗或需要 Provider 响应移动事件时仍会发生 Binder 往返。
 
@@ -37,7 +57,15 @@ Provider 发布和应用初始化也不是一个原子阶段：
 2. CursorWindow 的行数据不直接占用 Binder 事务缓冲区，但 URI、projection、selection、`ContentValues` 和 `applyBatch()` 的操作数组等参数仍通过 Parcel 传输，受进程级共享缓冲区约束。
 3. 调大窗口不能替代 SQL 分页和索引。分页优化数据库查询计划，窗口优化结果传输批次。
 
-**Q3: [learning] ContentProvider 的 10 秒、20 秒和 3 秒分别计什么？所有 Provider 操作都有 10 秒超时吗？**
+**Q5: [learning] applyBatch 能保证失败时整批回滚吗？**
+
+不能。ContentProvider 默认按顺序执行各项操作，不会自动开启数据库事务。减少跨进程往返和保证写入原子性是两个目标。
+
+1. **同一数据库** → 提供方可在事务内执行全部操作，所有结果均符合成功条件后才标记成功，最后保证关闭事务。
+2. **部分失败** → 若操作允许以结果携带异常，必须显式检查失败结果，不能只依赖异常冒出。
+3. **批次边界** → 事务不能撤销已发送的外部通知或文件操作。大批次还受 Binder 传输限制，拆批后须重新定义整体失败语义。
+
+**Q6: [learning] ContentProvider 的 10 秒、20 秒和 3 秒分别计什么？**
 
 没有统一的“所有操作 10 秒超时”。AOSP Android 17 的这三个名义值分别对应 Provider 发布等待、调用方等待新进程就绪和少数异步回调等待，并会乘以 `HW_TIMEOUT_MULTIPLIER`。普通同步 CRUD Binder 调用不受同一个 Provider 计时器覆盖。
 
@@ -54,48 +82,3 @@ Provider 发布和应用初始化也不是一个原子阶段：
 3. 应用应把同步 ContentResolver 调用放在工作线程，为业务请求设置自己的截止时间，并在支持的 `query()` 中传递 `CancellationSignal`。截止时间到达后调用 `cancel()` 并丢弃迟到结果。
 4. 取消是协作式的。Provider 和数据库执行路径主动检查取消信号时，工作才会及时停止。
 5. Provider 通常在应用主线程初始化。因此，即使最终报告为输入、广播或 Service ANR，启动阶段 Provider 执行迁移或同步 I/O 仍可能是根因。
-
-**Q4: [learning] applyBatch() 天然是事务吗？ContentProvider 的 Binder 线程池怎样会被拖垮？**
-
-`applyBatch()` 默认不是事务。AOSP Android 17 的默认实现逐个调用 `ContentProviderOperation.apply()`，不会自动开启 SQLite 事务，也不保证失败时回滚。若接口要求整批“全部成功或全部回滚”，Provider 必须在存储层显式用 `beginTransaction()`、`setTransactionSuccessful()` 和 `endTransaction()` 包住整批操作。
-
-并发 CRUD 可能让提供方 Binder 线程池耗尽：
-
-1. 多个跨进程调用并发进入 Provider 的 Binder 线程。
-2. 若这些线程都阻塞在同一数据库写锁或 I/O 上，可用线程逐渐耗尽。
-3. 后续请求排队，调用方同步等待，最终可能触发调用场景对应的 ANR。
-
-批量和进程隔离都各有边界：
-
-1. **批次大小：**批量操作减少往返，但会扩大单个 Parcel，可能触发 `TransactionTooLargeException`。应按真实数据分布确定批次大小。
-2. **独立进程收益：**`android:process=":provider"` 提供独立堆、GC、Binder 线程池和崩溃隔离。
-3. **独立进程代价：**首次访问需要完整冷启动，SDK 可能在该进程重复初始化，所有调用都会变成跨进程调用。
-4. **选型边界：**独立进程适合需要故障或内存隔离的数据组件。若根因是共享数据库锁，换进程不会消除锁竞争，只会改变隔离范围，因此它不是常规数据库性能优化手段。
-
-**Q5: [learning] acquireContentProviderClient 与 acquireUnstableContentProviderClient 的契约差在哪里？provider 进程死亡时各发生什么？**
-
-stable 客户端让平台把调用方进程与 provider 生命周期绑定：provider 进程退出时，AMS 会清理依赖它的客户端进程。unstable 客户端显式关闭这套机制，调用方要自己捕获 DeadObjectException、释放旧客户端并重新获取。两个方法在 provider 不存在时都返回 null。
-
-两条路径的差异由客户端进程内的引用计数与死亡通知机制支撑：
-
-1. **引用计数：**`ActivityThread` 按 authority 维护 `ProviderRefCount` 双计数（stableCount/unstableCount）。`installProvider` 按 stable 标志初始化为 stable(1,0) 或 unstable(0,1)。系统自有且 `noReleaseNeeded` 的 provider 用 1000/1000 的大计数占位，正常使用不会把它减到零。
-2. **stable 释放的延迟回收：**释放最后一根 stable 引用时，`releaseProvider` 先把它转换为 unstable 引用（向 AMS 调用 `refContentProvider(connection, -1, 1)`），再延迟 `CONTENT_PROVIDER_RETAIN_TIME` 投递移除消息。移除前再次 acquire 会撤销待移除状态，因此短间隔重复获取不产生跨进程往返。
-3. **死亡路径：**本地缓存命中但 Binder 已死时，`acquireExistingProvider` 调用 `handleUnstableProviderDiedLocked` 清理引用账目并通知 `AMS.unstableProviderDied`。`ContentResolver.query()` 在远端进程死亡时也走 `unstableProviderDied` 再重新获取引用的恢复路径。检测 provider 线程无响应另有 `ContentProviderClient.setDetectNotResponding`，触发 `appNotRespondingViaProvider` 通知 AMS。
-
-选型按 provider 的可信程度决定：
-
-1. **系统内置、稳定的 provider**：使用 stable 客户端，直接获得生命周期保障。
-2. **第三方或不稳定的 provider**：使用 unstable 客户端，避免因 provider 死亡被连坐清理，同时自行处理失败重试与状态重建。
-
-依据：Android 13 的 ActivityThread.acquireProvider/installProvider/releaseProvider 与 ProviderRefCount、ContentResolver.acquireUnstableContentProviderClient javadoc 及 query 死亡恢复路径。
-
-**Q6: [learning] Android 11 的包可见性如何影响解析其他应用的 ContentProvider authority？**
-
-包可见性（package visibility，Android 11/API 30 起）让 authority 解析经过可见性过滤：AMS 取 provider 前先用 PackageManager 解析 authority，解析端对目标组件执行可见性判断，调用方不可见目标应用时直接按“不存在该 provider”返回 null，而不是报告权限错误。因此调用方表现为 `acquireContentProviderClient` 拿到 null 或按 authority 查询失败，容易误判为目标 provider 未实现。
-
-1. **过滤位置：**`ContentProviderHelper.getContentProviderImpl` 在 provider 已运行与冷启动两条分支上都先 `resolveContentProvider(name, 0, userId)` 探测，返回 null 即放弃，注释写明目的是不在普通应用与 instant 应用间暴露 provider。PMS 侧 `ComputerEngine.resolveContentProvider` 在返回前对目标组件调用 `shouldFilterApplication`，命中过滤即返回 null。
-2. **可见性规则的来源：**调用方 manifest 的 `<queries>` 提供三类声明：`<intent>`（对 provider 场景按 content scheme 加通配 authority 匹配）、`<package>`（按包名）、`<provider>`（按 authorities 列表，多个以分号分隔）。此外持有 `QUERY_ALL_PACKAGES` 权限、目标应用 forceQueryable、可持久化的 uri 授权等任一规则命中即可见。
-3. **豁免边界：**系统 uid 与同一应用（同 uid）之间不过滤。instant 应用之间的暴露规则单独处理。
-4. **排查衔接：**权限检查通过但解析不到 authority 时，先核对调用方是否声明了 `<queries>`、目标 authorities 拼写是否一致，再区分“被可见性过滤”与“目标确实未发布 provider”。
-
-依据：Android 13 的 ContentProviderHelper.getContentProviderImpl、ComputerEngine.resolveContentProvider 与 shouldFilterApplication、ParsingPackageUtils.parseQueries。

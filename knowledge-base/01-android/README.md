@@ -1,17 +1,17 @@
 # Android 与 AAOS
 
-8 个目录，62 个专题，169 册、2667 题。待补内容列在各专题索引中。
+8 个目录，62 个专题，170 册、2666 题。待补内容列在各专题索引中。
 
 ## 按目录查找
 
-1. [系统架构](01-系统架构/README.md)（28 册、262 题）。Android 分层、内核与驱动、HAL、Native、ART、Binder。
+1. [系统架构](01-系统架构/README.md)（29 册、279 题）。Android 分层、内核与驱动、HAL、Native、ART、Binder。
 2. [构建与启动](02-构建与启动/README.md)（15 册、240 题）。系统编译、应用构建、分区与镜像、系统启动、OTA。
-3. [系统服务](03-系统服务/README.md)（24 册、475 题）。SystemServer、AMS、ATMS、PMS、权限与安全、内存管理、存储管理、电源管理、网络、蓝牙、设备接入、用户与账号。
-4. [应用框架](04-应用框架/README.md)（23 册、383 题）。应用组件、消息与线程、View、Compose、资源与主题、Bitmap、应用库、应用架构。
-5. [窗口与输入](05-窗口与输入/README.md)（13 册、275 题）。WMS、WM-Shell、Input、IME。
-6. [图形与多媒体](06-图形与多媒体/README.md)（17 册、309 题）。图形渲染、SurfaceFlinger、显示、Camera、视频编解码、Audio、媒体播放。
-7. [AAOS](07-AAOS/README.md)（20 册、182 题）。车控、车辆电源、车机用户、车机应用、车载网络、座舱多屏、车载音频、倒车与环视、SDV、整车集成、CarSystemUI、CarLauncher、CarSettings。
-8. [性能与诊断](08-性能与诊断/README.md)（29 册、541 题）。应用性能、系统性能、调试工具、APM、兼容性测试、车载测试、应用测试。
+3. [系统服务](03-系统服务/README.md)（24 册、459 题）。SystemServer、AMS、ATMS、PMS、权限与安全、内存管理、存储管理、电源管理、网络、蓝牙、设备接入、用户与账号。
+4. [应用框架](04-应用框架/README.md)（23 册、382 题）。应用组件、消息与线程、View、Compose、资源与主题、Bitmap、应用库、应用架构。
+5. [窗口与输入](05-窗口与输入/README.md)（13 册、274 题）。WMS、WM-Shell、Input、IME。
+6. [图形与多媒体](06-图形与多媒体/README.md)（17 册、306 题）。图形渲染、SurfaceFlinger、显示、Camera、视频编解码、Audio、媒体播放。
+7. [AAOS](07-AAOS/README.md)（20 册、183 题）。车控、车辆电源、车机用户、车机应用、车载网络、座舱多屏、车载音频、倒车与环视、SDV、整车集成、CarSystemUI、CarLauncher、CarSettings。
+8. [性能与诊断](08-性能与诊断/README.md)（29 册、543 题）。应用性能、系统性能、调试工具、APM、兼容性测试、车载测试、应用测试。
 
 ## 车机系统应用
 

@@ -4,9 +4,9 @@
 
 ## 第一章 图形 API
 
-**Q1: [learning] EGL 的 EGLDisplay、EGLContext、EGLSurface 各管什么，「应用在用 GLES」能推断它写到哪个 Surface 吗？**
+**Q1: [learning] EGLDisplay、EGLContext 和 EGLSurface 如何协作？**
 
-不能。EGL 对象分工如下：
+EGL 对象分工如下：
 
 1. `EGLDisplay` 是连接 EGL 实现的句柄，名称中的 Display 不代表物理屏幕。
 2. `EGLContext` 保存 GLES 状态和资源命名空间。同一时刻只能按 EGL 规则 current 到线程与 surface 组合。
@@ -28,7 +28,7 @@ swap 的 wall time 可能包含以下等待或工作：
 
 `eglSwapBuffers` 返回只说明当前 image 已按 EGL 和驱动规则交给 window system，不证明 GPU 已写完、SurfaceFlinger 已 latch、HWC 已 present 或面板已扫描。排查时应把线程状态、子 slice、BufferQueue、fence、GPU stage 和 pacing marker 放在同一时间轴，确定是哪一段拖长了 swap。
 
-**Q3: [learning] ANGLE 在 Android 上如何分层，为什么不能把每个 GLES 调用一一映射成同名同数量的 Vulkan 命令？**
+**Q3: [learning] ANGLE 如何将 GLES 调用转换为 Vulkan 命令？**
 
 ANGLE 保持应用可见的 GLES/EGL 接口不变，再把调用转换到 Vulkan。其主要阶段是：
 
@@ -39,7 +39,9 @@ ANGLE 保持应用可见的 GLES/EGL 接口不变，再把调用转换到 Vulkan
 
 一个 GLES draw 不一定一一对应一个 Vulkan draw。Frontend 可把状态变化延迟到 draw、dispatch、clear 等实际执行命令时再同步。`LINE_LOOP` 等特殊 primitive 可能要生成或复用索引数据，deferred clear、格式转换和 render-pass 切换也可能插入额外命令。因此，看似轻量的 `glDrawArrays` 在 CPU trace 中很长，时间可能包含此前积累的 texture、framebuffer、pipeline 或 shader 准备工作。Shader 翻译发生在编译、link、cache 恢复或 pipeline 准备阶段，不会每次 `glDraw` 都从 GLSL 文本重新开始。
 
-ANGLE 统一的是 frontend 实现，底层仍依赖厂商 Vulkan 编译器和驱动。应用不能通过 ANGLE 直接操作 Vulkan descriptor、render pass 或 queue。需要完整 Vulkan 控制时应直接使用原生 API。归因时按应用 GLES 调用、ANGLE 状态/翻译、Vulkan 驱动执行和显示后半段分层，并用目标设备 A/B 数据验证。Android 13 的 libEGL 已具备 native/ANGLE 分发。翻译层细节以 Android 17 的 external/angle 为基线。
+ANGLE 统一的是 frontend 实现，底层仍依赖厂商 Vulkan 编译器和驱动。应用不能通过 ANGLE 直接操作 Vulkan descriptor、render pass 或 queue。需要完整 Vulkan 控制时应直接使用原生 API。
+
+归因时按应用 GLES 调用、ANGLE 状态/翻译、Vulkan 驱动执行和显示后半段分层，并用目标设备 A/B 数据验证。Android 13 的 libEGL 已具备 native/ANGLE 分发。翻译层细节以 Android 17 的 external/angle 为基线。
 
 **Q4: [learning] ANGLE 路径上 swap 阶段做哪些工作，为什么 vkQueuePresentKHR 返回仍不能当作上屏证据？**
 
@@ -54,7 +56,7 @@ ANGLE 的 `eglSwapBuffers` 进入 `WindowSurfaceVk::swapImpl` 后可能执行以
 
 无论上游使用厂商 GLES、ANGLE Vulkan 还是原生 Vulkan，显示系统收到的仍是 buffer、dataspace、几何和 acquire fence 等信息。确认 backend 时要组合检查 GL/EGL 字符串、进程已加载库和 `gpu.angle` trace event。单独出现 `vkQueueSubmit` 不能证明使用 ANGLE，因为原生 Vulkan 和 HWUI Vulkan 也会产生 Vulkan 工作。应把 ANGLE swap、Vulkan submit、GPU 完成、SurfaceFlinger latch 与 present fence 分段对齐。
 
-**Q5: [learning] Android 上 Vulkan 的 swapchain image 与 BufferQueue 是什么关系，acquire 与 present 如何与 ANativeWindow 的 fence 交接？**
+**Q5: [learning] Vulkan 交换链如何衔接 BufferQueue？**
 
 `VkSurfaceKHR` 通过 `VK_KHR_android_surface` 连接 `ANativeWindow`。Swapchain image 仍对应 Android 的 GraphicBuffer/BufferQueue，present 后也仍经过 SurfaceFlinger、HWC 和 display present。Vulkan 改变的是应用侧控制方式，不是显示后半段。
 
@@ -65,7 +67,7 @@ Android 13 的 `frameworks/native/vulkan/libvulkan/swapchain.cpp` 使用以下�
 
 应用不应手工 import dequeue 返回的 fd，否则会重复建立 loader 已配置的同步关系。`queueBuffer()` 会接管传入 fence fd 的所有权。两类 fence 方向相反：dequeue fence 表示旧 consumer 何时用完 buffer、producer 何时可写。producer completion fence 表示 producer 何时写完、consumer 何时可读。`vkQueuePresentKHR` 返回时用户通常还没看到画面。`AcquireImageANDROID` 是 loader 与驱动间的集成钩子，应用不会直接调用。应把 acquire、submit、present 的 CPU API、GPU 依赖和 Android queue 分开对齐，不能把 swapchain 当成绕过 Android 显示栈的通道。
 
-**Q6: [learning] Vulkan 的 semaphore、fence、pipeline barrier 各解决什么问题，把 stage mask 一律放宽为 ALL_COMMANDS 会怎样？**
+**Q6: [learning] Vulkan 如何选择信号量、栅栏与管线屏障？**
 
 三类同步原语解决不同层次的问题：
 
@@ -77,7 +79,7 @@ Semaphore 只表达执行依赖，不执行 layout transition。barrier 也不�
 
 Swapchain image 的常见 layout 序列是首次使用且明确丢弃旧内容时从 `UNDEFINED` 转到颜色附件 layout，后续 acquire 时通常从 `PRESENT_SRC_KHR` 转回渲染 layout。只有旧内容可完全丢弃时才能将 `oldLayout` 设为 `UNDEFINED`，不能每帧照抄。应根据资源生产者、最早需要资源的 consumer stage 和真实读写 mask 收窄同步，合并无意义的 submit，再用 GPU trace 验证 bubble 是否减少。
 
-**Q7: [learning] Android 的 Vulkan present mode 集合与桌面 Vulkan 有何不同，选 MAILBOX 就一定时延最低吗？**
+**Q7: [learning] Android 如何支持 Vulkan 呈现模式？**
 
 不同。应用必须使用 `vkGetPhysicalDeviceSurfacePresentModesKHR` 为当前 surface 实际枚举出的模式：
 
@@ -89,7 +91,7 @@ Swapchain image 的常见 layout 序列是首次使用且明确丢弃旧内容�
 
 MAILBOX 允许新 image 替换尚未显示的旧 image，但可用 image 更多不等于时延更低。若应用过早采样输入并持续积压工作，即使 presentation engine 丢弃旧帧，CPU 与 GPU 仍为这些帧付出成本。枚举模式后应按业务目标选择，用 surface capabilities 确定合法 image count。surface 重建后重新查询，并在目标设备测量 input-to-present、帧间隔和功耗，不要预设 MAILBOX 最优。
 
-**Q8: [learning] HWUI 的 Vulkan 后端用什么 queue 结构，Android 13 与 Android 17 的描述有何差异，queue 数量能推导硬件并行吗？**
+**Q8: [learning] HWUI 的 Vulkan 后端如何组织队列？**
 
 这是版本敏感结论：
 
@@ -98,11 +100,11 @@ MAILBOX 允许新 image 替换尚未显示的旧 image，但可用 image 更多�
 
 queue 数量只表示接口可独立提交，不保证硬件并行执行。多条 queue 仍可能争用内存带宽、cache 或同一图形引擎，驱动也可能交错或串行执行。AAOS13 主线程同步创建大图仍会依次等待解码、分配、上传和 GPU 完成。HARDWARE Bitmap 首次创建会把 CPU 源像素复制到 gralloc 分配的 AHardwareBuffer，不是 zero-copy。分析上传与绘制的相互影响时，先按目标版本源码确认 queue 拓扑，再用 trace 观察争用，不把 queue 数量当作并行度保证。
 
-**Q9: [learning] Swappy、Frame Rate API、ADPF Hint Session、Game Mode、Game State 各管什么？哪些能力在 Android 13 上还没有？**
+**Q9: [learning] 游戏如何协调帧节奏、刷新率与性能提示？**
 
 各管一段：Swappy 或引擎 pacer 控制每帧何时提交、swap interval 与 in-flight 深度，不保证 CPU/GPU 资源。Frame Rate API（`Surface.setFrameRate()`）只声明内容帧率供系统选显示模式，不是强制刷新率，游戏应使用 `FRAME_RATE_COMPATIBILITY_DEFAULT` 而非面向固定帧率视频的 `FIXED_SOURCE`。Performance Hint Session 用 target/actual work duration 反馈帮助系统调度 CPU，不能锁核、锁频或绕过 thermal，session 不受支持时 `createHintSession()` 可返回 null。Game Mode（STANDARD/PERFORMANCE/BATTERY）是用户选择的目标，OEM 可为未适配游戏配置 intervention，Android 13+ 的 FPS throttling intervention 只能限制帧率、不能把 60 FPS 提升到 120 FPS。Game State 报告 loading 与 gameplay 状态，与 Game Mode 是两个维度，Power HAL 的 `GAME_LOADING`/`GAME` mode 只向电源层描述场景，具体策略由 OEM 实现。版本边界（AAOS13 核对）：STANDARD/PERFORMANCE/BATTERY、`setGameState(GameState)` 与 Hint Session 基础 API 在 Android 13 已有。`GAME_MODE_CUSTOM`（API 34）、`WorkDuration` 与 `setPreferPowerEfficiency()`（API 35）、CPU/GPU headroom（API 36）在 AAOS13 树中不存在，按材料口径转写。
 
-**Q10: [learning] ASurfaceControl_createFromWindow 创建的是什么，它与 parent window 的 BufferQueue 是什么关系？**
+**Q10: [learning] 如何从窗口创建 ASurfaceControl？**
 
 `ASurfaceControl_createFromWindow()` 在指定节点下创建新 layer。它从 `ANativeWindow` 取得已有 SurfaceControl handle 作为父节点。新节点不复用原 window 的 BufferQueue，而是可通过 transaction 修改的子节点。Android 13 头文件中该 API 和 `setBuffer()` 均为 API 29 引入。
 
@@ -115,7 +117,7 @@ queue 数量只表示接口可独立提交，不保证硬件并行执行。多�
 
 NDK 创建的节点不能套用 Java `SurfaceControl.Builder` 的 layer 类型分类。公开创建函数没有 layer type 选项。`ASurfaceControl_release()` 只释放调用方的本地引用。只要父节点仍在显示树中，子树仍可能显示。移除子树时先 hide 或 reparent 到 NULL，再释放句柄。直接向 SurfaceView 的 BufferQueue 渲染时，使用其 ANativeWindow 的 EGL/Vulkan/MediaCodec producer 路径。只有要在宿主节点下组织额外 layer 时才用 `createFromWindow()`。
 
-**Q11: [learning] ASurfaceTransaction 的原子性保证覆盖到哪里，OnCommit、OnComplete 与 API 36 的 OnBufferRelease 各能证明什么？**
+**Q11: [learning] ASurfaceTransaction 的原子性覆盖哪些操作？**
 
 事务原子性表示其中状态一起生效，SurfaceFlinger 不会只应用一部分。同一线程调用 `apply()` 的多个事务按提交顺序应用。但这不保证 `apply()` 返回时 buffer 已 latch、事务赶上下一个 VSync 或 acquire fence 已 signal，也不识别多个独立 producer 的 buffer 是否属于同一业务帧。
 
@@ -127,7 +129,7 @@ NDK 回调能证明的状态不同：
 
 `ASurfaceControl_createFromWindow()` 创建的 layer 默认允许新提交覆盖尚未展示的旧 buffer。需要保留提交帧序时可调用 `ASurfaceTransaction_setEnableBackPressure(true)`，但服务端可能暂存更多提交，增加排队与内存。需要 pacing 反馈时用 OnCommit。buffer 回收则按 API 等级使用 OnBufferRelease 或 OnComplete 中的 previous release fence，不要在 OnCommit 中查询 fence。
 
-**Q12: [learning] setBuffer 传入 acquire fence fd 后所有权归谁，API 29–35 与 API 36–37 的「buffer 可复用依据」为何不同？**
+**Q12: [learning] setBuffer 如何交接 acquire fence 的所有权？**
 
 framework 接管 `setBuffer()` 传入的 acquire fence fd。调用后，调用方不能再次关闭或复用同一 fd。要保留诊断副本时应先 `dup`。fd 所有权与 AHardwareBuffer 引用计数相互独立，持有对象引用不代表同步条件已经满足。
 
@@ -138,9 +140,11 @@ framework 接管 `setBuffer()` 传入的 acquire fence fd。调用后，调用�
 
 两类 fence 方向相反：acquire fence 约束 consumer 何时可读，release fence 约束 producer 何时可再写。`ASurfaceTransaction_apply()` 返回后立即复写 buffer 是撕裂和同步错误的常见来源。usage 与 fence 也不能互换：usage 声明哪些模块可访问内存。NDK 的 `ASurfaceTransaction_setBuffer()` 要求 buffer 支持 `AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE`，因为 SurfaceControl 可能经 GPU 合成，Java `SurfaceControl.Transaction.setBuffer()` 的公开契约则要求 `COMPOSER_OVERLAY` 与 `GPU_SAMPLED_IMAGE`。提交时记录 buffer id 和 generation，并把回收绑定到对应回调与 fence，signal 后再放回 buffer pool。
 
-**Q13: [learning] HardwareBufferRenderer 适合什么问题，它与 lockHardwareCanvas 的边界在哪，AAOS13 上能用吗？**
+**Q13: [learning] 何时使用 HardwareBufferRenderer？**
 
-HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持有的 HardwareBuffer。调用方决定将 buffer 交给 SurfaceControl、其他进程、GPU 或媒体 consumer，并管理 presentation、release fence 和 buffer pool。它是 API 34（Android 14）新增的 Java API，Android 13 没有该类。需要类似能力时可用 EGL/Vulkan 写入 HardwareBuffer，或使用 AndroidX 兼容封装。
+HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持有的 HardwareBuffer。调用方决定将 buffer 交给 SurfaceControl、其他进程、GPU 或媒体 consumer，并管理 presentation、release fence 和 buffer pool。
+
+它是 API 34（Android 14）新增的 Java API，Android 13 没有该类。需要类似能力时可用 EGL/Vulkan 写入 HardwareBuffer，或使用 AndroidX 兼容封装。
 
 与 `lockHardwareCanvas()` 的边界如下：
 
@@ -150,16 +154,16 @@ HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持�
 
 当 CPU 软件光栅化已是主要耗时、结果本来就要作为独立 HardwareBuffer 消费，或已有合法 SurfaceControl layer 需要原子提交时，可实测 HBR。目标只是画到现成 Surface 时，优先考虑 `lockHardwareCanvas()` 或面向 Surface 的 HardwareRenderer。
 
-**Q14: [learning] Jetpack WebGPU 是 Android 17 的系统组件吗？它与 WebView 里的 navigator.gpu 是同一条路径吗？**
+**Q14: [learning] Jetpack WebGPU 是 Android 17 的系统组件吗？**
 
-都不是。Jetpack WebGPU 是应用依赖的 AndroidX library，不是 Android 17 系统组件。官方入门文档要求最低 API 24，并将 Vulkan 1.1+ 列为优选后端；library 的 AAR 包含 Dawn 原生库，随应用发布，不随系统 OTA 更新。它处于 alpha 发布阶段，具体依赖版本应以 AndroidX release 页面为准。
+都不是。Jetpack WebGPU 是应用依赖的 AndroidX library，不是 Android 17 系统组件。官方入门文档要求最低 API 24，并将 Vulkan 1.1+ 列为优选后端。library 的 AAR 包含 Dawn 原生库，随应用发布，不随系统 OTA 更新。它处于 alpha 发布阶段，具体依赖版本应以 AndroidX release 页面为准。
 
 1. WebView 网页的 `navigator.gpu` 由 Chromium/WebView 运行时提供。Jetpack WebGPU 由应用中的 AndroidX library 提供。
 2. 两条路径不共享 GPUInstance/GPUDevice、native handle、command buffer、pipeline cache 或 Surface 生命周期。一侧可用不证明另一侧可用。
 3. 平台仍负责 Surface、ANativeWindow、BufferQueue、SurfaceFlinger 与 HWC。WebGPU 图形结果经 GPUSurface 进入公共显示路径，不绕过系统合成器。纯计算任务不需要 Surface，执行到 GPU 资源与结果读回即可。
 4. Android 13 AOSP 树中没有 Jetpack WebGPU。Android 17 也不要求它必须使用 Vulkan 1.4。官方文档将 Vulkan 1.1+ 列为首选后端，Compatibility 档可覆盖 OpenGL ES 路径。
 
-**Q15: [learning] WebGPU 的 Core/Compatibility 与 Vulkan/OpenGLES 是同一组分类吗？使用 subgroup 这类能力前要查什么？**
+**Q15: [learning] WebGPU 的 Core/Compatibility 与 Vulkan/OpenGLES 是同一组分类吗？**
 
 不是同一组。`featureLevel`（Core/Compatibility）描述应用可依赖的 WebGPU 能力档。`backendType`（Vulkan/OpenGLES 等）描述 Dawn 选择的原生后端，两者不能一一对应。Core 常配 Vulkan。为扩大设备覆盖也可请求 Compatibility 并由 OpenGLES backend 实现。实际 backend 应读取 `GPUAdapterInfo.backendType` 和 adapter info，不能按 GPU 商品名或 Android 大版本推断。
 
@@ -171,7 +175,7 @@ HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持�
 
 Compatibility 不能概括成“不支持 compute 或 storage texture”。它会补充少量 vertex/fragment stage 上限字段。`maxImmediateSize` 也不能直接解释为 Vulkan push constant 支持，底层寄存器映射取决于 Dawn 和驱动实现。WGSL 是稳定的 shader 输入口。中间表示和编译路径随 Dawn commit 与 backend 变化，不能描述成固定管线。
 
-**Q16: [learning] WebGPU 的 surface.present() 返回表示上屏了吗？AndroidExternalSurface 与 AndroidEmbeddedExternalSurface 差在哪？**
+**Q16: [learning] WebGPU 的 surface.present() 返回表示上屏了吗？**
 
 没有。`present()` 只把当前 surface texture 交给后端呈现路径。其后仍有 GPU 完成、BufferQueue 交接、SurfaceFlinger latch、HWC 合成和 display present。
 
@@ -192,7 +196,7 @@ Compatibility 不能概括成“不支持 compute 或 storage texture”。它�
 
 ## 第二章 图形驱动选择
 
-**Q17: [learning] app 实际用的 GPU 驱动由谁决定？GraphicsEnvironment 的选择链优先级是什么？**
+**Q17: [learning] app 实际用的 GPU 驱动由谁决定？**
 
 由 app 进程侧 `GraphicsEnvironment.setup()` 配置。它先处理 ANGLE，再选择可更新生产/预发布驱动，随后通知图形环境。对符合更新驱动资格的应用，发生冲突时按以下顺序判定：
 
@@ -207,8 +211,10 @@ Compatibility 不能概括成“不支持 compute 或 storage texture”。它�
 
 这是可更新驱动的选择顺序，不应与 ANGLE 自身的选择条件混成一条优先级链。Zygote 预热的是设备图形环境可见的驱动状态，而 app 最终可因包配置和平台设置切换到 ANGLE 或更新驱动。排查首帧时应先确认实际加载的 GLES/Vulkan 实现，再判断预热是否覆盖该实现。
 
-**Q18: [learning] Android 17 应用在 manifest 中请求 ANGLE 时，哪些设备会接受该偏好？**
+**Q18: [learning] 如何确认 Android 17 应用的 ANGLE 偏好是否生效？**
 
-manifest 的 `com.android.graphics.driver.prefer_angle=true` 是应用级偏好，不会把 ANGLE 设成全设备默认驱动。Android 17 仅在设备不是 essential-tier、不是 low-RAM，且 `ro.vendor.api_level >= 202604` 时接受该偏好。
+manifest 的 `<meta-data android:name="com.android.graphics.driver.prefer_angle" android:value="true"/>` 是应用级偏好，不会把 ANGLE 设成全设备默认驱动。Android 17 仅在设备不是 essential-tier、不是 low-RAM，且 `ro.vendor.api_level >= 202604` 时接受该偏好。
 
 三个条件任一不满足，`GraphicsEnvironment` 会跳过 manifest 偏好并返回默认驱动选择。即使条件满足，设备设置、持久化 EGL 选择和 ANGLE 是否可用仍会影响最后实际加载的实现。ANGLE 将 OpenGL ES 调用转换为 Vulkan 调用，因此运行时应以系统报告的实际驱动为准，不能仅凭 manifest 声明认定 ANGLE 已加载。
+
+开发期可用 `adb shell settings put global angle_gl_driver_selection_pkgs <pkg>` 与 `..._selection_values angle` 对单包强制选择，测试结束要清理全局设置。验证要看 `dumpsys gpu`、logcat 的 GraphicsEnvironment/EGL 信息与 `glGetString(GL_VENDOR/GL_RENDERER)`。性能结论必须同设备、同场景 A/B：ANGLE 增加状态翻译与 pipeline 缓存成本，也可能绕开质量较差的厂商 GLES 实现而更快，不能按 API 名称预判。

@@ -1,16 +1,16 @@
 # 相机管线：缓冲、栅栏与时间戳
 
-> 学习资料（文章模式沉淀）。边界：本文回答"Camera 输出流的 BufferQueue、fence 交接、ZSL 与时间戳基准"；应用侧 CameraX 与媒体实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)，性能归因归 [性能优化](../../08-性能与诊断/01-应用性能/README.md)。证据：AAOS13 源码核对，逐题标注。Q 序列即结构，供 atlas 同源直读。
+> 边界：本文回答"Camera 输出流的 BufferQueue、fence 交接、ZSL 与时间戳基准"；应用侧 CameraX 与媒体实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)，性能归因归 [性能优化](../../08-性能与诊断/01-应用性能/README.md)。证据：AAOS13 源码核对，逐题标注。
 
-**Q1: [learning] Camera2 一次 capture request 的 preview、record、analysis 多路输出共用同一块 buffer 吗？收到 metadata 能证明图像输出就绪吗？**
+**Q1: [learning] Camera2 同一次请求的多路输出会共用缓冲区吗？**
 
-不共用，也不能据此证明输出图像已就绪。同一 request 可产生多路输出，但每路 stream 有自己的格式、尺寸、buffer pool 和 consumer，各自归还所属 stream 的 buffer。HAL 可让同一次曝光及 ISP 中间结果服务多路输出，并不要求同一块 GraphicBuffer 在多个 consumer 间传递。
+通常不共用。收到元数据也不能证明各路输出图像均已就绪。同一 request 可产生多路输出，但每路 stream 有自己的格式、尺寸、buffer pool 和 consumer，各自归还所属 stream 的 buffer。HAL 可让同一次曝光及 ISP 中间结果服务多路输出，并不要求同一块 GraphicBuffer 在多个 consumer 间传递。
 
 1. 请求按 frame number 进入 HAL。同一帧的 partial metadata、final metadata 与各路输出 buffer 可以在不同时间返回。收到 metadata 不能证明所有图像输出已就绪。
 2. 某个 consumer 长时间占用 buffer 时，可能通过共享的 ISP stage、缩放器、内存带宽或 buffer 预算反压上游，导致其他输出变慢。因此预览正常不能证明分析流或录像流正常。
 3. 排查时按 stream、buffer id、format 和 consumer 分别追踪，并用 frame number、各 stream result 返回时间和 buffer 归还记录验证反压路径。
 
-**Q2: [learning] Camera 输出流的 BufferQueue 容量由什么决定？加大 maxBuffers 能解决消费慢吗？**
+**Q2: [learning] Camera 输出流的 BufferQueue 容量由什么决定？**
 
 容量由 consumer 和 HAL 的缓冲要求共同决定，不是固定值。Android 13 的 `Camera3OutputStream::configureConsumerQueueLocked()` 按以下规则配置：
 
@@ -21,7 +21,7 @@
 
 加大 maxBuffers 可能暂时减少流水线阻塞，但会增加该流可驻留的图像内存，无法修复 consumer 长期吞吐不足。错误配置还会破坏 framework 与 HAL 的流控约定。`ImageReader.maxImages` 限制应用可同时持有的 Image 数，它会影响可用 buffer，但不等于 HAL 的 `max_buffers`。
 
-**Q3: [learning] Camera 输出 buffer 从 HAL 写入到消费方读取，fence 按什么顺序交接？HAL 没等 acquire fence 就出错返回时怎么办？**
+**Q3: [learning] Camera 输出 buffer 从 HAL 写入到消费方读取，fence 按什么顺序交接？**
 
 fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”和“后一方何时可以开始访问”。Android 13 的流程是：
 
@@ -34,7 +34,7 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 
 判断 fence 方向时，应同时说明当前谁准备读写 buffer、前一方是否已结束访问。
 
-**Q4: [learning] Camera3BufferManager 与 HAL buffer management 是同一个机制吗？requestStreamBuffers() 返回的 buffer 预先绑定某个 request 吗？**
+**Q4: [learning] Camera3BufferManager 与 HAL buffer management 是同一个机制吗？**
 
 两者属于不同层次的 buffer 管理：
 
@@ -44,7 +44,7 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 4. CameraService 会逐 stream 检查 stream 是否存在、是否重复请求、Surface 是否断开、未归还数量加本次请求数是否超过 `maxBuffers`，以及当前是否正在执行 `configureStreams`。错误状态包括 `STREAM_DISCONNECTED`、`NO_BUFFER_AVAILABLE`、`MAX_BUFFER_EXCEEDED` 和 `FAILED_CONFIGURING`。归还未用 buffer 时会以错误状态和时间戳 0 走 `cancelBuffer()`。
 5. `bufferId` 缓存只在会话内有效。首次传输携带原生句柄，后续只需传 `streamId` 和 `bufferId`。会话关闭或 stream 移除后不得沿用旧映射。
 
-**Q5: [learning] CONTROL_ENABLE_ZSL 与应用自管 ZSL（ring buffer 加 reprocess）机制差在哪？为什么 ZSL 照片的回调顺序看起来“乱”？**
+**Q5: [learning] Camera2 的自动 ZSL 与应用重处理有何区别？**
 
 `CONTROL_ENABLE_ZSL` 与应用自管 ZSL 的关键区别是历史帧由谁选择和管理：
 
@@ -54,7 +54,7 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 4. ZSL 静态图像可能对应早于按键时刻的 sensor 帧，因此回调到达顺序不等于拍摄帧顺序。应使用 frame number 和结果中的 `SENSOR_TIMESTAMP` 对齐，不能按 callback 到达时间排序。
 5. 输出 JPEG 的 `SENSOR_TIMESTAMP` 早于按键时刻是正常情况。源帧已存在也不代表 callback 会立即返回，因为重处理仍需等待输入队列、HAL 流水线、JPEG 输出和 fence。
 
-**Q6: [learning] Camera 不同输出流的时间戳可以直接相减吗？Android 13 的 timestamp base 机制是怎样的？**
+**Q6: [learning] Camera 不同输出流的时间戳可以直接相减吗？**
 
 不能直接相减。timestamp base 表示图像时间戳使用的参考时钟。基准不同就要先转换时钟域，或用共同 frame number 和 trace flow 关联事件。`OutputConfiguration.setTimestampBase()` 用来选择基准，该 API 与相关常量从 API 33 提供。默认值是 `TIMESTAMP_BASE_DEFAULT`，由 camera device 根据输出 surface 决定时间基准。
 

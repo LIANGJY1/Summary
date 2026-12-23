@@ -2,7 +2,7 @@
 
 音区、音量、车载焦点与路由策略。
 
-1. [CarAudioService](01-CarAudioService.md)（21 题）。车机音频、路由与音源决策。
+1. [CarAudioService](01-CarAudioService.md)（23 题）。音区、路由、焦点矩阵与音源决策。
 
 ## 后续主题
 

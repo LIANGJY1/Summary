@@ -256,7 +256,7 @@ ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当�
 
 依据为 AndroidX ViewPager2 的 setOffscreenPageLimit 文档及 Android 13 车机样本。
 
-**Q23: [learning] 页面只是退到后台（Home）而未销毁，位图为什么不释放？手动触发内存裁剪为什么也无效？**
+**Q23: [learning] 页面只是退到后台（Home）而未销毁，位图为什么不释放？**
 
 退到后台后，停止状态的 Activity 仍可能保留 View 树。ImageView 或活跃的图片请求持有位图时，系统的内存裁剪通知不会替应用解除这些引用。
 
@@ -266,7 +266,7 @@ ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当�
 
 某 Android 13 车机样本手动触发裁剪后指标未变。应先核对库是否处理回调，再查位图是否仍由活跃 View 持有。
 
-**Q24: [learning] 同一张 Bitmap 资源在高密度屏幕上占用变大，怎样判断是资源密度缩放造成的？**
+**Q24: [learning] 资源密度缩放为什么会放大 Bitmap 内存占用？**
 
 先对照资源所在目录与解码后的宽、高。BitmapFactory 以默认方式解码资源时，可按资源密度与设备目标密度的比例缩放。
 
@@ -275,3 +275,5 @@ ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当�
 3. **选择资源策略。** 对应用自行调整尺寸、无需系统密度缩放的图，可使用 drawable-nodpi。普通 UI 图仍按密度和显示需求提供相应资源。
 
 依据为 Android Developers 的 BitmapFactory.Options 与 Support different pixel densities 文档。
+
+排查时记录资源目录、原始尺寸、inSampleSize、inDensity、inTargetDensity 和输出尺寸。BitmapFactory.Options 默认启用 inScaled。nodpi 只跳过密度缩放，4000 × 3000 的原图仍可能按全尺寸解码。

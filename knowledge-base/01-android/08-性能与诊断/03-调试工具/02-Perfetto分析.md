@@ -4,7 +4,7 @@
 
 ## 第一章 CPU 频率与应用埋点
 
-**Q1: [learning] Perfetto CPU 频率数据来自哪些采集路径？轨道留白说明什么？**
+**Q1: [learning] Perfetto CPU 频率数据来自哪些采集路径？**
 
 三条路径互补（配置项按材料核对的 Android 17 Perfetto 文档口径）：
 
@@ -245,7 +245,7 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 ## 第三章 线程状态与归因
 
-**Q17: [learning] Perfetto 线程状态从哪里来？分别能说明什么？**
+**Q17: [learning] Perfetto 线程状态从哪里来？**
 
 Linux 的 `TASK_RUNNING` 定义为 0，同时覆盖“正在 CPU 上执行”与“具备运行条件”两种情况，只看内核状态值区分不了 Running 与 Runnable。Perfetto 用调度事件重建时间线：`sched_switch` 把下一个线程记为 `Running`、按 `prev_state` 为被切出的线程打开后续状态区间，`sched_waking` 关闭原阻塞区间、打开 `R` 并尽量记录 `waker_utid` 与 `irq_context`。`R+` 表示这次切出带有抢占标志（内核 tracepoint 在抢占时置位并在文本输出追加 `+`），但不含抢占者身份。
 
@@ -280,7 +280,7 @@ ART 的后台维护线程在 Perfetto 里各有专属轨道，slice 语义不同
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q17 -->
 
-**Q20: [learning] 长时间 Running 能说明什么？中断时间归属谁？**
+**Q20: [learning] 长时间 Running 能说明什么？**
 
 Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户态执行，也可能在系统调用或异常处理的内核态执行。HardIRQ 会暂停当前任务但不一定发生 `sched_switch`，中断返回路径上执行的 SoftIRQ 同样不切换任务——这些时间都计入外层线程的 Running 区间。把整段 Running 都算成应用函数时间会系统性高估应用开销。
 
@@ -446,7 +446,9 @@ v53 起 TrackEvent 的 slice 或 instant event 可以附带调用栈：点选单
 4. 代码受缓存或内存停顿限制，提高频率对 wall time 的收益有限。
 5. UI 线程 Running 之外还有较长的 Runnable、Binder 或 I/O 等待。
 
-结论顺序是先减工作量再谈调频：删减首帧前任务、合并可延后的工作、降低同步 I/O 与跨进程往返，这些改动直接缩短关键路径且没有副作用。系统侧调优（PerformanceHint/ADPF、uclamp、Power HL 与能效曲线验证）属于对照组实验，不能从一条低频轨直接推出“锁最高频”。因果结论需要对照实验：固定 workload、控制温度与系统状态、只改变一个调频相关变量，并确认帧时序随之稳定变化。“目标线程在已知频率覆盖的 Running 时间中有多少比例落在某频点”是可复核观测，“governor 导致掉帧”是需要实验支持的因果判断。
+结论顺序是先减工作量再谈调频：删减首帧前任务、合并可延后的工作、降低同步 I/O 与跨进程往返，这些改动直接缩短关键路径且没有副作用。系统侧调优（PerformanceHint/ADPF、uclamp、Power HL 与能效曲线验证）属于对照组实验，不能从一条低频轨直接推出“锁最高频”。
+
+因果结论需要对照实验：固定 workload、控制温度与系统状态、只改变一个调频相关变量，并确认帧时序随之稳定变化。“目标线程在已知频率覆盖的 Running 时间中有多少比例落在某频点”是可复核观测，“governor 导致掉帧”是需要实验支持的因果判断。
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q14 -->
 
@@ -526,7 +528,7 @@ SQL 侧的核对方法：把 Producer 等待 slice（`dequeueBuffer`、`waitForB
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q29 -->
 
-**Q36: [learning] Android 13 的 Choreographer.postVsyncCallback 与 FrameData 怎么用？**
+**Q36: [learning] Android 13 如何通过 FrameData 观测候选帧时间线？**
 
 API 33 即 Android 13（按 AAOS13 源码核对），提供 `postVsyncCallback(VsyncCallback)` 一次性回调：下一帧执行后即移除，连续观测要再次注册并控制日志与分配成本。回调在 `Choreographer` 绑定的 Looper 线程执行。公开方法：`FrameData.getFrameTimeNanos()`、`getFrameTimelines()`（按时间排序的候选数组）与 `getPreferredFrameTimeline()`（平台选中项）。`FrameTimeline.getVsyncId()`（与 HWUI、SF trace 关联的 VSYNC id）、`getExpectedPresentationTimeNanos()` 与 `getDeadlineNanos()`，后两者使用 `System.nanoTime()` 时基（本地核对 javadoc 与实现）。
 

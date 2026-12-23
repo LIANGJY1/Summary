@@ -30,9 +30,9 @@ get() 使用 ContainerHelpers.binarySearch() 在有序 mKeys 中查找下标，�
 2. **为什么不用先 gc()**：delete 只把 mValues[i] 改成 DELETED，mKeys 不动，键依然有序；get 命中后再判断 mValues[i] == DELETED 即可。这是延迟删除能够成立的根本原因。
 3. **取舍**：用 O(log n) 查找换更低内存开销，是 Android 场景下的综合平衡，不是纯性能导向。
 
-**Q4: [learning] size()、keyAt()、valueAt() 为什么和 get() 不一样，indexOfKey 与 indexOfValue 怎样查找？**
+**Q4: [learning] SparseArray 的索引访问为什么可能触发整理？**
 
-size()、keyAt()、valueAt() 要给出“逻辑干净视图”，可能先触发 gc()；keyAt/valueAt 的语义是按 key 升序的逻辑序号访问，不是物理数组下标访问。
+size()、keyAt()、valueAt() 要给出“逻辑干净视图”，可能先触发 gc()。keyAt/valueAt 的语义是按 key 升序的逻辑序号访问，不是物理数组下标访问。
 
 1. **size() 不是纯 O(1)**：mGarbage 为 true 时会顺手触发一次压缩，可能带 O(n) 成本。
 2. **keyAt/valueAt**：先必要时 gc()，保证 keyAt(0) 是最小 key、keyAt(size-1) 是最大 key、valueAt(i) 与 keyAt(i) 对应。
@@ -42,7 +42,7 @@ size()、keyAt()、valueAt() 要给出“逻辑干净视图”，可能先触发
 
 **Q5: [learning] SparseArray 的延迟删除怎样工作，gc() 何时触发、做什么？**
 
-delete() 只做两件事：把对应 value 标成 DELETED、把 mGarbage 置 true，不立即搬移数组；真正的物理清理在 gc() 的双指针压缩里统一完成。
+delete() 只做两件事：把对应 value 标成 DELETED、把 mGarbage 置 true，不立即搬移数组。真正的物理清理在 gc() 的双指针压缩里统一完成。
 
 1. **为什么延迟**：每次删除都搬移是单次 O(n)、连续删除更差；先打墓碑、需要干净视图时再统一压缩，把多次删除的代价合并处理，适合状态表偶发删改、整体规模不大的场景。
 2. **gc() 做什么**：双指针压缩，i 扫描旧数组、o 写入新位置，非 DELETED 元素前移成连续有效区间；完成后 mGarbage = false、mSize 修正为真实个数；旧位置 values[i] = null 断开引用让 GC 回收对象。
@@ -52,7 +52,7 @@ delete() 只做两件事：把对应 value 标成 DELETED、把 mGarbage 置 tru
 
 **Q6: [learning] put() 怎样复用墓碑与克制扩容，append() 为什么更快？**
 
-put() 先二分判断键是否存在：存在直接覆盖；不存在按 ~i 算插入位置，优先复用墓碑位，空间不足时先 gc() 再扩容，最后才真正插入。append() 只适合键严格递增的尾插，跳过查找与搬移。
+put() 先二分判断键是否存在：存在直接覆盖。不存在按 ~i 算插入位置，优先复用墓碑位，空间不足时先 gc() 再扩容，最后才真正插入。append() 只适合键严格递增的尾插，跳过查找与搬移。
 
 1. **复用墓碑**：目标插入位置刚好是 DELETED 时直接复用该槽位，减少数组搬移、扩容机会与无意义重排。
 2. **先回收再扩容**：数组满但 mGarbage 为 true 时不立刻扩容，先 gc() 再重算插入位置——扩容策略非常克制。
@@ -62,7 +62,7 @@ put() 先二分判断键是否存在：存在直接覆盖；不存在按 ~i 算�
 
 **Q7: [learning] SparseArray 与 ArrayMap、SparseIntArray 怎样对比，什么时候适合用？**
 
-三者按值类型与通用性分工：SparseArray 面向 int 键对象值、延迟删除；ArrayMap 面向任意对象键、结构更复杂；SparseIntArray 面向 int 键原始 int 值、删除直接搬移。
+三者按值类型与通用性分工：SparseArray 面向 int 键对象值、延迟删除。ArrayMap 面向任意对象键、结构更复杂。SparseIntArray 面向 int 键原始 int 值、删除直接搬移。
 
 1. **与 ArrayMap 对比**：ArrayMap 要处理对象 key，内部是 hash 数组 + 键值交错数组，先按 hash 二分再处理冲突区间；SparseArray 键直接是 int，直接对 key 二分，路径更短、语义更清晰。
 2. **与 SparseIntArray 对比**：SparseIntArray 没有 DELETED 墓碑机制，删除直接搬移数组——对象场景侧重延迟回收，原始类型场景侧重直接的结构维护。

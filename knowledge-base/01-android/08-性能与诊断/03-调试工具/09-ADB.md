@@ -27,7 +27,7 @@ Android 17 材料口径另有 `-b <png|jpg|webp>` 把 Bitmap 像素写进托管�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q16 -->
 
-**Q3: [learning] dumpsys 提供什么证据？cpuinfo 为什么不是瞬时 CPU？**
+**Q3: [learning] dumpsys 提供什么证据？**
 
 `dumpsys` 通过 ServiceManager 找到目标 Binder 服务并调用它的 dump 接口，拿到的是该服务在采集时刻愿意公开的内部状态——或是即时快照，或是某段累计统计窗口，不是时间线。事件先后要靠 Perfetto、Winscope 或日志补足。AAOS13 的 `dumpsys.cpp` 核对：无参数全量模式按服务名排序逐项 dump，单个服务默认等待 10 秒。常用全局参数（写在服务名之前）包括：
 
@@ -90,7 +90,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q34 -->
 
-**Q9: [learning] am start -W 的输出说明什么？冷启动为何不等于清缓存？**
+**Q9: [learning] am start -W 的输出说明什么？**
 
 `-S` 会在启动前 force-stop Intent 匹配的包，`-W` 等待启动结果。Android 13 与 17 的输出都是 Status、LaunchState、TotalTime、WaitTime 四项（AAOS13 的 `ActivityManagerShellCommand` 与 `WaitResult` 源码核对。旧版本的 ThisTime 已不再打印）。读法：
 
@@ -102,7 +102,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q30 -->
 
-**Q10: [learning] 性能回归测试怎样固定环境？为何不能用 thermalservice 伪造未降频？**
+**Q10: [learning] 性能回归测试怎样固定环境？**
 
 数值判定用专用真机：模拟器结果受宿主机、虚拟化、GPU 和存储影响，官方不建议用于性能判定，只适合安装、导航、断言与产物产出的冒烟检查。参考设备要固定序列号、build fingerprint、安全补丁、vendor 镜像、ART Mainline 版本、电池健康与实验室散热方式。目标应用应接近 release：`debuggable=false`、启用 `profileable`（允许 shell 在不打开调试时采集）、与发布一致的 R8 配置、包含 ProfileInstaller。eng 构建、debuggable 目标包和 method tracing 都会改变执行路径。显示模式与亮度保持一致或记录每帧实际 deadline，测动画时保留发布配置的 animation scale。`adb shell am kill-all` 只清理符合条件的后台进程，不能当作“设备已经干净”的证明，串行运行并禁止同设备并行测试。
 
@@ -147,9 +147,9 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 **Q13: [learning] 阅读 Android 源码前如何固定版本、项目与设备坐标？**
 
-可复核的源码结论至少记录三个坐标：平台或内核版本、Repo 管理的 Git 项目、项目内文件路径。Android 平台与 Android Common Kernel 分属不同仓库和版本线，应分别记录对应 tag；不能只写“Android 17”或“最新代码”。
+可复核的源码结论至少记录三个坐标：平台或内核版本、Repo 管理的 Git 项目、项目内文件路径。Android 平台与 Android Common Kernel 分属不同仓库和版本线，应分别记录对应 tag。不能只写“Android 17”或“最新代码”。
 
-设备行为还要绑定 build fingerprint、API level、内核版本、厂商版本与复现条件。厂商可能修改 Framework、HAL、内核配置和性能策略；AOSP 只能作为公共机制参照，设备 trace、日志、配置和符号才是运行现场证据。
+设备行为还要绑定 build fingerprint、API level、内核版本、厂商版本与复现条件。厂商可能修改 Framework、HAL、内核配置和性能策略。AOSP 只能作为公共机制参照，设备 trace、日志、配置和符号才是运行现场证据。
 
 **Q14: [learning] 如何从 Logcat 日志追到源码与引入版本？**
 
@@ -168,7 +168,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 ### 第三章 Layout Inspector
 
-**Q15: [learning] Layout Inspector 能证明什么？开启属性检查为何重启 Activity？**
+**Q15: [learning] Layout Inspector 能证明什么？**
 
 Layout Inspector 查看运行中 debuggable 应用的 View/Compose 结构：节点是否存在、父子关系、bounds 与属性、Compose 的重组与跳过计数。它给的是组件树与当前属性快照——一个节点在 Component Tree 里存在，只证明应用进程内有这个 UI 对象，不保证它有可见像素，也不保证输入事件送达。一帧为何变慢归 Perfetto，窗口与 layer 状态归 Winscope。
 
@@ -180,6 +180,6 @@ Layout Inspector 查看运行中 debuggable 应用的 View/Compose 结构：节�
 
 分静态路径重建与动态目标触达两个阶段：静态阶段从 APK/DEX 反向构建调用图，生成从 Android 入口到目标方法的路径与交互指令。动态阶段在设备上执行这些指令，用日志插桩或 Frida Hook 观察目标方法是否真的被调用。静态命中不等于设备上会执行，动态触达也只回答“方法被执行过”，不回答“它造成性能问题”。
 
-静态命中率只表示分析器生成路径的比例，不表示路径精确率或设备执行率。动态触达还受权限弹窗、动态布局、Compose、账号与服务端状态等运行条件影响；这些限制应在目标应用与设备上逐项验证。
+静态命中率只表示分析器生成路径的比例，不表示路径精确率或设备执行率。动态触达还受权限弹窗、动态布局、Compose、账号与服务端状态等运行条件影响。这些限制应在目标应用与设备上逐项验证。
 
 把 GAPS 接进性能调查时保持证据分工：GAPS 负责把目标路径执行起来，Frida/`Trace.beginSection()` 埋点提供时间锚点，Perfetto 与 simpleperf 负责同一时间窗内的线程、帧、调度与热点证据。只在 `REACHED` 样本内做性能归因，`FAILED` 样本只用于评估自动化可靠性。Frida Hook 本身有开销，可疑场景要移除探针复测。

@@ -1,13 +1,13 @@
 # Activity 启动、任务栈与 Intent 匹配
 
-> 学习资料（文章模式沉淀）。主线：从 Launcher 点击到 Activity 可见的完整启动链（Launcher 准备 → ATMS 裁决 → 进程启动 → ActivityThread 初始化 → 事务执行）、startActivityInner 八阶段任务决策、launchMode 与 Intent flag 的叠加语义、Intent Filter 匹配规则与包可见性、taskAffinity 与任务栈场景推演。启动链源码走读按文章 Android 14（android-14.0.0_r9）口径，关键类与方法已在本地 AAOS13 源码（Android 13）核对存在性，版本差异加边界句。生命周期与首帧时序见 [Activity 生命周期与 Lifecycle](../../04-应用框架/01-应用组件/03-Activity生命周期.md)，窗口挂接与显示见 [窗口对象与层级](../../05-窗口与输入/01-WMS/01-Window层级.md)，Zygote 机制见 [Zygote与进程](../../02-构建与启动/04-系统启动/04-Zygote.md)，四大组件总览见 [四大组件](../../04-应用框架/01-应用组件/01-四大组件.md)。Q 序列即结构，供 atlas 同源直读。
+> 主线：从 Launcher 点击到 Activity 可见的完整启动链（Launcher 准备 → ATMS 裁决 → 进程启动 → ActivityThread 初始化 → 事务执行）、startActivityInner 八阶段任务决策、launchMode 与 Intent flag 的叠加语义、Intent Filter 匹配规则与包可见性、taskAffinity 与任务栈场景推演。启动链源码走读按文章 Android 14（android-14.0.0_r9）口径，关键类与方法已在本地 AAOS13 源码（Android 13）核对存在性，版本差异加边界句。生命周期与首帧时序见 [Activity 生命周期与 Lifecycle](../../04-应用框架/01-应用组件/03-Activity生命周期.md)，窗口挂接与显示见 [窗口对象与层级](../../05-窗口与输入/01-WMS/01-Window层级.md)，Zygote 机制见 [Zygote与进程](../../02-构建与启动/04-系统启动/04-Zygote.md)，四大组件总览见 [四大组件](../../04-应用框架/01-应用组件/01-四大组件.md)。
 
 **Q1: [learning] Launcher 怎样把图标点击收口到统一分发点？**
 
 Launcher 本身是一个 Activity，桌面图标被点击后不是每个图标各自处理启动逻辑，而是统一交给 ItemClickHandler 分发：先通过 View.getTag() 取出绑定在图标上的 ItemInfo 做类型识别，再按类型决定后续动作。
 
 1. **绑定与分发**：应用列表绑定时把 AppInfo（组件名、Intent、UID 等启动信息）写入图标 View 的 tag；点击后按 tag 类型区分应用、快捷方式、文件夹和桌面组件，再交给对应处理器。
-2. **后续启动**：普通应用图标进入 `startAppShortcutOrInfoActivity()`；Intent 准备和 `startActivitySafely()` 的职责分别见本册 Q2、Q3。排查点击无响应时，先确认 tag 类型及 Intent 对应的组件仍可用。
+2. **后续启动**：普通应用图标进入 `startAppShortcutOrInfoActivity()`，准备 Intent 后交给 `startActivitySafely()` 发起启动。排查点击无响应时，先确认 tag 类型及 Intent 对应的组件仍可用。
 3. **版本边界**：这是所述 AOSP Launcher3 的实现；AAOS 13 的 CarLauncher 点击入口不同，不能直接套用类名。
 
 **Q2: [learning] 启动意图怎样准备，把“点图标”转换成“启动请求”？**
@@ -72,7 +72,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 
 **Q8: [learning] startActivityInner 怎样初始化启动状态并统一修正最终 Flag？**
 
-阶段一 setInitialState() 重置内部状态机并把传入参数存为成员变量，为后续所有判断建立统一上下文；阶段二 computeLaunchingTaskFlags() 综合多个来源重算最终生效的 mLaunchFlags，再回写到真正要分发的 Intent。
+阶段一 setInitialState() 重置内部状态机并把传入参数存为成员变量，为后续所有判断建立统一上下文。阶段二 computeLaunchingTaskFlags() 综合多个来源重算最终生效的 mLaunchFlags，再回写到真正要分发的 Intent。
 
 1. **初始化上下文**：mStartActivity、mIntent、mSourceRecord、mLaunchMode、mLaunchFlags、mCallingUid、mRealCallingUid 等字段就位，后续 Task 复用、前台切换、Flag 裁决都围绕它们展开。
 2. **Flag 修正来源**：目标 Activity 的 launchMode、来源 mSourceRecord、是否指定 mInTask、已有 Intent flag。对 singleTask/singleInstance/singleInstancePerTask，系统可能主动补 FLAG_ACTIVITY_NEW_TASK。
@@ -81,7 +81,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 
 **Q9: [learning] 为什么要记录启动前现场，可复用任务怎样查找？**
 
-阶段三保存启动前的焦点任务快照，供后续判断是否发生真正的任务切换；阶段四 getReusableTask() 回答“系统里是否已有一个足够匹配当前启动语义的旧 Task 可以直接复用”——桌面点图标回到上次页面还是重新打开，关键就在这一层。
+阶段三保存启动前的焦点任务快照，供后续判断是否发生真正的任务切换。阶段四 getReusableTask() 回答“系统里是否已有一个足够匹配当前启动语义的旧 Task 可以直接复用”——桌面点图标回到上次页面还是重新打开，关键就在这一层。
 
 1. **Dream 检查**：Dream 是系统屏保/待机展示界面（ACTIVITY_TYPE_DREAM），通常位于普通应用窗口之上；检查 mStoppingActivities 里是否有 Dream 正在停止（dreamStopping），避免后续抢焦点或闪烁。
 2. **现场快照**：mPreferredTaskDisplayArea.getFocusedRootTask() 取当前显示区域焦点 RootTask，getTopLeafTask() 取其顶层叶子 Task。Android 14 是 DisplayArea → RootTask → 叶子 Task → ActivityRecord 的分层容器模型，焦点分显示区域管理。快照用于判断任务切换，跨应用切换的动画、焦点、可见性处理与同任务内跳页面不同。
@@ -91,7 +91,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 
 **Q10: [learning] 最终目标 Task 怎样决定，启动参数与准入校验检查什么？**
 
-阶段五把候选 Task 收束成最终结果：reusedTask 命中就直接用，否则 computeTargetTask() 推导；targetTask 仍为 null 就意味着后面必须新建。随后两步确认可落地：算“启动到哪里”，再判“允不允许启动”。
+阶段五把候选 Task 收束成最终结果：reusedTask 命中就直接用，否则 computeTargetTask() 推导。targetTask 仍为 null 就意味着后面必须新建。随后两步确认可落地：算“启动到哪里”，再判“允不允许启动”。
 
 1. **三个变量的语义**：reusedTask 是历史复用命中结果，targetTask 是本次启动最终落点，newTask = (targetTask == null)。二者常相同但语义不同，recycleTask() 会用到这个差异。
 2. **computeTargetTask 分支**：命中 NEW_TASK、无 resultTo、无 inTask 时返回 null（走新建路径，桌面点击最常见）；有 sourceRecord 时默认沿用来源任务（应用内跳转）；有 inTask 时用调用方显式指定的任务；其他情况找合适 RootTask 再从顶部非 finishing Activity 反推叶子 Task。
@@ -100,7 +100,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 
 **Q11: [learning] 复用旧页面还是创建新实例怎样决定？**
 
-阶段六按目标 Task 与栈顶状态分路：有可复用栈顶走 recycleTask() 一次性裁决复用后果，没有则准备向现有任务追加新实例；之后还有一次当前前台栈顶的 singleTop 复查。
+阶段六按目标 Task 与栈顶状态分路：有可复用栈顶走 recycleTask() 一次性裁决复用后果，没有则准备向现有任务追加新实例。之后还有一次当前前台栈顶的 singleTop 复查。
 
 1. **保护与预处理**：目标 Task 权重超过上限时直接 removeImmediately 并 START_ABORTED，防止窗口树过重；瞬态隐藏过渡中且不宜抢前台时置 mAvoidMoveToFront。边界：任务权重上限保护（MAX_TASK_WEIGHT_FOR_ADDING_ACTIVITY）是 Android 14 行为，Android 13 源码无此常量。
 2. **取栈顶**：newTask 时自然无栈顶；复用任务时取 getTopNonFinishingActivity()——已进入 finishing 的页面不能再执行 onNewIntent() 或作为复用锚点。
@@ -111,7 +111,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 
 **Q12: [learning] 入栈与前台切换怎样完成，怎样移交给 resume 恢复链？**
 
-阶段七把目标任务真正提到最前层，阶段八把控制权从 ActivityStarter 移交给 RootWindowContainer 恢复链；mDoResume 是“是否推进前台恢复链”的总开关。
+阶段七把目标任务真正提到最前层，阶段八把控制权从 ActivityStarter 移交给 RootWindowContainer 恢复链。mDoResume 是“是否推进前台恢复链”的总开关。
 
 1. **moveToFront**：!mAvoidMoveToFront && mDoResume 时 mTargetRootTask.getRootTask().moveToFront()。Dream 分支：目标不是显示区最顶层根任务、系统正在 Dream 且 Dream 未进入停止尾声时，标成 launchTaskBehind，让 Activity 在 Dream 下面先创建进入可见态，不粗暴打断屏保。
 2. **权限善后**：grantUriPermissionUncheckedFromIntent 授予 Intent 携带的 URI 访问能力，grantImplicitAccess 处理 resultTo 回调链的隐式访问授权。
@@ -132,7 +132,7 @@ startActivityInner 摆正的只是服务端结构，不等于客户端执行到 
 
 **Q14: [learning] 进程启动请求怎样落到 AMS，ProcessList 组装哪些启动参数？**
 
-ATMS 经 ActivityManagerInternal.startProcess() 本地服务边界把进程启动交给 AMS；AMS 构造 HostingRecord 记录拉起原因，经 startProcessLocked 转发到 ProcessList，在那里确定身份、运行参数与 Java 入口类。
+ATMS 经 ActivityManagerInternal.startProcess() 本地服务边界把进程启动交给 AMS。AMS 构造 HostingRecord 记录拉起原因，经 startProcessLocked 转发到 ProcessList，在那里确定身份、运行参数与 Java 入口类。
 
 1. **AMS 入口**：startProcess 构造 HostingRecord（hostingType、hostingName、isTop），查 ProcessRecord 后进入 startProcessLocked，问题从“Activity 该不该启动”切换成“承载它的进程怎么创建”。
 2. **ProcessList 准备**：UID/GID（computeGidsForProcess）、挂载模式 mountExternal、ABI、运行时标志 runtimeFlags、SELinux 信息 seInfo 等逐项组装。
@@ -141,19 +141,17 @@ ATMS 经 ActivityManagerInternal.startProcess() 本地服务边界把进程启�
 
 **Q15: [learning] Process.start 怎样桥接 ZygoteProcess 把启动请求发给 Zygote？**
 
-Process.start() 本身不创建进程，只把参数转交给 ZygoteProcess；真正的通信是把参数编码成 Zygote 协议，通过 socket 发送并同步等待结果。
+Process.start() 本身不创建进程，只把参数转交给 ZygoteProcess。真正的通信是把参数编码成 Zygote 协议，通过 socket 发送并同步等待结果。
 
 1. **参数编码**：startViaZygote() 把 uid/gid/runtimeFlags 等组织成 "--runtime-args"、"--setuid="、"--setgid=" 等参数列表。
 2. **socket 收发**：openZygoteSocketIfNeeded(abi) 按 ABI 选择 Zygote socket，zygoteSendArgsAndGetResult 在锁内发送；attemptZygoteSendArgsAndGetResult 写出参数后从输入流读回 pid 与 usingWrapper。
 3. **模型**：system_server 不直接 fork，socket 协议是 system_server 到 Zygote 的桥接层。Zygote 侧的接单与 fork 机制见系统启动专题的 Zygote 册。
 
-**Q16: [learning] Zygote 怎样接单并 fork，父进程与子进程各做什么？**
+**Q16: [learning] 为什么拿到新进程 PID 后还不能立即启动 Activity？**
 
-Zygote 在 runSelectLoop() 里 poll 监听 socket，收到请求后由 ZygoteConnection.processCommand() 调用 forkAndSpecialize()，以 pid 为界切成父子两条路。
+Zygote 父进程返回 PID 只说明子进程已创建。子进程还要完成应用运行环境初始化，并通过 ActivityThread 向 AMS 发起 attach，系统才能向该进程调度 Activity 事务。
 
-1. **接单**：pollIndex 0 是监听 socket，acceptCommandPeer 接受新连接；其余索引是已建立连接的命令，processCommand 解析参数。
-2. **fork 分叉**：父进程（Zygote）pid > 0，经 handleParentProc 通过 socket 把 pid 回给 system_server，继续等下一个请求；子进程 pid == 0，setForkChild、closeServerSocket 后进入 handleChildProc，后续切到 ActivityThread.main()。
-3. **边界**：本文停在父进程返回 pid 这一刻；子进程如何初始化自己是下一阶段。USAP 池、wrapper 等细节见系统启动专题。
+常规 fork 路径中，ZygoteConnection 在父进程调用 handleParentProc 回写 PID，子进程进入 handleChildProc。两条路径可并行推进。定位启动停顿时，要分别核对创建进程、收到 attach 和调度启动事务的时间。
 
 **Q17: [learning] ActivityThread.main() 建立了什么？**
 
@@ -226,7 +224,7 @@ LaunchActivityItem.execute() 构造 ActivityClientRecord 后调 handleLaunchActi
 3. **attach**：activity.attach(...) 装入 appContext、ActivityThread、Instrumentation、token、Application、Intent、ActivityInfo、Configuration、Window 等——窗口骨架在此准备。
 4. **onCreate**：mInstrumentation.callActivityOnCreate(activity, r.state) 触发首次 onCreate()，随后 r.activity 置位、状态记为 ON_CREATE。
 
-**Q25: [learning] handleStartActivity 与 handleResumeActivity 怎样把 Activity 推到前台？**
+**Q25: [learning] ActivityThread 如何将 Activity 推进到前台？**
 
 事务执行器处理完创建项后继续生命周期项：handleStartActivity 把状态从 ON_CREATE 推到 ON_START，handleResumeActivity 推进 resume 并把窗口加入窗口系统。
 
@@ -234,7 +232,7 @@ LaunchActivityItem.execute() 构造 ActivityClientRecord 后调 handleLaunchActi
 2. **handleResumeActivity**：performResumeActivity 推进到 resume 路径；随后取 r.window 与 DecorView，在 mVisibleFromClient 且未添加过时 wm.addView(decor, l)，窗口正式进入挂接显示路径。
 3. **收口点**：不是单纯的 onResume() 回调，而是客户端完成创建、启动、恢复且窗口进入可见路径。onResume 不等于首帧已显示，addView 之后还有 setView、relayout 与绘制。
 
-**Q26: [learning] FLAG_ACTIVITY_NEW_TASK、SINGLE_TOP 与 CLEAR_TOP 如何改变 Activity 启动？**
+**Q26: [learning] NEW_TASK、SINGLE_TOP 和 CLEAR_TOP 如何影响页面复用？**
 
 这三个 Intent flag 分别影响目标任务选择与目标实例所在栈的处理，效果还要和目标 Activity 的 launchMode、启动方及现有任务一起判断。
 
@@ -271,7 +269,7 @@ Intent Filter 按操作、类别和数据三组条件匹配隐式 Intent。三�
 3. **查询全部候选**：`PackageManager.queryIntentActivities(intent, flags)` 返回符合条件的 Activity。`intent` 是待解析对象，`flags` 控制查询范围。`MATCH_DEFAULT_ONLY` 只保留声明 `CATEGORY_DEFAULT` 的候选。Android 13 及以上 SDK 还提供类型化 flags 重载，具体重载按编译 SDK 确认。包可见性限制也会影响应用能查询到的结果。
 4. **解析最佳候选**：`resolveActivity()` 返回系统解析出的结果。若有多个可选项，返回值也可能代表系统 Resolver，而不是唯一的业务目标。
 
-防崩溃预检查：隐式启动前用 `resolveActivity()` 或 `queryIntentActivities(intent, MATCH_DEFAULT_ONLY)` 确认存在可启动目标，返回 null 或空列表时不发起启动，避免 `ActivityNotFoundException`。
+启动前查询可用于判断界面是否提供入口，但包可见性及查询与启动之间的状态变化会影响结果。实际调用仍应处理 `ActivityNotFoundException` 和可能的权限拒绝。
 
 调用方只表达操作意图、无需绑定某个实现类时适合隐式 Intent。对查询结果应结合包可见性、导出状态、权限和实际启动结果判断。
 
@@ -297,11 +295,11 @@ Intent flags 也会影响启动结果。若页面需要普通的页面内返回�
 2. **回调差异**：复用实例时调用 `onNewIntent()`，不会重新调用该实例的 `onCreate()`。若系统创建新实例，则走新的创建生命周期。
 3. **同步业务输入**：把回调参数作为新的业务输入处理。需要后续 `getIntent()` 返回新值时，在回调里显式调用 `setIntent(intent)`。否则 Activity 自身仍保存旧 Intent。
 
-**Q32: [learning] 跨应用启动后 Activity 跑进了意外的任务栈，taskAffinity 与 allowTaskReparenting 起什么作用？**
+**Q32: [learning] taskAffinity 如何影响跨应用任务归属？**
 
 `taskAffinity` 表达 Activity 倾向加入哪个任务，`allowTaskReparenting` 允许系统在相应任务再次到前台时，把 Activity 从启动它的任务迁到 affinity 匹配的任务。两项都不能单独决定完整启动结果。
 
-1. **默认 affinity**：Activity 未设置 `taskAffinity` 时继承 `<application>` 的值。应用也未设置时，默认使用应用 namespace。设为空字符串表示不偏好任何任务。
+1. **默认 affinity**：Activity 未设置 `taskAffinity` 时继承 `<application>` 的值。应用也未设置时，默认使用应用的包名。设为空字符串表示不偏好任何任务。
 2. **默认 reparenting**：`allowTaskReparenting` 的默认值为 `false`，此时 Activity 留在启动它的任务。只有属性设置为 `true` 且出现适用任务切换时，才可能迁移。
 3. **适用模式**：官方清单语义将重新归属限制在 `standard` 与 `singleTop` 模式。`singleTask` 和 `singleInstance` Activity 作为任务根，不按该方式 reparent。
 4. **运行时核对**：检查启动方、`NEW_TASK` 等 flags、目标 launchMode、两侧 affinity 和当前任务栈。记录实际 task 归属，不依赖固定 `taskId` 或唯一返回路径。
@@ -320,7 +318,7 @@ Intent flags 也会影响启动结果。若页面需要普通的页面内返回�
 
 **Q34: [learning] 从 Launcher 点击图标时，为什么目标进程已存活仍可能创建新的 Activity？**
 
-冷启动与热启动描述的是目标应用进程是否需要创建。Activity 是否复用则是另一个由任务栈和启动规则决定的问题。进程热启动不保证复用某个 Activity 实例。
+冷启动通常需要创建目标进程，热启动通常复用进程和已有 Activity。暖启动覆盖进程仍在但 Activity 需要重建等情况。Activity 是否复用则是另一个由任务栈和启动规则决定的问题。进程热启动不保证复用某个 Activity 实例。
 
 分析时分别检查两个状态：
 
@@ -329,7 +327,7 @@ Intent flags 也会影响启动结果。若页面需要普通的页面内返回�
 
 AAOS 13 的 `ActivityTaskSupervisor.startSpecificActivity()` 体现了进程分支：目标进程可用时调用 `realStartActivityLocked()`。否则走异步进程启动路径。排查启动后“回到旧页面”“新建了 Activity”或“没有看到新进程”时，应把任务复用、Activity 实例复用和进程启动分开判断。
 
-**Q35: [learning] 在 Application 或 Service 等 Context 里调用 startActivity() 为什么抛 AndroidRuntimeException，应该怎么改？**
+**Q35: [learning] 为什么非 Activity 上下文启动页面通常需要 NEW_TASK？**
 
 非 Activity 上下文不属于任何任务，框架无法决定新 Activity 的落点，因此要求 Intent 显式携带 `FLAG_ACTIVITY_NEW_TASK`，让系统按 taskAffinity 选择目标任务，找不到再新建。
 
@@ -338,7 +336,7 @@ AAOS 13 的 `ActivityTaskSupervisor.startSpecificActivity()` 体现了进程分�
 3. **加上 flag 后的行为**：系统按目标 Activity 的 taskAffinity 查找可复用任务，复用规则与从 Activity 发起时相同。但新页面不在调用方的返回栈里，评估按返回的行为时要按任务归属单独判断。
 4. **Activity 为何不受限**：Activity 重写了 `startActivity()`，经 `Instrumentation` 发起启动并携带自身所属任务信息，不需要额外 flag。
 
-**Q36: [learning] 为 Activity 指定启动行为时，清单里的 android:launchMode 与 Intent flag 各能表达什么，两者同时设置时如何生效？**
+**Q36: [learning] launchMode 与 Intent 标志如何共同决定启动行为？**
 
 两种方式可以并用，系统解析启动请求时把清单的静态声明与本次 Intent 携带的 flag 一起判断：launchMode 描述该 Activity 的固定归属规则，flag 描述这一次启动的动态行为。
 
@@ -347,29 +345,17 @@ AAOS 13 的 `ActivityTaskSupervisor.startSpecificActivity()` 体现了进程分�
 3. **同时设置的生效方式**：两者叠加解析而非二选一，清单为 `standard` 的 Activity 加上 `FLAG_ACTIVITY_SINGLE_TOP` 同样获得栈顶复用。“flag 优先级更高”的常见说法应理解为动态行为叠加在静态模式之上，但 flag 改变不了 `singleInstance` 的独占任务语义。
 4. **选择**：要求所有入口都遵循同一模式时写清单。只想对特定路径（如通知跳转）改变行为时用 flag。
 
-**Q37: [learning] 前台任务栈为 A、B，后台任务栈为 C、D（C、D 均为 singleTask 且声明了与包名不同的同一 taskAffinity），从 B 启动已存在的 D 后连续按返回，回退顺序是什么？**
+**Q37: [learning] 复用后台 singleTask 后，返回行为如何判断？**
 
-D 所需的任务已经存在，系统把整个后台任务连同 C 一起带到前台，而不是把 D 压入当前任务。合并后的回退顺序是 D → C → B → A，最后回到桌面。
+先记录目标 Activity 所属任务、它在任务中的位置，以及启动前后的任务顺序。复用已有 singleTask 实例会清除该实例上方的 Activity，并通过 onNewIntent 交付新请求。
 
-任务栈按交互状态分前台与后台：前台任务栈是用户当前正在交互的栈，后台任务栈中的 Activity 均处于 Paused/Stopped 状态。
+例如后台任务的根 Activity 为 D，D 上方为 E。从前台任务启动 D 后，系统可把后台任务移到前台，E 被移除。用户返回时离开 D 所在任务，之后显示哪个任务取决于当时的任务历史和系统导航策略。
 
-1. **任务整体切换**：D 为 `singleTask`，其 `taskAffinity` 对应的后台任务已存在，启动时系统按 affinity 在全区查找可复用任务（AAOS 13 的 `ActivityStarter` 即此逻辑），把它整体移到前台，C 仍留在 D 下方。
-2. **跨任务返回**：按返回先在当前任务内逐级出栈，当前任务清空后才回落到上一个任务，所以 D、C 依次出栈后才回到 B、A。
-3. **边界**：若 D 尚不存在，系统按该 affinity 新建任务并以 D 为根，任务里只有 D，返回一次就直接回到 B。
+**Q38: [learning] 重复启动 singleTask 为什么会清除上方页面？**
 
-判断规则：`singleTask` 启动的复用粒度是任务——先按 affinity 定位并前置整个任务，再谈实例复用与新 Intent 交付。
+匹配到已有 singleTask 实例时，系统会移除同一任务中该实例上方的 Activity，然后向它交付新的 Intent。页面实际变化取决于启动时任务内的实例和最终启动参数。
 
-**Q38: [learning] 同一应用内 A 为 standard，B、C 均为 singleTask 且未修改 taskAffinity，依次执行 A 启动 B、B 启动 C、C 启动 A、A 再次启动 B，返回栈如何变化，连按两次返回停在哪个界面？**
-
-默认 `taskAffinity` 就是应用包名，B、C 所需的任务与 A 所在任务相同，因此全部进入同一个任务而不新建任务。A 再次启动 B 时复用栈内实例并清除其上方页面，连按两次返回先回到 A，再回到桌面。
-
-1. **A 启动 B**：B 所需任务已存在，B 直接进入当前任务，栈变为 A、B。
-2. **B 启动 C**：同理 C 入当前任务，栈变为 A、B、C。
-3. **C 启动 A**：A 是 `standard`，进入启动者所在的任务，栈变为 A、B、C、A。
-4. **A 再次启动 B**：B 已在栈内，`singleTask` 复用该实例并销毁其上方页面，C 与第二个 A 出栈，B 通过 `onNewIntent()` 收到新 Intent，栈回到 A、B。
-5. **两次返回**：第一次出栈 B 回到 A，第二次出栈 A 后任务清空，回到桌面。
-
-该场景的判断规则：`singleTask` 是否新建任务取决于 affinity 对应任务是否已存在，复用栈内实例时默认顺带清除其上方页面。
+例如已有任务从栈底到栈顶为 B、C、D，B 是 singleTask。再次启动 B 后，C 和 D 被移除，已有 B 收到 onNewIntent。若没有匹配的 B 实例，系统需要按任务选择结果创建实例，不能预先假定同一条返回路径。
 
 **Q39: [learning] 同一入口被快速重复触发时，怎样避免重复页面或弹窗？**
 
@@ -386,9 +372,9 @@ D 所需的任务已经存在，系统把整个后台任务连同 C 一起带到
 
 **Q40: [learning] 怎样保证入口 Activity 每次启动都位于任务栈底？**
 
-入口 Activity 从通知、第三方应用等路径进入时，可能被叠在别的页面之上而不是栈底。标准做法是在入口 `onCreate()` 里用 `isTaskRoot()` 自检：不是任务根就带 `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` 重新启动自己并 `finish()`，让新实例成为清空后任务的根。
+入口 Activity 从通知、第三方应用等路径进入时，可能被叠在别的页面之上而不是栈底。若业务明确要求丢弃目标任务的既有页面，可以用 `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` 启动入口。系统会清空关联任务，再将新实例作为根。该操作会销毁原有返回栈，必须符合导航需求。
 
 1. **自检分支**：`isTaskRoot()` 为 false 时构造指向自身的新 Intent，加 `NEW_TASK | CLEAR_TASK` 后 `startActivity()`，随即 `finish()` 并 return，不再执行后续初始化；为 true 时正常走 `setContentView()` 等流程。
 2. **CLEAR_TASK 语义**：启动前清空与该 Activity 关联的现有任务，新实例成为空任务的根，旧页面全部结束。它必须与 `NEW_TASK` 联用。
-3. **不会死循环**：重启后的实例位于清空后任务的根部，`isTaskRoot()` 为 true，自检分支不再触发。
+3. **重新进入**：清空后的新实例位于所选任务的根部。不同显示区域和任务选择策略仍需在目标设备验证。
 4. **边界**：该模式只处理“入口必须是栈底”的诉求；若产品要求保留用户已有页面，应改用 `singleTask` 复用或 `CLEAR_TOP` 等更温和的规则，而不是无条件清栈。

@@ -4,9 +4,9 @@
 
 ## 第一章 Keystore 操作
 
-**Q1: [learning] 一次 Keystore 运算应怎样分段计时，为什么只包住 sign() 或 doFinal() 会漏掉 init()？**
+**Q1: [learning] 如何分段测量 Keystore 运算耗时？**
 
-只包住 `sign()` 或 `doFinal()` 会漏掉密钥读取、operation 建立和可选认证。一次操作按时间分段记录：
+签名或加解密的端到端耗时还包括密钥读取、operation 建立和可选认证。一次操作按时间分段记录：
 
 1. **密钥查找：**`KeyStore.getKey()` 可能涉及 Provider、Binder 和 key blob 读取。
 2. **密钥生成或导入：**仅首次创建或轮换时发生，不能混入每次签名耗时。
@@ -16,7 +16,7 @@
 
 按 Android 17 固定源码语境转写，`AndroidKeyStoreCipherSpiBase.engineInit()` 经 `ensureKeystoreOperationInitialized()` 进入 `KeyStoreSecurityLevel.createOperation()`，因此 init 时已占用 operation slot。AAOS13 本地树不含 keystore2 与该 Provider 源码。`finish()`、错误、显式 `abort()`、Binder 对象释放或 slot 紧张时的 prune 均可结束 operation。同一代理并发使用可报 `OPERATION_BUSY`。不要提前数分钟创建并闲置 Cipher/Signature/Mac。AndroidKeyStore 操作放在少量有界工作线程，`engineGenerateKey()` 与若干 init 也被 StrictMode 标为潜在慢调用。
 
-**Q2: [learning] setUserAuthenticationRequired(true) 的 per-use 与 time-based 密钥流程差在哪，CryptoObject 为什么必须用认证回调返回的同一对象？**
+**Q2: [learning] Keystore 逐次认证与限时认证的授权流程有何不同？**
 
 两种密钥把授权绑定在不同时间点，不能复用同一初始化流程：
 
@@ -27,7 +27,7 @@ API 30 起 `setUserAuthenticationParameters()` 明确有效期和认证类型。
 
 **Q3: [learning] 选择 StrongBox 或 TEE 时，安全级别、耗时与 operation slot 怎样权衡？**
 
-StrongBox（Android 9+，`FEATURE_STRONGBOX_KEYSTORE`）提供更强物理隔离，通常更慢、slot 更少，多数应用不应只为性能默认启用。`setIsStrongBoxBacked(true)` 失败会抛 `StrongBoxUnavailableException`，平台不自动降到 TEE；按安全要求预设三种策略：
+StrongBox（Android 9+，`FEATURE_STRONGBOX_KEYSTORE`）提供更强物理隔离，通常更慢、slot 更少，应根据实际物理防护需求选择。`setIsStrongBoxBacked(true)` 失败会抛 `StrongBoxUnavailableException`，平台不自动降到 TEE；按安全要求预设三种策略：
 
 1. **required：**StrongBox 不可用则终止受保护流程。
 2. **preferred：**记录失败，经安全策略允许后重新生成非 StrongBox 密钥，并通知服务端。
@@ -35,7 +35,7 @@ StrongBox（Android 9+，`FEATURE_STRONGBOX_KEYSTORE`）提供更强物理隔离
 
 slot 资源也需单独治理。Android 12 起 KeyMint AIDL 合同要求支持 32 个并发 operation（材料按 Android 17 AIDL 转写），旧的 16 或“15+1 给 vold”不是当前合同。超过时 `begin()` 可返回 `TOO_MANY_OPERATIONS`，keystore2 可按 owner 兄弟数量与年龄等因素 prune 旧操作，无候选时可能报 `BACKEND_BUSY`。被回收的旧对象再用会报 invalid handle，没有稳定 FIFO 等待队列。提前为列表项建 Cipher、认证前久置 per-use operation、批量无界并发和超时后保留旧对象再重试都会耗尽 slot。按 TEE/StrongBox 分别压测少量有界线程，记录 busy、pruned 与 invalid-handle。调用方停止等待不保证底层操作立刻取消。
 
-**Q4: [learning] Android 17 的 Keystore 密钥配额规则是什么？Android 13 设备上有这条配额吗？达到上限后旧密钥还能用吗？**
+**Q4: [learning] Android 17 的 Keystore 密钥配额规则是什么？**
 
 Android 17 起按应用 UID 限制 Keystore 密钥条目数。达到限制后新的密钥生成和导入会失败，但已存在的密钥仍可使用，系统也不会主动删除旧密钥。配额只在密钥创建路径检查。
 
@@ -50,7 +50,7 @@ Android 17 起按应用 UID 限制 Keystore 密钥条目数。达到限制后新
 7. **UID 范围：**配额属于 UID，不属于进程或业务模块。同一安装包在不同 Android 用户或工作资料下的 UID 分别计数，TEE 和 StrongBox 密钥计入同一 UID 总数。
 8. **Android 13：**Android 16 及更早版本不执行这条配额，因此 Android 13 设备没有此限制。AAOS 13 本地树未包含 `system/security`（keystore2）目录，机制细节按 Android 17 材料及官方文档核对。
 
-**Q5: [learning] 哪些设计会让 Keystore alias 数量持续增长？passkey 是否计入本应用的配额？**
+**Q5: [learning] 哪些设计会让 Keystore alias 数量持续增长？**
 
 alias 持续增长通常是因为把一次性或不断变化的标识写进 alias，却没有定义回收周期。治理时应让每类用途占用固定槽位和少量版本，并区分应用自己创建的密钥与凭据提供方管理的 passkey。
 
@@ -69,7 +69,7 @@ passkey 是否计入本应用配额，取决于私钥由谁管理：
 2. **应用自建凭据提供方：**应用自己调用 Keystore 生成密钥，或作为凭据提供方管理私钥时，这些条目才计入该 UID 的盘点。
 3. **核对方法：**查看本应用 `AndroidKeyStore` 可见 alias 和密钥创建调用栈，不按用户的 passkey 数量推算配额。
 
-**Q6: [learning] Keystore 故障只看异常消息为什么分类不准？应按什么组合分类？**
+**Q6: [learning] Keystore 故障只看异常消息为什么分类不准？**
 
 异常消息不足以分类 Keystore 故障，因为异常可能多层包装，同一错误码也可能对应多种原因。应同时查看外层异常、cause 链、公开错误码和失败阶段（生成、导入、使用或删除）。
 
@@ -80,13 +80,13 @@ passkey 是否计入本应用配额，取决于私钥由谁管理：
 3. **独立公开异常：**`UserNotAuthenticatedException`、`KeyPermanentlyInvalidatedException` 和 `StrongBoxUnavailableException` 都需要分别识别。
 4. **认证失败与永久失效：**前者应请求设备凭据或生物认证，不应删除密钥。后者应先完成业务身份验证，再替换并回收旧条目。把两者弄反可能导致不必要的删密钥和重新登录。
 5. **配额错误：**Android 17 且 target API 37 及以上时，`ERROR_TOO_MANY_KEYS` 可确认配额耗尽。Android 17 上较低 target 的 `ERROR_INCORRECT_USAGE`，只有消息明确提到密钥数量限制时才记为疑似配额，因为该错误码也可能表示算法或参数组合错误。
-6. **Keystore 未初始化：**对 `ERROR_KEYSTORE_UNINITIALIZED`，要区分尚未调用 `KeyStore.load()` 与设备未设置锁屏凭据（LSKF）。
+6. **初始化失败：**Java KeyStore 尚未调用 load 时可能直接抛 KeyStoreException。底层的 ERROR_KEYSTORE_UNINITIALIZED 是系统 Keystore 状态相关错误，应结合锁屏凭据和失败阶段判断。
 7. **瞬态失败：**只有 `isTransientFailure()` 为真时，才按 `getRetryPolicy()` 指定的时机重试，并设置全局次数上限。
 8. **权限或参数失败：**`ERROR_PERMISSION_DENIED`，以及没有配额证据的 `ERROR_INCORRECT_USAGE`，应检查调用身份、权限和参数，不能靠重试恢复。
 
 诊断记录保留外层异常类、cause 链中的 `KeyStoreException`、错误码和清理状态。消息文本只能作为辅助证据。
 
-**Q7: [learning] 配额耗尽导致登录失败时，为什么“清空 Keystore 后重试”最危险？正确的恢复顺序是什么？**
+**Q7: [learning] 配额耗尽导致登录失败时，为什么“清空 Keystore 后重试”最危险？**
 
 清空全部 Keystore 可能同时破坏登录、端到端加密、支付、数据库解锁和第三方 SDK 状态，把配额故障扩大成账号和数据安全故障。恢复必须先停止新建，再验证当前密钥，之后按责任边界小批量回收可确认无用的条目。
 
@@ -102,9 +102,9 @@ passkey 是否计入本应用配额，取决于私钥由谁管理：
 
 同名 alias 的 rebind 不能靠原样重试解决，因为配额检查发生在创建替换密钥之前。满额时必须先删除可回收 alias 释放额度。不能临时退回明文 token、共享外部存储或缺少认证约束的软件密钥。是否从 StrongBox 改用 TEE 必须由预先审查的安全策略决定。卸载应用通常会清理对应 UID 的 Keystore 数据，但重装同时会清除业务数据和认证状态，也不会修复 alias 持续增长的代码，不能作为线上恢复方案。
 
-**Q8: [learning] 为什么不能在 containsAlias() 返回 false 后直接 generateKey()？多进程应用如何保证 alias 状态一致？**
+**Q8: [learning] 多进程如何避免同名 Keystore 密钥被覆盖？**
 
-不能把 `containsAlias()` 的检查与 `generateKey()` 当成一个原子操作。两个进程可能同时读到不存在，再各自创建密钥，造成重复密钥和配额浪费。创建、轮换和删除应由单一 owner 在持久状态机中串行管理。
+不能把 `containsAlias()` 的检查与 `generateKey()` 当成一个原子操作。两个进程可能同时读到不存在，再分别创建密钥。同名 alias 可能被后一次创建替换，导致先拿到的密钥句柄与之后按 alias 取得的密钥不同，已加密的数据或服务端公钥绑定可能失效。创建、轮换和删除应由单一 owner 在持久状态机中串行管理。
 
 alias 生命周期可用以下状态迁移表示：
 
@@ -124,9 +124,9 @@ alias 生命周期可用以下状态迁移表示：
 4. 登记表结构需保留应用版本回滚时的兼容迁移逻辑。
 5. 第三方 SDK 自行创建密钥时，宿主应要求其声明 alias 前缀、创建频率和删除 API，否则无法安全回收。
 
-**Q9: [learning] 应用侧如何盘点自己的 alias 数量？target SDK 从 36 升到 37 前要做什么准备？**
+**Q9: [learning] 应用侧如何盘点自己的 alias 数量？**
 
-应用可用 `KeyStore.getInstance("AndroidKeyStore")` 和 `aliases()` 枚举自己可见的 alias，再按受控前缀盘点。该数量只是应用视角的估算，`KeyStore.aliases()` 和 `size()` 都不是 keystore2 配额查询 API。
+应用可用 `KeyStore.getInstance("AndroidKeyStore")` 创建 Provider 实例，调用 `load(null)` 初始化，再用 `aliases()` 枚举自己可见的 alias，再按受控前缀盘点。该数量只是应用视角的估算，`KeyStore.aliases()` 和 `size()` 都不是 keystore2 配额查询 API。
 
 盘点和遥测应遵守以下边界：
 
@@ -146,13 +146,17 @@ alias 生命周期可用以下状态迁移表示：
 
 **Q10: [learning] Play Integrity 的 Standard 与 Classic 请求怎样选，prepare 何时执行？**
 
-多数动作优先选 Standard，在需要 verdict 之前异步 prepare；偶发高价值动作若需要每次重新计算且能承受更高耗时，再评估 Classic。按调用链比较：
+多数动作优先选 Standard，在需要 verdict 之前异步 prepare。偶发高价值动作若需要每次重新计算且能承受更高耗时，再评估 Classic。按调用链比较：
 
 1. **Standard：**先以 Cloud project number 调 `prepareIntegrityToken()`，把返回的 StandardIntegrityTokenProvider 保存在进程内；动作发生时计算 `requestHash` 并申请新 token。prepare 会访问 Google 服务端，宜提前进行，不要在每个动作前重复 prepare。
 2. **Classic：**无 prepare，每次请求传一次性 nonce 重新计算 verdict。它更耗时，应低频用于高价值动作，不缓存 verdict。
 3. **失效处理：**Standard provider 报 `INTEGRITY_TOKEN_PROVIDER_INVALID` 时丢弃旧引用并重新 prepare；不能提前缓存业务 token 或重复用于另一动作。
 
-Google Play Integrity 官方 Standard、Classic 与 Setup 文档（2026-10 核对）给出量级：prepare 通常数秒、多数低于 10 秒，涉及网络，建议容纳约一分钟尾部。Standard token 通常数百毫秒、Classic 通常数秒。这些是典型值，不是 SLA。当前默认每日 token 请求配额 10,000 次，由 Classic 请求与 Standard prepare 共享。服务端解密另有每日 10,000 次默认配额。单应用实例 Standard prepare 为 5 次/分钟，Classic token 为 5 次/分钟，Standard token 无公开的每分钟固定上限，但仍有防滥用限制。配额可申请调整，正式预算须以当前 Play Console/官方文档与项目配额为准。AOSP 不含闭源 Play 组件或 verdict 生成源码。
+Google Play Integrity 官方 Standard、Classic 与 Setup 文档（2026-10 核对）给出量级：prepare 通常数秒、多数低于 10 秒，涉及网络，建议容纳约一分钟尾部。Standard token 通常数百毫秒、Classic 通常数秒。
+
+这些是典型值，不是 SLA。当前默认每日 token 请求配额 10,000 次，由 Classic 请求与 Standard prepare 共享。服务端解密另有每日 10,000 次默认配额。单应用实例 Standard prepare 为 5 次/分钟，Classic token 为 5 次/分钟，Standard token 无公开的每分钟固定上限，但仍有防滥用限制。
+
+配额可申请调整，正式预算须以当前 Play Console/官方文档与项目配额为准。AOSP 不含闭源 Play 组件或 verdict 生成源码。
 
 **Q11: [learning] requestHash 与 Classic nonce 怎样绑定动作，服务端解密后查什么？**
 
@@ -172,7 +176,7 @@ token 解密只证明 Play 返回了载荷，业务服务端仍须验证它对�
 
 **Q12: [learning] Play Integrity 的端到端延迟和失败应怎样分段处理？**
 
-客户端 token 请求完成不等于业务获得最终判定；记录五段独立 wall time：
+客户端 token 请求完成不等于业务获得最终判定。记录五段独立 wall time：
 
 1. `provider_prepare`：prepare 到成功或失败，受网络与 Play 组件影响。
 2. `token_request`：provider.request 到 Task 完成。

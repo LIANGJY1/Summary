@@ -78,7 +78,11 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 3. **系统级因果分析：**使用 Android 10+ Perfetto system trace，同轴组合应用标记、sched、Binder、频率、内存与 I/O。
 4. **平台托管 profile：**Android 15+ 可用 `ProfilingManager` 请求；它受限流，不保证执行，结果会脱敏。
 
-Profilo 仍有架构参考价值：provider 按需启停的组织方式、trigger 决定是否采集的控制流、固定容量 mmap 环形缓冲区（写满循环复用旧槽位，读线程落后时会覆盖未读数据）与待处理文件管理，都是线上短窗口 trace 的成熟设计。但直接依赖其上游 AAR 快速上线没有维护方保证：仓库已归档、trace schema 无版本承诺、实现依赖私有符号与 PLT relocation，Java unwinder 依赖旧 ART 布局。两种 in-process 方案都只含应用自己的数据源，不会自动加入调度器或系统进程事件。选择应用内采集后，抽样、大小与频率限制、脱敏、加密、上传与保留策略仍要自己实现——Perfetto 格式只解决数据模型与工具兼容，不替应用决定合规边界。
+Profilo 仍有架构参考价值：provider 按需启停的组织方式、trigger 决定是否采集的控制流、固定容量 mmap 环形缓冲区（写满循环复用旧槽位，读线程落后时会覆盖未读数据）与待处理文件管理，都是线上短窗口 trace 的成熟设计。
+
+但直接依赖其上游 AAR 快速上线没有维护方保证：仓库已归档、trace schema 无版本承诺、实现依赖私有符号与 PLT relocation，Java unwinder 依赖旧 ART 布局。两种 in-process 方案都只含应用自己的数据源，不会自动加入调度器或系统进程事件。
+
+选择应用内采集后，抽样、大小与频率限制、脱敏、加密、上传与保留策略仍要自己实现——Perfetto 格式只解决数据模型与工具兼容，不替应用决定合规边界。
 
 ### 第二章 Profilo 追踪
 
@@ -150,13 +154,15 @@ tracefs 与动态探针都受内核配置和构建裁剪影响，上车前按“
 2. 多 CPU 数据错序：各 CPU 独立缓冲，`trace` 快照按缓冲序拼接，严格时序分析应使用带时间戳合并的工具（如 trace_processor）。
 3. 只看 `trace` 不置 `tracing_on 0`：持续写入会覆盖早期现场，复现完成立即停采并导出。
 
-依据：本地内核树 kernel/trace/ 目录结构与 arch/arm64/configs/gki_defconfig（CONFIG_KPROBES=y 显式可见）；设备实际配置与 SELinux 策略需按目标镜像核对，本文不假设量产设备默认可用。
+依据：本地内核树 kernel/trace/ 目录结构与 arch/arm64/configs/gki_defconfig（CONFIG_KPROBES=y 显式可见）。设备实际配置与 SELinux 策略需按目标镜像核对，本文不假设量产设备默认可用。
 
 ### 第二章 Xtrace 动态跟踪
 
 **Q13: [learning] XTrace 的动态方法追踪机制及其“非侵入”边界是什么？**
 
-核心机制是“只改少量目标方法的入口 + 尽量保留原编译执行路径”：把配置指定的方法组成 target set，只更新这些方法的入口（其余方法沿原入口执行，避免全局遍历与改写）。目标方法已有 JIT/AOT 编译代码时选择 ART 的 instrumentation stub、回调后继续执行原机器码，解释态方法走解释器入口（自适应入口）。事件代理注册到方法进入事件，经 JNI 调用 Java 层 interceptor 执行采集动作。论文实验把启动增量压到约 6.5 ms（Frida 对照约 130 ms）、CPU 增量低于 1%，消融显示目标注入主要改善启动与全局 CPU、自适应入口主要改善高频调用的事件成本。1.08 亿 DAU 的 A/B 按 Crash +0.5%、ANR +0.8% 非劣界通过。
+核心机制是“只改少量目标方法的入口 + 尽量保留原编译执行路径”：把配置指定的方法组成 target set，只更新这些方法的入口（其余方法沿原入口执行，避免全局遍历与改写）。目标方法已有 JIT/AOT 编译代码时选择 ART 的 instrumentation stub、回调后继续执行原机器码，解释态方法走解释器入口（自适应入口）。
+
+事件代理注册到方法进入事件，经 JNI 调用 Java 层 interceptor 执行采集动作。论文实验把启动增量压到约 6.5 ms（Frida 对照约 130 ms）、CPU 增量低于 1%，消融显示目标注入主要改善启动与全局 CPU、自适应入口主要改善高频调用的事件成本。1.08 亿 DAU 的 A/B 按 Crash +0.5%、ANR +0.8% 非劣界通过。
 
 "Non-Invasive"是论文中的相对概念：它不改写 DEX 方法体、不做 inline hook，但仍 hook ART 私有函数、定位 `ArtMethod` 并改变方法执行入口——公共 API、Play Integrity 结果、SELinux 策略和厂商 ROM 兼容性都没有随之获得保证。论文把 `UpdateMethodsCode`、`EnableMethodTracing` 称为 "public subset"，这只表示作者选用的 ART 符号子集。按 Android API 定义，这些 C++ 接口仍是平台内部实现（AAOS13 已核对 `InstrumentationListener` 位于 `art/runtime/instrumentation.h`，事件分发前有无监听器的快速检查）。证据边界也要分清：论文报告按 arXiv v1（无源码、无 SDK），兼容范围自报 Android 5.0–15+，性能数字来自单台 Android 15 设备。Android 17 的入口与 tracing 路径已变化，适配远多于替换符号名。普通线上应用没有等价公共 API：目标在 Framework、事件短到采样难以命中且必须记录每次调用时，这类方案才有独特价值，且属于运行时平台工程。其余场景用 `ProfilingManager` 栈采样、编译期插桩或短录制的 `Debug.startMethodTracing()`。
 

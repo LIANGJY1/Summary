@@ -1,14 +1,20 @@
 # 倒车影像
 
-> 从 CarEvsService 的触发时机分析倒车画面延迟。服务实现按题中对应平台版本理解。
+**Q1: [learning] AAOS 13 如何选择倒车影像的触发信号？**
 
-**Q1: [learning] 挂 R 后倒车影像出得慢甚至黑屏——CarEvsService 的触发链有哪两条？延迟差在哪？**
+CarEvsService 优先监听 EVS_SERVICE_REQUEST。属性不支持或监听注册失败时，才尝试订阅 GEAR_SELECTION。两条路径通常不会同时生效。
 
-既有 CarEvsService 实现有两种触发链：`EVS_SERVICE_REQUEST` 属性可直接通知 EVS 服务，另一种是通过 `GEAR_SELECTION==REVERSE` 变化间接触发。后者还经过 CarPropertyService、状态机、EvsActivity 和显示链路。路径差异会影响调度环节，但不能仅凭路径长度断定端到端时延。
+1. **专用请求**。EvsHalService 支持专用属性且监听注册成功后，服务关闭挡位监听，由请求事件指示是否启动对应视图。
+2. **挡位回退**。服务通过 CarPropertyService 确认挡位属性可用，再监听倒挡变化。若挡位也不可用，初始化会停止，不能继续等待挡位事件。
 
-这是使用 CarEvsService/EVS 的既有实现路径。AOSP 当前已给出迁移到 Camera2 的指导，并计划弃用 EVS 摄像头 API 与 CarEvsService。新平台应先查目标分支是否仍启用该可选服务，不能把下面的状态机当作所有 AAOS 倒车影像的必经路径。
+依据为 AAOS 13 CarEvsService.init()。采用 Camera2 的产品还需确认倒挡监听与拉起界面的职责是否已移交 OEM 应用，参见 AOSP《Migrate to Camera2》。
 
-1. **状态机**：UNAVAILABLE → INACTIVE → REQUESTED → ACTIVE。客户端拿到 REQUESTED 后必须在限时内发起视频流，超时回到 INACTIVE。
-2. **触发选择**：目标分支启用 `EVS_SERVICE_REQUEST` 时核对它与挡位订阅的选择逻辑。传统挡位链可能根据时间戳丢弃过期事件。比较速度应实测从挂 R 信号到首帧的完整时长。
-3. **停帧根因**：EVS 帧必须逐帧归还（doneWithFrame），buffer 不归还是丢帧/停帧的常见原因。
-4. **诊断**：`logcat -s CAR.EVS` 中 `-s` 用于只显示 CAR.EVS 标签的日志，将其时间戳与 VHAL 事件对齐以测量“挂 R 到首帧”的时长。`dumpsys car_service --services CarEvsService` 中 `--services` 将输出限制到指定的 CarService 服务，可检查 CarEvsService 状态机停留位置。
+**Q2: [learning] 挂倒挡后黑屏，如何判断延迟发生在哪一段？**
+
+按同一时间基准对齐倒挡事件、服务请求、客户端开流和首帧呈现。服务已开始推流，只能证明上游在工作。
+
+1. **没有请求**。核对 VHAL 事件与服务实际订阅的属性。用 `logcat -s CAR.EVS` 筛选服务日志，检查对应事件是否到达。
+2. **停在 REQUESTED**。用 `dumpsys car_service --services CarEvsService` 查看服务状态。AAOS 13 的开流等待为 3 秒。到期后若仍需启动界面，服务可再次请求。否则仍处于 REQUESTED 才转回 INACTIVE。
+3. **已进入 ACTIVE**。分别检查客户端收帧、提交缓冲和显示呈现。若首帧后停住，核对每帧是否调用 doneWithFrame 归还缓冲，避免耗尽可用缓冲区。
+
+依据为 AAOS 13 CarEvsService 的 STREAM_START_REQUEST_TIMEOUT_MS 和 handleActivityRequestTimeout()。3 秒是等待开流响应的时间，不能用作倒车首帧延迟指标。

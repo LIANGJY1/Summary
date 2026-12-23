@@ -4,18 +4,18 @@
 
 ## 第一章 列表装配与 ViewHolder 复用
 
-**Q1: [learning] RecyclerView 如何把数据、ViewHolder 与可见 item 连接起来，为什么创建和绑定不是一一对应？**
+**Q1: [learning] RecyclerView 为什么能多次绑定同一个 ViewHolder？**
 
-RecyclerView 只为当前布局需要的 item 请求 View，并在复用时把已有 ViewHolder 绑定到新数据；Adapter、ViewHolder 和 LayoutManager 分别提供数据绑定、item 视图和摆放策略。列表有很多数据项时，屏幕外的每一项不会因此都变成一棵常驻 View 子树。
+RecyclerView 只为当前布局需要的 item 请求 View，并在复用时把已有 ViewHolder 绑定到新数据。Adapter、ViewHolder 和 LayoutManager 分别提供数据绑定、item 视图和摆放策略。列表有很多数据项时，屏幕外的每一项不会因此都变成一棵常驻 View 子树。
 
 1. **Adapter：**提供 item 数量与类型，并在需要时创建或绑定 ViewHolder。`onCreateViewHolder()` 创建 item View 结构，`onBindViewHolder()` 把当前数据完整写入结构；一个 Holder 可多次绑定不同数据，因此绑定次数不等于创建次数。
 2. **ViewHolder：**持有一个 item 根 View 及常用子 View 引用，减少重复查找。它代表可复用的视图结构，不代表某条数据的永久对象；绑定时必须覆盖文本、可见性、选中态和异步请求等会随 item 改变的状态，避免旧 item 状态漏到新 item。
 3. **LayoutManager：**决定 item 如何测量、摆放、滚动及何时需要可见项。LinearLayoutManager 组织一维列表，GridLayoutManager 组织网格；自定义布局策略也由它承担。
 4. **RecyclerView 与回收：**RecyclerView 协调布局、Adapter 和回收器。离开屏幕的 ViewHolder 可能暂时保留、进入共享池，或被丢弃；之后是否能直接复用取决于 viewType 等条件，复用后通常仍要重新绑定数据。
 
-因此，RecyclerView 复用的是 item View 结构，不是业务数据；一次创建的 ViewHolder 可以多次绑定，绑定代码必须完整设置当前 item 的 UI 状态。依据为 Android Developers《Create dynamic lists with RecyclerView》和 RecyclerView API reference。
+因此，RecyclerView 复用的是 item View 结构，不是业务数据。一次创建的 ViewHolder 可以多次绑定，绑定代码必须完整设置当前 item 的 UI 状态。依据为 Android Developers《Create dynamic lists with RecyclerView》和 RecyclerView API reference。
 
-**Q2: [learning] ViewHolder 离开屏幕或在布局中被临时移除后进入哪一级缓存？容量与淘汰规则是什么？**
+**Q2: [learning] ViewHolder 离开屏幕或在布局中被临时移除后进入哪一级缓存？**
 
 回收分两类。布局过程中被临时 detach 的视图进入 scrap（mAttachedScrap 与 mChangedScrap），只在本轮布局内中转，不占缓存容量。真正离屏的 ViewHolder 经 recycleViewHolderInternal 处理：“干净”的进一级缓存 mCachedViews（默认 2 个，按位置复用、无需重新绑定），放不下或不干净的按 viewType 进 RecycledViewPool（每个 viewType 默认 5 个，取出后必须重新绑定），池也满则丢弃等待 GC（Garbage Collection）回收。
 
@@ -29,7 +29,7 @@ RecyclerView 只为当前布局需要的 item 请求 View，并在复用时把�
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 Recycler.recycleViewHolderInternal、Recycler.DEFAULT_CACHE_SIZE 与 RecycledViewPool.DEFAULT_MAX_SCRAP。
 
-**Q3: [learning] RecyclerView 稳定滑动中偶尔出现 onBindViewHolder 是否说明复用失效，ViewHolder 到底按什么顺序获取、哪些来源仍会 bind？**
+**Q3: [learning] 滑动中调用 onBindViewHolder 是否表示复用失效？**
 
 滑动中出现 `onBindViewHolder()` 不代表复用失效。它只说明本次 holder 需要重新绑定。RecyclerView 1.4.0 的 holder 获取路径大体按下列顺序查找：
 
@@ -40,7 +40,7 @@ RecyclerView 只为当前布局需要的 item 请求 View，并在复用时把�
 5. **绑定与容量**：scrap 取回时可能重绑，Pool 命中后仍要 bind。干净且已绑定的 `mCachedViews` 条目可以免 bind。预取观察到的 item 数量可提高一级缓存实际容量。
 6. **稳定 ID 边界**：稳定 ID 仍需通过类型校验，不能修复不兼容的 viewType。
 
-**Q4: [learning] onBindViewHolder 中为什么不能缓存 position 参数？getBindingAdapterPosition、getAbsoluteAdapterPosition 与 getLayoutPosition 有什么区别？**
+**Q4: [learning] onBindViewHolder 中为什么不能缓存 position 参数？**
 
 同一个 ViewHolder 会被先后绑定到不同位置，而且数据更新后布局位置要等到下一次布局才与 Adapter 位置同步，所以绑定回调里缓存的 position 在点击时可能已经过期，事件发生时应现取。三个 API 分别回答“在绑定它的 Adapter 里排第几”“在 RecyclerView 顶层 Adapter 里排第几”“上一次布局时排第几”。
 
@@ -69,7 +69,7 @@ override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemHolder {
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 ViewHolder.getBindingAdapterPosition、getAbsoluteAdapterPosition 与 getLayoutPosition。
 
-**Q5: [learning] hasStableIds 为 true 时复用与动画行为有什么变化？ID 不唯一会怎样？**
+**Q5: [learning] hasStableIds 为 true 时复用与动画行为有什么变化？**
 
 开启稳定 ID 后，RecyclerView 在按位置查找失败时还能按 getItemId 在 scrap 与一级缓存中找回同一条目的 ViewHolder，notifyDataSetChanged 不再清空一级缓存，变更动画也能用 ID 配对新旧 holder。代价是 ID 必须真实稳定且唯一：两个 holder 共享同一个 ID 会在变更动画处理中抛 IllegalStateException。
 
@@ -85,7 +85,7 @@ override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemHolder {
 
 ## 第二章 更新、装饰与动画
 
-**Q6: [learning] DiffUtil 如何计算最小变更集并识别移动？areItemsTheSame 与 areContentsTheSame 的判据怎样分工？**
+**Q6: [learning] DiffUtil 如何计算最小变更集并识别移动？**
 
 DiffUtil 用 Myers 差分算法求出把旧列表变成新列表所需的最少增删操作，占 O(N) 空间、期望 O(N + D²) 时间，D 为编辑脚本长度。Myers 算法不识别移动，detectMoves 为 true 时再做一遍 O(M × N) 的配对，把“删除加新增”的同一条目合并为移动，M 与 N 分别是新增总数和删除总数。两个回调的分工是：areItemsTheSame 按身份（主键）判断是否同一条目，areContentsTheSame 按内容判断是否需要重新绑定。
 
@@ -105,7 +105,7 @@ DiffUtil 用 Myers 差分算法求出把旧列表变成新列表所需的最少�
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 DiffUtil 类注释、DiffUtil.calculateDiff 与 DiffUtil.DiffResult。
 
-**Q7: [learning] ItemDecoration 的 getItemOffsets、onDraw 与 onDrawOver 分别在什么阶段生效？多个装饰如何叠加？**
+**Q7: [learning] ItemDecoration 如何分配间距并控制绘制层次？**
 
 ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测量子视图时把装饰占位累加进子视图的 insets，从而影响条目的位置与尺寸。onDraw 在 RecyclerView.onDraw 中、子视图绘制之前执行，画在条目之下。onDrawOver 在 RecyclerView.draw 中、子视图绘制之后执行，画在条目之上。多个装饰按添加顺序依次执行，各自的 offsets 累加。
 
@@ -123,9 +123,9 @@ ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测�
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 RecyclerView.draw、RecyclerView.onDraw、getItemDecorInsetsForChild 与 LayoutManager.layoutDecoratedWithMargins。
 
-**Q8: [learning] ItemAnimator 的四类动画分别在何时触发？为什么 notifyItemChanged 默认会出现闪烁？**
+**Q8: [learning] ItemAnimator 的四类动画分别在何时触发？**
 
-布局第三步对比布局前后的视图信息，把差异分成消失、出现、持续和变更四类交给 ItemAnimator。在满足变更动画条件且新旧 holder 不同时，DefaultItemAnimator 对旧视图淡出、新视图淡入，可能产生闪烁；并非每次 notifyItemChanged 都会出现两个 holder。
+布局第三步对比布局前后的视图信息，把差异分成消失、出现、持续和变更四类交给 ItemAnimator。在满足变更动画条件且新旧 holder 不同时，DefaultItemAnimator 对旧视图淡出、新视图淡入，可能产生闪烁。并非每次 notifyItemChanged 都会出现两个 holder。
 
 四类动画的来源如下：
 
@@ -145,9 +145,9 @@ ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测�
 
 ## 第三章 布局、共享池与预取
 
-**Q9: [learning] 自定义 LayoutManager 的最小契约是什么？onLayoutChildren 为什么必须幂等？**
+**Q9: [learning] 自定义 LayoutManager 的最小契约是什么？**
 
-LayoutManager 唯一的抽象方法是 generateDefaultLayoutParams。要展示条目还需实现 onLayoutChildren；需要滚动时，再实现对应方向的 canScroll 和 scrollBy，并返回实际消耗的像素。onLayoutChildren 可能在预布局、真布局和测量中多次调用，应按当前状态和锚点计算，避免重复累积偏移。
+LayoutManager 唯一的抽象方法是 generateDefaultLayoutParams。要展示条目还需实现 onLayoutChildren。需要滚动时，再实现对应方向的 canScroll 和 scrollBy，并返回实际消耗的像素。onLayoutChildren 可能在预布局、真布局和测量中多次调用，应按当前状态和锚点计算，避免重复累积偏移。
 
 按职责，契约有六条：
 
@@ -162,7 +162,7 @@ LayoutManager 唯一的抽象方法是 generateDefaultLayoutParams。要展示�
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 LayoutManager.generateDefaultLayoutParams、LayoutManager.isAutoMeasureEnabled、LinearLayoutManager.isAutoMeasureEnabled 与 RecyclerView.dispatchLayoutStep1、dispatchLayoutStep2。
 
-**Q10: [learning] ConcatAdapter 如何让多个 Adapter 的 viewType 与稳定 ID 互不冲突？什么时候应关闭隔离？**
+**Q10: [learning] ConcatAdapter 如何让多个 Adapter 的 viewType 与稳定 ID 互不冲突？**
 
 ConcatAdapter 的默认配置 Config.DEFAULT 是 isolateViewTypes 为 true、stableIdMode 为 NO_STABLE_IDS：每个子 Adapter 的本地 viewType 被映射到全局唯一值，位置换算与通知转发由 ConcatAdapterController 完成，子 Adapter 各自独立调用 notify 方法。只有各子 Adapter 的相同 viewType 确实代表相同布局并希望共享回收池时，才把 isolateViewTypes 设为 false。
 
@@ -177,7 +177,7 @@ ConcatAdapter 的默认配置 Config.DEFAULT 是 isolateViewTypes 为 true、sta
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 ConcatAdapter.Config、ConcatAdapterController 与 ViewTypeStorage。
 
-**Q11: [learning] 多个嵌套横向列表共享同一个 RecycledViewPool 时，viewType 应按什么原则划分，共享池会引入什么新风险？**
+**Q11: [learning] 共享 RecycledViewPool 时怎样分配 viewType？**
 
 共享 `RecycledViewPool` 按整数 viewType 复用 holder，不知道 holder 所属 Adapter。因此只有 ViewHolder 结构和绑定规则能够交叉复用时，多个横向列表才应共享池。
 
@@ -186,7 +186,7 @@ ConcatAdapter 的默认配置 Config.DEFAULT 是 isolateViewTypes 为 true、sta
 3. **分离回收**：结构一致的 Adapter 可共用 `setRecycledViewPool(sharedPool)`。`LinearLayoutManager.setRecycleChildrenOnDetach(true)` 会在 detach 时回收 child，也会改变图片或播放器资源清理时机，需结合页面生命周期验证。
 4. **共享副作用**：多个 Adapter 会共用按 viewType 统计的 create/bind 历史耗时。这些值影响预取预算。Adapter 创建成本相差很大时会相互影响。按颜色或角标等业务状态拆成许多类型会使回收池分散、增加重新创建。
 
-**Q12: [learning] RecyclerView 的 GapWorker 预取运行在哪个线程，willCreateInTime/willBindInTime 怎么决定做不做，为什么预取正常下一帧仍可能长？**
+**Q12: [learning] GapWorker 如何判断是否还有时间预取？**
 
 GapWorker 不是后台线程。它把预取任务投进主线程队列，并根据近期绘制时间和刷新周期估算下一帧 deadline。它可预取 holder 创建与绑定，但不能替下一帧执行 item 的 measure/layout。
 

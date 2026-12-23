@@ -49,7 +49,7 @@ Compose Compiler 根据参数类型的稳定性决定 composable 是否可跳过
 2. **常见不稳定类型**：有未受观察的可变属性的类型，以及 Kotlin List、Set、Map 等接口类型通常不稳定。val 只限制属性重新赋值，不保证集合元素不可变。
 3. **排查和选择**：先用 Layout Inspector 或编译器稳定性报告确认，再考虑不可变集合、显式可观察状态或 Strong Skipping。不要只为消除报告而滥用 @Stable/@Immutable。
 
-**Q6: [learning] 启用 strong skipping 后不稳定参数仍会重组吗？它改变了哪些跳过规则？**
+**Q6: [learning] 启用 strong skipping 后不稳定参数仍会重组吗？**
 
 Strong Skipping 放宽可跳过条件，并自动记忆捕获变量的 lambda。它改变编译器的跳过策略，不会令不稳定类型本身变稳定。
 
@@ -61,7 +61,7 @@ Strong Skipping 放宽可跳过条件，并自动记忆捕获变量的 lambda。
 6. **稳定性契约**：@Stable 要求公开属性变化可被 Compose 观察，且同一对实例的 equals 结果一致。含不可观察可变字段的对象不符合 @Immutable 契约。错误标注可能使应发生的更新被跳过。
 7. **跳过与记忆的边界**：返回非 Unit 值或标记了 @NonSkippableComposable 的函数没有跳过逻辑。捕获值按其稳定性决定记忆比较方式，@DontMemoize 可关闭自动记忆。编译器报告中的 skippable 表示可跳过，实际跳过还取决于范围失效与参数比较。
 
-**Q7: [learning] Compose 中同一状态被 composable 函数体、placement lambda 与 draw lambda 读取，状态变化分别触发什么？Recomposition 一定带来重绘吗？**
+**Q7: [learning] 在哪个阶段读取 Compose 状态会影响哪些重绘工作？**
 
 Snapshot 按读取所处阶段建立观察关系。失效从被读取的最早阶段开始传播，因此延迟读取可跳过不需要重跑的前置阶段。Recomposition、Layout 和 Drawing 不是绑定在一起的单一步骤。
 
@@ -98,7 +98,7 @@ Modifier
 2. **每帧变化的 Effect 键**：会反复取消并重启协程。键应表达协程需要跟随的输入。
 3. **需要长期保留的资源**：不要绑定到会频繁离开组合的 DisposableEffect，应选择与资源真实生命周期一致的 owner。
 
-**Q9: [learning] remember(keys)、derivedStateOf、produceState 与 snapshotFlow 各适合什么场景，混用会出什么问题？**
+**Q9: [learning] 如何选择 remember、derivedStateOf 和 snapshotFlow？**
 
 `remember(keys)` 按显式 key 缓存一次计算，`derivedStateOf` 把高频输入收敛为低频 State，`produceState` 把外部数据转成 State（key 变化取消旧 producer、启动新 producer），`snapshotFlow` 把 Snapshot 状态读取转成冷流驱动副作用。各自边界（Compose 1.12.0 材料口径）：
 
@@ -111,7 +111,7 @@ Strong Skipping 不管理 producer 协程，协程的启动、取消与异常处
 
 ## 第二章 Snapshot 版本与并发写入
 
-**Q10: [learning] 在后台线程读取 mutableStateOf 时读到的可能是哪个版本，Snapshot 按什么条件从状态记录链里选值？**
+**Q10: [learning] 后台线程读取 Compose 状态时能看到哪个版本？**
 
 后台线程在某个 Snapshot 中读取 StateObject 时，会按该 Snapshot 的版本视图选择一条 StateRecord。它读到的不是“当前最新值”的无条件保证。
 
@@ -131,7 +131,7 @@ Strong Skipping 不管理 producer 协程，协程的启动、取消与异常处
 4. **协程上下文**：`asContextElement()` 只在协程恢复时进入或离开 Snapshot，不负责 dispose。
 5. **只读边界**：在只读 Snapshot 中写 State 会抛 `IllegalStateException`。`dispose()` 不修改全局状态，只解除该视图对旧记录的保留。Compose Runtime 1.12.0 实现中不存在应用可依赖的 `AbandonedSnapshot` 类型。
 
-**Q12: [learning] 两个并发 MutableSnapshot 修改同一个 StateObject，apply 冲突按什么规则合并，内置变更策略有什么区别？**
+**Q12: [learning] MutableSnapshot 如何合并同一对象的写入冲突？**
 
 并发 `MutableSnapshot` 应用修改时，Runtime 用同一 StateObject 的 previous、current、applied 三条记录尝试合并。能生成合并记录就继续 apply，返回 null 则报告冲突。
 
@@ -141,7 +141,7 @@ Strong Skipping 不管理 producer 协程，协程的启动、取消与异常处
 4. **领域合并**：计数器可自定义 `current + (applied - previous)` 合并增量。合并函数必须是纯函数、结果确定、执行快速且没有副作用。
 5. **复杂度边界**：apply 从已修改对象集合出发，不扫描进程中全部 StateObject。但仍可能遍历单个对象的记录链、调用合并函数并通知观察器，不能简化成严格 O(changed states)。相等只解决无效写和冲突判定，不定义增量相加、集合并集或字段级合并。
 
-**Q13: [learning] 两个 Snapshot 各改不同 State 都 apply 成功，跨对象业务约束仍可能被破坏——这是为什么，怎么防？**
+**Q13: [learning] Snapshot 提交成功为何仍可能破坏跨对象约束？**
 
 Snapshot apply 只检查写入记录冲突，不提供可串行化保证。两个 Snapshot 修改不同对象仍可能破坏跨对象不变量，这种现象叫写偏差（write skew）。
 
@@ -151,7 +151,7 @@ Snapshot apply 只检查写入记录冲突，不提供可串行化保证。两�
 4. **不变量保护**：把共同变化字段放进一份不可变状态，或使用 `Mutex`、Actor、`StateFlow` 原子更新或数据库事务。多字段共同变化时，单一不可变 `UiState` 通常比多个 State 更直接。
 5. **副作用边界**：代码块不能挂起，也不应执行外部副作用。该 API 不自动重试，调用方若因冲突重跑，代码块必须允许重复计算。I/O、Binder 和文件写入不会随 Snapshot 回滚。
 
-**Q14: [learning] mutableStateOf 可以从工作线程读写吗，state.value++ 为什么仍可能丢更新，enter 为什么不能跨协程挂起点保留？**
+**Q14: [learning] 工作线程读写 mutableStateOf 时如何保证一致性？**
 
 全局 Snapshot State 可跨线程读写，但这只保证记录访问可用，不保证 `state.value++` 这样的读改写原子化。`Snapshot.enter` 也不能跨协程挂起点手工保持。
 
@@ -161,7 +161,7 @@ Snapshot apply 只检查写入记录冲突，不提供可串行化保证。两�
 4. **UI 线程边界**：State 可跨线程不代表 View、ComposeView、Canvas 或依赖 Looper 的回调能跨线程操作。`SnapshotStateObserver` 对同一 Owner 的测量、布局、绘制观察也要求在同一线程。
 5. **发布时机**：未 apply Snapshot 中创建的 State 若提前泄露，较早 Snapshot 可能读不到合法记录并报错。长期状态容器应在全局上下文创建，事务内初始化的引用要等 apply 成功后再发布。
 
-**Q15: [learning] 一次 state.value = x 写入后重组是怎么被安排的，为什么多次写入可能合并成一次重组？**
+**Q15: [learning] 一次 state.value = x 写入后重组是如何被安排的，为什么多次写入可能合并成一次重组？**
 
 一次 State 写入不会对应一次重组。Snapshot 先记录有效变化，再由观察关系标记受影响的 Composition，重组循环按帧时钟调度并可合并失效。
 
@@ -182,7 +182,7 @@ key 决定条目的身份，contentType 决定不同条目的组合是否可以�
 3. **预取与工作量**：Lazy 布局的预取调度仍在主线程，可用 PausableComposition 预组合，Foundation 1.12.0 对应开关默认为 true。避免在条目组合里反复排序、过滤或创建大对象，常量工作可外提或用 remember 缓存。
 4. **迁移对照**：用同一设备、数据集和交互脚本对比两种实现的慢帧率、P95 帧耗时、内存峰值和首屏可交互时间。
 
-**Q17: [learning] Compose 的 PausableComposition 分段执行的是什么工作？为什么它不能用来降低 GPU 负担？**
+**Q17: [learning] Compose 的 PausableComposition 分段执行的是什么工作？**
 
 PausableComposition 把尚未投入使用的子 composition 分段执行，主要用于 Lazy 容器预取即将进入视口的 item。它调整预取工作落在哪些空闲帧，不会拆分可见页面的普通 recomposition，也不直接减少绘制或 GPU 工作量。
 
@@ -192,15 +192,15 @@ PausableComposition 把尚未投入使用的子 composition 分段执行，主�
 4. **空闲估计**：预取调度器按 View.display.refreshRate 估算帧间隔，并以距上次 draw 超过两个帧间隔判断 idle。availableTimeNanos() 是库内估算值，不是 Choreographer 提供的精确 frame deadline。
 5. **工作边界**：它改变预取 composition 的调度，不降低需要完成的组合总量，也不减少 draw、GPU 或 SurfaceFlinger 工作。
 
-**Q18: [learning] padding + background + clickable 组合会创建几个 LayoutNode，调整 Modifier 顺序为什么属于行为变更而不是纯性能优化？**
+**Q18: [learning] Modifier 顺序怎样改变背景、内边距和点击范围？**
 
 一个——Modifier 元素创建的是 `Modifier.Node`（布局、绘制、输入各归其类），不会为每项新建 `LayoutNode`，但长链仍增加节点更新与遍历成本。顺序决定约束传递与绘制范围的语义，`padding(16.dp).size(40.dp)` 与 `size(40.dp).padding(16.dp)` 接收和传递的约束不同、最终外部尺寸可能不同，`clip().background()` 与 `background().clip()` 的圆角覆盖范围也不同。机制（Compose UI 1.12.0 材料口径）：`LayoutNode` 持有 `NodeChain`，实现 `LayoutModifierNode` 的节点获得 `LayoutModifierNodeCoordinator`，在被包裹内容的外层参与约束转换、测量与放置。1.12.0 把差分用的临时列表改为 `MutableObjectList` 并复用遍历栈，这是减少分配的实现调整，不合并节点、也不改变链的顺序语义。做法与边界：`Modifier.then()` 只连接两段 Modifier，不合并相邻节点，不能当优化接口。调整顺序前先确认布局、绘制、输入与无障碍语义的变化再测性能。每个 Modifier 按能力类型分析成本，不能把每个节点都计成一层布局树。
 
-**Q19: [learning] 自定义 Modifier.Node 时 NodeChain 按什么规则复用、更新或替换节点，Element 的 equals 契约写错会怎样？**
+**Q19: [learning] NodeChain 如何判断 Modifier.Node 能否复用？**
 
 NodeChain 对新旧 Element 序列做差分：相等则复用 Node 且不调 `update()`，运行时类型相同但不相等则复用 Node 并调用新 Element 的 `update(node)`，类型不同则移除旧 Node 并创建新 Node。Element 的 `equals()`/`hashCode()` 必须覆盖所有会改变 Node 行为的输入——遗漏字段会让界面保留旧配置，错写相等会让运行时跳过本应执行的 `update()`。机制（Compose UI 1.12.0 材料口径）：Element 是重组时可重建的轻量配置，Node 是附着在 `LayoutNode` 上可跨重组复用的运行对象，配置放 Element（参数型用 data class 最稳）、状态放 Node。`update()` 只同步字段即可，`shouldAutoInvalidate` 默认 true 会按节点实现的接口自动失效（Draw 接口失效绘制、Layout 接口失效测量），再无条件手动调 `invalidateDraw()` 属于重复表达。边界：Node 复用不等于 Element 零分配，工厂函数仍可能创建轻量 Element。频繁变化的运行状态放进 Element 会放大分配。差分规则属内部实现，升级 Compose 后按目标版本复核。关闭自动失效（`shouldAutoInvalidate = false`）后，每类输入变化都要对应调用 `invalidateDraw()`/`invalidateMeasurement()`/`invalidatePlacement()`，遗漏即 UI 不更新——只有剖析证明无效阶段调用值得优化且测试覆盖每个分支时才用。
 
-**Q20: [learning] 自定义 Modifier 只组合现有节点时，Modifier.composed 与 Modifier.Node 的运行成本和迁移边界是什么？**
+**Q20: [learning] 组合现有 Modifier 时如何选择实现方式？**
 
 `Modifier.composed` 在物化时要运行组合逻辑并生成应用位置专属的 Modifier 链。需要自定义绘制、测量、语义或输入行为时，`Modifier.Node` 可避免为该行为额外建立组合槽位，通常更适合高频节点。
 
@@ -208,7 +208,7 @@ NodeChain 对新旧 Element 序列做差分：相等则复用 Node 且不调 `up
 2. **Composable 工厂限制**：非 `Unit` 返回值的 Composable 不可被跳过，即使输入稳定也会随调用者重组。Composable 工厂读取的 `CompositionLocal` 来自调用位置。
 3. **选型**：只组合现有 Modifier 时用普通工厂。需要新增绘制、测量、语义或输入行为时用 `ModifierNodeElement` 与 Node。Android 官方迁移指南建议自定义行为改用 `Modifier.Node`，但现有 `composed` API 仍然可用。迁移优先处理有剖析证据的热点。
 
-**Q21: [learning] 自定义 Modifier.Node 的 onAttach、onDetach、onReset 与 coroutineScope 分别该承担什么生命周期工作？**
+**Q21: [learning] Modifier.Node 如何管理挂载与卸载期间的资源？**
 
 Node 的附着生命周期管理 owner 访问和协程，复用回调则负责清除与旧列表项绑定的状态。不要把两者混为一次性销毁。
 
@@ -217,7 +217,7 @@ Node 的附着生命周期管理 owner 访问和协程，复用回调则负责�
 3. **状态观察**：Node 中不能使用 `LaunchedEffect`。`onAttach()` 同轮其他节点未必已完成处理，需要观察整棵树最终状态时用 Node 的 `sideEffect` 延后。
 4. **CompositionLocal**：实现 `CompositionLocalConsumerModifierNode` 后，通过 `currentValueOf()` 读取附着位置的值。阶段外读取可用 `observeReads` 订阅变化，收到通知后重新读取并应用新值。
 
-**Q22: [learning] 自定义 Compose Layout 里对同一个子节点用两组约束连续调用 measure() 会发生什么，单遍测量协议包含哪些约束？**
+**Q22: [learning] 自定义 Compose 布局为何不能反复测量同一子节点？**
 
 运行时会抛异常——单遍测量协议要求每个 `Measurable` 在一次布局过程中只被 `measure()` 一次：父节点传一组 `Constraints`，保存返回的 `Placeable`，再在 `layout(width, height) { }` 块中放置。机制（Compose 1.12.0 材料口径）：`Placeable` 保存测得宽高供放置阶段使用，为它建列表是实现的明确成本，不必为“零对象”删掉必要状态。宿主层面 `AndroidComposeView.onMeasure()` 把 View 的 `MeasureSpec` 转成 Compose `Constraints` 并触发根测量，`onLayout()` 与 `dispatchDraw()` 前完成待处理的测量放置，Compose 三阶段嵌在宿主 ViewRootImpl 遍历中，与平台各用一套 API 名称。做法与边界：需要两遍协商（先测主体再决定覆盖层、按内容定父尺寸）时用 `SubcomposeLayout` 或固有尺寸查询表达，不要绕过协议。测量 lambda 内不做业务取数、排序、字符串解析、图片解码与日志格式化。父节点读取子节点的 `AlignmentLine` 对齐线时会建立依赖，子节点对齐线变化会触发父级重新测量或放置，排查父布局频繁重测时要检查是否读取了对齐线，不能只看传入约束。
 
@@ -225,17 +225,17 @@ Node 的附着生命周期管理 owner 访问和协程，复用回调则负责�
 
 `MeasurePassDelegate` 在节点没有 `measurePending` 标记、且本次 `Constraints` 与上次相同时直接复用已有结果，否则执行 `performMeasure()` 并通过 Snapshot 观察器记录测量代码读取的状态。这套机制跨帧生效，不是“同一帧缓存一个结果”。`@Stable` 属编译器稳定性契约，不参与约束比较、也不清除 `measurePending`，只可能通过减少重组间接减少布局失效。错误标注反而会让 UI 漏更新。机制与边界（Compose UI 1.12.0 材料口径）：标记分两组——`measurePending`（尺寸需重算）与 `layoutPending`（位置需重算），由 `MeasureAndLayoutDelegate` 按树深维护，父节点已处于待测状态时子节点通常不再重复登记。约束相同也不保证子树无工作，子节点因自身状态读取失效时由 `forceMeasureTheSubtree()` 处理。失效传播没有固定的逐级父链，取决于节点是否放置过、尺寸是否变化与对齐线、前瞻布局依赖。排查顺序：先确认状态读取阶段，再检查约束是否稳定（窗口、Insets、字体缩放），最后才考虑稳定性注解。
 
-**Q24: [learning] 对 LazyColumn 或 BoxWithConstraints 查询 IntrinsicSize.Min 为什么会直接失败，固有尺寸查询的真实成本怎么评估？**
+**Q24: [learning] LazyColumn 和 BoxWithConstraints 为何不支持固有尺寸查询？**
 
 `SubcomposeLayout` 使用 `NoIntrinsicsMeasurePolicy`，父级经 `IntrinsicSize.Min/Max` 查询会直接失败——这类组件在测量时才决定组合哪些内容，组合之前不存在可靠的固有尺寸。普通自定义 Layout 未覆写固有尺寸方法时得到的是近似默认实现。机制：固有尺寸查询发生在正式测量之前，官方保证它不会把同一子节点正式测量两次，但查询本身要递归询问相关子树，文本固有尺寸会运行段落宽高计算，成本取决于布局实现、查询方向与节点数量，不能统一写成 O(depth) 或“一次完整子树测量”。做法与边界：需要“与父尺寸匹配”时改外层布局的测量顺序或给组件明确约束，对 `LazyColumn` 调 `height(IntrinsicSize.Min)` 得不到低成本的列表总高度。覆写固有尺寸方法要与正式测量语义一致、同输入同结果、不含 I/O 或可变集合访问，并注意字体缩放与布局方向造成的失效。把固有尺寸结果缓存在业务层要考虑 `Density`、`fontScale`、文本内容等失效输入。结构只在少数尺寸断点变化时，先归纳为紧凑/展开模式统一处理，避免每个列表项各自套一层 `BoxWithConstraints`。
 
-**Q25: [learning] 同样的 Compose Text(String) 在什么条件下走简化实现 ParagraphLayoutCache，哪些能力会让它改走 AnnotatedString 路径，段落缓存什么时候复用？**
+**Q25: [learning] Compose Text 何时复用段落布局缓存？**
 
 未启用文本选择、没有 `onTextLayout` 回调、未启用 autoSize 三个条件同时满足时，`BasicText(String)` 用 `TextStringSimpleNode` 加 `ParagraphLayoutCache`（只在无障碍请求布局结果时才创建完整的 `TextLayoutResult`）。需要选择、布局回调或自动字号就转 `AnnotatedString`，改走 `TextAnnotatedStringNode` 加 `MultiParagraphLayoutCache`（Compose Foundation 1.12.0，AndroidX 外部库）。机制：节点把布局属性与绘制属性分开比较——字号、字体、行高、maxLines、约束等布局属性变化重新测量，颜色、画刷、阴影等纯绘制变化保留排版只重绘。内容相等的新建 `AnnotatedString` 不会因对象身份不同就使布局失效。复用条件：宽度不变且新高度仍能容纳旧段落时断行不变、可复用已有段落，最大宽度变化必须重排，所以列表项宽度在滚动中保持稳定对文本成本最有利。字体异步解析返回目标 Typeface 后旧缓存过期重测。边界：Android 实现里文本满足简化条件且单行放得下时用 `BoringLayout`，否则用 `StaticLayout`（判定入口在 Compose 节点，与平台 TextView 的快慢路径同源）。`TextAutoSize.StepBased` 用二分查找选字号，每个候选都试排、收敛后还会再增大一步，长列表大面积启用要记录试排成本。给每个列表项长期加 `onTextLayout` 只为日志会放弃简化路径，回调里也不要用布局结果改影响本次布局的输入（如按 lineCount 调 maxLines 会形成反复测量）。
 
 ## 第四章 View 与 Compose 的双向嵌入
 
-**Q26: [learning] AndroidView 把一个 View 接进 Compose 后由谁测量谁，Compose 状态变化什么时候会让这个 View 重新布局或重绘？**
+**Q26: [learning] AndroidView 如何将 View 接入 Compose 布局？**
 
 `AndroidView` 创建 `ViewFactoryHolder`（父类是 `AndroidViewHolder`），将传统 View 与 Compose 的 LayoutNode 测量、放置和失效流程桥接起来。View 本身仍使用原有的测量、布局、绘制和事件模型。
 
@@ -248,7 +248,7 @@ Node 的附着生命周期管理 owner 访问和协程，复用回调则负责�
 
 混合容器的可用边界应由父容器统一提供，分别核对 View 的 MeasureSpec 与 Compose 的 Constraints。出现卡顿时按桥接两端的测量、绘制和后续帧提交分别定位。
 
-**Q27: [learning] AndroidView 的 factory/update/onReset/onRelease 各自的调用时机与职责是什么，怎样避免 View 与 Compose 状态互相回写的反馈循环？**
+**Q27: [learning] AndroidView 如何管理 View 的创建、更新与释放？**
 
 `factory` 创建 View，`update` 把当前模型同步到 View，`onReset` 清理将复用的瞬时状态，`onRelease` 释放永久离开的实例。避免反馈循环的关键是明确唯一状态所有者，并让两个方向的同步具备来源区分和等值保护。
 
@@ -259,7 +259,7 @@ Node 的附着生命周期管理 owner 访问和协程，复用回调则负责�
 5. **可变模型**：模型原地变化时，引用比较无法识别内容变化。改用不可变 UI 模型或版本号。把 View 预先放入 `remember` 不能绕过 factory 成本，还会破坏宿主、附着和复用语义。
 6. **AndroidViewBinding**：沿用相同桥接与复用语义，只减少 `findViewById` 与类型转换，不会省掉 XML 加载和 View 测量、布局、绘制。
 
-**Q28: [learning] Lazy 列表里的 AndroidView 为什么必须提供非空 onReset 才能复用实例，onReset 之后 View 处于什么状态？**
+**Q28: [learning] Lazy 列表中的 AndroidView 如何启用复用？**
 
 Lazy 列表中的 `AndroidView` 只有在使用带非空 `onReset` 的重载时才参与 View 实例复用。`onReset` 后 View 可能进入 deactivated 状态，不保证马上执行 `update`，所以重置后必须隐藏旧内容。
 
@@ -271,7 +271,7 @@ Lazy 列表中的 `AndroidView` 只有在使用带非空 `onReset` 的重载时�
 6. **外部订阅**：解除与旧 `LifecycleOwner`、`SavedStateRegistryOwner` 或业务宿主绑定的回调。
 7. **资源型 View**：若组件明确支持，可在 `onReset` 停掉条目会话、在 `onRelease` 销毁可复用引擎。若 `onReset + update` 比新建更贵，应调整复用边界，并以 factory 调用数下降、绑定耗时稳定证明复用有效。
 
-**Q29: [learning] ComposeView 放进 RecyclerView 与放进 Fragment 各该用什么 ViewCompositionStrategy，为什么不要在 onViewRecycled 里 disposeComposition()？**
+**Q29: [learning] 如何为列表和 Fragment 中的 ComposeView 选择释放策略？**
 
 RecyclerView 中的 `ComposeView` 应依赖池化容器感知的默认策略，Fragment 中则应让 Composition 跟随 Fragment 的 View 树生命周期销毁。
 
@@ -282,7 +282,7 @@ RecyclerView 中的 `ComposeView` 应依赖池化容器感知的默认策略，F
 5. **状态恢复**：列表项含 `remember` 状态时提供稳定 key、将状态提升到列表模型或明确设计保存恢复。多个静态 ComposeView 需要唯一 View ID 才能恢复 `savedInstanceState`。
 6. **宿主条件**：自定义宿主或手工窗口需确认 `ViewTreeLifecycleOwner` 与 `SavedStateRegistryOwner` 已设置。
 
-**Q30: [learning] 同一窗口里多个 ComposeView 是共享一个 Recomposer 还是各有一个，“每个 ComposeView 都很轻”为什么不成立？**
+**Q30: [learning] 同一窗口中的 ComposeView 如何共享 Recomposer？**
 
 同一窗口的多个 `ComposeView` 通常解析到同一个 Recomposer，但每个实例仍有自己的 Composition、槽位表、AndroidComposeView、LayoutNode 树、语义管理、状态注册和测量边界，因此不能视为“多个 View 都很轻”。
 
@@ -299,7 +299,7 @@ RecyclerView 中的 `ComposeView` 应依赖池化容器感知的默认策略，F
 2. **重组职责**：Recomposer 处理 invalidation、recomposition 与 applyChanges。它不替代 ViewRootImpl 的窗口测量、布局、绘制和 HWUI 提交。
 3. **生命周期**：Composition 离开窗口或宿主生命周期结束时应 dispose。选择 detach 或 ViewTreeLifecycleOwner 销毁取决于宿主是否会复用。
 
-**Q32: [learning] 普通 Compose 页面有自己的渲染引擎吗？AndroidUiFrameClock 的 Choreographer 回调与 ViewRootImpl 的 traversal 回调各做什么？**
+**Q32: [learning] 普通 Compose 页面有自己的渲染引擎吗？**
 
 Compose 有独立 UI runtime 与节点系统，但常规 Android 硬件加速窗口仍由 HWUI 完成图形渲染和提交。AndroidUiFrameClock 的 Choreographer 回调负责恢复帧等待者，ViewRootImpl 的 traversal 才驱动窗口布局、绘制和 HWUI 提交。
 
@@ -318,17 +318,21 @@ Compose 有独立 UI runtime 与节点系统，但常规 Android 硬件加速窗
 
 ## 第五章 动画组件与共享元素
 
-**Q34: [learning] 同一个 Animatable 被手势高频调用 snapTo 与 animateTo 有什么行为差异，Transition 在 1.12.0 的组合语义是什么？**
+**Q34: [learning] 手势拖动时 Animatable 应如何选择 snapTo 和 animateTo？**
 
 `Animatable` 适合协程控制的单值动画，`Transition` 协调一个离散状态下的多项动画，`animate*AsState` 适合单值自动过渡。手势频繁重定向时，要根据“跟手”还是“延续速度”选择操作。
 
 1. **互斥与取消**：`Animatable` 通过 `MutatorMutex` 保证一个变更任务运行。新的 `animateTo`、`animateDecay`、`snapTo` 或 `stop` 会取消已有变更，取消以 `CancellationException` 沿协程父子关系传播，需释放的资源放在 `finally`。
 2. **手势跟随**：`animateTo` 从当前值继续，弹簧可延续当前速度。每个触摸采样点都调用它会连续取消并追赶。拖动跟手用 `snapTo`，松手后用 `animateDecay` 或 `animateTo` 收尾。
-3. **Transition 状态**：`updateTransition(targetState)` 是可组合函数，内部用 `remember` 保存 Transition，并以 `DisposableEffect` 清理。参数或被观察 State 变化仍会重组相关作用域，不提供“组合永不重启”的保证。
-4. **中断语义**：目标变化会更新迁移段，不同动画参数处理连续性的方式不同，不能一概说每次切换都从头重启。按控制语义决定是否允许每个输入重定向，或由业务状态屏蔽输入。
-5. **版本选型**：Compose Animation 1.12.0 已弃用接收 `MutableTransitionState` 的 `updateTransition` 重载，应使用 `rememberTransition(transitionState)`。`DeferredTransitionState` 与 `mutableTransform` 面向预测性返回，不是通用性能开关。
 
-**Q35: [learning] AnimatedVisibility 退出动画期间旧内容还在组合里吗，AnimatedContent 快速切换为什么会同时保留多份内容？**
+**Q35: [learning] Compose 的 Transition 如何处理目标状态变化？**
+
+Transition 协调同一状态下的多项动画。`updateTransition(targetState)` 是可组合函数，内部用 `remember` 保存 Transition，并以 `DisposableEffect` 清理。参数或被观察 State 变化仍会重组相关作用域，不提供“组合永不重启”的保证。
+
+1. **中断语义**：目标变化会更新迁移段，不同动画参数处理连续性的方式不同，不能一概说每次切换都从头重启。按控制语义决定是否允许每个输入重定向，或由业务状态屏蔽输入。
+2. **版本选型**：Compose Animation 1.12.0 已弃用接收 `MutableTransitionState` 的 `updateTransition` 重载，应使用 `rememberTransition(transitionState)`。`DeferredTransitionState` 与 `mutableTransform` 面向预测性返回，不是通用性能开关。
+
+**Q36: [learning] Compose 退出动画为何会暂时保留旧内容？**
 
 `AnimatedVisibility` 和 `AnimatedContent` 会在退出动画完成前保留离场内容。快速切换可能同时持有多个仍在退出的子树，其 Effect、图片和订阅也继续存活。
 
@@ -339,7 +343,7 @@ Compose 有独立 UI runtime 与节点系统，但常规 Android 硬件加速窗
 5. **成本控制**：父布局不需要跟随伸缩时给外层稳定约束，内部用淡入淡出或滑动。内容较重时上移昂贵订阅，或退出后停止数据更新。缩短时长只缩短资源保留窗口，没有适用于所有界面的固定时长。
 6. **内容身份**：`contentKey` 定义内容身份。两个目标映射到同一个 key 时不触发切换动画，可过滤“状态对象变、视觉身份不变”的更新。
 
-**Q36: [learning] 共享元素过渡里 sharedElement 与 sharedBounds 怎么选，scaleToBounds 与 RemeasureToBounds 的成本差在哪？**
+**Q37: [learning] 共享元素过渡如何选择 sharedElement 与 sharedBounds？**
 
 视觉内容相同且应只绘制目标端内容时选 `sharedElement`。容器连续但内容不同、允许进出内容短暂共存时选 `sharedBounds`。选择 `scaleToBounds` 或 `RemeasureToBounds`，决定过渡期间是缩放既有布局还是逐帧重测布局。
 

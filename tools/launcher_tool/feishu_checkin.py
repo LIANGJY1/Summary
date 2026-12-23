@@ -323,12 +323,18 @@ class AdbDevice:
             xml = self.dump_ui()
             if xml:
                 root = self._parse_root(xml)
-                # 刚插线时「USB 已连接」弹窗会挡住界面
-                if any(n.attrib.get("text") == "USB 已连接" for n in root.iter("node")):
-                    if self._tap_node(root, "取消", partial=False):
-                        print("已关闭「USB 已连接」弹窗")
-                        time.sleep(1.0)
-                        continue
+                # 已知会挡界面的弹窗：识别到标记文本就点「取消」
+                # （USB 已连接=插线系统弹窗；智能车载=飞书发现车载设备连接询问）
+                dismissed = False
+                for marker in ("USB 已连接", "智能车载"):
+                    if any(n.attrib.get("text") == marker for n in root.iter("node")):
+                        if self._find_and_tap(root, "取消", False, True):
+                            print(f"已关闭「{marker}」弹窗")
+                            time.sleep(1.0)
+                            dismissed = True
+                        break
+                if dismissed:
+                    continue
                 if self._find_and_tap(root, text, partial, tap):
                     return True
             remain = deadline - (time.time() - start)
@@ -408,19 +414,33 @@ def _navigate_and_punch(device) -> bool:
     return device.wait_and_tap("考勤签到", 15.0)
 
 
+def _wake_and_unlock(device, pin: str):
+    """唤醒+解锁合并为单次 shell 调用。
+
+    锁屏时 WindowManager 把熄屏超时压到 7 秒（2026-12-22 实测），分步做会来不及
+    输 PIN 就熄屏，全程黑屏。KEYCODE_WAKEUP 只亮不灭，无 keyevent 26 的开关歧义。
+    """
+    parts = ["input keyevent KEYCODE_WAKEUP", "sleep 0.6",
+             "input swipe 540 1800 540 800 300", "sleep 0.8"]
+    if pin:
+        parts += [f"input keyevent KEYCODE_{d}" for d in pin]
+        parts += ["sleep 0.2", "input keyevent 66"]
+    parts.append("sleep 1.2")
+    print("唤醒并解锁（单调用）")
+    device._shell("; ".join(parts), timeout=25, quiet=True)
+
+
 def run_checkin(device, pin: str):
     start = time.time()
     orig_timeout = "30000"
     try:
-        device.wake_if_needed()
+        _wake_and_unlock(device, pin)
         orig_timeout = device.keep_awake_and_extend()
-        device.unlock(pin)
         if not _navigate_and_punch(device):
             # 历史故障：唤醒键被吞屏幕没亮（流程全跑在黑屏上）、点击被吞页面不跳转、
             # WebView 会话过期等。完整重启一次：重新唤醒+解锁拿新会话。
             print("导航失败，执行一次完整重启重试（重新唤醒+解锁）…")
-            device.wake_if_needed()
-            device.unlock(pin)
+            _wake_and_unlock(device, pin)
             if not _navigate_and_punch(device):
                 raise CheckinFail("考勤签到（重启后）")
         # 等成功弹窗渲染出来再截图（2026-12-14 实测：立即截图只拍到「正在签到中」加载态）

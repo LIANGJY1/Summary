@@ -1,12 +1,12 @@
 # Android 测试实践
 
-> 合并仪器化测试与服务重连测试。
+> 测试位置、设备执行、界面同步和车载服务重连。
 
 ## 第一章 仪器化测试
 
 **Q1: [learning] 怎样在仪器化测试和本地单元测试之间选择？**
 
-选择取决于要验证的行为：纯逻辑优先用本地 JVM 测试；要验证真实 Android 系统、进程或设备行为时，在设备或模拟器运行仪器化测试。Robolectric 可在 JVM 上模拟部分框架行为，但不能证明设备实现完全一致。
+选择取决于要验证的行为：纯逻辑优先用本地 JVM 测试。要验证真实 Android 系统、进程或设备行为时，在设备或模拟器运行仪器化测试。Robolectric 可在 JVM 上模拟部分框架行为，但不能证明设备实现完全一致。
 
 按依赖选择测试位置：
 
@@ -18,40 +18,27 @@
 
 **Q2: [learning] androidTest 源集与 AndroidJUnitRunner 如何协作把测试跑上设备？**
 
-仪器化测试写在 `src/androidTest/java/`，随测试变体编译成独立的测试 APK，经 `am instrument` 命令注入设备，由 runner 驱动 JUnit 4 测试生命周期。链路上每一步各有职责：
+androidTest 源集提供测试代码，AndroidJUnitRunner 在设备端执行测试。构建工具负责打包、安装和发起仪器化运行。
 
-1. **构建**：`androidTestImplementation` 声明测试期依赖（AndroidX Test、Espresso 等），只进入测试 APK 不污染生产包。测试 APK 与被测 APK 是两个包，前者声明 `android:testOnly` 语义并以后者为 instrumentation target。
-2. **Runner 配置**：`defaultConfig` 中的 `testInstrumentationRunner` 指定 runner。AndroidJUnitRunner 提供 AndroidX Test 和 JUnit 4 测试执行支持；未显式指定时的默认 runner 及其能力应按所用 AGP 版本核对。
-3. **执行**：`./gradlew connectedDebugAndroidTest` 构建两个 APK、安装到已连接设备并执行；底层等价于 `adb shell am instrument -w <测试包名>/<runner类名>`。可用 `-e class`、`-e package`、`-e annotation` 等参数过滤，只跑一个类或一组注解标记的用例。
-4. **环境边界**：测试 APK 安装在目标设备上，受目标设备的用户、权限与系统版本约束——车载多用户设备上 `am instrument` 支持 `--user` 指定运行用户，跨用户组件的行为要在对应用户下测。
+1. **构建**。src/androidTest 下的代码和 androidTestImplementation 依赖参与测试 APK 构建，测试清单指定被测应用。
+2. **执行器**。通过 testInstrumentationRunner 指定 AndroidJUnitRunner 以运行 AndroidX Test 和 JUnit 4 测试。省略时不能假设所用构建插件默认提供相同能力。
+3. **执行**。对具有 debug 变体的项目，connectedDebugAndroidTest 任务安装被测包和测试包，再发起仪器化运行并收集结果。单独使用 am instrument 时应先确认两个包已经安装。
 
-依据：Android Developers《Advanced test setup》《Build instrumented tests》与 AndroidJUnitRunner 文档的过滤参数说明。
+**Q3: [learning] Espresso 会等待哪些异步操作，何时需要 IdlingResource？**
 
-**Q3: [learning] Espresso 为什么能在异步工作后自动校验 UI？IdlingResource 补上什么缺口？**
+Espresso 在执行视图操作或断言前等待主线程和已知异步资源空闲。消息队列暂时空闲无法证明未跟踪的后台请求已经完成。
 
-Espresso 的同步建立在“主线程与消息队列已空闲”的判断上：执行 onView 断言前，它先等主线程当前消息队列排空，再执行查找与校验，因此正常的点击→更新→断言序列不需要测试者手工 sleep。
+1. **自动同步**。点击后若状态更新已经进入主线程可处理的消息，通常可直接断言界面变化。
+2. **竞态**。后台协程、网络或自定义执行器可能还没把结果提交给主线程，此时断言可能读到旧界面。
+3. **补充同步**。在触发操作前注册 IdlingResource，任务开始时报告忙碌，提交结果后报告空闲，测试结束后注销。固定延时无法覆盖设备负载变化。
 
-机制与缺口：
+**Q4: [learning] 仪器化测试怎样区分权限预授权、授权交互和多用户状态？**
 
-1. **自动同步的覆盖面**：主线程消息（Handler 回调、invalidate 触发的遍历）与 Espresso 已知的异步资源完成时，队列进入 idle，断言才执行。这覆盖了框架自身的异步（布局、绘制）。
-2. **覆盖不到的部分**：测试者自己启动的后台线程、协程、网络请求或自定义执行器不在主线程消息队列上，Espresso 无从得知它们何时结束，断言会提前执行——这是“测试偶尔过偶尔挂”的典型来源。
-3. **IdlingResource 的补位**：把自定义异步工作注册为 IdlingResource，报告 busy/idle 状态；Espresso 在所有已注册资源 idle 前不执行断言。测试结束时注销资源，避免影响后续测试。
-4. **Compose 测试**：`createComposeRule` 或 `createAndroidComposeRule` 提供 Compose 测试同步设施。外部异步工作是否被追踪仍取决于具体集成，应使用对应的空闲资源或等待条件。
+先确定目标用户和权限初态，再决定测试授权后的业务行为还是系统授权交互。
 
-因此，遇到仪器化测试的偶发失败先查“异步工作是否绕过了同步机制”，而不是加延时——延时只把失败概率挪到更慢的设备上。
-
-依据：Android Developers《Espresso》与《Testing in Compose》对同步与 IdlingResource 的说明。
-
-**Q4: [learning] 仪器化测试里怎么处理运行时权限与多用户？**
-
-权限与用户是仪器化测试和真实用户路径差异最大的两处：测试必须显式拿到与生产一致的授权状态，且要在目标用户下执行，否则结论对生产环境无效。
-
-1. **权限授予**：用 AndroidX Test 的 `GrantPermissionRule.grant(权限名)` 在测试开始前授予权限状态；它不会测试系统权限对话框的交互。要验证授权、拒绝和再次询问流程，应另用 UI Automator 等方式操作系统界面，并把拒绝路径与已授权用例分开断言。
-2. **UI Automator 的跨应用场景**：被测流程要跨出应用（系统对话框、设置页）时，Espresso 的进程内同步不再适用，用 UI Automator 按系统界面元素操作，并接受更弱的同步保证。
-3. **多用户设备**：instrumentation 默认在当前用户执行；车载多用户场景用 `adb shell am instrument --user <userId>` 在目标用户下跑，涉及 profile 可见性、跨用户 Intent 的用例必须在对应用户的会话中验证，user 0 的通过不证明工作资料下的行为。
-4. **结果回收**：connected 任务的测试结果与设备上的 logcat、screenshot（失败时按 runner 配置保存）一起构成失败取证材料；只看 Gradle 的 PASS/FAIL 会丢掉设备侧的失败现场。
-
-依据：Android Developers《UI Automator》《GrantPermissionRule》文档与 am instrument 命令行参数说明。
+1. **业务功能**。用 GrantPermissionRule 为可授予的运行时权限准备已授权状态。该用例无法验证系统对话框。
+2. **授权交互**。用 UI Automator 操作系统界面，分别准备允许、拒绝和再次请求的前置状态，避免前一个用例的授权污染后续结果。
+3. **多用户**。执行 am instrument 时显式选择目标用户，核对该用户下两个包的安装和授权。用户 0 的结果不能代替驾驶员或工作资料的会话。
 
 ## 第二章 服务重连测试
 

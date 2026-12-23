@@ -4,7 +4,7 @@
 
 ## 第一章 显示服务与折叠屏
 
-**Q1: [learning] DisplayManagerService 在显示系统中管什么、不管什么？外接屏黑屏时 dumpsys display 里存在 LogicalDisplay 能证明什么？**
+**Q1: [learning] DisplayManagerService 在显示系统中管什么、不管什么？**
 
 DMS 负责 Display 的发现、身份与逻辑映射、状态与功耗、对外事件分发，不负责应用逐帧绘制，也不决定某个 layer 走 HWC 的 DEVICE 合成还是 RenderEngine 的 CLIENT 合成。`dumpsys display` 里存在 LogicalDisplay 只能证明管理对象已建立，距离画面出现还隔着 WMS 窗口、SF 合成、HWC 与面板 present 三段。
 
@@ -22,7 +22,7 @@ DMS 的管理对象与显示树的关系可分开看：
 
 以上职责与 traversal 交接按 AAOS13 源码核对：`DisplayManagerService` 经 `scheduleTraversalLocked` 置单个 `mPendingTraversal`，WMS 在自己的 traversal 中回调 `performTraversalInternal` 提交显示事务。单条 `onDisplayRemoved()` 回调不能推断所有资源已释放。
 
-**Q2: [learning] 物理屏 hotplug 之后 DMS 这条链上发生什么？与 VirtualDisplay 的 token 创建有何不同？**
+**Q2: [learning] 物理屏 hotplug 之后 DMS 这条链上发生什么？**
 
 物理屏 hotplug 按以下事件链更新管理对象，adapter 回调先移到 DisplayThread，再在锁内统一更新，控制流与数据流由此分离：
 
@@ -46,7 +46,7 @@ VirtualDisplay 生命周期由调用方发起：
 3. callback 的 Binder 死亡或调用方主动 release 会停止设备、释放 Surface 引用、销毁 token 并发出 REMOVED。
 4. resize 或更换 Surface 的 API 返回只表示配置请求被接收，不表示新输出帧已到达 consumer。
 
-**Q3: [learning] DMS 为什么用 mSyncRoot 一把大锁？哪些慢工作已经被移出锁外？**
+**Q3: [learning] DMS 为什么用 mSyncRoot 一把大锁？**
 
 `mSyncRoot` 保护整个共享模型——设备集合、LogicalDisplay/DisplayGroup、功耗与亮度索引、回调注册、输入 viewport、pending traversal——因为一次 hotplug 需要原子完成“设备 → 逻辑屏 → group → power → 事件”的关系更新，拆锁会出现设备已删但 LogicalDisplay 仍可见、group 与拓扑不一致等问题。锁序约束是 WMS 可能先持 `mGlobalLock` 再进入 DMS，因此 DMS 持 `mSyncRoot` 时不得做可能回调 WMS 的同步调用。
 
@@ -59,7 +59,7 @@ A13 已把这些慢操作移出锁（源码核对）：
 
 稳定显示期间，应用 buffer latch 与 HWC validate/present 不经过 `mSyncRoot`，DMS 的观察窗口是开机默认屏发现、插拔、DeviceState 切换、mode/亮度/电源变化和 VirtualDisplay 生命周期。稳定动画每帧卡而 Display 配置没变时，先查 App、SF、HWC 与 present，不先归因于这把锁。版本边界：A17 材料指出 topology 的 `setTopology` 仍在锁内写 XML 持久化，且 A13 没有 `DisplayTopologyCoordinator`（Android 16+ 才引入），分析 A13 不存在该热点。
 
-**Q4: [learning] DisplayManager.DisplayListener 与 Choreographer 的 VSync 是什么关系？双屏设备能拿到两路独立硬件 VSync 吗？**
+**Q4: [learning] DisplayListener 与 Choreographer 回调有何区别？**
 
 两条通道的对象和用途不同：
 
@@ -71,7 +71,7 @@ per-display VSYNC 在 A13 的源码结构里就不存在：SurfaceFlinger 只调
 
 边界：不同 Display 可以有不同 active mode 与独立 present 结果，但不能据此推出两路独立时钟。分析双屏或外接屏时按对象分层取证：每块屏的 mode 与渲染帧率、每个 SF Output 与 HWC Display 的 validate/present、每块屏自己的 present fence。
 
-**Q5: [learning] 刷新率切换时 DMS、SurfaceFlinger 和应用各做什么？mode 变了 BufferQueue 会重建吗？**
+**Q5: [learning] 刷新率切换时 DMS、SurfaceFlinger 和应用各做什么？**
 
 刷新率切换由三个相接但不同的阶段完成：
 
@@ -83,11 +83,11 @@ per-display VSYNC 在 A13 的源码结构里就不存在：SurfaceFlinger 只调
 
 判断切换何时对用户生效：`DISPLAY_DEVICE_EVENT_CHANGED` 只表示 framework 观察到动态显示信息变化。还要对齐 SF active mode、HWC 与驱动的 config applied、新 VSync 周期、目标 Display 的 present fence，以及应用是否已按新节奏出帧。只记录 `onDisplayChanged()` 会把管理通知时间误当成显示时间。
 
-**Q6: [learning] 折叠展开瞬间为什么会黑一下？500 ms 超时是什么？**
+**Q6: [learning] 折叠展开瞬间为什么会黑一下？**
 
 黑场来自显示框架主动的 display blanking：切换需要改变内屏 enabled 状态或 logical ID 时，`LogicalDisplayMapper` 先把受影响 Display 标记为 in-transition 并让其进入 OFF，用黑屏遮住 resize 过程中可能出现的错误尺寸。所有切换中的 Display 确认 OFF 后才应用目标 layout。500 ms 是这套状态机的兜底超时（A13 `LogicalDisplayMapper` 的 `TIMEOUT_STATE_TRANSITION_MILLIS = 500`，经 `MSG_TRANSITION_TO_PENDING_DEVICE_STATE` 强制推进，源码核对），不是黑场固定时长，也不是折叠动画时长。
 
-状态转换先记录 pending device state、标记受影响显示并关闭它们；待 transitioning display 全部 OFF 且唤醒/休眠依赖满足后，再应用目标 layout。超时消息用于避免缺失 power 或 interactivity 回调导致状态机永久等待。A13 中 wake/sleep 通过条件判断后异步调用 PowerManager，是否执行取决于新旧状态、当前交互状态、override 与 boot 状态；因此“合盖必休眠、展开必亮屏”不是平台保证。
+状态转换先记录 pending device state、标记受影响显示并关闭它们。待 transitioning display 全部 OFF 且唤醒/休眠依赖满足后，再应用目标 layout。超时消息用于避免缺失 power 或 interactivity 回调导致状态机永久等待。A13 中 wake/sleep 通过条件判断后异步调用 PowerManager，是否执行取决于新旧状态、当前交互状态、override 与 boot 状态。因此“合盖必休眠、展开必亮屏”不是平台保证。
 
 完整链路分五层，故障先定位在哪层：
 
@@ -99,7 +99,7 @@ per-display VSYNC 在 A13 的源码结构里就不存在：SurfaceFlinger 只调
 
 DMS 几毫秒完成而首帧晚数百毫秒，应继续查 WMS geometry、应用新尺寸 buffer 与目标 Display present，不要在 `mSyncRoot` 上调参。“固定丢 1-3 帧”“第一帧慢 30%-50%”没有 AOSP 保证：面板时序、power sequence、Shell transition、应用重绘与 HWC 能力都会改变观测结果。
 
-**Q7: [learning] DeviceState 从哪里来？display layout 配置在哪些文件、能配什么？**
+**Q7: [learning] DeviceState 从哪里来？**
 
 DeviceState 由 `DeviceStateProviderImpl` 从 `device_state_configuration.xml` 读取（data 分区优先、vendor 分区回退，A13 源码核对），条件可组合 lid switch 与指定 sensor 的数值范围。系统把全部状态按 ID 升序排序后逐个检查，取第一个条件满足者（`Arrays.sort` + 首个匹配，源码核对）。因此 DeviceState ID 是设备配置值，跨设备脚本不能写死 `STATE_OPEN` 之类的数值，也没有"折叠设备只看 `TYPE_HINGE_ANGLE`"的规定。`SENSOR_DELAY_FASTEST` 只是请求尽快交付，不突破 sensor 实际最小上报间隔与 HAL 行为。
 
@@ -130,7 +130,7 @@ layout 配置（`DeviceStateToLayoutMap`）按 device state 描述每个内屏�
 
 Android 的公开图形栈资料可以支持普通 2D 面板路径分析。XR compositor 内部的 latch、reprojection 和最终 present 是否可见，取决于设备和 trace instrumentation。公开 trace 中搜不到 XR 关键字，不能据此证明 runtime 没有处理该帧。XR SDK 和库按 Jetpack artifact 独立发布，不能仅凭 AAOS13 等 Android 平台源码树中没有这些库，就推断当前 XR SDK 不存在。
 
-**Q10: [learning] Android XR 空间环境的 80 MB、每块 10,000 vertices、200 m 和 1.5 m 分别表示什么？环境资产成本怎样估算？**
+**Q10: [learning] Android XR 空间环境的资源预算如何分配？**
 
 这些数字来自 Android XR 环境资产制作指南，属于内容制作与质量建议，并非单帧耗时或内存硬上限。80 MB 建议限制环境 geometry GLB/GLTF 文件大小，10,000 vertices 是单个几何 patch 的建议上限，200 m 是环境视距，约 1.5 m 是几何地面相对用户高度的建议位置。违反建议可能增加资源成本或破坏观感，但不能只凭其中一个数字断定应用必然卡顿。
 
@@ -146,7 +146,7 @@ Android 的公开图形栈资料可以支持普通 2D 面板路径分析。XR co
 
 格式和资源生命周期也有版本边界。Android XR 当前指南支持 glTF 2.0，通常使用 `.glb`，模型加载 API 和支持扩展要以所用 Jetpack XR artifact 版本为准。SceneCore beta01 阶段的 `GltfModel.create()` 文档限定 binary glTF（`.glb`），不能不加版本条件地推广到所有 API。模型和 IBL 资源若实现 `AutoCloseable`，退出场景时既要解除 entity 与 parent 的关系，也要关闭持有的资源对象。仅从 scene 移除 entity 不等于已释放资源。
 
-**Q11: [learning] Android XR 质量指南中的 11.1 ms、13.8 ms 和每眼分辨率怎样解读？启用 SpaceWarp 后是否还要每个显示帧都渲染？**
+**Q11: [learning] Android XR 质量指南中的 11.1 ms、13.8 ms 和每眼分辨率怎样解读？**
 
 Android XR differentiated app 质量指南要求应用每帧渲染时间低于 11.1 ms（90 Hz）或 13.8 ms（72 Hz），并将至少 1856 × 2160 每眼列为分辨率指标。这些是 XR 应用的渲染质量目标，不是 Android 主线程的独占预算，也不能用来推算任意设备、任意应用的固定帧率。
 

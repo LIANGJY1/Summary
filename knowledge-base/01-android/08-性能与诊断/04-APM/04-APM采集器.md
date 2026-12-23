@@ -18,13 +18,13 @@
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q2 -->
 
-**Q2: [learning] `trySend` 代表无锁吗？如何保护崩溃事件？**
+**Q2: [learning] trySend 代表无锁吗？**
 
-`trySend()` 是非挂起发送：尝试立即放入、容量满或 Channel 已关闭时直接失败返回，不等待也不抛异常，适合 APM 事件入口。默认 `SUSPEND` 策略下的普通 `send()` 在有界 buffer 满时会等待，业务线程绝不能用。但“立即返回”不等于 lock-free——lock-free 要求系统整体总有线程能前进、wait-free 还要求每个操作有限步完成，Channel 文档没有承诺这两种进度保证或固定耗时上限。自研 MPSC RingBuffer 要用每个 slot 的 sequence 证明发布顺序并处理 ABA 问题，通过并发测试、soak test 和线性化检查，不能把循环数组直接命名为无锁队列。
+`trySend()` 保证调用方无需挂起等待，API 没有承诺无锁、有限步完成或固定延迟上限。
 
-入口配套语义：`trySend()` 失败时元素从未进入 Channel，官方契约不会触发 `onUndeliveredElement`，失败分支要自行计数，且“容量已满”与“Channel 已关闭”要分开统计（后者说明 SDK 生命周期或 worker 出错）。失败计数器预先创建、用固定枚举索引，不能在 hot path 拼 key 或建 Map entry。`capacity` 只限制 buffer 中持有的元素数，事件对象可能引用大字符串，队列节点、编码 buffer、压缩工作区都要纳入内存预算。
-
-优先级准入保护崩溃证据：FIFO 满载时普通帧样本会占满所有槽位、随后到达的 crash breadcrumb 无处可放。准入分三级：P0 故障证据（crash/ANR 摘要、renderer gone、存储损坏）用独立保留槽或直接写预分配故障区，P0 也不无限增长——用很小的独立 ring、覆盖最旧记录并记录 dropped/overwritten 计数。P1 异常样本丢弃同类旧样本或限频保留。P2 普通样本按采样率丢弃。
+1. 默认 `SUSPEND` 策略下，有界缓冲区满且没有接收者时发送失败。通道已关闭也会失败，分别统计容量和生命周期问题。
+2. 采用 `DROP_OLDEST` 或 `DROP_LATEST` 时，成功返回仍可能丢弃旧元素或本次元素。不能直接用成功次数统计交付量。
+3. 发送失败不会触发 `onUndeliveredElement`，失败分支自行回收和计数。内存预算还应限制单个事件大小。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q3 -->
 
@@ -50,11 +50,11 @@ mmap 只是一种缓冲与访问方式：它把文件页面映射进进程地址
 
 **Q5: [learning] 普通应用远程采集 trace 或 heap dump 有哪些边界？**
 
-远程指令不增加 App 权限，也不能保证命令到达时设备满足内存、磁盘和网络预算——它只能把少量目标设备从低成本指标切换到平台本就允许的能力：本进程 `android.os.Trace` marker（只有 trace session 正在采集时才形成材料）、Perfetto SDK in-process（只含 App 自定义 data source，不是带 sched/ftrace 的 system trace）、`ProfilingManager` 的 app-driven 与 system-triggered 采集（API 35 起。AAOS13 源码中没有这套系统代理采集面——Android 13 上这条路径不存在，属于版本差异）、`Debug.dumpHprofData()` 对自身进程（可能触发 GC 且包含敏感数据，不适合静默大范围开启）。读全设备 logcat、其他进程 Hprof、system Perfetto 都在普通 App 能力之外。
+远程指令只能启用设备和应用已有的能力。
 
-指令从接收到执行要过完整校验链：应用层数字签名验签（TLS 只保护传输，配置经 CDN、代理或存储后的完整性由端侧内置公钥验证，支持 key rotation）。schema 校验。generation 防回滚（拒绝 generation 倒退）。TTL——wall clock 可被用户修改，进程内用单调时钟计算剩余 TTL，跨重启以签名的 `expires_at` 加保守最大存活期双重限制。cohort 与 consent 校验。capability 检查。单设备触发次数与 CPU、内存、文件、上传字节预算全部通过后才持久化为 `VERIFIED`。服务端 kill switch 依赖网络，不能替代端侧写死、远端无权放宽的 hard limit。未知字段可能改变安全含义时 fail-closed 拒绝执行。
-
-执行边界：进入 `RUNNING` 前持久化触发次数与预算预留，防止进程在写计数前被杀而反复执行。crash loop（启动后很快崩溃并反复重启）中不能每次启动都执行重指令。“特定 UserID”不应把原始账号写进配置与 APM 文件——用短期、App scoped 的 opaque cohort token 或支持流程中的一次性 case ID。Java heap dump 可能包含 token、会话与密钥材料，只允许有明确数据用途、可审计授权和严格人群范围的方案。能由端侧类计数或摘要回答的问题，不上传原始 heap。
+1. 应用可写 trace 标记，也可用进程内 Perfetto SDK 采集自定义数据。API 35 起可向 `ProfilingManager` 请求采集，API 36 起可注册系统触发器，实际产物受系统限制。
+2. `Debug.dumpHprofData()` 只能转储本进程，可能触发 GC 并暴露敏感数据。优先端侧分析，只上传必要摘要。
+3. 执行前核验签名、版本、有效期、用户授权与设备能力。先持久化触发计数和资源预算再启动，防止崩溃重启后反复执行。远端开关不能放宽本地上限。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q6 -->
 
@@ -66,7 +66,7 @@ mmap 只是一种缓冲与访问方式：它把文件页面映射进进程地址
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q7 -->
 
-**Q7: [learning] OkHttp `EventListener` 有哪些事件序列例外？**
+**Q7: [learning] OkHttp EventListener 有哪些事件序列例外？**
 
 四类例外都会让线性假设失效：连接复用时代理选择、DNS 和 connect 事件可能全部缺席。retry 与 follow-up 会重复产生事件序列，且 `requestFailed`、`responseFailed` 都不必然终止整个 call。`Expect: 100-continue` 与 duplex body 会让 body 事件与其他事件交错。除取消外事件通常顺序发生，但 `canceled` 可与其他回调并发甚至晚于 `callEnd`。
 
@@ -76,13 +76,13 @@ mmap 只是一种缓冲与访问方式：它把文件页面映射进进程地址
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q8 -->
 
-**Q8: [learning] 网络阶段时延怎样计算？`connectStart` 到 `connectEnd` 说明什么？**
+**Q8: [learning] 网络阶段时延怎样计算？**
 
-Exchange TTFB 等于 `responseHeadersStart` 减 `requestHeadersStart`，即从开始写 request header 到首个响应 header 字节的区间。post-send wait 等于 `responseHeadersStart` 减 sendEnd（有 body 取 `requestBodyEnd`，无 body 取 `requestHeadersEnd`），且必须同时满足三个条件才成立：OkHttp 不低于 4.3、`responseHeadersStart` 不早于 sendEnd、request 不是 duplex 也没有 `Expect: 100-continue` 造成事件交错。条件不满足时记 null 并写明重叠原因，负数取绝对值或强制归零会掩盖协议行为。
+按同一次连接尝试或请求交换配对事件，用单调时钟相减。阶段缺失就记缺失，连接复用不能按零耗时新建连接解释。
 
-“connectStart 到 connectEnd 是 TCP 握手”错在 HTTPS 下 `connectEnd` 发生在 `secureConnectEnd` 之后，这段区间包含 TLS。直连时 `connectStart` 到 `secureConnectStart` 才接近 TCP connect，经过 HTTP 代理时还混入 CONNECT 隧道协商，只能叫 pre-TLS transport，不能标成 TCP 再与 TLS 相加。同一 exchange 可能先收到 1xx（100 Continue、103 Early Hints），应单独保存或计数 informational header block——上表的 `responseHeadersStart` 指最终非 1xx response 的起点，101 作为协议升级的终止 response 处理。拿首个 1xx 覆盖最终 response 会同时破坏状态码和 TTFB。
-
-"Server Wait"（post-send wait 的旧称）包含上行尾部、网络 RTT、服务端排队与执行、下行首字节，端侧测到高只能说明这条路径慢，不能单独证明后端慢。需要后端耗时应结合可信的 `Server-Timing`、分布式 trace 或服务端日志。另外 `responseBodyEnd` 减 `responseBodyStart` 是应用读取或关闭 body 的消费窗口，提前 close 时字节数小于总长是有效状态，不是丢数据。
+1. HTTPS 的 `connectStart` 到 `connectEnd` 通常包含 TLS。单独统计 TLS 时不要重复相加，代理隧道还会影响握手前的区间。
+2. `requestHeadersStart` 到 `responseHeadersStart` 是 OkHttp 回调之间的区间。回调语义随版本变化，不能直接当作线上首字节到达时间。
+3. 仅在发送结束点明确且响应未交错时计算发送后等待。双工、100 Continue、其他 1xx 响应无法可靠配对时保留原始顺序和缺失原因。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q9 -->
 
@@ -100,9 +100,11 @@ Native 层优先接库的稳定回调。PLT/GOT Hook 只对经过动态符号入
 
 **Q10: [learning] 网络 APM 如何在样本创建前脱敏？**
 
-服务端脱敏只能处理端侧已经泄露之后的数据：原始 URL、header 或 body 一旦写入样本结构、日志或崩溃附件，就已经离开设备。所以安全控制必须发生在样本生成前——先用业务路由注册表把 `/user/12345/order/888` 归一成 `/user/:userId/order/:orderId`，未命中的 path 只上报允许的 host、path 段数和模板 hash。query 的 value 默认全部丢弃、key 只保留允许清单中的名称。fragment 不会发给 HTTP 服务端，APM 也不应采集。header 默认允许清单只放 `content-type`、受控的 `content-length` 和专用 trace id，`authorization`、`cookie`、设备 id 直接丢弃。body 默认不采内容、只记录经过校验的长度与 MIME，确需采样要同时满足 endpoint 与 schema 命中、结构化字段级脱敏、小字节上限、采样与授权审计。普通 hash 只是可关联的假名，确需关联用户时使用服务端管理、定期轮换的 HMAC key。
+先归一化，再生成样本。原始字段进入事件对象后可能被日志、落盘队列或崩溃附件复制，等到服务端再脱敏无法保护这些副本。
 
-回调侧的纪律来自它在请求关键路径上：只读取时间与计数、写入固定大小结构或有界 ring buffer。禁止序列化 JSON、写文件、查数据库、打印日志或发请求。`System.nanoTime()` 只用于同一进程内计算时长，不能持久化后与 wall clock 比较。URL 归一化避免灾难性回溯的正则和大字符串复制。队列满时丢弃 APM 样本而不阻塞业务请求，上报端排除采集器自己的网络请求避免递归。大量故障同时出现时设置每分钟上限、按 route 或错误类型分组的 reservoir sampling 和丢弃计数，防止错误期进一步放大开销——失败样本诊断价值更高，降级时应先停 body 采集、降低成功样本率，让失败样本保留得更久。
+1. 用路由模板替换动态路径，未知路由只保留允许的主机和低基数分类。默认丢弃查询值与 fragment。
+2. 请求头按允许清单提取，排除授权、Cookie 和设备标识。正文默认只记录经过校验的类型和大小。
+3. 确需采样时限定接口、数据结构和字节上限，完成字段级脱敏并核查授权。普通哈希仍可能关联用户。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q11 -->
 
@@ -118,7 +120,7 @@ Android 的默认终止链由 `RuntimeInit.commonInit()` 安装的两层处理�
 
 **Q12: [learning] Native crash signal handler 里允许做哪些操作？**
 
-同步致命信号（`SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGILL`、`SIGFPE`、`SIGTRAP`）由当前线程执行的指令直接触发，到达时堆、锁或栈可能已经损坏，handler 只允许 async-signal-safe 操作：读取 `siginfo_t`（信号原因与 fault address）、`ucontext_t`（寄存器上下文）和当前 tid，把定长结构写入预先打开的 pipe 或 socket，或通知 Crashpad handler。
+处理 SIGSEGV 等故障或 abort() 引发的 SIGABRT 时，堆、锁或栈可能已经损坏，handler 只允许 async-signal-safe 操作：读取 `siginfo_t`（信号原因与 fault address）、`ucontext_t`（寄存器上下文）和当前 tid，把定长结构写入预先打开的 pipe 或 socket，或通知 Crashpad handler。
 
 `malloc/new`、STL 扩容、普通日志与 JSON、`pthread_mutex`、JNI 回调、数据库操作、在未知栈状态下调通用 libunwind、直接上传网络，都可能在已损坏的运行时里二次崩溃。完整 unwind、maps 读取和 minidump 生成应交给外部进程：Crashpad 的设计把客户端与独立 handler 进程分开，客户端预先注册，崩溃时只通知异常上下文的位置，handler 进程读取目标进程写 dump——进程外设计少依赖已损坏的堆和锁，但 handler 进程的启动、注册、权限与生命周期要在正常运行期准备好。客户端最后应恢复或转交系统 signal 处理语义，让 debuggerd 与 tombstoned 继续生成系统证据。自研 handler 吞掉 signal 会同时损失系统 tombstone、Android Vitals 的原因分类和后续 SDK 的处理机会。
 
@@ -128,18 +130,20 @@ Android 的默认终止链由 `RuntimeInit.commonInit()` 安装的两层处理�
 
 **Q13: [learning] 普通 App 如何获取系统 ANR 证据？**
 
-系统 ANR 的取证入口全部在系统侧。`/data/anr` 目录由 init 以 `0775 system system` 创建（AAOS13 `system/core/rootdir/init.rc` 已核对），内部文件还受 SELinux 强制访问控制、文件属主与系统服务检查共同限制，三方生产应用读不到，轮询、inotify 或反射调用系统服务都不是稳定方案。系统收集 Java 线程 dump 时发出的 `SIGQUIT` 先在所有线程的 signal mask 中被屏蔽，再由 ART 的 `SignalCatcher` 线程通过 `sigwait()` 同步接收（AAOS13 `art/runtime/signal_catcher.cc` 已核对），因此应用再注册的 `sigaction` handler 根本不会被调用——这就是“ANR 取证用 SIGQUIT，应用却收不到”的原因。所谓 Signal Catcher Hook 要改信号掩码、拦截 ART 内部符号或修改 libsigchain，与 Android 版本和 ART 实现强耦合，只适合厂商 ROM、root/userdebug 诊断或可回滚实验。
+Android 11（API 30）起可查本应用的 `ApplicationExitInfo`。先看 `REASON_ANR`，再读取可能存在的线程转储。进程从 ANR 恢复后因其他原因退出，记录也可能附带较早的 ANR trace。
 
-三方应用能做的只有应用端 main-looper watchdog：定时检查主线程消息循环是否还能响应，在卡顿期间多次采主线程栈，提前发现耗时消息、锁等待和 Binder 阻塞。它没有 system_server 掌握的输入分发、广播、Service、ContentProvider 等超时上下文，所以只能标记 `suspected_anr`。系统 ANR 结论以后续 `ApplicationExitInfo`、Vitals 或系统 trace 为准。ANR 各类超时契约与 trace 解读的机制层见 [ANR与系统诊断](../02-系统性能/04-ANR诊断.md)。
+1. 普通应用无法直接读取 `/data/anr`。AAOS 13 中 ART 的 SignalCatcher 通过 `sigwait()` 接收 SIGQUIT，注册普通信号处理器不能可靠替代它。
+2. 主线程 watchdog 可在卡顿期间采栈，无法取得系统所有超时上下文。系统超时类型和证据解读见 [ANR 与系统诊断](../02-系统性能/04-ANR诊断.md)。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q15 -->
+
 <!-- 官方核验：https://developer.android.com/ndk/guides/gwp-asan -->
 
-**Q14: [learning] GWP-ASan 检测什么？默认行为受哪些版本影响？**
+**Q14: [learning] GWP-ASan 检测什么？**
 
-GWP-ASan 是 Native 堆内存错误的抽样检测器：随机抽取少量 allocation 放入由 guard page 隔离的区域，释放后访问或越界读写会立即落在保护页上触发 fault，从而以很低的 CPU 开销取得真实错误现场。它不要求重编译第三方 Native 库，只做检测、不提供内存安全防护。
+GWP-ASan 是 Native 堆内存错误的抽样检测器：随机抽取少量 allocation 放入由 guard page 隔离的区域，只有释放后访问或越界读写命中受保护区域时才会触发 fault，从而以很低的 CPU 开销取得真实错误现场。它不要求重编译第三方 Native 库，只做检测、不提供内存安全防护。
 
-应用可用 manifest 的 `android:gwpAsanMode` 控制 GWP-ASan。默认行为随 Android 版本变化：Android 13 及更早默认关闭；Android 14 起默认启用 Recoverable GWP-ASan，命中后记录 tombstone 并允许进程继续运行。显式 `always` 则启用不可恢复模式；检测到错误后进程会终止。Recoverable fault 的 `SIGSEGV` 不调用应用自定义 signal handler。APM 应保留系统 tombstone、错误类型与模块 build id，不要自行接管系统 handler 来尝试恢复进程。
+应用可用 manifest 的 `android:gwpAsanMode` 控制 GWP-ASan。默认行为随 Android 版本变化：Android 13 及更早默认关闭；Android 14 起默认启用 Recoverable GWP-ASan，命中后记录 tombstone 并尝试继续运行，后续仍可能崩溃。显式 `always` 则启用不可恢复模式；检测到错误后进程会终止。Recoverable fault 的 `SIGSEGV` 不调用应用自定义 signal handler。APM 应保留系统 tombstone、错误类型与模块 build id，不要自行接管系统 handler 来尝试恢复进程。
 <!-- 来源：05-observability/04-apm-architecture.md · Q16 -->
 
 **Q15: [learning] OOM 监控如何区分耗尽资源并预采样证据？**
@@ -165,7 +169,7 @@ GWP-ASan 是 Native 堆内存错误的抽样检测器：随机抽取少量 alloc
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q18 -->
 
-**Q17: [learning] 多进程 Crash 如何归集？isolated process 有何限制？**
+**Q17: [learning] 多进程 Crash 如何归集？**
 
 普通 `android:process` 子进程各自安装幂等的捕获模块、写以稳定进程角色命名的独立文件，但只让主进程或专用上传进程拉取配置并执行网络上传。配置由主进程写版本化只读快照供其他进程读取。进程 ID 只在一次生命周期内有效，事件 ID 用预生成 ID，或用“无法还原原始安装标识的派生值 + 单调时间 + 构建标识”组合并在服务端检测冲突。
 
@@ -198,17 +202,17 @@ AAOS13 源码核对（`frameworks/base/core/java/android/os/PowerManager.java`�
 <!-- 来源：05-observability/04-apm-architecture.md · Q22 -->
 <!-- 官方核验：https://developer.android.com/develop/background-work/services/alarms · https://developer.android.com/about/versions/14/changes/schedule-exact-alarms -->
 
-**Q20: [learning] Alarm 监控应如何建模？exact alarm 权限有哪些版本边界？**
+**Q20: [learning] Alarm 监控应如何建模？**
 
-schedule attempt（业务发起设置）、accepted/rejected（系统是否接收）、cancel/replace（计划被撤销或被同身份新计划覆盖）、delivery（回调真正到达）是四个独立事件：设置成功不代表投递，Doze 与配额都会推迟执行，APM 不能用请求时间推算确定的投递时间，也不能把一次获准调用描述成“绕过 Doze”。只有 `RTC_WAKEUP` 与 `ELAPSED_REALTIME_WAKEUP` 属于 wakeup alarm——投递时系统唤醒设备并在回调期间持有 partial WakeLock。非 wakeup 类型不能一概记录成“唤醒设备”。
+分别记录调度尝试、系统接收或拒绝、取消或替换、实际投递。设置成功不保证准时执行，只有 `RTC_WAKEUP` 和 `ELAPSED_REALTIME_WAKEUP` 属于唤醒类型。
 
-权限版本线（AlarmManagerService 属 jobscheduler 模块、不在本地 AAOS13 树，以下按材料与其注明的官方文档转写）：Android 12 对精确 Alarm 引入 `SCHEDULE_EXACT_ALARM` special app access（target 31+ 需声明并获授权，豁免应用除外）。Android 13 起 target 33+ 可按合规场景改用 `USE_EXACT_ALARM`——安装即授予、用户不可撤销，但只适用闹钟、计时器、日历等核心场景并受商店政策约束。Android 14 起 target 31+ 未获授权时 `setExact()`、`setExactAndAllowWhileIdle()`、`setAlarmClock()` 抛 `SecurityException` 而不是自动降级为非精确，`OnAlarmListener` 路径不要求该权限，但 Android 17 中调用进程进入 cached 状态后系统可丢弃 listener Alarm。
-
-工程做法：调用前记录 `canScheduleExactAlarms()`、调用后记录成功或异常，收到授权变更广播后重新核查。样本分别保存 `requested_exact`、`accepted`、`delivered`。业务 tag 用低基数稳定 ID（`daily_sync` 之类），把时间戳或用户 ID 放进 tag 会让每条记录都像新任务并泄露隐私。可延迟的同步与上传优先 WorkManager，并把“入队”与“执行”分开记录。
+1. Android 12 起，target 31+ 应用使用 PendingIntent 设置精确闹钟通常需要特殊授权。Android 13 起符合条件的 target 33+ 应用也可使用 `USE_EXACT_ALARM`。
+2. Android 14 起，多数面向 API 33+ 的新安装应用不再默认获授 `SCHEDULE_EXACT_ALARM`。调用前检查 `canScheduleExactAlarms()`，仍需处理授权变化导致的异常。
+3. 按低基数业务标签关联请求和投递，记录闹钟类型与时间基准。可延迟的后台同步优先考虑 WorkManager。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q23 -->
 
-**Q21: [learning] BatteryManager 提供哪些量测？为何不能归因到方法？**
+**Q21: [learning] BatteryManager 提供哪些量测？**
 
 AAOS13 源码核对（`frameworks/base/core/java/android/os/BatteryManager.java`）：`BATTERY_PROPERTY_CURRENT_NOW` 是瞬时电流（µA，正数表示净电流流入电池、负数表示电池放电）。`BATTERY_PROPERTY_CURRENT_AVERAGE` 是平均电流（µA，平均窗口由 fuel gauge 硬件及配置决定）。`BATTERY_PROPERTY_CHARGE_COUNTER` 是剩余电荷（µAh）。`BATTERY_PROPERTY_ENERGY_COUNTER` 是剩余能量（nWh）。设备不支持某项 long 属性时 `getLongProperty()` 返回 `Long.MIN_VALUE`，采集端要把“不支持”记成独立状态，不能记成 0。
 
@@ -282,11 +286,11 @@ AAOS13 源码核对（`frameworks/base/core/java/android/webkit/WebView.java`）
 
 **Q28: [learning] Flutter 卡顿诊断为何需要 Dart 层观测？**
 
-纯 Flutter 内容的 build、layer tree 与 raster 都在 engine 内部完成，JankStats、FrameMetrics 和 Android 主线程消息只反映宿主侧帧与线程症状，区分不了 Dart build 慢、raster 慢还是 pipeline latency（从帧开始到最终完成）过高。逐帧诊断要用 engine 的 `FrameTiming`：`buildDuration`、`rasterDuration` 与 `totalSpan`（从 vsync start 到 raster finish）三个维度分别对应三类原因。流水并行下 build 和 raster 可能各自未超预算但 totalSpan 已超一个刷新周期，判断触控延迟要看 totalSpan。固定阈值 16 ms 只适合约 60 Hz，可变刷新率设备要记录当时的 display mode。
+宿主侧帧指标无法区分 Flutter 的 UI 构建与光栅化。用 Dart 的 `FrameTiming` 分别看 `buildDuration`、`rasterDuration` 与 `totalSpan`。
 
-版本决定线程归属：Flutter 3.29 起 Android 主线默认合并 UI 与 Platform 线程（早期版本可用 manifest key 退出），3.38 起发现旧 opt-out key 直接抛异常、3.44 起该 key 被移除。合并后 Dart 的 build/layout/paint 与 Android Platform、插件回调共享宿主主线程——耗时 MethodChannel handler 会挤压 Dart UI 工作，长 Dart build 也会推迟 platform callback。这些因果关系只在合并模型下成立，旧版或定制 engine 中两类任务可能在不同 OS 线程。APK 携带的 engine revision 比 Android API level 更有判别力，样本要记录 framework 版本、engine revision 与线程模型。
-
-两个附带边界：Flutter 通过 VsyncWaiter 使用平台 vsync 信号（3.47.0 走 NDK Choreographer、回退 Java `Choreographer.postFrameCallback()`），“共用 vsync”不等于走完整 Android View 绘制阶段。异常侧至少区分 framework-caught error（可能被 ErrorWidget 或业务恢复，不等于 crash）、root isolate 未捕获错误（保留 handler 的 handled 返回语义）与 engine/plugin 的 Native crash（进 Native crash 管道），不能都记成 Dart exception。
+1. 结合当时刷新周期分析，构建和光栅化可以流水执行。两个阶段各自达标时，整帧跨度仍可能较长。
+2. `totalSpan` 从 vsync 开始到光栅化结束，缺少输入到达和最终呈现时间，不能直接当作触控延迟。
+3. 核对 engine 版本和线程模型。UI 与 Platform 线程合并时，耗时插件回调可能挤占 Dart 构建时间，需对照宿主主线程 trace。
 
 <!-- 来源：05-observability/01-observability-governance.md · Q1 -->
 

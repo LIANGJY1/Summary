@@ -1,96 +1,28 @@
 # SystemServer
 
-> 学习资料（文章模式沉淀）。主线：system_server 的进程构成、服务就绪与恢复语义，以及它和 WMS、SurfaceFlinger 的边界。Q 序列即结构，供 Atlas 同源直读。
+## 第一章 服务与进程边界
 
-**Q1: [learning] system_server 进程都包含哪些层级的代码？了解这些有什么用？**
+**Q1: [learning] 哪些系统服务运行在 system_server 中？**
 
-`system_server` 是应用框架服务端的宿主进程。理解它的边界，先区分进程内包含什么，以及系统服务如何暴露调用接口。
+system_server 是 AMS、ATMS、WMS、PMS 等框架服务的宿主。服务所属层级和实现语言都不能单独决定进程归属。
 
-1. **进程内代码**：运行 AMS、ATMS、WMS、PMS 等 Java 系统服务、Framework JNI 库、ART 运行时和 Binder 原生库。系统服务按 Bootstrap、Core、Other、Apex 等组装配。
-2. **进程外组件**：SurfaceFlinger 是独立原生服务进程。HAL 可能运行于独立进程，也可能作为共享库加载进调用方进程。因此，“应用框架层”不等于某一个进程。
-3. **服务调用边界**：跨进程服务经 ServiceManager 发布 Binder 接口。同进程服务可经 LocalServices 暴露 `*Internal` 接口。服务拆到独立进程后，必须改用可跨进程的 IPC 契约，不能继续依赖 LocalServices。
+1. **进程内**。Java 服务、ART、框架 JNI 库和部分原生组件共享地址空间。同进程服务可以通过 LocalServices 获取内部接口。
+2. **跨进程**。应用通常通过 ServiceManager 取得服务的 Binder 引用。将原本使用 LocalServices 的服务拆到独立进程时，需要重新定义 IPC 和断连恢复契约。
+3. **独立宿主**。SurfaceFlinger 等守护进程由 init 单独启动。HAL 是否独立运行，要核对目标实现及其服务声明。
 
-了解这些的用处有三点：
+同进程调用能减少 IPC，但一个致命原生错误也可能让整组服务退出。APEX 改变模块交付方式，并不自动带来进程隔离。
 
-1. **框架单点**：`system_server` 崩溃意味着整个框架重启。Zygote 检测到其死亡后自杀，由 init 重启 Zygote，再重新 fork system_server。许多应用框架 Binder 请求最终由这里的系统服务处理，因此它的卡顿可能影响全局。
-2. **慢的归属**：`system_server` 内的排队和锁竞争是系统服务的开销，不要算到应用头上。
-3. **进程归属**：定位问题前先确认进程，别把层名当进程名用。
+**Q2: [learning] 启动 Activity 时 ATMS、AMS 和 WMS 如何分工？**
 
-**Q2: [learning] 启动一个 Activity 到底是 AMS 还是 ATMS 在负责？目标进程由谁创建？**
+ATMS 决定目标页面和任务，AMS 在需要时创建应用进程，WMS 管理窗口与焦点。三者同在 system_server，职责和执行线程各不相同。
 
-现代 Android 中，ATMS 负责 Activity 启动与任务编排，AMS/ProcessList 协调进程管理，Zygote 实际 fork 出目标进程。`Instrumentation.execStartActivity()` 调用 ATMS 的 `startActivity()`，由 `ActivityStarter` 选择 TaskDisplayArea 与 Task。只有目标进程不存在时，ATMS 才经 `startProcessAsync()`、`ActivityManagerInternal.startProcess()`、`ProcessList.startProcessLocked()` 和 `Process.start()` 请求 Zygote 创建进程。“启动 Activity 都由 AMS 完成”是旧版实现的说法。
+1. **页面与任务**。Instrumentation.execStartActivity() 将请求交给 ATMS，ActivityStarter 选择目标任务并决定复用还是新建。
+2. **进程**。若没有可用的应用进程，ATMS 经 ActivityManagerInternal 请求 AMS 和 ProcessList 启动进程，实际 fork 由 Zygote 完成。
+3. **窗口**。应用创建并提交窗口后，WMS 协调窗口层级、布局、可见性和输入焦点。
 
-AMS、ATMS、WMS 的职责和请求路径如下：
+因此，看到进程已创建但页面没有出现时，还需核对 Activity 事务与窗口状态。
 
-1. **AMS**：管理进程、Service、广播、ContentProvider、ANR、崩溃与进程重要性。它经 `IActivityManager` Binder 接口接收跨进程请求，再由 Binder 线程转交持锁代码、Handler 或系统线程处理。名为 ActivityManager 的线程不是 AMS 唯一的处理线程。
-2. **ATMS**：管理 Activity 启动、任务选择与前后台切换。任务容器从 `RootWindowContainer` 到 `DisplayContent`、`TaskDisplayArea`、`Task`，再到 `ActivityRecord`。旧资料中的 `TaskStack` 只对应历史实现。
-3. **WMS**：管理窗口容器、层级、焦点、可见性与输入窗口状态。
-
-三者都运行在 system_server 进程内。
-
-**Q3: [learning] system_server 把多个系统服务放在同一进程，Watchdog 与 init 怎样降低这种单点故障的影响？**
-
-同进程部署简化了服务间高频调用，但也让系统服务共享崩溃域。Watchdog 监控 system_server 关键线程，超时后可终止整个进程。随后 init 根据服务退出记录和 critical 规则决定是否继续重启设备。
-
-1. **运行期监控**：Watchdog 在 system_server 内运行，在 Bootstrap 阶段启动并检查关键线程的 Handler 与同步监控器。具体线程、阈值和杀进程策略受 Android 版本及设备配置影响。
-2. **进程恢复**：Watchdog 终止 system_server 后，Zygote 检测到 system_server 子进程死亡并退出。init 随后重启 Zygote，由新 Zygote 重新创建 system_server。
-3. **重复故障裁决**：默认 fatal crash window 为 4 分钟。Android 13 中，开机完成后在窗口内退出超过 4 次可触发 fatal 处理；开机完成前按同一计数阈值累计，不受窗口重置。服务可用 `critical [window=<分钟>] [target=<目标>]` 配置窗口和 fatal reboot target，具体结果还受设备属性与配置影响。
-4. **架构取舍**：耦合紧密、交互频繁的服务集中运行可减少 IPC 成本，但需要进程级看护。真正缩小崩溃范围要把低耦合服务放到独立进程。采用 APEX/Mainline 模块化本身只改变交付和更新边界，不保证进程隔离。
-
-调试时反复终止 Zygote 可能触发 critical 规则和设备级重启，不应当作无副作用的重启手段。
-
-**Q4: [learning] 设备正常使用中因 system_server Watchdog 软重启时，默认超时阈值是多少，怎样从日志定位卡住的线程？**
-
-AAOS 13 源码基线中，Watchdog 默认完整超时为 60 秒，调试默认值为 10 秒。设备设置、硬件超时倍率和目标分支都可能改变实际阈值与超时后的动作。Watchdog 将消息投递到受监控线程并执行同步 monitor 检查，检查完成状态用于区分线程卡在消息队列还是 monitor。
-
-1. **监控对象**：源码基线的 HandlerChecker 覆盖 foreground、main、ui、io、display、animation 和 surface animation 等关键线程。Watchdog 还检查 Binder 线程池存活情况。
-2. **超时证据**：
-    1. 超过一半时限（AAOS 13 默认约 30 秒）时，Watchdog 可 dump 线程栈并写入 DropBox，tag 为 `pre_watchdog`。这一预警阶段会继续等待，不会因此杀掉 system_server。
-    2. 达到完整超时时限（常见约 60 秒）时，会打印类似 `WATCHDOG KILLING SYSTEM PROCESS` 的日志，并按构建和配置决定是否终止 system_server。
-3. **识别阻塞点**：`Blocked in handler on <线程名>` 表示线程未完成 Handler 检查。`Blocked in monitor <类名>` 表示同步 monitor 检查未完成。WatchdogDiagnostics 随后打印相关 Java 栈。`waiting to lock <0x...> held by thread N` 可帮助找出锁持有线程。
-4. **区分启动期长任务**：PMS 构造可能超过 Watchdog 心跳，因此 Android 13 的 SystemServer 在调用 PMS 初始化前暂停当前线程的 Watchdog 监控，构造完成后再恢复。新增同类长耗时初始化时也要处理监控门槛，否则可能被误判为卡死。
-5. **查看记录**：`dumpsys watchdog` 显示当前检查器和阻塞状态。DropBox 中的 `watchdog` 与 `pre_watchdog` 条目用于回看历史现场。
-6. **防止重启循环**：非 user 构建可用 `framework_watchdog.fatal_count` 配置触发阈值次数，用 `framework_watchdog.fatal_window.second` 配置时间窗秒数。两项都必须设为非零才启用 Watchdog 超时循环保护。省略或取默认值 `0` 时不启用该保护。它与 init 的 critical 服务退出计数是两套独立机制。debugger 已连接时，Watchdog 可跳过杀进程，以便调试。
-
-排查按这个顺序进行：
-
-1. 核对设备实际 Watchdog 阈值和构建类型。
-2. 根据 Handler/monitor 日志定位线程，并查看 DropBox 栈与锁等待者。
-3. 结合线程栈、锁归属和启动期暂停点追查阻塞原因。
-
-这里的软重启是 system_server/Framework 恢复现象，不等于内核重新启动。
-
-**Q5: [learning] system_server 崩溃后，系统靠什么恢复？**
-
-恢复链分三步：
-
-1. Zygote 的 SIGCHLD 处理路径通过 `waitpid()` 匹配到 system_server 的 pid（`gSystemServerPid`），确认后杀死 Zygote 自身。
-2. Zygote 是 init 管理的服务，退出后由 init 的服务监督链路重启。
-3. 新 Zygote 重新预加载并调用 `forkSystemServer()`，整个 Java 框架重建。
-
-恢复时可观察到的现象与判断依据如下：
-
-1. **进程影响**：system_server 重建会丢失进程内的系统服务状态，依赖它的应用连接也会失效。应用进程是否终止及界面如何恢复，应结合设备上的进程退出日志和初始化策略判断，不能仅凭 Zygote 退出推断。
-2. **确认退出链**：先确认是谁退出。用 `ps -A -o PID,PPID,NAME` 检查 system_server 的父进程以及 Zygote 是否换了 PID。Zygote socket 用于应用进程创建请求，与 system_server 的崩溃恢复无关。
-3. **运行期重启**：当 `sys.boot_completed` 已置位后 system_server 再启动时，Framework 会按 runtime restart（soft reboot）走部分精简初始化路径。Android 13 基线还存在一个边界：开机完成前 system_server 曾崩溃并再次启动时，`mRuntimeRestart` 仍可能为 false，源码 TODO 也记录了该问题。依赖冷启动/运行期重启标志的代码要以目标分支实现为准。
-
-**Q6: [learning] 在 system_server 里写代码和读代码各有哪些纪律？**
-
-读写 system_server 代码时，先确认线程归属与服务职责。system_server 主线程承担 SystemServer 启动控制流及投递到其 Looper 的工作，但系统服务也可拥有独立 HandlerThread、线程池和 Binder 线程。不能假设所有服务消息都跑在主线程。
-
-1. **检查阻塞**：主线程上的同步 Binder、磁盘 I/O 或长计算会阻塞依赖该线程的启动和服务路径。核对调用线程、超时设置与锁依赖。
-2. **定位职责**：Activity 任务和生命周期编排主要由 ATMS（wm 包）负责，进程管理等由 AMS（am 包）负责。
-3. **判断合法性**：分析一段代码前确认它运行在哪个线程、假设冷启动还是运行期重启，以及职责属于 AMS 还是 ATMS。
-
-**Q7: [learning] AMS 的双锁模型（mGlobalLock 与 mProcLock）如何工作？为什么 OOM adj 全量更新仍要同时持两把锁？**
-
-Android 12 起 AMS 持有两把锁。AMS 从 Android 12 起逐步把受保护状态分到两把锁。`mGlobalLock`（即 `ActivityManagerService.this`）保护 Service、Provider、Broadcast 等核心组件状态。`mProcLock`（`ENABLE_PROC_LOCK = true` 时为独立的 `ActivityManagerProcLock` 对象）保护逐步迁入的进程管理状态。需要同时持锁时固定按 `mGlobalLock` → `mProcLock` 的顺序获取，反向获取会形成 AB-BA 死锁。OOM adj 全量更新既要读组件关系又要写进程状态，所以 `updateOomAdjLocked()` 在持全局锁后再进入 `mProcLock` 调用 `updateOomAdjLSP()`。
-
-1. **组合读写契约**：`@CompositeRWLock({"this", "mProcLock"})` 表示读取持任一把锁即可，写入需两把（如 AMS 中受该注解保护的字段）。注解中的 `this` 指向 AMS 全局锁。它供静态分析使用，不会在运行时创建新的读写锁对象。
-2. **方法后缀**：LOSP 表示任一锁，LSP 表示两把锁，Locked 表示全局锁，LPr 表示进程锁。判断时先看注解，再用后缀辅助，并复核调用点。不要为 LSP 臆造英文全称。
-3. **并发收益**：双锁扩大了部分读取与独立操作的并发空间，例如时区更新可只持 `mProcLock` 遍历 LRU，`CachedAppOptimizer` 也使用冻结/压缩队列。双锁没有消除大临界区，实际临界区仍要按持锁代码审查。
-
-**Q8: [learning] WindowManagerService 与 SurfaceFlinger 如何分工？界面不更新时怎样区分两侧的问题？**
+**Q3: [learning] WindowManagerService 与 SurfaceFlinger 如何分工？**
 
 WMS 负责窗口策略，SurfaceFlinger 负责图层合成。它们通过接口协作，但运行在不同进程，排障时要沿各自职责找证据：
 
@@ -99,27 +31,19 @@ WMS 负责窗口策略，SurfaceFlinger 负责图层合成。它们通过接口�
 
 排查“界面没动”时分别检查两侧：WMS 可能没有产生布局或层级变化，SurfaceFlinger 可能没有合成新帧，或者提交被栅栏卡住。两者通过接口协作，但属于不同进程与崩溃域。一方卡顿或崩溃不自动意味着另一方也失效。
 
-**Q9: [learning] AMS 双锁设计怎样改善并发？锁优先级提升和竞争观测分别意味着什么？**
+**Q4: [learning] 为什么 Native 输入线程也在 system_server 内运行？**
 
-`mGlobalLock` 与 `mProcLock` 让不共享保护状态的操作有机会并行。锁优先级提升只减少持锁线程被调度延迟，不能消除竞争。观察锁事件和 contention trace 才能确认实际等待位置。
-
-1. **并发边界**：双锁允许只访问进程状态的操作单独持有 `mProcLock`，而仍涉及 AMS 全局关系的操作继续遵循对应锁契约。它扩大并发空间，不代表所有方法都能拆锁，也不保证消除长临界区。
-2. **优先级提升**：AAOS 13 的 `ThreadPriorityBooster` 在锁保护区内把持锁线程的 nice 提升到 `THREAD_PRIORITY_FOREGROUND`，并在退出最外层临界区时恢复原优先级。这不是把线程切换到 `SCHED_FIFO` 实时调度，也不会解除锁等待。
-3. **锁竞争观测**：Android 17 在 `big_locks` 类别定义 `ams_lock_acquire/held` 与 `proc_lock_acquire/held` 事件。是否可用取决于 `perfettoSdkTracingV3()` 特性。通用锁竞争可从 Perfetto 的 `android.monitor_contention` 轨道检查，具体事件名与采集配置要按目标分支核对。
-
-**Q10: [learning] system_server 中有哪些 Native 代码，它们为什么与 Java 服务同进程？**
-
-`system_server` 是一个进程，不是单一语言运行时：其中运行 ART/Java 服务，也可加载 JNI 库和 Native 组件。JNI 让同一进程内的 Java 与 C/C++ 代码互调；进程内共享意味着它们共享进程故障边界。
+InputManagerService 通过 JNI 在当前进程创建原生输入管理组件。独立线程只改变调度单位，仍与 Java 系统服务共享地址空间和进程故障边界。
 
 1. **JNI 胶水：**`frameworks/base/services/core/jni/` 中的实现为部分 Java 系统服务接入 Native 库和系统能力。
 2. **Native 子系统：**例如 InputManagerService 通过 JNI 创建 Native 输入管理组件，InputReader 和 InputDispatcher 在独立 Native 线程中处理输入；SensorService 在相应 AOSP 配置下可由 SystemServer 的 Native 初始化路径启动。
 3. **服务边界：**Native 组件在 `system_server` 内运行时，与该进程中的 Java 服务共享地址空间和崩溃域；独立 Native 守护进程则有自己的进程边界。
 
-把某组件称为“Native”不表示它一定是独立进程，也不表示它由应用调用。排查时要核对该版本的 JNI 注册、加载入口和实际进程归属。
+排查时要核对该版本的 JNI 注册、加载入口和实际进程归属。
 
 依据：对应版本 AOSP `frameworks/base/services/core/jni/`、InputFlinger 和 SensorService 实现。
 
-**Q11: [learning] 怎样查看设备上 system_server 当前映射的 .so，为什么它不是固定依赖清单？**
+**Q5: [learning] 如何查看 system_server 当前映射的原生库？**
 
 `system_server` 的映射会随 Android 版本、产品配置、启动阶段和按需加载行为变化，因此不存在适用于所有设备的固定 `.so` 清单。`/proc/<pid>/maps` 只能显示采样时刻已映射的对象，适合作为设备现场证据。
 
@@ -137,4 +61,65 @@ adb shell 'pid=$(pidof system_server) && cat /proc/$pid/maps' \
 3. **筛选去重：**`grep` 只保留路径文本包含 `.so` 的映射，`sort -u` 去重。该筛选是便于阅读的近似清单，不包含所有匿名映射或无 `.so` 路径的 Native 映射。
 4. **解释来源：**把现场路径与该设备版本的 `SystemServer` 显式加载点、`libandroid_servers` 等构建依赖及动态链接关系对照。按需加载库可能尚未出现，库也可能随后卸载。
 
-命令反映的是采样时刻的映射，不等于源码中的完整依赖闭包，也不能直接说明每个库当前正在执行。
+## 第二章 线程与锁
+
+**Q6: [learning] 如何判断 system_server 中一段代码运行在哪个线程？**
+
+从调用入口追到最近一次线程切换。服务对象属于 system_server，不能由此推断它的方法都在主线程执行。
+
+1. **启动调用**。SystemServer 同步初始化的代码通常运行在启动线程，显式提交到线程池的部分另查执行器。
+2. **Binder 请求**。远程事务通常由 Binder 线程池接收。同进程直接调用则沿用调用方线程，除非方法内部切换线程。
+3. **消息处理**。找到 Handler 绑定的 Looper，确认目标是主线程、共享系统线程还是独立 HandlerThread。
+
+发现耗时操作时，继续核对持锁范围和调用者是否同步等待。把工作投递到后台后立即等待结果，仍会阻塞原线程。
+
+**Q7: [learning] AMS 同时访问组件与进程状态时如何加锁？**
+
+AAOS 13 中 AMS 的全局锁 mGlobalLock 就是 AMS 实例。启用独立进程锁后，同时访问两类受保护状态必须先取全局锁，再取 mProcLock。
+
+1. **保护范围**。全局锁覆盖 Service、Provider、广播等组件关系。进程锁保护已迁入的进程状态。关闭 ENABLE_PROC_LOCK 时，两者指向同一对象。
+2. **读写约束**。标注 `@CompositeRWLock({"this", "mProcLock"})` 的状态允许持任一锁读取，写入要求两把锁。注解描述契约，运行时仍靠实际加锁保证。
+3. **调用示例**。更新 OOM 优先级时既要读组件依赖，又要改进程状态。updateOomAdjLocked() 在全局锁内取得进程锁，再进入 updateOomAdjLSP()。反向拿锁可能产生循环等待。
+
+阅读 ActivityManagerService.java 时，先看注解和调用点。LOSP、LSP、Locked、LPr 分别提示任一锁、两把锁、全局锁和进程锁，不能仅靠后缀推断。
+
+**Q8: [learning] 如何验证 AMS 拆分进程锁后是否减少等待？**
+
+先比较同一负载下两把锁的等待时间与持有时间。只有读写集合能分开、调用路径确实只取一把锁时，拆锁才会增加并行机会。
+
+1. **并发边界**：双锁允许只访问进程状态的操作单独持有 `mProcLock`，而仍涉及 AMS 全局关系的操作继续遵循对应锁契约。它扩大并发空间，不代表所有方法都能拆锁，也不保证消除长临界区。
+2. **优先级提升**：AAOS 13 的 `ThreadPriorityBooster` 在锁保护区内把持锁线程的 nice 提升到 `THREAD_PRIORITY_FOREGROUND`，并在退出最外层临界区时恢复原优先级。这不是把线程切换到 `SCHED_FIFO` 实时调度，也不会解除锁等待。
+3. **锁竞争观测**：Android 17 在 `big_locks` 类别定义 `ams_lock_acquire/held` 与 `proc_lock_acquire/held` 事件。是否可用取决于 `perfettoSdkTracingV3()` 特性。通用锁竞争可从 Perfetto 的 `android.monitor_contention` 轨道检查，具体事件名与采集配置要按目标分支核对。
+
+## 第三章 Watchdog 与框架恢复
+
+**Q9: [learning] system_server 卡死后 Watchdog 和 init 分别做什么？**
+
+Watchdog 判断关键线程是否长期无进展，必要时终止 system_server。init 监管的是 Zygote 服务，后者退出后才进入 init 的重启策略。
+
+1. **单次故障**。Watchdog 采集阻塞证据，按调试器状态和重启策略决定是否终止进程。Zygote 检测到 system_server 死亡后退出，init 再按服务配置重启 Zygote。
+2. **连续超时**。Android 13 非 user 构建可配置 framework_watchdog.fatal_count 和 framework_watchdog.fatal_window.second。前者指定次数，后者指定秒数，两者均非零才启用这项循环保护。
+3. **服务连续退出**。init 对标为 critical 的服务另行计数。Android 13 默认窗口为 4 分钟，开机完成前或窗口内异常退出超过 4 次可触发致命故障处理。实际目标由服务配置决定。
+
+两套计数的对象不同。排查设备重启时，要关联 Watchdog 记录和 init 的服务退出日志。依据为 AAOS 13 Watchdog.java 与 system/core/init/service.cpp。
+
+**Q10: [learning] 如何从 Watchdog 记录定位阻塞线程？**
+
+先从阻塞描述区分 Handler 检查未完成与同步 monitor 卡住，再沿线程栈追到锁持有者或外部等待点。
+
+1. **核对时限**。AAOS 13 Watchdog.java 的 DB 常量默认是 false，对应 60 秒。源码中的 10 秒只在 DB 为 true 时选用，不能由 userdebug 构建直接推断。设备设置和检查器配置还会影响实际时限。
+2. **比较现场**。达到半程时可生成 pre_watchdog 记录。完整超时后再对比 watchdog 栈，确认同一线程是否持续停在相同调用点。
+3. **定位等待**。Blocked in handler 表示检查任务未完成，检查线程当前消息及同步调用。Blocked in monitor 表示监控回调未完成，沿 waiting to lock 和 held by thread 找到持锁方。
+4. **核对启动阶段**。Android 13 的 SystemServer 在部分 PMS 初始化期间会暂停当前线程检查。先确认实际受监控区间，再把阻塞时长与阈值比较。
+
+预警不等于进程已退出，是否重启应以进程记录为准。
+
+**Q11: [learning] 如何确认 system_server 发生了框架重启？**
+
+把 system_server 和父进程 Zygote 的新旧 PID 与内核启动时间放在一起看。框架重建会替换进程，但不要求内核重新启动。
+
+1. Zygote 的 SIGCHLD 处理路径通过 waitpid() 回收子进程，匹配到 gSystemServerPid 后终止自身。init 重启 Zygote，新进程再通过 forkSystemServer() 重建框架。
+2. 用 `ps -A -o PID,PPID,NAME` 对照故障前后的进程号、父进程号与名称，结合系统运行时长和退出日志区分框架重启与整机重启。
+3. Android 13 的 SystemServer 根据 sys.boot_completed 判断运行期重启。首次开机完成前发生过崩溃时，mRuntimeRestart 仍可能为 false。
+
+恢复后原进程内状态和旧 Binder 连接可能失效。应分别验证服务重建、客户端重连与界面恢复。

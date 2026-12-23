@@ -1,38 +1,30 @@
 # Fragment、ViewModel 与页面架构
 
-> 合并 Fragment/ViewModel 与 MVP 架构模式。
+**Q1: [learning] Fragment 怎样通过布局或事务加入 Activity？**
 
-## 第一章 Fragment 与 ViewModel
+Fragment 是由 FragmentManager 管理的可复用界面或行为单元。固定内容可随布局创建，运行时变化的内容可使用事务。
 
-**Q1: [learning] Fragment 是什么，静态添加与动态添加各怎样把 Fragment 装入 Activity？**
+1. **布局声明** → AndroidX 推荐使用 FragmentContainerView 指定 Fragment 类。容器膨胀时由 FragmentManager 创建或恢复对应实例。
+2. **动态添加** → 通过宿主的 FragmentManager 开启事务，调用 add 或 replace 指定容器，再用 commit 提交。重建后先检查已有实例，避免重复添加。
+3. **返回栈** → 提交前调用 addToBackStack 可记录本次操作，弹栈时反向执行。未加入返回栈的替换不自动保留前一页面。
 
-Fragment 是可嵌入 Activity 的模块化 UI 片段，不能独立存在，生命周期受宿主 Activity 制约。它把界面拆成可独立定义布局与行为、可复用的部分，便于在大屏上组合多窗格、在不同屏幕尺寸间复用。装入 Activity 有静态声明和动态事务两种方式：
+**Q2: [learning] Activity 与 Fragment 怎样传递参数、结果和共享状态？**
 
-1. **静态添加**：在 Activity 布局里用 `<fragment>` 标签，`android:name` 必须写 Fragment 类的全限定名。系统在 inflate 布局时创建该 Fragment，并把它 onCreateView 返回的视图挂到标签所在位置，适合固定不变的面板。
-2. **动态添加**：按五步执行——创建 Fragment 实例 → 用 getSupportFragmentManager 取得 FragmentManager → beginTransaction 开启事务 → 用 add 或 replace 指定容器 id 与 Fragment → commit 提交。容器通常是一个 FrameLayout，运行时可据此替换不同 Fragment。
-3. **事务语义**：FragmentTransaction 把一组 add、remove、replace 操作封装成一个执行单元，提交后按指定顺序更新 Fragment 状态。replace 等于先移除容器内旧 Fragment 再加入新实例。
-4. **返回栈**：提交前调用 addToBackStack(name) 把这次事务入栈，按返回键会回退到上一个 Fragment 状态而不是直接结束 Activity。name 可传 null（系统自动分配标识），也可传字符串便于调试或按名弹栈。
+按数据的有效期选择通道，避免重建后仍依赖旧宿主引用。
 
-**Q2: [learning] Fragment 与 Activity 怎样互相取得实例并传递数据？**
+1. **创建参数** → 加入 FragmentManager 前写入 arguments，用于页面标识等小型参数，重建时由框架恢复。
+2. **一次性结果** → 在同一 FragmentManager 上用相同请求键注册 Fragment Result 监听并发送结果。接收方活跃时交付，不适合保存连续业务状态。
+3. **共享状态** → 多个页面可使用同一 Activity 或导航图作用域的 ViewModel。更新 Fragment 视图时，观察者仍绑定视图生命周期。
 
-双方可经 FragmentManager 或 getActivity 取得对方实例；传数据按方向选方案——Activity 向 Fragment 用 arguments Bundle，Fragment 向 Activity 用回调接口或观察者数据：
+**Q3: [learning] Fragment 的视图观察者为什么应绑定 viewLifecycleOwner？**
 
-1. **取得实例**：Activity 用 getSupportFragmentManager().findFragmentById(id) 拿到 Fragment；Fragment 用 getActivity() 拿到宿主 Activity，需要 Context 时也可用它。
-2. **Activity 向 Fragment 传 Bundle**：创建 Fragment 后 setArguments(Bundle) 放入数据，Fragment 在 onCreate 或 onCreateView 用 getArguments 读取。arguments 随 Fragment 保存状态，重建后仍可取回，因此优于给 Fragment 加字段或用带参构造传参（系统重建要求空构造）。
-3. **Fragment 向 Activity 传接口回调**：Fragment 定义回调接口并持有引用，Activity 实现该接口并在创建 Fragment 时注入；Fragment 在按钮点击等事件时调用接口方法，把数据交回 Activity。
-4. **观察者方案**：也可用 LiveData、EventBus 等观察者机制解耦双向通信，本质是发布-订阅，适合一对多或跨页面通知。
+Fragment 实例可比当前视图活得更久。例如替换操作加入返回栈后，旧实例可能保留，但旧视图已销毁。
 
-**Q3: [learning] Fragment 的实例生命周期与视图生命周期为什么分成两段，视图观察者应绑定谁？**
+1. **onCreateView** → 创建本轮视图，返回的根视图决定是否存在视图生命周期。
+2. **onViewCreated** → 初始化控件并用 viewLifecycleOwner 观察界面状态，避免旧观察者在下次创建视图时重复更新。
+3. **onDestroyView** → 移除视图回调并清空绑定引用。实例级任务可继续保存数据，但不能再写旧视图。
 
-Fragment 与 Activity 的关键差异是“实例存活”与“视图存在”属于两个独立区间：完整回调序列为 onAttach → onCreate → onCreateView → onViewCreated → onViewStateRestored → onStart → onResume → onPause → onStop → onDestroyView → onDestroy → onDetach，其中视图只在 onCreateView 创建、在 onDestroyView 销毁，而实例可以活得比视图久——返回栈回退、ViewPager 换页、放入 back stack 后被系统回收视图等场景都只走 onDestroyView 而不销毁实例。一切 View 相关工作都要以这个两段式为准：
-
-1. **onCreateView**：只负责构建并返回视图层次。把数据加载、监听注册等逻辑塞进这里，会在“视图刚创建、尚未完成绑定”的时点执行复杂 UI 操作，是空指针与状态不生效的常见来源。
-2. **onViewCreated**：视图已完整构建，是 findViewById、绑定点击事件、初始化列表和开始观察数据的正确位置。
-3. **onDestroyView**：解除对视图及其内部对象的引用（清空 binding、移除回调）。跨越视图销毁持有旧视图引用，是 Fragment 内存泄漏的主要来源，因为宿主实例可能被容器复用而重建视图。
-
-观察数据的边界随之确定：订阅应挂在视图生命周期的所有者（`viewLifecycleOwner`）上，而不是 Fragment 实例的生命周期所有者。挂在实例上的观察在 `onDestroyView()` 后仍可能回调旧观察者；重建视图后应重新绑定新 owner。Fragment 实例是否保留视图取决于导航、返回栈和宿主策略。
-
-**Q4: [learning] 切换 Fragment 页面后状态与内存表现不同，show/hide、replace、ViewPager2 有什么差别？**
+**Q4: [learning] 切换 Fragment 的方式如何影响状态与内存？**
 
 三种方式在视图保留、Fragment 实例保留和回退语义上不同，选型应看返回时是否要保留现有 View 树，以及可接受的内存成本。
 
@@ -41,16 +33,15 @@ Fragment 与 Activity 的关键差异是“实例存活”与“视图存在”�
 3. ViewPager2 + `FragmentStateAdapter`：Adapter 管理 Fragment 实例与保存状态。离当前页面较远的项可被销毁并保存状态，回到该项时再创建 Fragment。近邻页面的保留受 offscreen page limit 和 RecyclerView 回收行为影响，不能断言所有离屏页都立即销毁 View。
 4. **选择**：高频平级切换可用 `show/hide`（接受多份 View 常驻）或 ViewPager2。需要明确导航返回语义时使用 `replace` 与 back stack。切回来状态缺失时，检查是否错误销毁了本应保留的视图或业务状态。
 
-**Q5: [learning] 网络回调在 onSaveInstanceState() 后提交 Fragment 事务导致崩溃，三个 commit 方法有何边界？**
+**Q5: [learning] 保存状态后提交 Fragment 事务为何会失败？**
 
-`commit()` 异步排队执行，`commitNow()` 在当前调用点同步执行，`commitAllowingStateLoss()` 允许在状态已保存后提交但可能让界面状态在恢复时丢失。网络回调不应通过 allowing-state-loss 来掩盖生命周期竞态。
+FragmentManager 已保存状态时，新事务无法进入原快照。为避免恢复后界面与操作记录不一致，普通提交可能抛出 IllegalStateException。
 
-1. `commit()`：将事务安排到主线程执行，支持加入 back stack。FragmentManager 已保存宿主状态后仍调用，通常抛出 `IllegalStateException`，因为新事务不在已保存快照中。
-2. `commitNow()`：在当前调用点同步执行事务，方法返回前完成相应 Fragment 生命周期推进。不能对已调用 `addToBackStack()` 的事务使用，因为同步执行无法按异步回退栈事务保存。
-3. `commitAllowingStateLoss()`：语义接近异步 `commit()`，但允许状态已保存后执行。若 Activity 随后按旧快照恢复，这次 UI 事务可能丢失，因此只适用于丢失该 UI 变化可接受的场景。
-4. **回调处理**：网络结果返回时先确认宿主与当前视图仍处于允许事务的生命周期状态，再提交必要变更。使用该方法的理由是避免把异步竞态误当作可忽略的状态差异。
+1. **commit** → 异步加入主线程队列，支持返回栈。
+2. **commitNow** → 同步推进事务，不允许加入返回栈，也不能绕过已保存状态检查。
+3. **commitAllowingStateLoss** → 允许已保存状态后提交，但恢复时可能丢失这次变更，只适用于可丢弃的界面变化。
 
-`onSaveInstanceState()` 之后 FragmentManager 可能已禁止普通事务。具体异常时点与生命周期实现应按 AndroidX 版本核对。
+异步结果到达时检查宿主生命周期与 isStateSaved。必要时先保存业务状态，等宿主重新活跃再更新页面。
 
 **Q6: [learning] 共享 ViewModel 后页面重建却不刷新或旧 View 泄漏，作用域与观察者应绑定谁？**
 
@@ -62,11 +53,9 @@ ViewModel 的 `ViewModelStoreOwner` 决定数据实例存活与共享范围，�
 4. **观察视图状态**：只要观察结果会更新 Fragment 的 View，就绑定 `viewLifecycleOwner`。视图重建后，新 owner 重新观察共享 ViewModel。不要把观察者绑在 Fragment 实例生命周期上。
 5. **避免泄漏**：ViewModel 不持有 Fragment、Activity、View 或 ViewBinding 引用。ViewModel 可能比单个视图活得更久，直接引用会把已销毁的视图树留在内存中。
 
-## 第二章 MVP 架构
-
 **Q7: [learning] Android MVP 中 Model、View 和 Presenter 各自负责什么？**
 
-MVP 按职责拆分界面、业务协调和数据操作：View 展示界面并转发动作，Presenter 协调页面流程，Model 提供业务数据与操作。Presenter 通过 View 接口呈现状态，因此业务流程不必依赖具体 Activity 或 Fragment。
+MVP（Model-View-Presenter）按职责拆分界面、业务协调和数据操作：View 展示界面并转发动作，Presenter 协调页面流程，Model 提供业务数据与操作。Presenter 通过 View 接口呈现状态，因此业务流程不必依赖具体 Activity 或 Fragment。
 
 三部分的职责边界如下：
 
@@ -87,15 +76,12 @@ MVP 按职责拆分界面、业务协调和数据操作：View 展示界面并�
 
 这样，页面仍可使用 Android 控件展示界面，但 Presenter 不需要知道具体 View 类或 Retrofit 实现。
 
-**Q9: [learning] 多个 UI 模块应共用一个 Presenter，还是拆成多个 MVP 组合？**
+**Q9: [learning] 多个界面模块何时应拆分 Presenter？**
 
-按共享的业务状态和用例拆分，而不是按控件数量机械拆分。共享同一页面状态且需要紧密协作的控件可以由页面 Presenter 统一协调，生命周期或业务状态独立的区域则适合拆成可单独测试的组件或 Presenter。
+以状态和生命周期判断，不能按控件数量决定。
 
-常见组织方式有两个判断维度：
-
-1. **状态边界：**多个区域若必须共同更新同一页面状态，可由同一页面 Presenter 协调。独立状态不应为了减少类数量而强行合并。
-2. **生命周期边界：**生命周期独立的区域应能独立订阅、取消和测试，不要依赖页面整体的隐式时序。
-3. **目录边界：**可以按 feature 或页面组织，将 Contract、Presenter、View 和该功能的数据入口放在相邻位置。统一包结构提高可发现性，但不是所有项目必须采用的固定模板。
+1. **共享状态** → 搜索框、筛选栏和结果列表共同决定同一次查询，可由一个 Presenter 协调，避免多个模块互相覆盖结果。
+2. **独立生命周期** → 可单独复用或移除的播放器面板若有独立订阅、重试和释放逻辑，适合单独管理。
 
 **Q10: [learning] 登录模块的 MVP 契约怎样表达输入和结果？**
 
@@ -117,14 +103,10 @@ Presenter 应在 View 可用期间接收与发布页面状态，解绑时释放 
 3. **数据与任务所有权：**数据层执行 I/O，通过回调、流或挂起函数返回结果。Presenter 只向当前绑定的 View 发布。应跨页面或进程持续的业务操作交给相应 owner，由页面取消观察。
 4. **清理方式：**RxJava 可用 CompositeDisposable 管理视图订阅，协程可使用归属明确的 CoroutineScope。显式解绑仍然负责清理回调和 View 引用。弱引用的回收时机不确定，无法表达页面是否仍允许更新。
 
-Fragment 的视图与实例生命周期见 [Fragment 与 ViewModel](04-Fragment与ViewModel.md) Q3、Q4。
+**Q12: [learning] 怎样在单元测试中验证 Presenter？**
 
-**Q12: [learning] MVP 是否更容易单元测试？BaseActivity 和 BasePresenter 有什么取舍？**
+用假 View 记录呈现结果，用可控数据源返回指定结果，独立验证动作、数据调用和状态顺序，无需启动 Activity。
 
-当 Presenter 依赖接口而不依赖 Android View 实现时，可以在普通 JVM 测试中注入假数据源和假 View，验证“输入动作—数据调用—状态呈现”链路：用 Mockito 之类框架 mock View 接口、stub 数据层返回值，再验证登录成功路径调用了 showSuccess()、失败路径调用了 showError()。测试性来自清晰的依赖边界，不是来自 MVP 这个名称。
-
-是否抽基类取决于共享规则是否稳定：
-
-1. **适合抽基类：**多个模块确实共享稳定的生命周期或辅助逻辑，且基类不会隐藏页面差异。
-2. **不适合抽基类：**重复较少、页面变化快或抽象会增加继承耦合时，基类会使行为难以发现和修改。
-3. **组合替代：**变化快或职责窄的共享行为，可组合小型协作者，通常比增加继承层级更容易维护。
+1. **输入无效** → 验证显示校验错误，且没有调用登录用例。
+2. **提交成功或失败** → 验证请求只发起一次，加载状态结束，并呈现对应结果。
+3. **异步返回** → 先解绑 View 再完成请求，验证不会更新旧页面。

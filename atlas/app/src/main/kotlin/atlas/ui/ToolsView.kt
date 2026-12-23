@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import atlas.AppStore
 import atlas.core.DeviceTools
+import atlas.core.KanziAssets
 import atlas.core.FeishuCheckin
 import atlas.core.Log
 import atlas.core.MdToPdf
@@ -1382,6 +1383,7 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
                 }
             }
 
+            item { KanziAssetsControls(store, enabled = !running) }
             item { PetSectionTitle("环境与构建", "安装、重启与日志操作会作用于上方选中的设备") }
             item { PetActionGroups(
                 actions = PetDebugTools.quickActions.filter { it.group in setOf("环境", "构建安装") },
@@ -1632,6 +1634,81 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
             dismissButton = {
                 TextButton(onClick = { commandPreview = null }) { Text("关闭") }
             },
+        )
+    }
+}
+
+@Composable
+private fun KanziAssetsControls(store: AppStore, enabled: Boolean) {
+    var files by remember { mutableStateOf<List<File>>(emptyList()) }
+    val dragHover = remember { mutableStateOf(false) }
+    var confirmRestore by remember { mutableStateOf(false) }
+    val run = store.aaosRunner.state.value
+    val available = enabled && !run.running
+    val currentAvailable by rememberUpdatedState(available)
+    val onSelectFiles: (List<File>) -> Boolean = { inputs ->
+        val selected = KanziAssets.selectFiles(inputs)
+        when {
+            selected.isEmpty() -> { store.showToast("请拖入 .kzb、.xml、.cfg 文件或包含资源的目录"); false }
+            selected.map { it.name }.distinct().size != selected.size -> { store.showToast("资源文件存在同名项，请重新选择"); false }
+            else -> { files = selected; true }
+        }
+    }
+    val selectLatest by rememberUpdatedState(onSelectFiles)
+    val dropReceiver = remember(store) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) { dragHover.value = true }
+            override fun onExited(event: DragAndDropEvent) { dragHover.value = false }
+            override fun onEnded(event: DragAndDropEvent) { dragHover.value = false }
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                dragHover.value = false
+                if (!currentAvailable) return false
+                val paths = (event.dragData() as? androidx.compose.ui.draganddrop.DragData.FilesList)?.readFiles().orEmpty()
+                return selectLatest(paths.map { File(Tools.normalizeDroppedPath(it)) })
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PetSectionTitle("Kanzi 资源替换（测试）", "拖入资源文件或目录；缺失资源从所选设备已安装的 Launcher 补齐")
+        Column(
+            Modifier.fillMaxWidth()
+                .dragAndDropTarget(shouldStartDragAndDrop = { currentAvailable }, target = dropReceiver)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (dragHover.value) Theme.Selected else Theme.InputBg)
+                .border(1.dp, if (dragHover.value) Theme.Focus else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                .clickable(enabled = available) {
+                    val chooser = JFileChooser(File(System.getProperty("user.home"))).apply {
+                        dialogTitle = "选择 Kanzi 资源文件或目录"
+                        fileSelectionMode = JFileChooser.FILES_AND_DIRECTORIES
+                        isMultiSelectionEnabled = true
+                    }
+                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                        onSelectFiles(chooser.selectedFiles.toList())
+                    }
+                }
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(if (files.isEmpty()) "拖入 .kzb 文件或资源目录，也可点击选择" else "已选择 ${files.size} 个文件，拖入或点击可重新选择", style = MaterialTheme.typography.bodySmall)
+            if (files.isNotEmpty()) Text(files.joinToString("、") { it.name }, style = MaterialTheme.typography.bodySmall, color = Theme.Muted)
+            Text("支持 .kzb、.xml、.cfg；仅推送选择的文件及所选目录内的资源。", style = MaterialTheme.typography.bodySmall, color = Theme.Muted)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { store.runAaosCommand(KanziAssets.push(files)) }, enabled = available && files.isNotEmpty()) { Text("替换并重启 Launcher") }
+            OutlinedButton(onClick = { confirmRestore = true }, enabled = available) { Text("恢复环境") }
+        }
+        Text("将先检查并补齐资源，再替换所选文件并重启 Launcher；恢复环境会清空 Launcher 缓存。", style = MaterialTheme.typography.bodySmall, color = Theme.Muted)
+        if (run.lines.isNotEmpty() || run.running) {
+            ToolOutputBox(lines = run.lines, store = store, title = if (run.running) "执行中" else "执行结果（退出码 ${run.exitCode}）")
+        }
+    }
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text("清空 Launcher 缓存？") },
+            text = { Text("将停止 Launcher 并删除所选设备 ${KanziAssets.CACHE} 目录内的全部文件和子目录，完成后重新启动 Launcher。") },
+            confirmButton = { TextButton(onClick = { confirmRestore = false; store.runAaosCommand(KanziAssets.restore) }) { Text("恢复环境") } },
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("取消") } },
         )
     }
 }

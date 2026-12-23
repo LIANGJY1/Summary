@@ -1,66 +1,51 @@
 # CarLauncher
 
-> 先看车机桌面的驾驶状态、多屏与嵌入任务，再用 Launcher3 对照 HOME 解析、工作区和图标加载。Launcher3 的线程与数据模型以题中所列分支为准。
+**Q1: [learning] CarLauncher 如何分工处理桌面、应用列表和地图？**
 
-**Q1: [learning] 从职责与架构看，AAOS 的 CarLauncher 与手机上的 AOSP Launcher3 有什么异同？**
+AAOS 13 将 HOME、应用选择和地图显示分开处理。三者可以独立出现故障。
 
-两者都提供 Home 入口和应用启动入口，并沿用 Android 的应用与 Activity 模型。AAOS 主要为车内使用情境增加专用体验与平台策略。
+1. CarLauncher 承接 HOME，管理桌面布局和卡片。
+2. AppGridActivity 展示当前用户可用的应用及媒体入口。
+3. TaskView 在桌面内显示独立的地图任务，地图 Activity 仍由任务管理系统调度。
 
-两者的主要差异有两个方面：
+这是 AOSP 的参考设计。OEM 可以替换 HOME 实现，排查前应先确认当前用户实际运行的桌面组件。
 
-1. **组件职责**：Android 13 参考实现把 `CarLauncher` 注册为 Home Activity，另用独立的 `AppGridActivity` 展示应用列表。Home 页面还可将地图 Activity 嵌入 `TaskView`，并组合 `HomeCard`。
-2. **车载体验**：应用网格需考虑当前用户、目标显示屏、媒体源入口和驾驶中的 UX 限制。手机 AOSP `Launcher3` 则侧重工作区、应用抽屉、文件夹、快捷方式和桌面组件等通用桌面能力。
+**Q2: [learning] [tags:系统启动] AAOS 13 如何为指定用户和屏幕选择 HOME？**
 
-`CarLauncher` 中的地图卡片和 Home cards 属于 AOSP 参考实现的产品设计。OEM 可以替换或定制 Launcher，因此 Launcher3 的具体组件不是 AAOS 的必经路径。
+系统先按用户和显示区域解析 HOME，再按普通 Activity 启动规则创建或复用页面。只有解析结果指向 CarLauncher，系统才会启动它。
 
-**Q2: [learning] 车机桌面需要随驾驶状态和多显示变化，为什么 Launcher 不只是普通桌面应用？**
+1. **构造请求**。常规主屏请求使用 ACTION_MAIN 和 CATEGORY_HOME。次显示区域可能使用 CATEGORY_SECONDARY_HOME，受显示策略和用户条件限制。
+2. **解析候选**。未显式指定组件时，系统通过 PMS 解析该用户下已启用的匹配组件。MAIN 是动作，HOME 标识桌面类别，DEFAULT 用于需要默认类别的隐式匹配。声明过滤器只提供候选资格。
+3. **启动或复用**。ActivityStartController 将请求交给 ActivityStarter。若需新建应用进程，AMS 经 ProcessList 请求 Zygote 创建进程，进程 attach 后才能接收启动事务。
 
-车机 Launcher 仍是一个 Activity/应用组件，但通常承担系统 Home 入口职责，并要与车辆用户、目标 Display、驾驶 UX 限制和电源状态协同。不能因为它是 Launcher 就把它等同于 WMS 或 SystemUI。
+桌面未出现时，先查目标用户的 HOME 解析结果，再查对应显示上的任务与进程记录。依据为 AAOS 13 的 RootWindowContainer、ActivityTaskManagerService、ActivityStartController 与 CarLauncher 的 AndroidManifest.xml。
 
-1. **启动与显示**：Launcher 是系统为 Home 任务选择的入口，AAOS 可在不同用户或 Display 上运行相应的 Home 内容。
-2. **驾驶约束**：行驶状态可能改变应用可用交互或前后台行为，应用是否能继续显示由 UX 限制、组件声明及系统策略共同决定。
-3. **电源约束**：屏幕电源由车辆电源管理与显示策略协调，Launcher 不应自行假定显示永远开启。
-4. **改动边界**：只改 Launcher 页面通常属于应用/系统应用范围。改系统栏、窗口焦点或跨应用策略时才需要进一步追到 SystemUI、WMS 或 CarService。
+**Q3: [learning] 车机桌面如何响应用户、显示屏与驾驶状态变化？**
 
-**Q3: [learning] [tags:系统启动] Launcher 是什么？它的 manifest 与工作区模型怎样组织桌面？**
+桌面应按当前用户和目标屏幕更新入口，再按驾驶限制调整交互。各项状态由对应系统服务提供，桌面只维护自己的展示与启动请求。
 
-Launcher 就是桌面应用本身：它响应 ACTION_MAIN + CATEGORY_HOME 的 Intent，启动后向 PackageManagerService 请求已安装应用信息，封装成快捷图标列表显示。每一页桌面是一个工作区，工作区分为 n 行 m 列单元格，每个单元格承载一个快捷图标等条目。
+1. **切换用户**后重新查询该用户可用的组件，避免展示上一用户的应用和数据。
+2. **切换屏幕**时核对目标显示、乘员和电源状态。系统栏归 CarSystemUI，跨窗口焦点由 WMS 管理。
+3. **驾驶状态变化**时根据当前 UX 限制更新可用操作。平台仍会校验启动请求，按钮可点击不代表目标 Activity 一定能启动。
 
-1. **HOME 候选资格**：Launcher3 的 Launcher Activity 在 manifest 声明含 MAIN、HOME、DEFAULT 的 intent-filter，三个 category 各司其职：
+**Q4: [learning] [tags:系统启动] CarLauncher 与 Launcher3 如何组织桌面内容？**
 
-    1. MAIN → 标记入口 Activity。
-    2. HOME → 标记桌面候选。
-    3. DEFAULT → 允许隐式 Intent 解析。
+AAOS 13 的 CarLauncher 以卡片和嵌入任务组织首页，Launcher3 以工作区内的分页网格摆放条目。两者的布局数据不能直接互换。
 
-    系统按用户与产品配置在候选中选出实际桌面，声明 HOME 只授予候选资格。
-2. **工作区与单元格**：页数等于工作区数，图标、文件夹、widget 按跨度规则占用单元格。Launcher 的布局、拖拽与重排逻辑都以单元格坐标计算，这是手机桌面的组织基础。
-3. **与普通应用相同的一面**：Launcher 同样由 Zygote fork、走正常 Activity 生命周期。特殊之处只在 HOME 身份与常驻预期——被杀后系统会经 HOME 路径重新拉起。
+1. CarLauncher 通过 HomeCardModule 提供卡片，用 TaskView 承载地图。调整地图区域要同时检查宿主容器与嵌入任务的边界。
+2. Launcher3 的 Workspace 包含多个页面。图标、文件夹和小组件按页面、单元格坐标及跨度定位，拖拽时需检查目标位置是否被占用。
 
-边界：工作区/单元格模型按文章所述 AOSP Launcher3。本地 AAOS 13 副本的桌面是 CarLauncher（packages/apps/Car/Launcher），以卡片与 TaskView 组织，单元格模型不能直接套用到车机桌面。
+依据为 AAOS 13 CarLauncher.java 与 AOSP Launcher3 的 Workspace、CellLayout。
 
-**Q4: [learning] [tags:系统启动] Launcher 怎样加载并绑定应用图标？LoaderTask 在哪个线程执行？**
+**Q5: [learning] [tags:系统启动] Launcher3 如何将工作区和应用列表绑定到界面？**
 
-Launcher.onCreate 取得 LauncherAppState 单例及其 LauncherModel 后，addCallbacksAndLoad 注册 UI 回调并启动 LoaderTask。LoaderTask 在名为 launcher-loader 的专用 HandlerThread 上执行，先加载工作区与全部应用列表，再经回调绑定到 UI。数据源是 LauncherApps 系统服务，最终向 PMS 查询 MAIN + CATEGORY_LAUNCHER 的 Activity。
+Launcher3 将持久化的工作区布局与当前可启动应用分开加载，再将结果绑定到主线程。工作区没有某个快捷方式，不代表应用未安装。
 
-1. **状态持有者**：LauncherAppState 构造时创建 IconCache、LauncherModel 等。LauncherModel 持有内存中的桌面状态（BgDataModel、AllAppsList）与 ModelDbController 数据库控制器。onCreate 只取实例与注册回调，不在主线程做重活。
-2. **专用线程**：MODEL_EXECUTOR 是 LooperExecutor，底层 createAndStartNewLooper 创建并启动名为 launcher-loader 的 HandlerThread。LoaderTask 实现 Runnable，经 MODEL_EXECUTOR.post 投递到该线程的 Handler。图标加载与数据库更新都不在主线程。
-3. **加载与绑定两阶段**：LoaderTask.run 先 loadWorkspace 从数据库加载工作区条目并 bindWorkspace 绑定，再 loadAllApps 经 LauncherApps.getActivityList 查询各用户 profile 的可启动 Activity 列表并 bindAllApps 刷新全部应用视图。后台线程加载、回调回主线程绑定，是 Launcher 的基本线程契约。
-4. **查询链**：LauncherApps 是 launcherapps 系统服务的客户端代理，getActivityList 经 IPC 到 LauncherAppsService（SystemServer 的 startOtherServices 中启动），后者以 ACTION_MAIN + CATEGORY_LAUNCHER 向 PMS 查询——对应每个应用 manifest 中 launcher 入口 Activity 的声明。
+1. **注册回调**。Launcher 通过 LauncherAppState 取得 LauncherModel 并注册界面回调。模型需要重载时才启动 LoaderTask。
+2. **加载工作区**。模型线程通过 loadWorkspace 读取数据库中的条目，结合 IconCache 准备图标，再通过 bindWorkspace 绑定页面。
+3. **加载应用列表**。loadAllApps 按用户资料调用 LauncherApps.getActivityList。系统服务向 PMS 查询 MAIN 与 LAUNCHER 匹配的入口，再通过 bindAllApps 更新列表。
 
-排查"桌面图标缺失或出现慢"时分三段：LoaderTask 没加载完、bind 回调没到主线程、PMS 查询结果本身缺失。前两者看 launcher-loader 线程栈与主线程消息队列，后者看包状态与 intent-filter。边界：以上按文章所述 AOSP Launcher3 模型（文章标称 android-14.0.0_r9，部分摘录代码新于该版本）。本地 AAOS 13 副本不含 Launcher3，类名与线程名以目标分支为准。加载-绑定两阶段与 LauncherApps 查询链是 Launcher3 的稳定架构。
-
-**Q5: [learning] [tags:系统启动] AAOS 13 启动 HOME 时，PackageManager 怎样决定是否运行 CarLauncher，进程又怎样进入 Activity？**
-
-AMS/ATMS 发出的是带用户和显示上下文的 HOME 请求，不是对 CarLauncher 类名的硬编码启动。ATMS 解析出目标组件后，才走通用 Activity 启动链。若目标进程不存在，AMS 才请求 Zygote 创建进程，之后通过 ActivityThread 创建 Activity。
-
-1. RootWindowContainer 为目标 user/display 组装 `ACTION_MAIN + CATEGORY_HOME`。次显示区在满足策略时可使用 `CATEGORY_SECONDARY_HOME`。
-2. **HOME Intent 组装**：getHomeIntent 以 mTopAction（默认 ACTION_MAIN）与 mTopData 构造 Intent，非低级工厂测试模式时追加 CATEGORY_HOME。resolveHomeActivity 在未指定 component 时经 PMS 查询候选，工厂测试指定 component 时直接 getActivityInfo。
-3. PackageManager 按目标用户解析当前启用且匹配的组件。CarLauncher Manifest 声明 HOME 候选，但只有默认 HOME、包安装/启用状态与产品配置匹配时才会被选中。
-4. ActivityStartController/ActivityStarter 准备启动任务和 ActivityRecord，并经 AMS 的进程管理路径确保应用进程存在。
-5. 目标进程不存在时，ProcessList 计算 UID/GID、存储策略和 SELinux `seInfo` 等参数，经 ZygoteProcess 请求 Zygote fork。若进程已存在则复用，HOME 请求不必然创建新进程。
-6. 子进程进入 ActivityThread 并 attach 到 system_server 后，客户端事务才创建目标 Activity。只有解析结果为 CarLauncher，控制流才会进入它的 `onCreate()`。
-
-定位“Launcher 没起来”时，先用目标用户查询实际 HOME 解析结果，再查 ActivityTaskManager 启动记录和进程状态。Manifest 声明只能证明组件有资格成为候选，不能证明 PackageManager 最终选中了它。源码锚点包括 `RootWindowContainer.java`、`ActivityTaskManagerService.java`、`ActivityStartController.java`、`ProcessList.java`、`ActivityThread.java` 和 CarLauncher 的 `AndroidManifest.xml`，均按 Android 13 checkout `abec84ef9` 核对。
+排查缺图标时，先核对用户、包状态和入口声明，再检查 MODEL_EXECUTOR 上的加载任务与主线程回调。以上是 AOSP Launcher3 的流程，车机 AppGridActivity 有独立的条目构造逻辑。
 
 **Q6: [learning] AAOS CarLauncher 如何构造应用网格条目？**
 
@@ -72,33 +57,30 @@ Android 13 参考实现根据当前用户可启动的组件和车载策略构造
 2. **媒体源服务**：单独查询实现 `MediaBrowserService` 的服务。AAOS 媒体应用通常通过媒体服务接入，不要求同时提供普通的 `CATEGORY_LAUNCHER` Activity。Launcher 可生成带有 `CAR_INTENT_ACTION_MEDIA_TEMPLATE` action 的 Intent，或调用媒体源切换逻辑。因此点击媒体条目表达的是打开媒体体验或选择媒体源，不一定是启动该包里的 Activity。
 3. **驾驶态限制**：参考实现通过 `CarPackageManager` 检查目标 Activity 是否声明为 distraction-optimized，并根据当前 UX restriction 禁用不符合驾驶态要求的条目。置灰和提示是界面反馈，平台启动校验仍是最终约束。应用不能只靠按钮置灰保证驾驶安全。
 
-**Q7: [learning] 在 AAOS 13 中，点击普通应用图标后，启动请求怎样到达目标 Activity？**
+**Q7: [learning] AAOS 13 点击普通应用图标后如何指定启动目标？**
 
-点击图标后，`CarLauncher` 构造带目标组件和当前显示屏选项的启动请求，经 `Instrumentation` 和 Binder 交给 system_server。随后由 `ActivityTaskManager` 决定 Activity 与任务如何启动或复用，目标应用进程再执行 Activity 生命周期。
+应用网格用显式组件指定目标 Activity，并在启动选项中传入当前显示 ID。ATMS 仍要检查权限、任务复用和显示策略。
 
-具体链路按以下阶段展开：
+1. AppItemViewHolder 触发 AppMetaData 的启动回调，进入 AppLauncherUtils.launchApp()。
+2. ACTION_MAIN 和 CATEGORY_LAUNCHER 表达普通应用入口，ComponentName 指定具体组件。FLAG_ACTIVITY_NEW_TASK 允许按任务规则查找或创建任务，并不保证每次新建。
+3. ActivityOptions.setLaunchDisplayId() 指定网格所在显示。省略时由系统按启动上下文和显示策略选择，不能据此保证落在当前屏。
+4. startActivity() 经 Instrumentation 和 Binder 把请求交给 ATMS。系统可能复用已有实例，因此不能仅凭没有再次调用 onCreate() 判断启动失败。
 
-1. **点击分发**：`AppItemViewHolder` 调用 `AppMetaData` 中的 launch callback，进入 `AppLauncherUtils.launchApp()`。
-2. **构造请求**：`ACTION_MAIN` 表示主入口动作，`CATEGORY_LAUNCHER` 表示 Launcher 可展示的入口类别，显式 `ComponentName` 把请求指向用户点击的 Activity。代码添加 `FLAG_ACTIVITY_NEW_TASK`，允许系统按任务匹配规则创建或复用目标任务。`ActivityOptions.setLaunchDisplayId(context.getDisplayId())` 指定 Launcher 当前所在的显示屏，避免只依赖系统默认显示屏选择。最后调用 `Context.startActivity()` 提交请求。
-3. **跨进程交接**：`Activity.startActivity()` 进入 `Instrumentation.execStartActivity()`，随后通过 Binder 调用 `IActivityTaskManager.startActivity()` 到达 system_server 中的 `ActivityTaskManagerService`。Binder 交接的是启动请求，不代表目标 Activity 已经开始运行。
-4. **系统启动裁决**：`ActivityStarter` 解析目标 Activity，并依据调用权限、目标用户、任务栈、启动模式、Intent 标志和显示屏等条件检查请求，决定创建还是复用 `ActivityRecord` 与任务。显式组件只确定请求目标，不绕过这些系统检查。
-5. **目标进程执行**：`ActivityTaskSupervisor` 复用仍存活的目标进程，或请求异步启动进程。目标进程中的 `ActivityThread` 收到启动事务后创建并绑定 Activity，继续执行生命周期回调。
+**Q8: [learning] AAOS 13 的 CarLauncher 何时创建地图 TaskView？**
 
-掘金对照文章展示的是 Android 14 `Launcher3` 的 `ItemClickHandler`、`startActivitySafely()` 等调用。“Launcher 准备请求、system_server 负责启动裁决”的边界也适用于 AAOS。但 AAOS 13 的点击入口是 `AppItemViewHolder` 与 `AppLauncherUtils`，并设置当前显示屏，不能把 Launcher3 的类名或启动参数直接套到车机代码上。
+桌面可见只说明 HOME 已启动。CarLauncher 在符合布局和用户条件时才调用 setUpTaskView()，容器就绪也不代表地图首帧已显示。
 
-**Q8: [learning] CarLauncher 已显示时，怎样判断地图卡片是否也已启动？**
+1. 多窗口或画中画模式使用精简布局，跳过地图面板。
+2. 常规布局下，无界面系统用户跳过地图初始化。其他用户还需在布局中找到 maps_card 容器。
+3. 宿主构造地图 Intent，由 TaskViewManager 创建受控 TaskView。onTaskViewCreated 将它加入容器，onTaskViewReady 通知宿主就绪。
 
-HOME 与嵌入地图是两次任务启动。ATMS 先在目标用户和显示上解析并启动 HOME，CarLauncher 就绪后才可能创建独立的地图 TaskView 任务。
+是否真正出图还需核对地图任务、图层与首帧。依据为 AAOS 13 CarLauncher.onCreate() 和 setUpTaskView()。
 
-1. 先确认该用户和显示上的 HOME 解析结果以及实际运行的 Activity。HOME 声明只表明应用是候选。
-2. HOME 已运行但地图区域空白时，继续检查嵌入任务是否已创建，以及宿主、用户解锁和依赖包状态。
+**Q9: [learning] 地图 TaskView 空白时怎样按任务状态排查？**
 
-**Q9: [learning] TaskView 地图返回后空白、启动失败或触摸异常时，怎样区分故障环节？**
+先确认当前布局应当显示地图，再区分任务未创建、任务已退出和任务仍在运行。三种情况需要不同证据。
 
-在 AAOS 参考实现中，CarLauncher 用 TaskView 嵌入地图 Activity，并通过 HomeCardModule 装配上下卡片。地图仍在自己的任务和进程中运行，焦点、崩溃与恢复由 TaskView、任务组织器和宿主策略共同决定。排查时先确认嵌入任务是否存在，再分辨任务生命周期、用户状态、输入路由和宿主窗口问题。白屏并不能单独证明地图渲染失败。排查以目标分支的 CarLauncher 和 WindowManager Shell 实现为准。
-
-1. **任务不存在：**检查受控 TaskView 的初始化、启动结果和重试边界，再用目标版本支持的 `dumpsys activity` 核对 task。任务启动失败时先查宿主入口和依赖包。autoRestartOnCrash 为 false 时，该选项不会触发立即重启。宿主仍可根据可见性、解锁、显示和依赖包状态安排恢复。
-2. **任务曾存在后消失：**对齐 Home 返回、Recents 修剪和 TaskView 释放事件。`MOVE_TASK_WITH_HOME` 控制 Home 与任务的排列，不保证嵌入任务一直存活。
-3. **用户尚未解锁：**多用户设备需确认目标用户、任务信息和解锁状态。task info 暂不可用时等待回调。headless system user 的限制应与前台驾驶员用户分开确认。
-4. **任务存在但无法触摸：**用 `dumpsys input` 检查输入窗口、捕获区域与宿主焦点。局部遮罩变化后，还要检查窗口是否收到更新通知。
-5. **界面销毁后异常：**核对 TaskView 初始化期间注册的 transition、监听器与其他资源是否在对应释放路径注销。
+1. **任务未创建**。用 `dumpsys activity activities` 查目标用户和显示上的地图任务。核对用户解锁、地图 Intent 解析、依赖包可用性和容器初始化回调。
+2. **任务已退出**。对齐应用崩溃、返回 HOME 和宿主释放 TaskView 的时间。AAOS 13 的 CarLauncher.setUpTaskView() 将 autoRestartOnCrash 设为 false，不能期待该选项自动重启地图。
+3. **任务存在但无画面**。核对宿主与嵌入任务边界，再查 SurfaceFlinger 图层是否收到缓冲区、是否可见或被遮挡。任务记录本身无法证明画面已经呈现。
+4. **有画面但不能操作**。用 `dumpsys input` 核对目标显示上的输入窗口、触摸区域和遮罩，按键问题另查窗口焦点。

@@ -1,22 +1,27 @@
 # Zygote 与进程启动
 
-> Zygote 创建、预加载、进程派生、USAP 与特殊进程。 各题的平台版本与证据范围以题内说明为准 boot image 产物格式与编译管线见 [DEX与产物](../../01-系统架构/05-ART/02-DEX.md)。
+> Zygote 创建、预加载、进程派生、USAP 与特殊进程。 各题的平台版本与证据范围以题内说明为准。boot image 产物格式与编译管线见 [DEX与产物](../../01-系统架构/05-ART/02-DEX.md)。
 
-**Q1: [learning] [tags:系统启动] Zygote 在 Android 进程模型里扮演什么角色？为什么应用进程要用 fork 而不是各自独立启动？**
+**Q1: [learning] Android 进程与线程有什么区别，同一应用为什么会使用多个进程？**
 
-Zygote 是带有 ART 运行时和公共预加载内容的模板进程。它通过 fork 派生 `system_server` 与应用进程，使后代复用初始化状态并以写时复制共享尚未修改的物理页。
+进程拥有独立的虚拟地址空间和进程级资源；线程是进程内的执行流，共享进程地址空间和大部分进程资源，但有各自的栈、寄存器状态和调度状态。应用组件默认运行在应用主进程，也可通过 `android:process` 等配置运行在其他进程。
 
-init 第二阶段解析 `.rc` 后启动 Zygote。Zygote 完成预加载后由主实例直接 fork `system_server`，再进入 socket 循环等待普通进程创建请求。子进程随后 specialize，设置目标 UID/GID、SELinux 域和 seccomp 等安全身份，然后进入 `ActivityThread.main()`。
+1. **隔离：**进程边界可隔离崩溃、权限和部分资源回收影响，但不意味着进程一定独立于应用生命周期或拥有更高优先级。
+2. **状态：**静态字段、单例和普通对象缓存只存在于各自进程，不能跨进程共享；通信需要 IPC 或其他跨进程数据机制。
+3. **成本：**每个进程都要维护地址空间、运行时和线程等状态，通常增加内存与启动成本。多进程本身不会把主线程工作自动变成后台任务。
+4. **命名：**以冒号开头的 `android:process` 值表示应用私有进程名，系统会把它与应用包名组合。进程名不能用于推断线程数、调度优先级或隔离强度。
 
-相对于每个进程独立启动，fork 有三项主要收益：
+只有在隔离边界、组件部署或系统约束确有需要时才采用多进程，并为跨进程状态、生命周期和错误恢复设计明确协议。
 
-1. **省时间**：不必每进程重新初始化 ART、加载几千个预加载类。
-2. **省内存**：预加载页与未写脏页被所有应用进程共享。
-3. **同一起点**：所有进程从一致的运行环境出发。
+**Q2: [learning] [tags:系统启动] Zygote 在 Android 进程模型里扮演什么角色？**
 
-COW 不等于零成本，后续写入和应用初始化会逐步产生私有页。主 Zygote 在初始化期间调用 `forkSystemServer()` 创建 `system_server`。普通应用由 `system_server` 经 Zygote 请求创建。
+Zygote 是已初始化 Android 运行时 ART（Android Runtime）的模板进程。通过派生子进程，系统可以复用运行时和预加载内容。
 
-**Q2: [learning] [tags:系统启动] Zygote 是怎么被拉起的？启动后依次做什么？**
+1. **主 Zygote**。启动期间直接派生 system_server，随后处理普通应用进程创建请求。
+2. **应用子进程**。继承初始化状态，再设置用户身份、安全域等进程专属信息并进入应用入口。
+3. **成本**。写时复制允许共享未修改的内存页，子进程写入和业务初始化仍会产生私有内存。
+
+**Q3: [learning] [tags:系统启动] Zygote 是如何被拉起的？**
 
 Zygote 由 init 按服务配置启动，随后在自身启动流程中预加载运行环境、创建 `system_server` 并开始接收应用进程请求。Android 17 的主线如下：
 
@@ -29,7 +34,7 @@ Zygote 由 init 按服务配置启动，随后在自身启动流程中预加载�
 
 `system_server` 是主 Zygote 启动流程直接 fork 的子进程，不是 init 通过应用请求 socket 创建的服务。init 监督 Zygote 服务。system_server 的崩溃恢复由 Zygote 与 init 的上层恢复链处理。
 
-**Q3: [learning] [tags:系统启动] app_process 的 Native 入口怎样把 Zygote 带进 Java 层？AndroidRuntime::start 做哪三件事？**
+**Q4: [learning] [tags:系统启动] app_process 的 Native 入口怎样把 Zygote 带进 Java 层？**
 
 zygote 服务的可执行文件是 app_process64，它的 main 在 app_main.cpp 中创建 AppRuntime（AndroidRuntime 的子类），识别 --zygote 参数后调用 runtime.start("com.android.internal.os.ZygoteInit", ...)。AndroidRuntime::start 完成启动虚拟机、注册 JNI、经 JNI 反射调用 ZygoteInit.main 三步，进程由此从 Native 层进入 Java 层。
 
@@ -40,7 +45,29 @@ zygote 服务的可执行文件是 app_process64，它的 main 在 app_main.cpp 
 
 ZygoteInit.main 的 preload、forkSystemServer 和 runSelectLoop 都在这条入口链上。Android 也可通过其他 app_process 路径启动运行时，不能断言所有 Java 进程都由 Zygote 派生。以上按 AAOS 13 app_main.cpp 与 AndroidRuntime.cpp 核对。
 
-**Q4: [learning] [tags:系统启动] Zygote preload 用开机成本换取什么？删减预加载清单或使用 lazy preload 分别要注意什么？**
+**Q5: [learning] [tags:系统启动] 主 Zygote 和次 Zygote 怎么分工？**
+
+双架构设备依据应用二进制接口 ABI（Application Binary Interface）选择 Zygote 实例。实例数量和主次顺序取决于产品配置。
+
+1. **主实例**。由启动脚本传入 --start-system-server，负责创建 system_server，并处理自身支持架构的应用请求。
+2. **次实例**。服务另一种架构，不再创建 system_server。是否延迟预加载取决于启动参数。
+3. **验证**。对照 ro.zygote、实际启动脚本和目标进程架构。双实例配置下，system_server 的启动路径还可能等待次实例就绪。
+
+**Q6: [learning] 怎样判断 Zygote 的 ART 启动镜像是否被子进程共享？**
+
+结合映射类型、共享页与私有脏页判断。单个进程的常驻集大小包含共享页，直接相加会高估物理占用。
+
+1. 区分预初始化对象镜像 .art、可能包含预编译代码的 .oat 和保存验证信息的 .vdex，各区域的映射方式可能不同。
+2. 对照父子进程的 smaps，按相同映射比较 PSS 和 Private_Dirty。写时复制可能使共享页转为私有页。
+3. 控制设备页大小、应用负载和启动阶段再比较。私有页增长是写入或初始化的线索，需要结合映射来源确认。
+
+**Q7: [learning] 设备如何选择 boot image 的位置？**
+
+优先用 APEX 数据目录中经 odsign 验证的镜像：`odsign.verification.success=true` 且 `/data/misc/apexdata/com.android.art/dalvik-cache` 下镜像完整时使用。否则回退 `boot_minimal.art` 或 `/system/framework/<isa>/boot.art`，且 odsign 未验证时以 `deny_art_apex_data_files` 拒用 APEX 数据文件。
+
+机制：ART 模块更新或 BCP 构成变化会让现镜像失效，odrefresh 校验当前镜像的组件校验和与依赖（含 dirty-image-objects），不满足就重建。boot image 编译过滤器用 speed-profile（Android 12 起官方配置）。结果：ART 模块更新后的首次开机可能明显变慢，要区分“镜像回退到最小镜像”与“odrefresh 重建进行中”两种慢。
+
+**Q8: [learning] [tags:系统启动] Zygote preload 用开机成本换取什么？**
 
 预加载把一部分应用启动工作转移到 Zygote 启动阶段，并让 fork 后代通过 COW 共享相应内存。调优时要同时衡量开机成本、共享内存收益和首启延迟。
 
@@ -51,138 +78,7 @@ ZygoteInit.main 的 preload、forkSystemServer 和 runSelectLoop 都在这条入
 5. **lazy preload 的边界**：`--enable-lazy-preload` 跳过启动时的 preload，但首次收到 preload 请求时，`ZygoteInit.lazyPreload()` 仍执行同一套完整预加载。因此它改变支付时间，不是增量拆分。AAOS 13 材料中的主 64 位 Zygote 不传该参数，32 位 secondary Zygote 传入。验证时分别记录 primary 的 ZygotePreload、secondary 的 ZygoteInitTiming_lazy，以及首个 32 位进程请求前后的延迟。
 6. **应用专属类**：业务应用自己的类通常不属于系统 Zygote 的通用预加载集合，不应通过扩展系统预加载解决单个应用的启动问题。
 
-**Q5: [learning] [tags:系统启动] Zygote 的 fork 模型有哪些硬约束？“zygote 本体没有 Binder”是怎么来的？**
-
-Zygote fork 会复制地址空间和线程状态，因此 Android 必须在 fork 前控制线程创建，并在 fork 周围暂停运行时活动。preload 期间不能随意创建线程，GC 线程会在 preFork 阶段暂停，Binder 线程池则延迟到 fork 后的子进程初始化。`nativeZygoteInit` 只在子进程路径调用。若 Zygote 本体在不受控时启动线程或 Binder 工作，后代可能继承不一致的线程状态。
-
-配套手法：
-
-1. **fd 继承传递**：init 预建监听 socket，fork 后子进程继承 fd。环境变量 `ANDROID_SOCKET_<name>` 传递 fd 编号。无亲缘关系的进程之间传递 fd 则需使用 SCM_RIGHTS。
-2. **Runnable 退栈**：fork 后子进程暂时保留 Zygote 的调用栈。Android 将目标 main 包装为 Runnable，并沿调用链逐层 return，退回 fork 分支后才执行目标入口，避免业务入口长期保留孵化调用栈。
-3. **请求方身份校验**：应用创建请求依据 socket 对端凭据（SO_PEERCRED）校验调用方，不能只相信请求内容自报的身份。具体权限仍由本地 socket 的访问控制与 Zygote 侧校验共同决定。
-
-边界：“模板进程 + N 个派生进程”的架构才适合 fork 模型，差异大的负载（独立工具进程）fork 反而拖累（继承整个 VM）。Android 13 批注还勘误了一处上游过时注释：现行代码用普通 return 退栈，不是历史上的抛异常方式。
-
-**Q6: [learning] [tags:系统启动] USAP 池与“厂商预启动”是什么关系？为什么 trace 里没看到 fork 不能证明系统预启动了应用？**
-
-USAP（Unspecialized App Process）池会预先 fork 尚未绑定应用身份的进程。满足启动策略的请求可以复用池成员，再通过 `specializeAppProcess` 设置 UID/GID、SELinux 标签与数据目录。厂商的“预测启动”则是策略名称，不能仅凭该名称推断实际创建了应用进程。
-
-按 AAOS 13 源码，`ZygoteProcess.shouldAttemptUsapLaunch()` 需要同时满足以下条件：
-
-1. 设备支持 USAP 池。
-2. 当前配置启用了 USAP 池。该分支默认值为 false。
-3. 调用策略选择 USAP 路径。
-4. 当前命令类型受 USAP 支持。
-
-该分支只为符合策略的延迟敏感、非 system process 请求尝试 USAP。需要 wrapper 进程、child Zygote 或预加载包的命令会退回普通 Zygote 路径，child Zygote 本身不支持 USAP。
-
-trace 中没有看到 fork 不能单独证明应用被厂商预启动，至少要排查以下来源：
-
-1. 目标进程在观察窗口前已经存在，例如 cached 进程。
-2. 请求复用了已预 fork 的 USAP，当前窗口只观察到 specialize。
-3. 进程来自 App Zygote。
-4. trace 时间窗没有覆盖创建阶段。
-
-核对 PID 创建时间、父进程、`bindApplication`、USAP 状态和 `Zygote:FillUsapPool` 事件。`dalvik.vm.usap_pool_enabled` 与 `runtime_native` DeviceConfig 可用于区分代码支持与设备当前配置，但单个属性不能证明某次请求实际命中 USAP。
-
-厂商预测策略可能触发 ART 编译或 profile 维护、文件页预取、保留 cached 进程、填充 USAP 池、创建私有预热进程，或短时调整调度与 I/O 优先级。要确认策略来源需查产品文档、日志或调用链。trace 用来证明实际动作和耗时效果。对照命中与未命中组时还要固定网络、温度、编译状态和页缓存条件，不能以“点击后很快”推断系统提前创建了目标进程。
-
-**Q7: [learning] [tags:系统启动] 主 Zygote 和次 Zygote 怎么分工？preload 与 USAP 池各有什么坑？**
-
-双 ABI 设备通常由 64 位主 Zygote 服务 64 位应用并创建 `system_server`，32 位次 Zygote 服务 32 位应用。具体实例由设备 ABI 列表和 zygote rc 配置决定，不能仅凭“Android 有主次 Zygote”推断每台设备都运行两个实例。
-
-1. **进程职责**：`--start-system-server` 由主 Zygote 使用。次 Zygote 不创建 `system_server`。次 Zygote 是否采用 `--enable-lazy-preload` 由启动配置决定。
-2. **就绪关系**：框架启动时可等待配置要求的次 Zygote 就绪。这是启动依赖关系，不代表两个 Zygote 互为看门狗。
-3. **预加载取舍**：扩大预加载集合会增加 Zygote 启动工作，但可让子进程共享更多类。删减会缩短部分启动工作，却可能增加应用首次加载成本。
-4. **USAP 取舍**：USAP 预先 fork 待命进程，取用时再 specialize。若启动请求不受支持或池不可用，会回退到普通 Zygote 路径。调试器附加等场景也可能走普通 fork。
-5. **注入兼容性**：USAP 改变了 fork 时机，依赖特定 fork 钩子的注入框架可能受影响。Magisk/Zygisk/Riru 等社区案例应按框架版本和设备实现核查，不能概括为必然不兼容。
-
-排查应用创建路径时，先确认设备是否实际运行双 Zygote、USAP 是否配置启用，以及请求是否处于调试或其他回退场景。
-
-**Q8: [learning] [tags:系统启动] USAP 为什么默认关闭？开启前要确认什么？开了以后还能用 PostFork trace 诊断吗？**
-
-USAP 默认关闭是为了让设备显式评估进程创建收益、资源占用和路径兼容性后再启用。启用前要核实属性优先级、池配置、请求覆盖范围和目标 Zygote 类型。开启后仍可用 PostFork trace 分析 specialize 与类加载耗时。
-
-1. **默认值来源**：AAOS 13 源码中的 `ZygoteConfig.USAP_POOL_ENABLED_DEFAULT` 为 false。实际开关依次读取 `persist.device_config.runtime_native.usap_pool_enabled`、`dalvik.vm.usap_pool_enabled`，再回退到内置默认值。具体优先级应以目标分支为准。
-2. **启用前检查**：进程创建密集的场景才可能从预 fork 获益。还要核对池大小等参数和目标 Zygote 是否支持。该分支 child Zygote 的 `mUsapPoolSupported` 为 false。
-3. **PostFork 诊断**：USAP 被取用后仍会执行 PostFork 相关处理、specialize 和后续类加载，因此 trace 可继续观察这些阶段。应先确认 trace 标记的进程创建来源，避免把填池 fork 与请求命中的 specialize 混为一谈。
-4. **收益判断**：USAP 预先支付的是空壳 fork 成本。如果 PostFork 之后的 specialize 或类加载占主要耗时，开启 USAP 对该部分帮助有限。这是由它提前 fork、但仍需 specialize 的机制推导出的判断，需用目标设备数据验证。
-
-**Q9: [learning] [tags:系统启动] fork 派生模型的内核成本省在哪？16 KB 页会改变 COW 的什么？**
-
-fork 后可写私有映射通过 COW（写时复制）共享尚未修改的物理页，写入时再按内核实现处理缺页和复制。fork 还需复制进程和内存管理结构，映射类型、页状态和后续写入都会影响实际成本。
-
-16 KB 页改变了普通基页的粒度：一次触及少量字节也可能使更大的页面变为私有页。缺页次数和内存开销还受访问分布、页复用和映射类型影响，不能只凭页大小推断。应在目标设备比较共享页、PSS 和 Private_Dirty，并注明页大小与工作负载。
-
-**Q10: [learning] [tags:系统启动] App Zygote（ZygotePreload）适合什么场景？它和系统 Zygote 的预加载边界怎么分？**
-
-App Zygote 是应用自己的“应用级 zygote”：API 29 起，manifest 配 `useAppZygote="true"` 并用 `android:zygotePreloadName` 指定实现 ZygotePreload 的类，先孵化一个持有应用公共状态的进程，再由它 fork 出实际服务进程（如 isolated 进程、WebView 渲染进程）。
-
-分界原则：平台维护的通用内容可评估放入系统 Zygote；应用专属且被多个隔离子进程复用的内容可评估放入 App Zygote；单进程独享内容留在进程自己的启动路径。fork 后的共享依赖 COW，是否值得预加载需要衡量初始化成本、共享收益和私有页增长。WebView 还有独立的预加载与进程创建路径。
-
-**Q11: [learning] [tags:系统启动] ZygoteServer 怎样把 init 代建的 socket 变成 Java 层的服务端 Socket？**
-
-init 在 fork 前按 rc 的 socket 声明创建 Unix 域 socket，并经环境变量 ANDROID_SOCKET_<名字> 传递 fd 编号。ZygoteServer 构造函数不自己建 socket，而是经 Zygote.createManagedSocketFromInitSocket 读该环境变量、还原 fd 并包装成 LocalServerSocket，Java 层由此获得接收 AMS 进程创建请求的服务端入口。
-
-1. **名称拼接**：ANDROID_SOCKET_ 前缀加 socket 名——主 Zygote 为 zygote，次 Zygote 为 zygote_secondary，USAP 池 socket 同理（usap_pool_primary 等），与 init 侧声明一一对应。
-2. **fd 还原**：System.getenv 取字符串形式的 fd 编号，Integer.parseInt 转换后写入 FileDescriptor，再 new LocalServerSocket(fd) 包装成服务端 socket。socket 实体由 init 创建，Java 侧只是"认领"，权限与生命周期因此归 init 控制。
-3. **主次与子类差异**：ZygoteServer(isPrimaryZygote) 按参数选主或次 socket 名，并读取 USAP 池策略属性。无参构造供 AppZygoteServer、WebViewZygoteServer 等子类使用，不认领 init socket，也不启用 USAP 池。
-4. **为什么由 init 代建**：socket 的权限（如 660 root system）由 rc 声明，SELinux 域转换发生在 exec 时刻。init 在自己的域里建好入口再传 fd，避免各服务在自身域里重复创建同一入口。fd 经 fork 继承，环境变量只传编号。
-
-排查"AMS 连不上 zygote"时按三层查：init 是否按 rc 建了 socket、环境变量与 fd 是否继承完整、ZygoteServer 是否包装成功。socket 存在但连接被拒，多是服务尚未进入监听循环。以上按 AAOS 13 Zygote.java 与 ZygoteServer.java 核对，文章（android-14.0.0_r9）机制一致。
-
-**Q12: [learning] [tags:系统启动] runSelectLoop 怎样用 poll 管理连接？应用进程为什么能从循环中"返回"？**
-
-runSelectLoop 是 Zygote 的常驻形态：把监听 socket 与已建立会话连接的 fd 放进同一个 poll 数组，Os.poll 阻塞等待事件。下标 0 固定是监听 socket，POLLIN 到来即 accept 新连接。其余下标到来表示该连接上有请求数据，调 processCommand 解析并 fork。fork 出的应用子进程把 Runnable 从 processCommand 逐层返回出循环，去执行目标 main——"死循环"只对父 Zygote 成立。
-
-1. **两级 fd 管理**：socketFDs[0] 是 mZygoteSocket 的 fd。peers[0] 以 null 占位。accept 新连接后把 ZygoteConnection 加入 peers、其 fd 加入 socketFDs，此后该连接的请求在对应下标处理。AAOS 13 的 poll 数组还容纳 USAP 池事件 fd 与管道 fd，文章摘录省略了这部分。
-2. **事件分流**：Os.poll 返回后从高位下标向低位遍历 revents，按三类情况分流：
-
-    1. 下标 0 → acceptCommandPeer 接受新连接。
-    2. 会话下标 → processCommand 读参数并 forkAndSpecialize。
-    3. 对端已关闭的连接 → 从 peers 与 socketFDs 移除。
-3. **子进程出循环**：fork 后 pid==0 分支里 processCommand 返回 handleChildProc 的 Runnable，runSelectLoop 把它直接返回给 ZygoteInit.main，main 执行 r.run() 进入 ActivityThread.main。父进程 pid>0 走 handleParentProc 回传 PID 后继续循环。文章把 pid==0 分支误写为调用 handleParentProc，按源码应为 handleChildProc。
-4. **为什么不用线程池**：fork 要求单线程环境——多线程地址空间被复制后子进程只剩调用线程，锁状态不一致。因此 Zygote 用主线程 poll 循环串行处理请求，把并发交给 fork 出的子进程。
-
-这解释两个现象：zygote 的 CPU 占用通常接近零（阻塞在 poll），以及应用进程的调用栈里不含 runSelectLoop（早已返回出栈）。以上按 AAOS 13 ZygoteServer.java 与 ZygoteConnection.java 核对。
-
-**Q13: [learning] [tags:系统启动] 普通应用进程是怎么诞生的？它和 system_server 的诞生路径差在哪？**
-
-普通应用冷启动路径：
-
-1. 桌面点击，经 Binder 请求 `system_server` 的组件管理服务（ATMS/AMS）。
-2. `ProcessList` 收集 UID/GID、targetSdk、SELinux seInfo、ABI、数据目录、入口类 `android.app.ActivityThread` 等参数。
-3. `Process.start()` → `ZygoteProcess.startViaZygote()` 把参数编码成 Zygote 命令写入 LocalSocket。
-4. Zygote 侧 `runSelectLoop()` 收到连接，`ZygoteConnection.processCommand()` 读取 peer credentials、校验参数。
-5. fork 出子进程并 specialize（降权到应用 UID/GID、SELinux 域、seccomp）。
-6. 子进程进入 `ActivityThread.main()`：`Looper.prepareMainLooper()` 后 `attach(false, ...)` 经 Binder 回连 `system_server` 完成 `bindApplication`。
-7. 父进程把 PID 返回调用方。
-
-与 system_server 的差别：system_server 由主 Zygote 在启动流程里用 `forkSystemServer()` 直接创建，不经应用启动请求。USAP（Unspecialized App Process）池提前 fork 尚未绑定应用身份的进程，取用时才 specialize；不满足条件时回退普通 Zygote 路径。
-
-排查边界：拿到 PID 只说明 Zygote/USAP 侧创建完成，`bindApplication`、组件生命周期、首帧都是后面的事——发起进程启动、返回 PID、attach 完成三个时间点要分开取证。
-
-**Q14: [learning] [tags:系统启动] webview_zygote 是什么？应用声明 isolatedProcess 的服务跑在什么进程里？**
-
-webview_zygote 是供 WebView 渲染进程使用的专用 Zygote。应用声明 `android:isolatedProcess="true"` 的服务则使用隔离 UID 和对应 SELinux 域。二者都涉及隔离进程，但普通 isolated service 不因此变成 WebView renderer，也不必由 webview_zygote 孵化。
-
-1. **webview_zygote**：它按目标 ABI 预载 WebView provider 代码并孵化 renderer 进程。provider 更换时系统会按其更新流程重建相应孵化器。`ps -A | grep zygote` 可检查相关进程，`dumpsys webviewupdate` 可查看 provider 与 zygote 状态。
-2. **isolatedProcess**：`android:isolatedProcess="true"` 请求系统把 Service 放入隔离 UID 和相应 SELinux 域，限制其权限与资源访问。省略或设为 false 时，服务不会因该属性获得隔离进程。是否仍因其他组件规则分进程需另行判断。WebView renderer 也受隔离策略约束，但启动用途不同。
-3. **进程孵化器选择**：主/次 Zygote 由 `ro.zygote` 与设备 ABI 配置决定。应用可用 `android:useAppZygote="true"` 请求应用专属 Zygote，该属性省略时不请求此路径。不能仅凭 `isolatedProcess="true"` 推断服务来自 webview_zygote。
-
-**Q15: [learning] Boot Image 的 .art/.oat/.vdex 各存什么？进程间怎么共享、怎么判断共享是否被打破？**
-
-`.art` 保存预初始化的堆对象镜像，`.oat` 可包含 AOT 编译的原生码，`.vdex` 保存验证相关信息，也可能包含 DEX 数据。各产物的布局与映射方式随版本和构建配置变化，不能假定所有区域都采用同一种映射方式。
-
-前提：boot image 在开机时由 zygote 映射一次，把 BCP 类的编译与初始化成果摊给所有进程。机制：共享部分计入各进程 RSS 但不重复占物理内存，被写的页转入 Private_Dirty。压缩镜像映射后表现为匿名内存。结果：读 smaps 判断健康度——boot image 区域 RSS 高、Private_Dirty 低是常态，Private_Dirty 异常增大说明有进程在写共享镜像。
-
-**Q16: [learning] 设备如何选择 boot image 的位置？odrefresh 什么时候触发重建？**
-
-优先用 APEX 数据目录中经 odsign 验证的镜像：`odsign.verification.success=true` 且 `/data/misc/apexdata/com.android.art/dalvik-cache` 下镜像完整时使用。否则回退 `boot_minimal.art` 或 `/system/framework/<isa>/boot.art`，且 odsign 未验证时以 `deny_art_apex_data_files` 拒用 APEX 数据文件。
-
-机制：ART 模块更新或 BCP 构成变化会让现镜像失效，odrefresh 校验当前镜像的组件校验和与依赖（含 dirty-image-objects），不满足就重建。boot image 编译过滤器用 speed-profile（Android 12 起官方配置）。结果：ART 模块更新后的首次开机可能明显变慢，要区分“镜像回退到最小镜像”与“odrefresh 重建进行中”两种慢。
-
-**Q17: [learning] Zygote 预加载碰了图形栈的哪些部分？nativePreloadAppProcessHALs 预加载的是缓冲区分配器吗？**
+**Q9: [learning] Zygote 的 preloadAppProcessHALs 会预加载缓冲区分配器吗？**
 
 不是。Android 17 的 `ZygoteInit.preload()` 中有两类相关预热：
 
@@ -193,13 +89,13 @@ mapper 负责 buffer 元数据查询、导入和映射，allocator 才负责创�
 
 这种预热发生在 fork 前，使子进程可继承已加载的映射代码和部分初始化状态。它不创建应用所需的具体图形 buffer，也不执行 allocator 的分配请求。因此，首个 buffer 分配慢仍要分别检查 allocator、buffer usage 和驱动路径，不能只凭 mapper 已预热就认定分配器也已就绪。
 
-**Q18: [learning] Android 17 的 mapper 预加载为什么跳过 Gralloc 2/3？什么情况下直接 FATAL？**
+**Q10: [learning] Android 17 的 mapper 预加载为什么跳过 Gralloc 2/3？**
 
 Android 17 的 `GraphicBufferMapper::preloadHal()` 按 `requireMapper4()` 裁剪：当设备 API level ≥ 36 且 `require_gralloc4_or_newer` 平台 flag 生效时，跳过 Gralloc 2/3，只预热 Gralloc 4/5。随后 mapper 选择也不再回退到 Gralloc 2/3。若 4/5 都不可用，构造 mapper 时会以 `LOG_ALWAYS_FATAL` 终止进程。
 
 API level 和 flag 共同限定兼容性门槛，避免新设备继续依赖旧 mapper 接口。若必需 mapper 缺失，故障发生在请求构造 mapper 的进程中。是否表现为开机故障取决于哪个系统进程最先触发它，不能笼统说一定发生在开机阶段或与 app 无关。
 
-**Q19: [learning] maybePreloadGraphicsDriver 把图形驱动预热到什么程度？ro.zygote.disable_gl_preload 关掉的是什么？**
+**Q11: [learning] maybePreloadGraphicsDriver 把图形驱动预热到什么程度？**
 
 Android 17 的 `zygote_preload_graphics()` 按 HWUI 后端做轻量调用：
 
@@ -210,25 +106,85 @@ Android 17 的 `zygote_preload_graphics()` 按 HWUI 后端做轻量调用：
 
 `ro.zygote.disable_gl_preload` 为 `true` 时跳过这步图形驱动预热。省略时默认 `false`，即执行预热。该属性只控制图形驱动预热，不关闭 `nativePreloadAppProcessHALs()` 的 mapper HAL 预热。Zygote 预热因此只让一部分驱动加载成本可由 fork 子进程共享，应用上下文、设备对象、shader 和窗口 swapchain 等初始化仍属于应用/窗口阶段。
 
-**Q20: [learning] 首帧开销里哪些是 Zygote 预加载帮不上的？HardwareRenderer.preload() 能提前什么？**
+**Q12: [learning] 哪些首帧工作无法由 Zygote 预加载完成？**
 
-Zygote 无法创建依赖具体应用窗口和上下文的 buffer、BufferQueue/BLAST 队列及 SurfaceFlinger 合成状态，也无法替应用完成 shader 编译。Android 17 的 `HardwareRenderer.preload()` 在应用进程中提前执行以下工作：
+依赖应用进程、窗口或本次画面内容的工作，仍须在派生子进程后完成。
 
-1. 启动 RenderThread。
-2. 按当前 HWUI 后端预热 EGL 或 Vulkan context。
-3. 初始化 HardwareBitmapUploader。
+1. **应用进程**。Android 17 的 HardwareRenderer.preload 可提前启动 RenderThread、预热渲染上下文和初始化位图上传组件。
+2. **窗口创建**。窗口尺寸和显示目标确定后，才能准备具体的缓冲区、队列和交换链。
+3. **实际绘制**。首次使用的着色器、图层提交和 SurfaceFlinger 合成仍可能占用首帧时间，需要分别查看应用和系统侧记录。
 
-它把线程和渲染上下文的部分冷启动成本提前到 Activity 可见之前，但不建立具体窗口的 swapchain 或完成整帧绘制。
+**Q13: [learning] [tags:系统启动] Zygote 为什么要限制 fork 前的线程和文件描述符？**
 
-`HardwareRenderer.preload()` 是进程内的提前预热，和 Zygote 的跨进程共享预热作用不同。它可以减少首次创建 RenderThread/context 的临界路径工作，但不能代替具体窗口创建、buffer 分配、shader 首次编译或 SurfaceFlinger 合成。
+fork 后子进程只保留发起调用的线程，但会继承地址空间里的锁状态和打开的文件描述符。未经处理的共享状态可能使子进程死锁或持有不应保留的资源。
 
-**Q21: [learning] Android 进程与线程有什么区别，同一应用为什么会使用多个进程？**
+1. **线程**。预加载阶段限制线程创建，在 fork 前协调运行时线程暂停，完成后分别恢复父子进程所需的运行时状态。
+2. **Binder**。子进程初始化时再启动 Binder 线程池，避免在模板进程中提前建立线程和锁依赖。
+3. **描述符**。子进程按用途关闭或调整继承的描述符，例如普通应用不需要保留 Zygote 的服务端监听入口。
 
-进程拥有独立的虚拟地址空间和进程级资源；线程是进程内的执行流，共享进程地址空间和大部分进程资源，但有各自的栈、寄存器状态和调度状态。应用组件默认运行在应用主进程，也可通过 `android:process` 等配置运行在其他进程。
+**Q14: [learning] [tags:系统启动] fork 派生模型的内核成本省在哪？**
 
-1. **隔离：**进程边界可隔离崩溃、权限和部分资源回收影响，但不意味着进程一定独立于应用生命周期或拥有更高优先级。
-2. **状态：**静态字段、单例和普通对象缓存只存在于各自进程，不能跨进程共享；通信需要 IPC 或其他跨进程数据机制。
-3. **成本：**每个进程都要维护地址空间、运行时和线程等状态，通常增加内存与启动成本。多进程本身不会把主线程工作自动变成后台任务。
-4. **命名：**以冒号开头的 `android:process` 值表示应用私有进程名，系统会把它与应用包名组合。进程名不能用于推断线程数、调度优先级或隔离强度。
+fork 后可写私有映射通过 COW（写时复制）共享尚未修改的物理页，写入时再按内核实现处理缺页和复制。fork 还需复制进程和内存管理结构，映射类型、页状态和后续写入都会影响实际成本。
 
-只有在隔离边界、组件部署或系统约束确有需要时才采用多进程，并为跨进程状态、生命周期和错误恢复设计明确协议。
+16 KB 页改变了普通基页的粒度：一次触及少量字节也可能使更大的页面变为私有页。缺页次数和内存开销还受访问分布、页复用和映射类型影响，不能只凭页大小推断。应在目标设备比较共享页、PSS 和 Private_Dirty，并注明页大小与工作负载。
+
+**Q15: [learning] [tags:系统启动] ZygoteServer 怎样把 init 代建的 socket 变成 Java 层的服务端 Socket？**
+
+init 在 fork 前按 rc 的 socket 声明创建 Unix 域 socket，并经环境变量 ANDROID_SOCKET_<名字> 传递 fd 编号。ZygoteServer 构造函数不自己建 socket，而是经 Zygote.createManagedSocketFromInitSocket 读该环境变量、还原 fd 并包装成 LocalServerSocket，Java 层由此获得接收 AMS 进程创建请求的服务端入口。
+
+1. **名称拼接**：ANDROID_SOCKET_ 前缀加 socket 名——主 Zygote 为 zygote，次 Zygote 为 zygote_secondary，USAP 池 socket 同理（usap_pool_primary 等），与 init 侧声明一一对应。
+2. **fd 还原**：System.getenv 取字符串形式的 fd 编号，Integer.parseInt 转换后写入 FileDescriptor，再 new LocalServerSocket(fd) 包装成服务端 socket。socket 实体由 init 创建，Java 侧只是"认领"，权限与生命周期因此归 init 控制。
+3. **主次与子类差异**：ZygoteServer(isPrimaryZygote) 按参数选主或次 socket 名，并读取 USAP 池策略属性。无参构造供 AppZygoteServer、WebViewZygoteServer 等子类使用，不认领 init socket，也不启用 USAP 池。
+4. **为什么由 init 代建**：socket 的权限（如 660 root system）由 rc 声明，SELinux 域转换发生在 exec 时刻。init 在自己的域里建好入口再传 fd，避免各服务在自身域里重复创建同一入口。fd 经 fork 继承，环境变量只传编号。
+
+排查"AMS 连不上 zygote"时按三层查：init 是否按 rc 建了 socket、环境变量与 fd 是否继承完整、ZygoteServer 是否包装成功。socket 存在但连接被拒，多是服务尚未进入监听循环。以上按 AAOS 13 Zygote.java 与 ZygoteServer.java 核对，文章（android-14.0.0_r9）机制一致。
+
+**Q16: [learning] [tags:系统启动] runSelectLoop 怎样用 poll 管理连接？**
+
+AAOS 13 的 ZygoteServer 用 poll 同时等待监听套接字、现有会话和进程池相关事件。父进程持续接收请求，普通派生路径中的子进程退出循环。
+
+1. **建立会话**。下标 0 是监听描述符，可读时调用 acceptCommandPeer，将新连接和描述符分别加入 peers 与 socketFDs。
+2. **处理命令**。会话可读时调用 processCommand 解析命令，需要创建进程时才执行派生。连接关闭后移除对应条目。
+3. **父子分流**。父进程回传子进程编号并继续等待。子进程由 handleChildProc 返回目标入口的 Runnable，逐层退栈到 ZygoteInit.main 后执行。
+
+**Q17: [learning] [tags:系统启动] 普通应用进程如何从启动请求进入 ActivityThread.main？**
+
+以目标进程不存在且走普通 Zygote 路径为例，system_server 请求创建，Zygote 派生进程，子进程再向框架报到。
+
+1. ProcessList 准备身份、架构、数据目录和入口类。Process.start 经 ZygoteProcess 将参数发送给匹配的 Zygote。
+2. Zygote 校验调用方和命令参数，派生子进程并设置应用身份、安全域与资源限制。
+3. 父进程负责回传进程编号。子进程进入 ActivityThread.main，准备主线程消息循环并调用 attach 回连框架。两条路径可并行，返回编号无法证明应用已完成绑定。
+4. 框架核对进程记录后安排 bindApplication，随后才进入应用初始化和组件生命周期。
+
+**Q18: [learning] [tags:系统启动] 没有看到 fork，怎样区分 USAP 池命中与厂商预启动？**
+
+USAP（Unspecialized App Process）池提前创建未绑定目标应用身份的进程。缺少点击后的 fork 记录，也可能是已有进程复用或采集过晚。
+
+1. **核对进程**。比较点击前后的进程编号、创建时间和父进程，先排除已经存在的缓存进程。
+2. **核对 USAP**。在 AAOS 13 中检查 shouldAttemptUsapLaunch 的条件及填池记录。命中时可观察到早于请求的派生和请求到达后的身份设置。
+3. **核对应用绑定**。将 specialize、bindApplication 与用户操作对齐。若应用绑定已在点击前完成，再追查触发来源，区分预测启动和其他组件提前拉起。
+
+**Q19: [learning] [tags:系统启动] AAOS 13 如何确认 USAP 开关并评估启用收益？**
+
+AAOS 13 的代码默认值为关闭，设备配置可以覆盖。启用前要核实属性优先级、池配置、请求覆盖范围和目标 Zygote 类型。开启后仍可用 PostFork trace 分析 specialize 与类加载耗时。
+
+1. **默认值来源**：AAOS 13 源码中的 `ZygoteConfig.USAP_POOL_ENABLED_DEFAULT` 为 false。实际开关依次读取 `persist.device_config.runtime_native.usap_pool_enabled`、`dalvik.vm.usap_pool_enabled`，再回退到内置默认值。具体优先级应以目标分支为准。
+2. **启用前检查**：进程创建密集的场景才可能从预 fork 获益。还要核对池大小等参数和目标 Zygote 是否支持。该分支 child Zygote 的 `mUsapPoolSupported` 为 false。
+3. **PostFork 诊断**：USAP 被取用后仍会执行 PostFork 相关处理、specialize 和后续类加载，因此 trace 可继续观察这些阶段。应先确认 trace 标记的进程创建来源，避免把填池 fork 与请求命中的 specialize 混为一谈。
+4. **收益判断**：USAP 预先支付的是空壳 fork 成本。如果 PostFork 之后的 specialize 或类加载占主要耗时，开启 USAP 对该部分帮助有限。这是由它提前 fork、但仍需 specialize 的机制推导出的判断，需用目标设备数据验证。
+
+**Q20: [learning] [tags:系统启动] App Zygote（ZygotePreload）适合什么场景？**
+
+App Zygote 适合多个隔离服务进程反复加载相同应用资源的场景。它把应用专属初始化集中到独立模板进程，子进程通过写时复制共享未修改的页。
+
+1. **接入**。API 29 起，隔离服务可通过 android:useAppZygote 请求此路径，未声明则不主动请求。应用可用 android:zygotePreloadName 指定实现 ZygotePreload 的预加载类，省略时没有这项自定义预加载。
+2. **代价**。若只有一个短生命周期子进程，或共享数据很快被改写，模板常驻成本和私有页增长可能抵消收益。
+3. **边界**。WebView 渲染进程有独立孵化路径，不能仅凭进程隔离就归入 App Zygote。
+
+**Q21: [learning] [tags:系统启动] WebView 渲染进程与普通隔离服务如何选择 Zygote？**
+
+webview_zygote 是供 WebView 渲染进程使用的专用 Zygote。应用声明 `android:isolatedProcess="true"` 的服务则使用隔离 UID 和对应 SELinux 域。二者都涉及隔离进程，但普通 isolated service 不因此变成 WebView renderer，也不必由 webview_zygote 孵化。
+
+1. **webview_zygote**：它按目标 ABI 预载 WebView provider 代码并孵化 renderer 进程。provider 更换时系统会按其更新流程重建相应孵化器。`ps -A | grep zygote` 可检查相关进程，`dumpsys webviewupdate` 可查看 provider 与 zygote 状态。
+2. **isolatedProcess**：`android:isolatedProcess="true"` 请求系统把 Service 放入隔离 UID 和相应 SELinux 域，限制其权限与资源访问。省略或设为 false 时，服务不会因该属性获得隔离进程。是否仍因其他组件规则分进程需另行判断。WebView renderer 也受隔离策略约束，但启动用途不同。
+3. **进程孵化器选择**：主/次 Zygote 由 `ro.zygote` 与设备 ABI 配置决定。应用可用 `android:useAppZygote="true"` 请求应用专属 Zygote，该属性省略时不请求此路径。不能仅凭 `isolatedProcess="true"` 推断服务来自 webview_zygote。

@@ -1,10 +1,10 @@
 # 视频播放与合成路径
 
-> 学习资料（文章模式沉淀）。边界：本文回答"视频帧如何经 SurfaceView/MediaCodec/tunneled 路径上屏、编解码能力与容器格式支持的版本边界"；渲染机制归 01–02 册，应用侧 Media3 与混合渲染实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)。证据：AAOS13 源码核对，逐题标注。Q 序列即结构，供 atlas 同源直读。
+> 边界：本文回答"视频帧如何经 SurfaceView/MediaCodec/tunneled 路径上屏、编解码能力与容器格式支持的版本边界"；渲染机制归 01–02 册，应用侧 Media3 与混合渲染实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)。证据：AAOS13 源码核对，逐题标注。
 
 ## 第一章 解码与显示
 
-**Q1: [learning] 用了 SurfaceView 的视频就一定走硬件 overlay 吗？怎么确认目标帧的实际合成路径？**
+**Q1: [learning] 用了 SurfaceView 的视频就一定走硬件 overlay 吗？**
 
 不一定。SurfaceView 为视频提供独立的 SurfaceFlinger layer，使 HWC 有机会选择设备侧合成。SurfaceFlinger 每帧仍会把完整 layer 栈交给 Composer HAL 协商，格式、缩放、旋转、HDR、受保护属性、浮层 UI、可用 plane 数量和显示带宽都会影响结果。
 
@@ -12,16 +12,16 @@
 2. 合成方式是逐帧决定的，不能沿用上一帧结论。直接证据应检查问题区间目标视频 layer 的 `hwc_composition_type`。`dumpsys SurfaceFlinger` 提供某一时刻快照，Perfetto 可观察 composition type 随时间的变化和 fence 等待。
 3. GPU 轨道忙或空只能作为旁证，因为 GPU 还可能在执行 App 渲染或其他 client 合成。AIDL Composer3 改变的是接口形式，plane 与格式能力仍须按设备实际配置判断。
 
-**Q2: [learning] MediaCodec.releaseOutputBuffer(index, renderTimestampNs) 返回后帧就显示了吗？BufferQueue 怎样处理“还没到点”的帧？**
+**Q2: [learning] MediaCodec 如何控制输出缓冲区的呈现时间？**
 
-没有。`MediaCodec.releaseOutputBuffer(index, renderTimestampNs)` 表示 App 放弃对输出 buffer 的控制，并给出以纳秒为单位的期望显示时间。它不是帧已上屏的回执。
+`MediaCodec.releaseOutputBuffer(index, renderTimestampNs)` 表示 App 放弃对输出 buffer 的控制，并给出以纳秒为单位的期望显示时间。它不是帧已上屏的回执。
 
 1. Android 13 的 `BufferQueueProducer::queueBuffer()` 把 requested present timestamp 写入 `BufferItem`。
 2. `BufferQueueConsumer::acquireBuffer(expectedPresent)` 比较队首帧与目标显示时间。若目标时间尚未来到，它返回 `PRESENT_LATER`，SurfaceFlinger 暂不 acquire。
 3. 队列中若已有更合时的后续帧，过期队首帧可被整帧退回并丢弃。时间戳异常或过远时也会进入保护分支，避免错误时间戳卡住队列。
 4. acquire 之后仍有 SurfaceFlinger latch、HWC 合成和 display present。排查卡顿要把同一帧的 queue、latch、合成和 present fence 对齐，不能把 `releaseOutputBuffer()` 正常返回当成显示完成。
 
-**Q3: [learning] tunneled playback 需要哪些条件？AAOS13 源码里 sideband 是怎样建立的，SIDEBAND 与 DEVICE 有何不同？**
+**Q3: [learning] tunneled playback 需要哪些条件？**
 
 Tunneled playback 需要解码器、音频时钟、音视频同步和输出目标形成受支持的组合。单项 capability 查询通过只代表可以发起请求，稳定播放仍要设备实测。
 
@@ -33,7 +33,7 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 6. `DEVICE` 仍逐帧提交 buffer 给硬件合成。`SIDEBAND` 把 buffer 更新与内容同步整体交给设备侧机制。tunnel 视频仍经 SurfaceFlinger 的 sideband layer 进入显示链，但 trace 中通常没有密集的 queueBuffer/latch 事件，因此缺少这些事件可能是正常路径。
 7. `PARAMETER_KEY_TUNNEL_PEEK` 未显式设置时的行为由 OEM 决定。Android 13 的 ACodec 保留 legacy unspecified 标记。
 
-**Q4: [learning] Media3 的 ABR 会因为解码掉帧或视频 layer 不是 DEVICE 而降码率吗？1.10.1 的选档逻辑看什么？**
+**Q4: [learning] Media3 的 ABR 会因为解码掉帧或视频 layer 不是 DEVICE 而降码率吗？**
 
 不会。Media3 1.10.1 的选档分两层，且没有把 HWC 合成结果或 decoder 掉帧作为默认 ABR 信号：
 
@@ -43,7 +43,7 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 
 这些阈值属于 Media3 库实现，不是 Android 平台常量。该版本源码没有“亚 100 ms 主动预测缓存”的主路径。若讨论实验组件，应注明对应版本和启用条件。Media3 与 Android 版本彼此独立，升级 Media3 不会更换设备 codec 或显示链。分析 rebuffer 时，应将传输完成、带宽估计更新、选档和 buffer 消耗放在同一时间轴。
 
-**Q5: [learning] 设备运行 Android 17 就能播放 VVC 吗？“平台支持”要拆成哪三层理解？**
+**Q5: [learning] 设备运行 Android 17 就能播放 VVC 吗？**
 
 不一定。判断“平台支持”时要分别核对公开 API、AOSP 参考组件和设备实际 codec 能力：
 
@@ -53,7 +53,7 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 
 排查时查询支持该 MIME 的 decoder，记录 codec name、profile 和 level，再执行 `configure()` 与实际解码。能力查询通过不代表 secure、HDR、低延迟和 tunnel 等组合能力能在同一 codec 上同时成立。这三层口径也适用于评估 APV 等新格式。
 
-**Q6: [learning] APV 是什么定位？“Android 支持 APV”包含哪几层含义？422-10 码流能保证解码输出还是 P210 吗？**
+**Q6: [learning] 如何判断设备是否支持目标 APV 码流？**
 
 APV（Advanced Professional Video）面向专业录制、剪辑和素材交换。帧内编码允许每帧独立解码，并支持 tile 并行、多种色度采样、位深和 HDR 元数据。它偏向编辑效率和多代画质，不以高压缩分发为目标。面向分享和广泛播放的成片通常仍导出 AVC、HEVC 或 AV1。
 
@@ -90,7 +90,7 @@ APV 422-10 描述码流 profile，不保证输出 buffer 一定是 P210。AOSP �
 
 依据为原 Android 13 车机媒体样本的 ffprobe 结果与转码对比。
 
-**Q9: [learning] ExoPlayer 的 pause 与 release 内存差异有多大？页面退后台应该怎么选？**
+**Q9: [learning] ExoPlayer 的 pause 与 release 内存差异有多大？**
 
 pause 暂停播放但保留播放器会话，已缓冲样本和解码器等资源可能继续占用内存。release 结束会话并释放播放器所持资源，PSS 仍会受分配器保留页影响。
 

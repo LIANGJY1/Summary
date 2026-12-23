@@ -1,6 +1,6 @@
 # 车机交互安全与驾驶分心
 
-> 学习资料（文章模式沉淀）。机制按 AAOS13（Android 13）本地源码核对并逐题标注，不在本地树的组件按源材料（Android 17 锚点）转写并标注版本差异。主线：驾驶分心约束的来源与建模、驾驶状态判定、UX 限制映射表与自动提升规则、restriction mode 与持久化、应用侧消费限制的正确姿势、模板应用的"分心优化"声明、限制读取失败的全限制兜底、乘员屏触控锁定、限制变化时的界面处理、视频与长文本等通用限制、语音优先与物理控件定位、分心场景的验证方法、车机 UI 的其他安全约束。架构上下文见 [车机界面](02-车机UI.md)，UI 定制与防护见 [界面排查与辅助服务](../../04-应用框架/03-View/02-界面与无障碍.md)。Q 序列即结构，供 atlas 同源直读。
+> 以 AAOS 13 的 CarDrivingStateService、CarUxRestrictionsManagerService 和 car-lib 为依据。
 
 **Q1: [learning] 车速刚超过零就锁死所有界面，为什么应用不能自行硬编码驾驶限制？**
 
@@ -8,27 +8,26 @@
 
 应用与平台的职责边界如下：
 
-1. **车辆状态**：CarDrivingStateManager 根据车辆信号计算 Parked、Idling、Moving 等驾驶状态。
+1. **车辆状态**：CarDrivingStateService 根据车辆信号计算 Parked、Idling、Moving 等驾驶状态。
 2. **限制策略**：CarUxRestrictionsManagerService 将驾驶状态和当前 restriction mode 映射为 UX 限制。
 3. **应用行为**：应用监听 UX 限制并调整交互，不自行复制车速阈值或法规规则。
 4. **驾驶状态用途**：只有确实与界面限制无关的功能才直接消费驾驶状态。界面是否要裁剪交互由 UX Restrictions 决定。
 
-**Q2: [learning] 车辆从驻车进入行驶后 UI 未切换，驾驶状态是怎样从车辆信号推导出来的？**
+**Q2: [learning] AAOS 13 如何从挡位、驻车制动和车速推导驾驶状态？**
 
-驾驶状态由车辆属性推导，再映射为 UX Restrictions。不能把车速阈值直接写入各应用。
+CarDrivingStateService 先找驻车证据，无法确认驻车时才看速度。零速本身不足以判定驻车。
 
-1. **输入属性**：系统结合车速、挡位和驻车制动等车辆属性计算驾驶状态。
-2. **状态分类**：AAOS 将车辆归为 Parked、Idling 或 Moving。挡位不在 Park 且速度为零时属于 Idling，不是 Parked。
-3. **限制映射**：UX Restrictions 服务按当前驾驶状态和配置的映射规则生成限制并通知客户端。
-4. **启动边界**：系统收到首次有效驾驶状态前不会执行 UX 限制，并按 Parked 处理。车型集成必须验证车辆信号的可用时机，不能把未知状态描述为平台自动全限制。
+1. 已收到 P 挡信号时判为 Parked。若支持的挡位明确不含 P 挡，服务可结合已收到的驻车制动信号判断驻车。
+2. 无法确认驻车且未收到车速时判为 Unknown。
+3. 已有速度时，零速判为 Idling，非零判为 Moving。因此等红灯和挂入 P 挡可能对应不同限制。
 
-**Q3: [learning] 同一车机在不同车型限制不同，UX Restrictions 映射表如何表达差异？**
+**Q3: [learning] 同一辆车上主驾与副驾的 UX 限制为何不同？**
 
-不同车型可用不同 UX Restrictions 配置，把驾驶状态映射到各自的限制集合。应用消费映射结果，不在应用内推测市场规则。
+AAOS 13 的 CarUxRestrictionsManagerService 按物理显示端口查找限制映射。同一驾驶状态下，不同端口可以采用不同规则。
 
-1. **状态规则**：`car_ux_restrictions_map.xml` 可为 Parked、Idling、Moving 分别配置 `requiresDistractionOptimization` 与 `uxr`。Android 文档的默认示例为 Parked 使用 baseline、Idling 禁止视频和设置、Moving 使用 fully_restricted。
-2. **显示规则**：可用 `RestrictionMapping` 按物理显示端口配置不同限制。官方默认行为是不对附加显示施加限制，因此产品若要限制副驾或后排屏，必须显式配置并验证。
-3. **产品决策**：后排屏能否播放视频取决于法规、车型策略和显示映射配置，不能让应用开发者通过车速判断自行决定。
+1. 先从实际显示标识追到物理端口，避免用显示编号代替端口号。
+2. 核对该端口对应的驾驶状态、速度区间和运行模式，比较两个屏幕的具体限制位。
+3. 若只有一份未指定端口的映射，检查默认显示的匹配结果，不能据此推定副驾屏也使用同一规则。
 
 **Q4: [learning] 配置设了 no_video 却仍要求分心优化，uxr 与 baseline 的关系是什么？**
 
@@ -46,7 +45,32 @@ Restriction mode 选择同一驾驶状态下要使用的规则集合，DrivingSt
 2. **规则配置更新**：`saveUxRestrictionsConfigurationForNextBoot()` 持久化新的配置，不会立即替换正在使用的规则。更新后的配置要等 Car Service 重启且车辆处于 Parked 后加载。
 3. **权限与验收**：保存配置需要 `Car.PERMISSION_CAR_UX_RESTRICTIONS_CONFIGURATION`。分别验证模式切换结果与持久化规则的加载时机，不要把两类 API 当成同一操作。
 
-**Q6: [learning] 页面只在 onCreate 读取 UX 限制，行驶后仍可操作，应用应监听什么？**
+**Q6: [learning] AAOS 13 读取驾驶限制配置失败时怎样回退？**
+
+CarUxRestrictionsManagerService.loadConfig 优先读取正式持久化配置，再尝试 XML。两者均不可用才采用 createDefaultConfig 的硬编码规则。
+
+1. **Parked 和 Idling**。默认使用基线限制，不要求分心优化。
+2. **Moving 和 Unknown**。默认规则要求分心优化并设置全限制。规则定义与启动期间是否已经分发状态需分别检查。
+3. **升级排查**。对照加载日志、车型资源和实际驾驶状态。全限制也可能来自有效配置，不能单凭结果断定配置读取失败。
+
+**Q7: [learning] 车型覆盖了驾驶限制 XML，为什么运行规则没变？**
+
+资源覆盖只会改变 XML 来源，正在运行的规则可能来自正式持久化配置。按 AAOS 13 的实际加载顺序排查。
+
+1. 用 `cmd overlay list` 确认目标资源覆盖是否启用，再核对替换后的 car_ux_restrictions_map.xml。
+2. 检查是否存在优先于资源配置的正式文件，以及暂存配置是否在驻车条件下完成晋升。
+3. 用 `dumpsys car_service --services CarUxRestrictionsManagerService` 查看当前规则和限制，逐项对齐目标显示端口、模式、驾驶状态和速度区间。
+
+**Q8: [learning] AAOS 13 的 FULLY_RESTRICTED 组合了哪些限制？**
+
+CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位裁剪内容，仍可保留合规界面。
+
+1. **手动输入**。NO_DIALPAD、NO_FILTERING 和 NO_KEYBOARD 分别限制拨号盘、字符过滤和手动文本输入。
+2. **动态内容与设置**。NO_VIDEO 限制视频及每秒超过一帧的动画，NO_SETUP 限制设置操作。
+3. **消息内容**。NO_TEXT_MESSAGE 禁止显示消息，NO_VOICE_TRANSCRIPTION 禁止显示语音转录。
+4. **数量限制**。LIMIT_STRING_LENGTH 限制字符串长度，LIMIT_CONTENT 限制累计内容数与层级。通过 getMaxRestrictedStringLength、getMaxCumulativeContentItems 和 getMaxContentDepth 读取实际上限。
+
+**Q9: [learning] 页面只在 onCreate 读取 UX 限制，行驶后仍可操作，应用应监听什么？**
 
 应用只在 `onCreate()` 读取一次限制会漏掉之后的驾驶状态变化。应注册 `OnUxRestrictionsChangedListener` 并在界面相关事件中更新内容。
 
@@ -54,7 +78,7 @@ Restriction mode 选择同一驾驶状态下要使用的规则集合，DrivingSt
 2. **解释结果**：检查 `isRequiresDistractionOptimization()` 判断 Activity 是否需要分心优化，再检查 `getActiveRestrictions()` 判断应裁剪哪些具体功能。
 3. **更新时机**：限制变化时立即更新可见界面，不以 Activity 是否刚创建或是否收到窗口可见性回调作为唯一触发条件。
 
-**Q7: [learning] Car App 在行驶中无法启动，清单里的 distractionOptimized 声明有什么作用？**
+**Q10: [learning] Car App 在行驶中无法启动，清单里的 distractionOptimized 声明有什么作用？**
 
 `distractionOptimized` 元数据让平台知道某个 Activity 声明自己可在受限驾驶状态运行。它不是运行时合规证明，也不代表该 Activity 自动获准启动。
 
@@ -62,95 +86,59 @@ Restriction mode 选择同一驾驶状态下要使用的规则集合，DrivingSt
 2. **声明范围**：应用可只将符合要求的 Activity 标为 distraction optimized。其他 Activity 可在驻车等不受限状态提供不同体验。
 3. **阻断排查**：先核对目标 Activity 的包名、清单合并结果和元数据位置，再检查当前 UX 限制及系统阻断策略。平台只检查声明，实际界面是否符合要求由应用审查和发行流程负责。
 
-**Q8: [learning] 升级后车机进入全限制状态，配置读取失败时系统为何采用安全兜底？**
+**Q11: [learning] 行驶中 Activity 被全屏遮罩挡住，系统如何判定和阻断？**
 
-保存的 UX Restrictions 配置读取失败时，服务会回退到硬编码的 fully restricted 配置。这是读取失败的安全兜底，不是所有全限制状态都代表故障。
+当目标显示要求分心优化时，CarPackageManagerService 会检查前台 Activity 是否符合要求。未通过时，系统可启动产品配置的阻断界面。
 
-1. **触发条件**：配置项读取失败（例如出现 `SettingNotFoundException`）时，服务无法安全恢复车型规则。
-2. **兜底行为**：服务使用硬编码配置，将 Idling/Moving 置为 fully restricted，避免错误配置放开交互。
-3. **排查方向**：升级后验证已保存配置能否迁移和读取。出现全限制时检查配置读取、当前驾驶状态、restriction mode 和显示映射。车型也可能有意配置全限制，因此单凭结果不能断定配置故障。
+1. 核对遮罩所在显示及其当前限制，确认是否要求分心优化。
+2. 检查实际前台任务和 Activity 的包名、组件名与系统判定结果。应用内不同 Activity 可以有不同资格。
+3. 核对阻断组件和任务栈。被遮罩的页面可能仍保留在栈中，不能把失去可见性当作进程退出。
 
-**Q9: [learning] 车辆行驶状态变化后页面仍保留旧控件，应用应怎样处理限制更新？**
+**Q12: [learning] 收到新的驾驶限制后，怎样更新已经显示的页面？**
 
-收到新限制后，应用应遵守以下处理纪律：
+从当前业务状态和最新限制共同生成页面，同时更新可见控件和操作入口。
 
-1. 立即更新内容形态，不要等到下次进入页面。
-2. 把降级形态建模为明确、可测试的状态。
-3. 只调整与驾驶安全相关的内容，保留无关状态。
-4. 分别处理限制变化与窗口可见性变化，不要用其中一个事件代替另一个。
+1. 限制收紧时取消不再允许的交互，检查弹窗、快捷入口和正在执行的操作，避免只隐藏主按钮。
+2. 保留与限制无关的选择和浏览位置。解除限制时按最新业务状态恢复，避免直接回放旧界面。
+3. 后台期间若暂停监听，再次可见时先同步当前限制，防止短暂展示旧操作。
 
-常见错误包括：
+**Q13: [learning] 视频、长文本和多层列表分别怎样降级？**
 
-1. 只在 onCreate 读取限制，导致行驶状态变化后页面不更新。
-2. 只在 Activity 可见时更新，漏掉后台期间的限制变化。
-3. 把“要求分心优化”误解为“完全不可交互”。该标记表示界面已经按受限形态设计。
-4. 限制变化时直接调用 finish()，导致用户在行驶中反复退出页面。
+按当前限制位和参数缩短注视与操作时间，避免在应用中固定一套通用页数或字数。
 
-**Q10: [learning] 驾驶时视频、长文本或复杂交互被禁用，限制依据是什么、界面应如何降级？**
+1. **视频**。禁止视频时停止视频显示，保留允许的静态信息。音频能否继续需另查播放策略。
+2. **长文本**。按字符串上限提炼关键信息，禁止展示的消息不能只做截断。
+3. **多层列表**。按累计项目数和深度精简任务，无法在限额内完成的设置推迟到允许操作时。
 
-因为它们的共同风险是“视线离开路面”：视频与长列表会诱发持续注视，长文本阅读时间长且易被声音干扰分心，复杂交互要求多次精确点击，单次操作时长随手指移动而放大。官方映射表给出的档位正是 no_video、no_config、fully_restricted 这类内容级限制（source.android.com 文档口径）。
+**Q14: [learning] 驾驶员需要操作高频功能却不应盯屏，语音和物理控件各解决什么风险？**
 
-设计上的推论是“受限形态要短、要有终点”：一屏一个决定、最多两级导航、结论式展示而不是信息流。这比逐条功能开关更有效——限制的是交互形态本身，而不是让开发逐个功能自己判断。
+语音可以减少手动输入，物理控件能降低视觉定位成本。两者仍可能分散驾驶员注意力。
 
-**Q11: [learning] 驾驶员需要操作高频功能却不应盯屏，语音和物理控件各解决什么风险？**
+1. **语音**。适合目的地搜索等文字输入，识别不确定时用简短确认，避免连续多轮纠错。
+2. **按键与旋钮**。音量等高频调整可通过固定位置、触觉反馈和明确档位降低注视需求。
+3. **限制边界**。更换输入方式后仍要检查操作是否允许，例如不能通过语音入口重新展示受限的长文本。
 
-因为驾驶场景下“手离开方向盘”与“视线离开路面”两类风险都要控制，语音是无需分心的输入通道，旋钮与按键则是不依赖视觉定位的操作面。本地 AOSP 自带旋钮控制器应用做仲裁，也说明这类输入是系统级基础设施而非应用私有功能。
+**Q15: [learning] 倒车影像、车速显示和音量限制同时影响页面时，如何纳入 UI 安全设计？**
 
-设计含义：高频与安全相关的操作（音量、空调、导航目的地）必须有不依赖触控的路径。只做触控的实现即使功能正确，在行驶场景下也不合格。
+页面应分别处理显示抢占、交互限制与声音策略，恢复时重新检查三者。
 
-**Q12: [learning] UX 限制功能通过了驻车测试却在路测失效，怎样按配置到交互构造验证？**
+1. 倒车影像按产品策略抢占显示时，暂停被覆盖页面的交互。
+2. 覆盖结束后，按最新驾驶限制决定还能展示哪些控件，避免恢复旧的可操作状态。
+3. 提示音按音频焦点、静音和音量策略处理，不能用页面是否可见推断声音是否可播。
+
+**Q16: [learning] 调试车机上的驾驶限制异常放宽，如何核对测试环境？**
+
+AAOS 13 的 CarUxRestrictionsManagerService 包含受构建类型和签名限制的调试分发逻辑。先比较真实驾驶状态与下发结果。
+
+1. 查看 CarDrivingStateService 的实际驾驶状态，对照 CarUxRestrictionsManagerService 的显示端口、模式和当前限制。
+2. 检查调试构建是否停用了限制变化分发。该分支会先分发模拟驻车结果，再暂停后续变化通知。
+3. 恢复正常分发后，服务按当前驾驶状态重算限制。用相同配置复测状态转移，排除测试环境干扰。
+
+**Q17: [learning] UX 限制功能通过了驻车测试却在路测失效，怎样按配置到交互构造验证？**
 
 按“配置 → 系统 → 应用 → 交互”四层构造用例并留证据：
 
 1. **配置层**：列出所有驾驶状态与每个限制模式下的预期行为，检查映射表是否覆盖了全部状态与显示（含附加显示的端口映射）。
-2. **系统层**：实车或模拟环境制造状态转移（驻车、怠速、起步、停车），抓服务状态确认限制广播值与配置一致，并单独验证配置读取失败时的全限制兜底。
+2. **系统层**：实车或模拟环境制造状态转移（驻车、怠速、起步、停车），抓服务状态确认限制回调值与配置一致，并单独验证配置读取失败时的全限制兜底。
 3. **应用层**：确认声明完整、监听持续有效、进入受限形态与退出受限形态都做了断言（截图或状态日志）。
 4. **交互层**：受限形态下走一遍全部可交互元素，确认没有残留的视频播放、可滚动长列表或多级入口。
-
-留证据的原则是“每次判定都对应一条可复查的记录”，否则这类合规性功能在回归时最先失效。
-
-**Q13: [learning] 倒车影像、车速显示和音量限制同时影响页面时，如何纳入 UI 安全设计？**
-
-设计阶段应纳入三类常见约束：
-
-1. **覆盖型安全界面**：倒车影像、驻车辅助可能需要临时获得全屏与更高显示优先级。它们与 UX 限制并行，最终优先级由系统产品策略确定。
-2. **车速相关的显示限制**：车辆信号达到阈值时隐藏特定信息或提示。
-3. **音量与提示音约束**：音量上限会影响 UI 提示音设计，音量焦点与 duck/mute 机制见 [AAOS 车机音频](../07-车载音频/01-CarAudioService.md)。
-
-把这些约束统一到一处管理（配置加服务加应用三层各司其职）是比逐页面打补丁更可持续的做法，因为它们都属于“安全要求而非功能需求”，最容易在功能迭代中被挤掉。
-
-**Q14: [learning] 驾驶分心限制（UXR）到底能禁什么？FULLY_RESTRICTED 的位标志清单是什么？**
-
-应用读取 `CarUxRestrictions` 并按 `isRequiresDistractionOptimization()` 与有效限制位调整 UI。`FULLY_RESTRICTED` 表示九个限制位同时生效，不是平台替应用关闭所有界面。
-
-1. **限制位清单**：`NO_DIALPAD` 禁止拨号盘，`NO_FILTERING` 禁止字符过滤，`NO_KEYBOARD` 禁止手动文本输入，`NO_VIDEO` 禁止视频及每秒超过一帧的动画，`NO_SETUP` 禁止设置，`NO_TEXT_MESSAGE` 禁止显示消息，`NO_VOICE_TRANSCRIPTION` 禁止显示语音转录，`LIMIT_STRING_LENGTH` 限制通用字符串长度，`LIMIT_CONTENT` 限制任务中可浏览的内容数与层级。
-2. **读取限制参数**：使用 `getMaxRestrictedStringLength()`、`getMaxCumulativeContentItems()` 和 `getMaxContentDepth()` 读取实际限制值，不要假定默认数值。AAOS 13 可配置这些限制，默认值可能被车型配置覆盖。
-3. **执行边界**：UX Restrictions 提供应用侧应遵守的限制值。平台还能按 Activity 的 distractionOptimized 声明阻止受限状态下启动界面，但不能检查应用实际界面是否遵守限制。
-
-**Q15: [learning] OEM 怎么定制分心限制规则？为什么改了 car_ux_restrictions_map.xml 没立即生效？**
-
-OEM 可通过 RRO 覆盖 `car_ux_restrictions_map.xml` 的资源配置。若保存了 production 配置，新配置不会立即替换当前规则，而是在 Car Service 重启且车辆处于 Parked 后晋升生效。因此只改资源后观察当前运行态，可能看不到结果。
-
-1. **状态与模式**：`state` 选择 Parked、Idling 或 Moving，`mode` 选择规则组。AAOS 13 省略 `mode` 时使用 `baseline`，可显式写 `passenger` 等模式名。
-2. **显示范围**：`physicalPort` 指定物理显示端口，或用 `occupantZoneId` 与 `displayType` 指定乘员区显示。AAOS 13 省略显示标识时映射到默认显示，不能据此推断附加显示规则。
-3. **限制声明**：`requiresDistractionOptimization` 控制是否要求前台 Activity 声明分心优化，省略时默认为 `true`。`uxr` 指定限制集合，省略时默认为 `fully_restricted`。非 `baseline` 的 `uxr` 会将分心优化要求提升为 `true`。
-4. **速度范围**：Moving 状态可按 `minSpeed`、`maxSpeed` 配置速度区间。两者都省略表示该规则覆盖完整速度范围，不能当成零速或空区间。
-5. **配置失败与诊断**：AAOS 13 读取保存配置失败时回退到硬编码 fully restricted 配置。先运行 `dumpsys car_service --services CarUxRestrictionsManagerService` 查看实际状态与限制，再运行 `cmd overlay list` 确认 RRO。覆盖所有驾驶状态、速度范围、restriction mode 和目标显示后再交付。
-
-**Q16: [learning] 行驶中打开应用被全屏遮罩挡住——系统怎么判定和阻断？“IDENTIFY_DISTRACTION 权限”是真的吗？**
-
-行驶中非 DO（distraction optimized）应用会被 ActivityBlockingActivity 顶住——其宿主就是 CarSystemUI，判定依据是应用是否声明了 `distractionOptimized` meta-data。重要勘误：公开代码里不存在 `IDENTIFY_DISTRACTION` 权限（frameworks 的 AndroidManifest 全文无此词），Android 14/15 的驾驶员分心检测走的是 VHAL 属性链。
-
-1. **阻断判定**：CarPackageManagerService 按 `isActivityDistractionOptimized` 判定 Activity 是否已声明分心优化，阻断 UI 组件可由 OEM 配置替换。应用侧合规声明是 `<meta-data android:name="distractionOptimized" android:value="true"/>`。被阻断先核对包名与 Activity 是否匹配声明。
-2. **分心检测的真实机制**：VHAL 属性链 `DRIVER_DISTRACTION_SYSTEM_ENABLED/STATE/WARNING_ENABLED/WARNING`，car-lib 侧对应 DriverDistractionState/DriverDistractionWarning（FlaggedApi）与 experimental 的 CarDriverDistractionManager。UXR 框架仍是最终执行层。
-3. **边界**：不要把不存在于该版本公开 API 的 `IDENTIFY_DISTRACTION` 权限当作应用接入方式。UX Restrictions 将限制传给应用，CarPackageManagerService 则按 Activity 的声明阻止不符合条件的界面启动。平台不能代替应用检查 UI 内容。实车核验时分别查看 VHAL 属性和 CarService 状态。
-
-**Q17: [learning] 车机调试时 UX 限制被放开，如何用服务状态与特性开关确认测试环境？**
-
-三类入口，用途不同：
-
-1. **服务状态**：`dumpsys car_service --services <CLASS_NAME>` 查看某个 CarService 的内部状态，`adb shell cmd car_service` 调用服务自带的 shell 命令（car-lib README 与本地源码核对）。
-2. **调试模式开关**：本地源码里有专用的调试限制控制器应用（`packages/apps/Car/DebuggingRestrictionController`，核对），用于在调试期间调整限制类行为——这类开关必须确认量产关闭，否则会形成安全缺口。
-3. **特性开关**：CarService 有特性控制器与实验特性控制器（CarFeatureController、CarExperimentalFeatureServiceController，本地核对），负责按车型/配置裁剪服务与能力。它们与平台层的特性开关体系是两套东西，车机侧由 CarService 自己管。
-
-排查顺序是“先用 dumpsys 确认服务状态，再用开关排除干扰项，最后才改代码”——顺序反了会在一个被人为放开限制的环境里调试出“看起来正常”的结果。

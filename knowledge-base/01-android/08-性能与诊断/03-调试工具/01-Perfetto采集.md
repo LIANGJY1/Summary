@@ -18,7 +18,7 @@ Perfetto 是 Google 开源的 tracing 基础设施，包含采集端（data sour
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q2 -->
 
-**Q2: [learning] tracepoint 和 tracer 有什么区别？“function / function_graph / tracepoint 三种模式”的说法准确吗？**
+**Q2: [learning] tracepoint 和 tracer 有什么区别？**
 
 tracer 是写入 `current_tracer` 的记录算法，tracepoint 是内核源码预先声明的静态事件点，由 `events/<group>/<name>/enable` 独立开关——启用调度事件时 `current_tracer` 通常仍是 `nop`。“三种模式”是便于入门的说法，不代表 tracepoint 是第三个 `current_tracer` 取值。成本上，未启用的 tracepoint 走静态分支快速路径，开销很小但不是绝对零。启用后要计算字段、复制并写入当前 CPU 的环形缓冲区，实际成本由事件频率与读取速度决定。`function`/`function_graph` 记录函数入口与返回关系，过滤范围过宽时事件量与扰动都会失控，适合缩小到明确函数集合后的内核调试。
 
@@ -191,7 +191,7 @@ ORDER BY severity, name, idx;
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q16 -->
 
-**Q14: [learning] Perfetto state track 如何表示状态？Android 13 支持吗？**
+**Q14: [learning] Perfetto state track 如何表示状态？**
 
 state track 是 Perfetto v57.1 引入的单值状态轨道：一条轨道任一时刻至多一个当前值（无值即 idle），适合表达播放器 `Buffering → Playing → Paused` 这类单值状态机。二进制格式上体现为 `TrackEvent.Type` 增加 `TYPE_STATE = 5` 与 `StateDescriptor`，查询侧形成 `state` 表（状态列名为 `value`，持续时长 `dur` 已由分析器维护，`dur = -1` 的开放行要裁到 `trace_bounds.end_ts`，不应再用 `LEAD()` 重算）。
 
@@ -203,7 +203,7 @@ state track 是 Perfetto v57.1 引入的单值状态轨道：一条轨道任一�
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q21 -->
 
-**Q15: [learning] Perfetto Flow 能证明什么？如何分析同步 Binder 调用？**
+**Q15: [learning] Perfetto Flow 能证明什么？**
 
 Flow 是 trace 显式记录的跨 track 关联（UI 中的箭头），只表达“数据声明两者相关”，不能自动证明同步阻塞或单一因果。Binder 分析依赖驱动 tracepoint 与 Trace Processor 解析：同步调用可关联客户端 transaction、服务端 transaction 与 reply。oneway 是单向异步调用，没有同步 reply，客户端不等待服务端完成。
 
@@ -280,7 +280,9 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 **Q20: [learning] Perfetto CI 门禁如何隔离诊断开销？**
 
-把“测量”与“诊断”分成两层：门禁数值以 Macrobenchmark 输出的 Benchmark JSON 为准，Perfetto SQL 或 Trace Summarization 只生成诊断指标并保留异常样本的原始 trace。超阈值后用同一提交、更详细的诊断配置复测，但诊断结果不替换门禁样本。每次采集配置变更都重建基线，避免把工具开销变化记成产品性能变化。诊断配置会增加 ftrace 事件、堆采样与埋点频率，观测本身改变被测系统（probe effect），对小于几毫秒的阶段，插桩与调度抖动可能接近差异量级，需要 A/B 对照（不采集/最小配置/候选配置三组）与足够样本。
+把“测量”与“诊断”分成两层：门禁数值以 Macrobenchmark 输出的 Benchmark JSON 为准，Perfetto SQL 或 Trace Summarization 只生成诊断指标并保留异常样本的原始 trace。超阈值后用同一提交、更详细的诊断配置复测，但诊断结果不替换门禁样本。
+
+每次采集配置变更都重建基线，避免把工具开销变化记成产品性能变化。诊断配置会增加 ftrace 事件、堆采样与埋点频率，观测本身改变被测系统（probe effect），对小于几毫秒的阶段，插桩与调度抖动可能接近差异量级，需要 A/B 对照（不采集/最小配置/候选配置三组）与足够样本。
 
 埋点治理按记录内容和开销分开：
 
@@ -301,7 +303,7 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q1 -->
 
-**Q22: [learning] Perfetto 中 system trace、pprof、Simpleperf 与 linux.perf 各能证明什么？**
+**Q22: [learning] 如何选择 Perfetto 系统跟踪与 CPU 采样工具？**
 
 四种入口写入不同的表，SQL 不能混用同一套表名。只有同一次联合录制，调用栈采样才能与帧、调度、Binder 共用一条时间轴。按材料核对的 Android 17 Trace Processor 口径（工具链不在本地 AAOS13 树）：
 

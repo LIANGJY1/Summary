@@ -138,7 +138,7 @@ TTID（`timeToInitialDisplayMs`）衡量启动请求到目标 Activity 首帧显
 
 <!-- 来源：05-observability/01-observability-governance.md · Q12 -->
 
-**Q11: [learning] P90/P99 实验怎样判定？分群分位数能否加权？**
+**Q11: [learning] 分群 P90 或 P99 能否加权得到总体分位数？**
 
 不能。主效应应直接定义为两组分位差 `Qτ(variant) − Qτ(baseline)`，并直接为差值构造区间——分别看两组区间是否重叠不能替代差值区间。分位数是非线性秩统计量，不适用均值公式：按随机化单元做聚类 bootstrap（被抽中单元携带其全部合格事件，直接按帧或请求重采样会破坏单元内相关性），或把 SLO 转成用户/会话级违约率 `P(X > L)`。两种结果回答的问题不同，尾部报告除 P99 外还要预注册体验阈值 `L` 的违约率与超阈值时长。
 
@@ -154,7 +154,7 @@ TTID（`timeToInitialDisplayMs`）衡量启动请求到目标 Activity 首帧显
 
 <!-- 来源：05-observability/01-observability-governance.md · Q15 -->
 
-**Q13: [learning] 发版门禁检查哪些指标？为什么要冻结产物身份？**
+**Q13: [learning] 发版门禁检查哪些指标？**
 
 发版门禁至少覆盖以下域：
 
@@ -176,7 +176,9 @@ TTID（`timeToInitialDisplayMs`）衡量启动请求到目标 Activity 首帧显
 
 A/B 指只改变待验证因素（系统版本）的对照实验。先固定其余变量：同一 App 构建、账号数据、操作脚本、设备型号、刷新率、编译状态和 thermal 区间。同时记录 `ro.build.fingerprint` 与安全补丁级别、ART/Profiling 等 Mainline 模块版本、kernel release 与厂商补丁标识、GPU 驱动、Perfetto 版本与采集配置。同一台设备无法在同一时刻运行两个系统版本：用两台同型号设备要先量化个体差异。刷机往返则要控制数据恢复、dexopt、缓存和后台初始化。
 
-比较阶段而不只比较总时间：把 CUJ 分成 App Running、Runnable、Binder、I/O、RenderThread/GPU、SurfaceFlinger 等阶段，总时长回退可能来自不同阶段，只有阶段差异稳定出现，才继续映射到源码或配置变更。源码差异用来验证假设：怀疑调度策略就比较 kernel/厂商 config、cpuset、uclamp 与 power hint。怀疑 Framework 服务就比较对应 AOSP tag 与 DeviceConfig。怀疑显示链路就比较 SurfaceFlinger、HWC、GPU 驱动与 Layer 输入。版本号上的时间相关性只能提出假设，不能代替源码或实验证据。
+比较阶段而不只比较总时间：把 CUJ 分成 App Running、Runnable、Binder、I/O、RenderThread/GPU、SurfaceFlinger 等阶段，总时长回退可能来自不同阶段，只有阶段差异稳定出现，才继续映射到源码或配置变更。
+
+源码差异用来验证假设：怀疑调度策略就比较 kernel/厂商 config、cpuset、uclamp 与 power hint。怀疑 Framework 服务就比较对应 AOSP tag 与 DeviceConfig。怀疑显示链路就比较 SurfaceFlinger、HWC、GPU 驱动与 Layer 输入。版本号上的时间相关性只能提出假设，不能代替源码或实验证据。
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q32 -->
 
@@ -199,7 +201,7 @@ A/B 指只改变待验证因素（系统版本）的对照实验。先固定其�
 
 同机配对时，让候选与基线在同一参考设备上运行。温度或后台活动漂移时按 A/B/B/A 或随机顺序交错。多台设备分别计算再按设备层汇总。p-value 不能替代效应量。
 
-每轮仍应保存原始 JSON 和 trace，并绑定产物、设备、工具链及 workload；只保存 median 无法区分应用回归与环境、工具或脚本变化。
+每轮仍应保存原始 JSON 和 trace，并绑定产物、设备、工具链及 workload。只保存 median 无法区分应用回归与环境、工具或脚本变化。
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q33 -->
 
@@ -216,10 +218,12 @@ A/B 指只改变待验证因素（系统版本）的对照实验。先固定其�
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q43 -->
 
-**Q17: [learning] 不同 Benchmark 分数何时可比？多核分数说明什么？**
+**Q17: [learning] 不同 Benchmark 分数何时可比？**
 
 分数只有在 Benchmark 应用版本、应用内测试项目版本、被测系统与驱动版本三个版本号一致，且温度、刷新率、电量等运行条件相同时才可比。大版本变更都改动了测试项或规则：Geekbench 6 到 7、安兔兔 V10 到 V11、PCMark Work 2.0 到 3.0 均不可比，旧序列应冻结在独立字段，厂商没有发布换算公式时不做经验换算。
 
-多核分数的误读来自把代理变量当直接测量：Geekbench 分数由固定子测试按参考系统归一化后加权而来，表示“这套工作负载中的性能”，不表示任意 App 代码同比例变快。多核分数采用 shared-task 模型并只纳入现实任务适合并行的套件，回答不了“开八个线程快多少”——要先检查任务依赖、可并行比例、线程池拥塞与内存带宽，主线程上的串行关键路径不会因多核总分高而自动缩短。同理，Geekbench Compute 跑 Vulkan/OpenCL 计算负载，不覆盖着色、光栅化、合成与显示刷新，分析渲染问题要看 3DMark 图形测试、FrameTimeline 和 App 自身帧数据。3DMark Stress 的 stability（最低轮与最高轮平均帧率之比）必须连同每轮曲线解释：98% 可能来自“每轮都不快”，很高的首轮帧率配 65% 说明峰值强但持续性能弱。
+多核分数的误读来自把代理变量当直接测量：Geekbench 分数由固定子测试按参考系统归一化后加权而来，表示“这套工作负载中的性能”，不表示任意 App 代码同比例变快。多核分数采用 shared-task 模型并只纳入现实任务适合并行的套件，回答不了“开八个线程快多少”——要先检查任务依赖、可并行比例、线程池拥塞与内存带宽，主线程上的串行关键路径不会因多核总分高而自动缩短。
+
+同理，Geekbench Compute 跑 Vulkan/OpenCL 计算负载，不覆盖着色、光栅化、合成与显示刷新，分析渲染问题要看 3DMark 图形测试、FrameTimeline 和 App 自身帧数据。3DMark Stress 的 stability（最低轮与最高轮平均帧率之比）必须连同每轮曲线解释：98% 可能来自“每轮都不快”，很高的首轮帧率配 65% 说明峰值强但持续性能弱。
 
 做法上把工具语义写进字段名（`gb7_vulkan_compute`、`3dmark_wild_life_stability` 而不是笼统的 `gpu_score`），结论只引用相关分项加 App 证据。综合分可留在摘要，但“安兔兔总分高所以 SQLite 快”这类推论越过了证据边界。

@@ -4,7 +4,7 @@
 
 ## 第一章 StrictMode
 
-**Q1: [learning] StrictMode 的 ThreadPolicy 与 VmPolicy 各管什么范围？在 Application.onCreate() 里 setThreadPolicy() 之后，线程池里的磁盘操作为什么检测不到？**
+**Q1: [learning] StrictMode 的 ThreadPolicy 与 VmPolicy 各管什么范围？**
 
 `ThreadPolicy` 只作用于调用 `StrictMode.setThreadPolicy()` 的那条 OS 线程——它不是“主线程策略”，常见写法覆盖主线程只是因为 `onCreate()` 恰好运行在主线程。线程池、Binder 线程和手工创建的线程不会自动继承这份 Java 线程策略，需要各自安装。`VmPolicy` 由 `setVmPolicy()` 安装到进程级静态状态，进程内各线程触发对应检查点时都受约束。两条机制细节（AAOS13 `StrictMode.java` 核对）：每次 `setThreadPolicy()`/`setVmPolicy()` 都会整体替换现有策略。
 
@@ -12,17 +12,16 @@ Builder 启用了 detector 却未显式配置 penalty 时，`build()` 自动补�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q36 -->
 
-**Q2: [learning] StrictMode 的磁盘与网络检测点在哪里？为什么 SharedPreferences 后台加载 XML 时主线程卡住、却不报 DiskReadViolation？**
+**Q2: [learning] StrictMode 的磁盘与网络检测点在哪里？**
 
-检测点不是拦截每个系统调用，而是 framework 与 libcore 预埋的检查点：`detectDiskReads()`/`detectDiskWrites()` 通过当前线程的 `BlockGuard.Policy` 接收 `onReadFromDisk()`/`onWriteToDisk()` 回调，`detectNetwork()` 走 `onNetwork()`，`detectUnbufferedIo()` 走 `onUnbufferedIO()`（AAOS13 libcore 源码核对），资源只有接入 `CloseGuard` 并调用 `open()`/`close()`/`warnIfOpen()` 才参与泄漏检测。
+StrictMode 检查框架和 libcore 主动上报的访问。当前线程的 BlockGuard 策略通过 `onReadFromDisk()`、`onWriteToDisk()`、`onNetwork()` 接收通知。
 
-`SharedPreferences` 是典型盲区：`SharedPreferencesImpl` 在后台线程加载 XML，主线程 getter 只是等待加载完成——磁盘 syscall 不在主线程，主线程 StrictMode 不会产生 `DiskReadViolation`，但界面仍因等待而卡住，此时要看 Perfetto 的线程状态与工作线程 I/O。同类边界还有：直接从 native 代码发起、未经过检查点的 syscall 可能绕过检测。主线程用 `Future.get()` 等待后台 I/O 时检查点在工作线程。检测到磁盘访问不代表该访问一定慢。
-
-`detectExplicitGc()`（显式 `System.gc()` 检查）在 Android 13 是 `@hide`/`@TestApi`（AAOS13 源码与 API 表核对），材料按 Android 17 口径为 API 34 起对 SDK 公开——在 Android 13 上不能直接调用。`noteSlowCall(name)` 只标记调用点、没有耗时阈值，要知道耗时用 trace section 加 Perfetto。
+1. AAOS 13 的 `SharedPreferencesImpl.awaitLoadedLocked()` 在数据尚未加载时主动调用 `onReadFromDisk()`。即使 XML 由后台线程读取，主线程 getter 等待时也可能触发磁盘读违规。
+2. 主线程单纯用 `Future.get()` 等后台 I/O，等待本身通常没有对应检查点。直接发起 native 系统调用也可能绕过检测。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q37 -->
 
-**Q3: [learning] StrictMode 的 penalty 各是什么语义？用 penaltyListener 记录违规时为什么要用独立 Executor？**
+**Q3: [learning] StrictMode 的 penalty 各是什么语义？**
 
 penalty 决定违规被检出后的处理：
 
@@ -33,51 +32,48 @@ penalty 决定违规被检出后的处理：
 - `penaltyDropBox()`：经 ActivityManager 写入系统诊断存储。
 - `penaltyDialog()`/`penaltyFlashScreen()`：面向交互式调试。
 
-listener 机制里，回调执行期间 StrictMode 会临时放开回调线程的 ThreadPolicy，避免 listener 内部的日志、入队等操作再次触发自身形成递归，但队列消费与 Executor 生命周期仍由应用负责——回调里不要同步上传网络或做重型符号化，堆栈与明文数据也可能含敏感信息。另一个读数边界：带 Looper 的线程上记录的 `durationMillis` 是从违规时刻到 Looper 完成本轮工作之间的时间，可能包含违规操作后的其他同步代码，不是磁盘 syscall 的精确耗时。同一 Looper 循环的记录数量有上限，日志条数不能当成违规发生次数。
+listener 机制里，回调执行期间 StrictMode 会临时放开回调线程的 ThreadPolicy，避免 listener 内部的日志、入队等操作再次触发自身形成递归，但队列消费与 Executor 生命周期仍由应用负责——回调里不要同步上传网络或做重型符号化，堆栈与明文数据也可能含敏感信息。同一 Looper 循环的记录数量有上限，日志条数不能当成违规发生次数。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q38 -->
 
-**Q4: [learning] 应用堆栈里出现“发生在 system_server 的 DiskReadViolation”是怎么回事？用 allowThreadDiskReads() 临时放行时要注意什么？**
+**Q4: [learning] 应用为什么会收到 system_server 的 DiskReadViolation？**
 
-这是 ThreadPolicy mask 随同步 Binder 调用传播的结果：`setThreadPolicyMask()` 同时更新 BlockGuard 的 Java policy 与 Binder native 层的 mask，发起同步 Binder 调用时 mask 随事务到达服务端 Binder 线程。
+同步 Binder 调用会把调用线程的 ThreadPolicy 检测位传到服务端 Binder 线程。
 
-服务端触发违规后 `PENALTY_GATHER` 把 `ViolationInfo` 放进 `gatheredViolations` 这个 ThreadLocal，`Parcel.writeNoException()` 把收集到的违规写入 reply——AAOS13 源码核对为最多写前 3 条、每条栈约截断到 20 kB——调用方 `Parcel.readException()` 再经 `readAndHandleBinderCallViolations()` 补上本地调用栈并交给调用方当前策略处理。所以 IPC 间接执行的 I/O 会出现在应用堆栈里。
-
-这套传播只覆盖 ThreadPolicy，远端进程的 VmPolicy 不传播，回传信息也不包含 Binder 调用本身的耗时。临时放行方面：`allowThreadDiskReads()` 只清除 disk-read 检测位，`allowThreadDiskWrites()` 同时清除 disk-write 与 disk-read 位（AAOS13 的 `allowThreadDiskWritesMask()` 实现核对，因为写文件通常伴随读取元数据）。返回值是放行前的完整策略，必须在 `finally` 中恢复，异常、提前返回和嵌套调用都不能让线程永久处于宽松状态。
-
-放行不会让操作更快，注释应写明数据量上限、调用阶段和无法异步化的原因。自动化测试安装策略时，`@Before` 运行在测试线程、直接调用只改变测试线程，要用 `runOnMainSync` 切到应用主线程。依赖 GC 与 finalization 时序的 VmPolicy 违规不适合直接做确定性断言，适合先收集证据。
+1. 服务端通过 `PENALTY_GATHER` 收集违规，`Parcel.writeNoException()` 将收集结果写入回复。
+2. 调用方 `Parcel.readException()` 读取违规，补上本地调用栈并按本地策略处理。因此应用栈能指向触发远端 I/O 的调用点。
+3. VmPolicy 不随事务传播。单向调用没有这条回复路径，远端后续异步任务也不在本次同步检查范围内。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q8 -->
 
-**Q5: [learning] StrictMode 能证明“主线程发生了磁盘操作”吗？能测出这次 I/O 花了多久吗？为什么不能反射替换 CloseGuard 的 reporter 做长期监控？**
+**Q5: [learning] StrictMode 能否量化主线程磁盘 I/O 耗时？**
 
-StrictMode 能证明触发、不能测时长。AAOS13 源码核对：`BlockGuardOs` 在 `open`、`read`、`write`、`fsync`、`stat`、`rename` 等 libcore OS 操作前调用线程策略的 `onReadFromDisk()`/`onWriteToDisk()`，所以 StrictMode 回答的是“这个受监控线程是否触发了磁盘操作”，它不测量存储设备完成一次请求的时间。调用发生时数据可能已在页缓存，耗时也可能短于一次帧预算，主线程告警要关联 FrameTimeline 和用户操作后再定优先级。两个使用边界：`setThreadPolicy()` 只作用于调用它的线程，只在主线程安装不能声称覆盖全部工作线程。`detectUnbufferedIo()` 从 API 26 提供、`detectLeakedSqlLiteObjects()` 从 API 9 提供（AAOS13 均已核对存在），适合 debug、自动化测试与内测包，生产开启要先评估成本。
+不能。一次告警只能定位检查点。实际读取可能命中页缓存，Looper 记录的 `durationMillis` 还可能包含违规后本轮消息的其他工作。
 
-`CloseGuard.setReporter()` 在 AAOS13 仍标记为 `@hide`（已核对），普通应用没有稳定的公开调用契约。反射替换 reporter 会同时引入 non-SDK 限制和版本兼容风险。长期监控应使用公开的 StrictMode VM policy（`detectLeakedSqlLiteObjects()`、`detectLeakedClosableObjects()` 等）并限制在测试与受控诊断场景。
+1. 用 trace section 包住业务调用，在 Perfetto 里区分 CPU 执行、可运行等待和阻塞。
+2. 如果主线程在等后台加载，沿唤醒关系查工作线程 I/O，再对照 FrameTimeline 确认是否影响目标帧。
 
 ## 第二章 进程退出、启动历史与 Statsd
 
-### 第一章 进程退出记录
+### 进程退出记录
 
-**Q6: [learning] API 30 的 ApplicationExitInfo 能回答什么、不能回答什么？读取时有哪些边界？**
+**Q6: [learning] API 30 的 ApplicationExitInfo 能回答什么、不能回答什么？**
 
-`ApplicationExitInfo` 是进程退出后留在系统里的历史记录，能补上异常处理器来不及写完的证据，解释 LMK、信号退出、用户强停等非 Crash 退出。它不是实时崩溃回调，只能在后续进程读取，记录与 trace 都可能缺失。
+API 30 起可查系统保留的进程退出记录，补充应用异常处理器来不及保存的证据，如低内存终止、信号退出和用户操作。
 
-使用边界：
-
-1. **历史性与容量**：通过 `ActivityManager.getHistoricalProcessExitReasons()` 查询近期记录。AAOS13 的 `AppExitInfoTracker` 以 30 分钟间隔把内存状态落盘，`config_app_exit_info_history_list_size` 默认每包 16 条——两者是系统实现细节而非公开契约，写盘前重启可能丢记录，应用仍要保留自己的启动标记与最小崩溃记录。
-2. **trace 可能为空**：`getTraceInputStream()` 的数据在全局环形缓冲中，可能被其他应用的新记录覆盖而返回 `null`。Android 12（API 31）起 `REASON_CRASH_NATIVE` 可能返回 tombstone protobuf。进程 ANR 后恢复、后来因别的原因退出时，该记录仍可能附带早先的 ANR trace，原因码与 trace 内容要分别判断。
-3. **采样值**：`getPss()` 是按比例分摊共享内存后的驻留量、`getRss()` 是全部驻留物理内存，都是系统最近一次采样，可能为 0，不是死亡瞬间快照。
-
-版本边界：REASON 常量随版本变化，AAOS13（API 33）定义 15 个 `REASON_*`（0–14），Android 14 起新增 `REASON_PACKAGE_UPDATED` 与 `REASON_PACKAGE_STATE_CHANGE`，材料按 Android 17 核对为 17 个（0–16），持久化协议不要写死常量数值。重启后消费记录要按 `processName`、`timestamp`、`reason`、`status` 去重，避免每次启动重复上报同一条历史记录。
+1. 记录描述已经结束的进程。历史有限，可能缺失，也无法覆盖所有已恢复的 ANR。
+2. PSS、RSS 是系统最近采样的内存值，单位为 kB。取不到时可能为 0，不能据此还原死亡瞬间内存。
+3. 系统分类用于选择排查方向。要判断哪段代码出错，还需结合日志、附件或业务现场。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q21 -->
 
-**Q7: [learning] ApplicationExitInfo 的 reason 与 status 怎么解释？哪些 reason 容易误判？**
+**Q7: [learning] ApplicationExitInfo 的 reason 与 status 怎么解释？**
 
-`reason` 是系统分类主字段，`status` 的含义取决于 `reason`：进程自行 `exit()` 时保存退出码，因操作系统信号结束（`REASON_SIGNALED`）时保存信号编号。易误判点：`REASON_USER_REQUESTED` 覆盖“设置中强行停止”与“从最近任务移除”等多种入口，且 Android 14 / API 34 之前包更新也用它（API 34 才加入 `REASON_PACKAGE_UPDATED` 与 `REASON_PACKAGE_STATE_CHANGE`，跨版本报表必须按 API 级别解释）。`REASON_USER_STOPPED` 指多用户设备上的系统用户或工作资料被停止，与 Force stop 无关。低内存终止要先查 `isLowMemoryKillReportSupported()`，不支持的设备上表现为 `REASON_SIGNALED` + SIGKILL，即使支持，`REASON_LOW_MEMORY` 也只说明系统当时有内存压力、不能证明应用泄漏。`REASON_FREEZER` 自 API 33 公开（AAOS13 已具备），指 freezer 相关退出，不能用来命名某个厂商的后台管理功能。`REASON_UNKNOWN` 与一般 `REASON_SIGNALED` 信息不足，不能自动标“被安全中心杀死”。
+先读 `reason`，再解释 `status`。自行退出时 status 是退出码，`REASON_SIGNALED` 时是信号编号。
 
-细分原因 subreason 在平台源码中属隐藏信息，公开 API 没有读取入口。`description` 只是人工阅读文本且格式不保证稳定，服务端不能靠解析字符串恢复内部细分。AAOS13 源码中的公开常量集到 `REASON_FREEZER` 为止，`REASON_MEMORY_LIMITER` 与 `REASON_ANOMALY` 只以 API 10000 预览形式出现在在线参考中，覆盖 API 37 的数据协议不应提前引用。`pss`/`rss`（单位 kB）是系统最近一次采样，进程在采样前死亡时可能为 0——0 要标“不可用”，不插值，也不等于死亡时刻的精确内存。
+1. 未支持低内存退出归因的设备可能只报 SIGKILL。先查 `isLowMemoryKillReportSupported()`，仅凭 SIGKILL 不能认定是低内存终止。
+2. `REASON_USER_REQUESTED` 包括强停等操作，API 34 前还可能包括包更新。`REASON_USER_STOPPED` 指系统用户或工作资料停止。
+3. 未知原因保留原值并记录 API 级别。不要依赖非稳定格式的 `description` 解析隐藏子原因。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q22 -->
 
@@ -85,15 +81,17 @@ StrictMode 能证明触发、不能测时长。AAOS13 源码核对：`BlockGuard
 
 `getTraceInputStream()` 返回的附件可能为空，且存放在系统级环形缓冲中，后续记录可能覆盖它。常见 ANR 附件是线程转储文本；Android 12（API 31）起 native crash 附件可能是 protobuf tombstone。应结合退出原因与附件格式识别，不能把所有非空附件都当作 ANR。进程从 ANR 恢复后又因其他原因退出时，记录原因与附带的 ANR trace 也可能不同。
 
-在后台读取附件，按字节上限复制到应用私有文件并校验格式。将缺失、超限、解析失败分别记录；同一历史记录后续补到 trace 时允许更新已有事件。附件可能包含线程名、路径或内存片段，不能可靠脱敏时不要上传。
+在后台读取附件，按字节上限复制到应用私有文件并校验格式。将缺失、超限、解析失败分别记录。同一历史记录后续补到 trace 时允许更新已有事件。附件可能包含线程名、路径或内存片段，不能可靠脱敏时不要上传。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q19 -->
 
 **Q9: [learning] 用 ApplicationExitInfo 补偿崩溃采集时，怎么去重？**
 
-getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界历史，记录会被更近的退出淘汰。`getTraceInputStream()` 来自独立的系统级环形缓冲区，可能被包括其他应用在内的后续记录覆盖而返回 `null`。API 31 起 `REASON_CRASH_NATIVE` 可返回 protobuf 编码的 tombstone 流。同一退出因此可能同时被 Crash SDK 与系统历史发现。
+分两步处理。反复读取同一系统历史要幂等，SDK 和系统对同一事件的记录则要合并证据。
 
-去重要综合应用构建、进程名、相近发生时间、退出原因、SDK 事件 ID，以及可用的致命信号、Build ID 或栈顶帧，不能只拼“PID + 时间戳”——PID 会被系统复用。读取时机是下次获得运行机会时尽早读、限量入库，收到服务端确认前保留记录。发现可读 trace 时立即在字节上限内复制到私有目录并关闭流，不把系统侧流当长期归档。非空 trace 不覆盖实际 `reason`：进程可能从 ANR 恢复后又因其他原因退出，旧的 ANR trace 附在后一条记录上，实际原因与附件类型分别保存。
+1. 本地按进程名、PID、退出时间、原因和状态建立组合键，重复读取只补充缺失附件。PID 会复用，不能单独作键。
+2. 关联 SDK 事件时核对构建、进程、时间窗与致命信号或栈帧。证据不足时保留候选关联，避免误合并。
+3. 上传重试复用事件 ID，服务端确认后再清理。保留一段已消费记录的索引，避免下一次查询重新创建事件。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q20 -->
 
@@ -119,47 +117,38 @@ getHistoricalProcessExitReasons()（API 30 起，AAOS13 已具备）返回有界
 
 依据为 Android Developers 的 ApplicationExitInfo API 文档和 Android 13 车机样本。
 
-### 第二章 启动历史
+### 启动历史
 
-**Q12: [learning] ApplicationStartInfo 提供什么启动信息？它与业务耗时如何区分？**
+**Q12: [learning] ApplicationStartInfo 提供什么启动信息？**
 
-`ApplicationStartInfo` 是 Android 15（API 35）引入的系统启动记录，AAOS13（Android 13）上不存在该 API（本地核对 frameworks/base 无此类、system_server 无 `AppStartInfoTracker`），Android 10–14 仍需自建埋点。
+Android 15（API 35）起，系统记录启动原因、进程身份、启动状态、冷热类型及启动阶段时间戳。API 36 起 `getStartComponent()` 还能区分 Activity、Service、广播和 Provider。
 
-它提供以下结构化字段：
-
-- 启动原因 `getReason()`、启动类型 `getStartType()`（cold/warm/hot）与启动状态 `getStartupState()`；
-- 进程名、PID 与 UID；
-- launch、fork、bindApplication、`Application.onCreate`、first frame、fully drawn 等单调时间戳。
-
-Android 16（API 36）增加 `getStartComponent()` 区分组件类型，API 35 上调用它必须先查版本。
-
-它提供系统启动归因和首帧时间，不定位慢代码，也不等同业务可用时间。TTID 到首帧，TTFD 到应用调用 `reportFullyDrawn()`；首页可用、路由完成和数据就绪需由应用另行埋点。API 36 的 `getStartComponent()` 补充 Activity/Service/Broadcast/Provider 类型；API 35 只能结合启动原因判断。不要上传启动 Intent 内容，业务归因使用白名单场景字段。
-
-读取陷阱按 Android 17 行为核对转写：历史列表 `getHistoricalProcessStartReasons()` 混有同应用其他进程与未完成记录，先按 PID 与进程名过滤再按 `LAUNCH` 取最新，不能无条件取第 0 项。时间戳 Map 的 key 可能缺失，不能把“未写入”当 0，也不能按常量编号排序——只有起止节点都存在且终点不早于起点，区间才有效。
-
-平台没有 `FULLY_DRAWN` 状态，fully drawn 只是依赖应用调用 `reportFullyDrawn()` 的可选时间戳，首帧完成监听在 `FIRST_FRAME` 时回调、回调快照通常没有 `FULLY_DRAWN`，需要 TTFD 时应在上报后重新查询新副本。API 36 及以下 Service 启动的 `LAUNCH` 时间戳可能不准确（官方标注）。可用 21–30 的保留 key 经 `addStartInfoTimestamp()` 写业务时间点，兼容不同版本实现的做法是每个 key 首帧前只写一次、回读缺失就按缺失处理。
+1. 查 `getHistoricalProcessStartReasons()` 时按进程名、PID 和启动时间匹配本次启动，列表首项可能属于其他进程。
+2. 系统记录适合做启动归因和阶段拆分。定位慢代码还要看 trace，首页业务可用时间要由应用定义并埋点。
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q24、Q25 -->
 
-**Q13: [learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？时间戳相减要满足什么条件？**
+**Q13: [learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？**
 
-历史查询可能包含尚未完成的启动记录：`STARTUP_STATE_STARTED` 只保证身份/原因字段与 `START_TIMESTAMP_LAUNCH`。`STARTUP_STATE_FIRST_FRAME_DRAWN` 才额外保证 `BIND_APPLICATION`、`APPLICATION_ONCREATE` 与 `FIRST_FRAME`。`getStartType()` 只在首帧完成状态有保证，未完成记录可能返回 `START_TYPE_UNSET`，线上协议用 nullable 或 `unavailable` 表示，不能把未设置值当成热启动。`addApplicationStartInfoCompletionListener()` 在当前启动首帧完成时投递一次后自动移除，不等待 `reportFullyDrawn()`。需要 `FULLY_DRAWN` 时间戳要在调用 `reportFullyDrawn()` 后重新查询或重新注册监听器。
+启动记录可能还在更新。只有到 `STARTUP_STATE_FIRST_FRAME_DRAWN` 才有可靠的启动类型，未设置值不能算热启动。
 
-时间戳是纳秒单调时钟（同一次开机周期内可比较），只在同一条记录、两个 key 均存在时相减：`FIRST_FRAME − LAUNCH` 在 launch 可信时可保存为系统首帧区间。`APPLICATION_ONCREATE − BIND_APPLICATION` 包含框架在两点之间执行的工作，不能当 `onCreate()` 自身耗时。不能与 `System.currentTimeMillis()` 直接相减，要同刻保存两种时钟快照再在同一 boot session 内近似换算。开发者自定义 key 限定在 21–30 区间、重复写覆盖旧值、`reportFullyDrawn()` 之后写入被丢弃。版本注意：Service 启动的 `START_TIMESTAMP_LAUNCH` 在 Android 15/16 可能不正确，不要给 Service 启动设耗时门禁。
+1. 以同一记录内的单调纳秒时间计算 `FIRST_FRAME − LAUNCH`，缺键或时间倒置时不计入统计。Android 15、16 的 Service 启动时间起点可能不准。
+2. `addApplicationStartInfoCompletionListener()` 在首帧完成时回调一次。需要 TTFD 时，在 `reportFullyDrawn()` 后重新查询并检查 `FULLY_DRAWN` 时间戳。
+3. 阶段差值包含框架工作。例如 `APPLICATION_ONCREATE − BIND_APPLICATION` 无法测出 `onCreate()` 函数本身的耗时。
 
-### 第三章 Statsd 系统遥测
+### Statsd 系统遥测
 
-**Q14: [learning] statsd 在系统观测里处在什么位置？pushed atom 与 pulled atom 有什么区别？**
+**Q14: [learning] statsd 在系统观测里处在什么位置？**
 
-statsd 是平台侧的指标守护进程：接收 atom（用 protobuf schema 描述的结构化事件或状态记录），按 `StatsdConfig` 配置聚合成 metric 报告。它不录制逐线程、逐调度事件的时序——“某类事件是否发生、发生多少次、按 UID 或包名切分后的分布”归 statsd，“这段时间内事件按什么顺序发生”归 Perfetto。Statsd 模块自 Android 11 起以 `com.android.os.statsd` APEX 分发，Android 12 起源码迁移到 `packages/modules/StatsD`（材料口径。
+statsd 是平台指标守护进程，按 `StatsdConfig` 把结构化数据 atom 聚合成指标报告。
 
-本地 AAOS13 树不含该模块源码，仅 `system/core/libstats` 有日志 socket 接入层，属部分核对）。atom 分两类：pushed atom 由系统服务在事件发生时经 `libstatssocket` 写入（如 `ANROccurred`、`LmkKillOccurred`、`AppStartOccurred`、`WakelockStateChanged`、`ScheduledJobStateChanged`）。
-
-pulled atom 由 statsd 按配置或命令向系统数据源拉取当前状态（如 `KernelWakelock`、`CpuTimePerUid`、`ProcessMemoryState`），pulled 区间的 field number（同时是 atom ID）从 10000 开始（材料口径，本地无 `atoms.proto` 无法直接核对）。statsd 过载时发送端可能收到 `EAGAIN`、写入丢失但不阻塞并维护 drop 计数——所以报告缺条目也不能单独证明事件未发生。
+1. 系统服务在事件发生时主动写入 pushed atom，如 ANR 和唤醒锁状态变化。
+2. statsd 按配置向数据源拉取 pulled atom，如各 UID 的 CPU 时间。
+3. 要看分桶计数和分布就读指标报告，要还原一次卡顿中的线程调度顺序就看 Perfetto。写入丢失或拉取失败都可能造成报告缺项。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q32 -->
 
-**Q15: [learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？报告里缺条目按什么顺序排查？**
+**Q15: [learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？**
 
 配置层不关心事件怎么产生，只关心“哪些 atom 算命中、怎么聚合”：
 

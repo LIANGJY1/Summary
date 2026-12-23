@@ -4,7 +4,7 @@
 
 ## 第一章 AppCompat 装配
 
-**Q1: [learning] 继承 AppCompatActivity 之后，setContentView 的实际执行路径与裸 Activity 有什么不同？**
+**Q1: [learning] AppCompatActivity 如何接管 setContentView？**
 
 AppCompatActivity 把窗口装饰、控件膨胀与着色全部委托给 AppCompatDelegateImpl：setContentView 先由 delegate 装出一层可定制的 subDecor，把框架 decor 里的 android.R.id.content 掉包成 subDecor 自己的内容容器，之后应用布局实际挂在这层容器里——这就是“继承即获得全套装配”的机制含义。
 
@@ -17,11 +17,11 @@ setContentView 全链六步：
 5. **挂窗**：把 subDecor 加入框架 decor。
 6. **补边**：处理状态栏与内容边距（applyFixedSizeWindow/updateStatusGuard 路径）。
 
-窗口特征应在 setContentView 之前请求；subDecor 安装后再修改不支持的窗口特征会抛异常。
+窗口特征应在 setContentView 之前请求。subDecor 安装后再修改不支持的窗口特征会抛异常。
 
 依据：AndroidLibs/androidx（appcompat 1.x，HEAD f38a5e5）AppCompatDelegateImpl 类头与沉淀文档 §1。
 
-**Q2: [learning] XML 里写的 TextView，运行时为什么变成 AppCompatTextView？调包在什么时机发生、有没有漏网情况？**
+**Q2: [learning] XML 里写的 TextView，运行时为什么变成 AppCompatTextView？**
 
 调包发生在 View 膨胀期：AppCompatViewInflater.createView 对高频控件（TextView、ImageView、Button 等）用 switch 硬编码直造对应 AppCompat 壳，长尾控件走反射兜底，并预留 viewInflaterClass 扩展点整体替换——XML 标签名不变，实例类型在 inflate 返回前被替换。
 
@@ -34,7 +34,7 @@ setContentView 全链六步：
 
 依据：AndroidLibs/androidx 的 AppCompatViewInflater、AppCompatButton 与沉淀文档 §2。
 
-**Q3: [learning] setDefaultNightMode 后界面是怎么更新的？为什么有时原地刷新、有时整 Activity 重建？**
+**Q3: [learning] setDefaultNightMode 后界面是如何更新的？**
 
 AppCompatDelegate.setDefaultNightMode 经静态注册表广播到每个活实例，各实例走 applyApplicationSpecificConfig 生效链：能原地刷新资源就回调 onConfigurationChanged，接不住才 recreate。是否重建由“重建裁决双账本”对账决定，不是简单的开关。
 
@@ -47,9 +47,9 @@ AppCompatDelegate.setDefaultNightMode 经静态注册表广播到每个活实例
 
 依据：AndroidLibs/androidx 的 AppCompatDelegateImpl（applyApplicationSpecificConfig、sActivityDelegates）与沉淀文档 §1。
 
-**Q4: [learning] 着色（tint）是怎么统一收口的？“null”返回值代表没找到吗？**
+**Q4: [learning] 着色（tint）是如何统一收口的？**
 
-着色走 ResourceManagerInternal（机制层）加 AppCompatDrawableManager（策略层）两级：机制层负责 drawable 的三级加载回退、着色执行与按主题分桶缓存；策略层是“哪类控件染什么色”的决策表，两者分离使策略表可整体替换。调色查询返回 null 的语义是“不归我管”（交给调用方原样使用），不是“没找到”——混淆这两者会在自定义策略里错误地兜底。
+着色走 ResourceManagerInternal（机制层）加 AppCompatDrawableManager（策略层）两级：机制层负责 drawable 的三级加载回退、着色执行与按主题分桶缓存。策略层是“哪类控件染什么色”的决策表，两者分离使策略表可整体替换。调色查询返回 null 的语义是“不归我管”（交给调用方原样使用），不是“没找到”——混淆这两者会在自定义策略里错误地兜底。
 
 机制与策略分工：
 
@@ -59,9 +59,9 @@ AppCompatDelegate.setDefaultNightMode 经静态注册表广播到每个活实例
 
 依据：AndroidLibs/androidx 的 ResourceManagerInternal、AppCompatDrawableManager 与沉淀文档 §2。
 
-**Q5: [learning] Toolbar 与传统 ActionBar 是什么关系？menu 的展示决策在哪里发生？**
+**Q5: [learning] Toolbar 与传统 ActionBar 是什么关系？**
 
-Toolbar 是 ActionBar 的布局级替身：自绘容器（导航图标、logo、标题、自定义 view 与菜单按钮全部自己 onMeasure/onLayout），setSupportActionBar 时经 ToolbarWidgetWrapper 换装成 DecorToolbar 接口；窗口 ActionBar 路径（WindowDecorActionBar）与 Toolbar 路径（ToolbarActionBar）互斥装配，一次只有一套生效。
+Toolbar 是 ActionBar 的布局级替身：自绘容器（导航图标、logo、标题、自定义 view 与菜单按钮全部自己 onMeasure/onLayout），setSupportActionBar 时经 ToolbarWidgetWrapper 换装成 DecorToolbar 接口。窗口 ActionBar 路径（WindowDecorActionBar）与 Toolbar 路径（ToolbarActionBar）互斥装配，一次只有一套生效。
 
 menu 体系三层与决策点：
 
@@ -83,7 +83,7 @@ ViewBinding 是官方视图绑定库，为每个布局在编译期生成一个�
 3. **忽略布局**：在某个布局的根标签加 `tools:viewBindingIgnore="true"`，可让该文件不生成绑定类。
 4. **绑定类内容**：每个带 id 的视图生成一个对应字段，类型安全、无需 findViewById；getRoot() 返回该布局的根视图引用。
 
-**Q7: [learning] ViewBinding 在 Activity 与 Fragment 中怎样使用，为什么 Fragment 要在 onDestroyView 清空 binding？**
+**Q7: [learning] Fragment 为什么要在视图销毁时清空 ViewBinding？**
 
 通过绑定类的 inflate 取得实例、getRoot 取得根视图：Activity 把根视图交给 setContentView，Fragment 在 onCreateView 返回根视图，并在 onDestroyView 把 binding 置空：
 
@@ -91,7 +91,7 @@ ViewBinding 是官方视图绑定库，为每个布局在编译期生成一个�
 2. **Fragment**：在 onCreateView 用 `binding = ActivityMainBinding.inflate(inflater, container, false)`，返回 `binding.getRoot()`。传入 container 且 attachToRoot 为 false，让布局参数按父容器正确生成但不立即挂载。
 3. **清空 binding**：Fragment 实例可能比它的视图活得久（返回栈回退、换页只销毁视图），在 onDestroyView 里 `binding = null` 解除对旧视图树的引用，避免泄漏；视图重建后再重新 inflate 绑定新视图。
 
-**Q8: [learning] 同一 id 在不同配置布局中类型不同，ViewBinding 怎样确定字段类型，tools:viewBindingType 有什么用？**
+**Q8: [learning] ViewBinding 如何处理不同布局中同一 ID 的类型差异？**
 
 同一 id 在不同配置（如 layout 与 layout-land）下对应不同控件类型时，生成的字段可能退化为 View。若各配置中的实际类型都兼容某个父类型，可用 tools:viewBindingType 指定该类型。
 
