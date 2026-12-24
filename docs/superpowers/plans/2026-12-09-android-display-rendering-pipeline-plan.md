@@ -86,28 +86,28 @@ docs/others/framework/Android显示与渲染全链路/
 ├── README.md                                            # 全书总目录、知识地图、阅读路径与跨书外链
 ├── 00-全书导读.md                                        # 复合帧 16.6ms 全景、五层抽象、本地源码口径
 ├── 01-地基与时钟篇/
-│   ├── 01-像素色彩空间与移动GPU管线基础.md               # 第 1 章
-│   ├── 02-共享内存与同步原语Gralloc与Fence.md            # 第 2 章
-│   └── 03-VSync全链路从面板晶振到双相位软件时钟.md        # 第 3 章
+│   ├── 01-像素与GPU管线.md               # 第 1 章
+│   ├── 02-Gralloc与Fence.md            # 第 2 章
+│   └── 03-VSync时钟链路.md        # 第 3 章
 ├── 02-应用渲染篇/
-│   ├── 04-帧调度与UI线程Choreographer与同步屏障.md        # 第 4 章
-│   ├── 05-硬件渲染引擎HWUI与RenderThread.md              # 第 5 章
-│   └── 06-独立渲染通道SurfaceView与TextureView.md        # 第 6 章
+│   ├── 04-Choreographer调度.md        # 第 4 章
+│   ├── 05-HWUI与RenderThread.md              # 第 5 章
+│   └── 06-SurfaceView与TextureView.md        # 第 6 章
 ├── 03-缓冲流转与系统合成篇/
-│   ├── 07-BLASTBufferQueue与原子Transaction.md           # 第 7 章
-│   ├── 08-渲染层级与透明度真相从WMS到SF图层树.md          # 第 8 章
-│   └── 09-SurfaceFlinger合成引擎HWC与RenderEngine.md     # 第 9 章
+│   ├── 07-BLAST与Transaction.md           # 第 7 章
+│   ├── 08-WMS到SF图层树.md          # 第 8 章
+│   └── 09-SurfaceFlinger合成.md     # 第 9 章
 ├── 04-HAL与内核硬件篇/
-│   ├── 10-HWC与Linux内核DRM-KMS原子提交.md               # 第 10 章
-│   └── 11-物理面板扫描高刷切换与AAOS多屏拓扑.md           # 第 11 章
+│   ├── 10-HWC与DRM-KMS.md               # 第 10 章
+│   └── 11-高刷与AAOS多屏.md           # 第 11 章
 ├── 05-经典故障与治理篇/
-│   ├── 12-掉帧Jank全链路归因与FrameTimeline定责.md        # 第 12 章
-│   ├── 13-花屏撕裂黑屏绿屏与闪烁根因谱系.md               # 第 13 章
-│   └── 14-过度绘制功耗与渲染架构治理.md                   # 第 14 章
+│   ├── 12-掉帧与FrameTimeline.md        # 第 12 章
+│   ├── 13-花屏撕裂与黑屏.md               # 第 13 章
+│   └── 14-过绘功耗与治理.md                   # 第 14 章
 └── 06-实践与附录/
-    ├── 01-端到端诊断与验证手册.md                         # 掉帧/花屏/合成/DRM 场景驱动手册
-    ├── 02-附录A-全书术语表.md                             # 分组术语表（直链章节）
-    ├── 03-附录B-高频渲染与显示排查命令速查.md             # dumpsys / gfxinfo / drm 命令速查
+    ├── 01-诊断与验证手册.md                         # 掉帧/花屏/合成/DRM 场景驱动手册
+    ├── 02-术语表.md                             # 分组术语表（直链章节）
+    ├── 03-排查命令速查.md             # dumpsys / gfxinfo / drm 命令速查
     └── 04-题库沉淀计划.md                                 # 对接 09-图形与图像 & 16-性能优化
 ```
 
@@ -128,7 +128,7 @@ docs/others/framework/Android显示与渲染全链路/
 | 关联文档 | 边界划分与联动策略 |
 | --- | --- |
 | [Android窗口弹窗与通知/README.md](../../others/framework/Android窗口弹窗与通知/README.md) | 该书负责 `WindowManager`/WMS 建窗、`BadToken`、`Dialog`/`Notification` 与输入焦点；本书第 8 章直接承接其 `WindowContainer` 树，专攻 **WMS 如何通过 `SurfaceControl` 同步为 SF `Layer` 树、Z-Order 与透明裁剪** |
-| [Android13窗口透明与合成全链路解剖.md](../../others/framework/Android窗口与合成/Android13窗口透明与合成全链路解剖.md) | 复用其已考据的透明图层混合与 SF 合成源码路径，以教学书节奏精炼融入第 8–9 章，超长逐句取证外链原报告 |
+| [窗口透明与合成.md](../../others/framework/Android窗口与合成/窗口透明与合成.md) | 复用其已考据的透明图层混合与 SF 合成源码路径，以教学书节奏精炼融入第 8–9 章，超长逐句取证外链原报告 |
 | [AppList 性能全链路解剖](../../others/framework/Android性能/系列文章/全链路解剖/00-总纲与目录.md) | 复用其第 9–13 篇验证过的 HWUI/BLAST/SF/virtio_gpu 源码脉络，剥离 AppList 单一案例细节重写为通用原理书，外链原系列作为深度 Perfetto 案例 |
 | [Android显示系统/](../../others/framework/Android显示系统)（`Vsync流程.md` 等） | 保留旧单篇不动，新书独立自洽、全面升级补齐本地源码精确 `file:line` 与花屏/掉帧/DRM 闭环 |
 
@@ -331,7 +331,7 @@ docs/others/framework/Android显示与渲染全链路/
 
 ### 第六卷：实践与附录（4 篇）
 
-#### `01-端到端诊断与验证手册.md`
+#### `01-诊断与验证手册.md`
 按五大现场故障场景编排只读观测命令与实证思路：
 - **场景一：掉帧定责**（`dumpsys gfxinfo framestats` + Perfetto `FrameTimeline` 区分 App vs SF vs HWC）
 - **场景二：花屏/绿屏/撕裂二分定位**（三层截帧二分法 + `service call SurfaceFlinger 1008` 临时开关 HWC Overlay 验证 + `dumpsys SurfaceFlinger` 查 Format/DataSpace/Stride）
@@ -339,10 +339,10 @@ docs/others/framework/Android显示与渲染全链路/
 - **场景四：VSync、刷新率与多屏状态取证**（`dumpsys SurfaceFlinger --vsync`、`dumpsys display`）
 - **场景五：内核 DRM/KMS 与 `dma_buf` / Fence 取证**（`/sys/kernel/debug/dri/0/state`、`/sys/kernel/debug/dma_buf/bufinfo`、Fence 超时 logcat）
 
-#### `02-附录A-全书术语表.md`
+#### `02-术语表.md`
 按主题分组（像素与内存同步、应用渲染与 HWUI、BLAST 与 SurfaceFlinger、HWC 与 DRM/KMS 硬件、掉帧与花屏诊断），一句话定义并直链章节。
 
-#### `03-附录B-高频渲染与显示排查命令速查.md`
+#### `03-排查命令速查.md`
 一页覆盖 `dumpsys SurfaceFlinger`、`dumpsys gfxinfo`、`dumpsys display`、`service call SurfaceFlinger` 调试开关与内核 DRM 节点速查。
 
 #### `04-题库沉淀计划.md`

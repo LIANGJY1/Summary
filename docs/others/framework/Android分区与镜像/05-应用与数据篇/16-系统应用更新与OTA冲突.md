@@ -125,4 +125,4 @@ adb shell cmd package install-existing --user 10 com.demo.carnav
 
 ---
 
-[← 上一章：第 15 章 APK 安装与四阶段提交](15-APK安装与四阶段提交.md) | [返回总目录](../README.md) | [下一章：第 17 章 应用数据目录与存储视图 →](17-应用数据目录与存储视图.md)
+[← 上一章：第 15 章 APK 安装与四阶段提交](15-APK安装提交.md) | [返回总目录](../README.md) | [下一章：第 17 章 应用数据目录与存储视图 →](17-应用数据目录.md)

@@ -282,7 +282,7 @@ class AdbDevice:
         start = time.time()
         while time.time() - start < deadline:
             xml = self.dump_ui()
-            if xml and any(k in xml for k in ("消息", "工作台", "邮箱")):
+            if xml and any(k in xml for k in ("消息", "工作台", "邮箱", "签到")):
                 print(f"飞书界面已渲染（{time.time() - start:.1f}s）")
                 return True
             time.sleep(1.0)
@@ -311,10 +311,12 @@ class AdbDevice:
             return ET.fromstring(xml)
 
     def wait_and_tap(self, text: str, deadline: float = 12.0, partial: bool = True,
-                     tap: bool = True) -> bool:
+                     tap: bool = True, exact: bool = False, bottom: bool = False) -> bool:
         """轮询 dump 直到出现 text 并点击；deadline 秒内未出现返回 False。
 
         WebView 加载中 uiautomator 可能被 kill（137）或页面未渲染，靠轮询兜底。
+        exact=True 仅匹配完整文本（避开聊天预览里的 partial 文本）；
+        bottom=True 在多个命中里取最靠下的（底部标签栏永远在屏幕最下方）。
         """
         start = time.time()
         attempt = 0
@@ -335,7 +337,7 @@ class AdbDevice:
                         break
                 if dismissed:
                     continue
-                if self._find_and_tap(root, text, partial, tap):
+                if self._find_and_tap(root, text, partial, tap, exact, bottom):
                     return True
             remain = deadline - (time.time() - start)
             if remain > 0:
@@ -344,24 +346,31 @@ class AdbDevice:
         print(f"超时：{deadline:.0f}s 内未出现 '{text}'")
         return False
 
-    def _find_and_tap(self, root, text: str, partial: bool, tap: bool) -> bool:
+    def _find_and_tap(self, root, text: str, partial: bool, tap: bool,
+                      exact: bool = False, bottom: bool = False) -> bool:
+        hits = []
         for node in root.iter("node"):
             node_text = node.attrib.get("text", "")
             content_desc = node.attrib.get("content-desc", "")
             bounds = node.attrib.get("bounds", "")
             match = (text == node_text or text == content_desc)
-            if partial and not match:
+            if not match and partial and not exact:
                 match = text in node_text or text in content_desc
             if match and bounds:
                 x1, y1, x2, y2 = _parse_bounds(bounds)
-                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
-                if tap:
-                    print(f"点击 '{text}' 坐标 ({cx}, {cy})")
-                    self._run(["shell", "input", "tap", str(cx), str(cy)], timeout=15)
-                else:
-                    print(f"命中 '{text}' 坐标 ({cx}, {cy})（dry-run 不点击）")
-                return True
-        return False
+                hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+        if not hits:
+            return False
+        if bottom:
+            cx, cy = max(hits, key=lambda h: h[1])
+        else:
+            cx, cy = hits[0]
+        if tap:
+            print(f"点击 '{text}' 坐标 ({cx}, {cy})")
+            self._run(["shell", "input", "tap", str(cx), str(cy)], timeout=15)
+        else:
+            print(f"命中 '{text}' 坐标 ({cx}, {cy})（dry-run 不点击）")
+        return True
 
     # ---------- 收尾 ----------
     def screenshot(self, path: str) -> bool:
@@ -405,9 +414,14 @@ def _find_adb() -> str:
 
 
 def _navigate_and_punch(device) -> bool:
-    """启动飞书并完成三步导航（工作台 → 考勤系统 → 考勤签到）。"""
+    """启动飞书并完成三步导航（工作台 → 考勤系统 → 考勤签到）。
+
+    工作台用精确匹配+取最靠下命中：底部标签栏在屏幕最下方，且消息列表的
+    聊天预览文本可能包含「工作台」字样，partial+首个匹配会误点进群聊
+    （2026-12-24 实测）。
+    """
     device.launch_feishu()
-    if not device.wait_and_tap("工作台", 15.0):
+    if not device.wait_and_tap("工作台", 15.0, exact=True, bottom=True):
         return False
     if not device.wait_and_tap("考勤系统", 8.0):
         return False
@@ -467,12 +481,10 @@ def run_link_test(device, pin: str):
     start = time.time()
     orig_timeout = "30000"
     try:
-        device.wake_if_needed()
-        orig_timeout = device.keep_awake_and_extend()
-        if pin:
-            device.unlock(pin)
-        else:
+        _wake_and_unlock(device, pin)
+        if not pin:
             print("未提供 PIN，跳过解锁（锁屏下仅验证到应用拉起）")
+        orig_timeout = device.keep_awake_and_extend()
         print("启动应用 com.ss.android.lark")
         device._shell(
             "monkey -p com.ss.android.lark -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1",

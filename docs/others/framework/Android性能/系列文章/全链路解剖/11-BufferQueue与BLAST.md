@@ -798,7 +798,7 @@ J1 计数向量状态机（BufferSlot.h:43-105/:113-171）；J2 Core 缺省容�
 
 术语沿用 00 篇编号：#25 BLAST、#26 BufferQueue、#14 doFrame、#31 performTraversals、#13 vsync-app/vsync-sf、#27 jank 标签、#28 FrameTimeline。本篇新增指认的概念（bbq-wrapper 子层、mPendingRelease、mSyncedFrameNumbers、FenceMonitor、AsyncWorker、票据回调）在正文首现处已配行号，不另立编号。
 
-- 上一站：[09-帧调度与RecyclerView布局.md](09-帧调度与RecyclerView布局.md)（doFrame 分账、postAndWait 归属）与批10（RT 调用点，写作中，本篇凡 RT 内部一律"见批10"）。
+- 上一站：[09-帧调度与RV布局.md](09-帧调度与RV布局.md)（doFrame 分账、postAndWait 归属）与批10（RT 调用点，写作中，本篇凡 RT 内部一律"见批10"）。
 - 下一站：[12-SurfaceFlinger合成.md](12-SurfaceFlinger合成.md)（SF 收文后的全部）。
 - 吸收来源：AAOS13_study/docs/md/Surface与BufferQueue.md（全量吸收，逐断言重验映射表见过程记录 §六；其中 SF 合成引擎两章与 HWUI 章分别留批12/批10，本篇只吸收与 libs/gui 直接相关的部分）。
 

@@ -34,8 +34,8 @@
 
 本篇承接两个战役问题（00 篇 §0）对调度横轴的待解项：
 
-- 问题 A（Launcher 主线程 tid 1909 的 S 50,928 ms）：批09 已证"S 解除非 vsync 驱动"（09-帧调度与RecyclerView布局.md），批10 已证"S 窗口内 RT 零 slice"；本篇给出 S 的调度学定义、"S 期间 CPU 在做什么"的实测答案、"不是在等什么"的排除项汇总（§3）。
-- 问题 B（notifyMotion→prepare 34.738 ms）：批06 已把 34.738 ms 分解为九段并闭合（06-InputDispatcher入队与裁决.md:544-558），其中 S2/S4 两段是 system_server 主线程（tid 756）的可运行窗口 R 9,313,231 ns＋R 17,289,307 ns；批06 明确转办"批14 需对 6,796–6,830 s 的主线程可运行窗口重做同一方法论的裁剪统计"（06-InputDispatcher入队与裁决.md:974）。本篇 §5.5 完成该统计，竞争归因保持未证（批15 终判）。
+- 问题 A（Launcher 主线程 tid 1909 的 S 50,928 ms）：批09 已证"S 解除非 vsync 驱动"（09-帧调度与RV布局.md），批10 已证"S 窗口内 RT 零 slice"；本篇给出 S 的调度学定义、"S 期间 CPU 在做什么"的实测答案、"不是在等什么"的排除项汇总（§3）。
+- 问题 B（notifyMotion→prepare 34.738 ms）：批06 已把 34.738 ms 分解为九段并闭合（06-Dispatcher入队裁决.md:544-558），其中 S2/S4 两段是 system_server 主线程（tid 756）的可运行窗口 R 9,313,231 ns＋R 17,289,307 ns；批06 明确转办"批14 需对 6,796–6,830 s 的主线程可运行窗口重做同一方法论的裁剪统计"（06-Dispatcher入队裁决.md:974）。本篇 §5.5 完成该统计，竞争归因保持未证（批15 终判）。
 
 本篇实际测得的新数值（SQL 与输出在 `过程记录/批14-qN*`，引用时标注查询号）：
 
@@ -192,7 +192,7 @@ static inline char task_index_to_char(unsigned int state)
 
 ### 2.4 Perfetto thread_state 层
 
-Perfetto 把 sched_switch 翻成 thread_state 行：next 任务从上一状态转 Running（起点=switch 时刻，附 cpu），prev 任务按 prev_state 翻 S/R/R+/D/R（00 篇术语表 #16、批04 的口径结论："R 是可运行未运行，Running 是实际处理窗口"，04-EventHub与InputReader读取段.md:18/:973-981）。本篇不引入新定义，只验证本 trace 数据与内核产生点的逐行对应。
+Perfetto 把 sched_switch 翻成 thread_state 行：next 任务从上一状态转 Running（起点=switch 时刻，附 cpu），prev 任务按 prev_state 翻 S/R/R+/D/R（00 篇术语表 #16、批04 的口径结论："R 是可运行未运行，Running 是实际处理窗口"，04-EventHub与InputReader.md:18/:973-981）。本篇不引入新定义，只验证本 trace 数据与内核产生点的逐行对应。
 
 ### 2.5 本 trace 实证：主线程 8 次切出逐行对上
 
@@ -256,7 +256,7 @@ __sched int autoremove_wake_function(struct wait_queue_entry *wq_entry, unsigned
 
 ### 3.2 S 期间 CPU 在做什么（机制四问①前半）
 
-机制：任务在 :6436 出队后，pick_next_task 在同一 CPU 的就绪队列里挑下一个实体（CFS 侧 pick_next_task_fair，fair.c:7388）；队列空则挑 idle 线程。S 线程在此期间一行代码不执行——批04 已对 Reader 的 R 窗口证过"R 期间读取段一行代码未执行"（04-EventHub与InputReader读取段.md:981），S 侧同理且更强：R 只是没被挑中，S 连队列都不在。
+机制：任务在 :6436 出队后，pick_next_task 在同一 CPU 的就绪队列里挑下一个实体（CFS 侧 pick_next_task_fair，fair.c:7388）；队列空则挑 idle 线程。S 线程在此期间一行代码不执行——批04 已对 Reader 的 R 窗口证过"R 期间读取段一行代码未执行"（04-EventHub与InputReader.md:981），S 侧同理且更强：R 只是没被挑中，S 连队列都不在。
 
 本 trace 实测（批14-q12/q13）：Launcher 主线程 tid 1909 在 S 窗口（rel 6,779,836,842–6,830,764,842，50,928,000 ns，契约 :69）前后都运行在 CPU4（S 前 Running 段 6,779,734,457 起 cpu=4；S 后 Running 段 6,830,798,765 起 cpu=4）。CPU4 在 S 窗口内的构成（重叠裁剪求和，批14-q13）：
 
@@ -393,7 +393,7 @@ DEFINE_EVENT(sched_wakeup_template, sched_wakeup,
 | 6,787,426,919 | sched_waking | 4 | kworker/4:1（tid 26591） | 1489（InputReader） | 3 |
 | 6,796,227,034 | sched_waking | 3 | InputReader（tid 1489） | 756（system_server 主线程） | 2 |
 
-走读【已证】：①Reader 唤醒事件的发射上下文是 kworker/4:1 在 cpu4——契约 :71 的"waker 关联 kworker/4:1（maybe interrupt 标记，不证明代码调用者）"复验一致；kworker/4:1 是中断/工作队列上下文的执行者，真正的 wake_up 调用者在内核栈里而 ftrace 不记录栈（调用者身份未证）。②主线程第一次醒的 waking 由 InputReader 在 cpu3 发出——与批06 的"waker=InputReader tid 1489"一致（06-InputDispatcher入队与裁决.md:542），target_cpu=2 与主线程后续 Running 的 cpu=2 一致（批14-q1）。③主线程 R 17,289,307（6,812,790,111 起）无 waker 记录且窗口内无 sched_waking（批14-q6 第二段查询为空）——与 §2.5 的 prev_state=0 切出形态互证：该 R 窗口的起点不是唤醒，而是 §2.6 的自愿调度点切出，Perfetto 无 waking 事件可关联（批06 的"无 waker 记录"由此机制化）。
+走读【已证】：①Reader 唤醒事件的发射上下文是 kworker/4:1 在 cpu4——契约 :71 的"waker 关联 kworker/4:1（maybe interrupt 标记，不证明代码调用者）"复验一致；kworker/4:1 是中断/工作队列上下文的执行者，真正的 wake_up 调用者在内核栈里而 ftrace 不记录栈（调用者身份未证）。②主线程第一次醒的 waking 由 InputReader 在 cpu3 发出——与批06 的"waker=InputReader tid 1489"一致（06-Dispatcher入队裁决.md:542），target_cpu=2 与主线程后续 Running 的 cpu=2 一致（批14-q1）。③主线程 R 17,289,307（6,812,790,111 起）无 waker 记录且窗口内无 sched_waking（批14-q6 第二段查询为空）——与 §2.5 的 prev_state=0 切出形态互证：该 R 窗口的起点不是唤醒，而是 §2.6 的自愿调度点切出，Perfetto 无 waking 事件可关联（批06 的"无 waker 记录"由此机制化）。
 
 ### 4.4 select_task_rq：三个候选因素与能量模型（机制四问⑤）
 
@@ -611,7 +611,7 @@ preempt:
 
 ### 5.5 主线程 R 双窗的 CPU2 竞争裁剪统计（批06 转办项执行）
 
-批06 明确："批00 §3.7 的 CPU3 竞争裁剪统计……不能外推到主线程窗口——批14 需对 6,796–6,830 s 的主线程可运行窗口重做同一方法论的裁剪统计"（06-InputDispatcher入队与裁决.md:974）。本节完成。方法与批0 复验三相同（重叠裁剪求和），窗口端点取批06 Q6 的 R 行（起点/时长），CPU 取主线程 Running 段的实测 cpu=2（批14-q1）。
+批06 明确："批00 §3.7 的 CPU3 竞争裁剪统计……不能外推到主线程窗口——批14 需对 6,796–6,830 s 的主线程可运行窗口重做同一方法论的裁剪统计"（06-Dispatcher入队裁决.md:974）。本节完成。方法与批0 复验三相同（重叠裁剪求和），窗口端点取批06 Q6 的 R 行（起点/时长），CPU 取主线程 Running 段的实测 cpu=2（批14-q1）。
 
 **窗口 1**：rel 6,796,227,034–6,805,540,265（R 9,313,231，起点 waker=InputReader）。CPU2 全部 sched slice 裁剪求和（批14-q2）：
 
@@ -659,7 +659,7 @@ preempt:
 
 ### 5.6 Reader R 7,951,192 的框架归位
 
-批0 复验三的 CPU3 七线程裁剪表（getevent 1,716,807/shell svc 1,095,693/slogmodem 1,087,115/dds-recorder 597,924/composer 577,884/MP4WtrVidTrkThr 419,654/fgecomservice 两线程 420,307＋414,807 ns，过程记录/批0-证据复验三-CPU窗口与event0统计.md:9-27）在本篇框架下归位：Reader 的 R 7,951,192 ns 属 §5.1 路径 1（唤醒入队后未被 pick），其唤醒 target_cpu=3（§4.4），落 CPU3 后与上述线程竞争。归因纪律维持契约 :185——"InputReader R 7.951 ms 不外推为 50.928 ms 的原因"；批04 的口径结论（R=调度等待，实际处理窗口是 Running 996,346 ns，04-EventHub与InputReader读取段.md:981）在此框架下就是"路径 1 的 R 窗口＋路径内 Running 段"的组合。
+批0 复验三的 CPU3 七线程裁剪表（getevent 1,716,807/shell svc 1,095,693/slogmodem 1,087,115/dds-recorder 597,924/composer 577,884/MP4WtrVidTrkThr 419,654/fgecomservice 两线程 420,307＋414,807 ns，过程记录/批0-证据复验三-CPU窗口与event0统计.md:9-27）在本篇框架下归位：Reader 的 R 7,951,192 ns 属 §5.1 路径 1（唤醒入队后未被 pick），其唤醒 target_cpu=3（§4.4），落 CPU3 后与上述线程竞争。归因纪律维持契约 :185——"InputReader R 7.951 ms 不外推为 50.928 ms 的原因"；批04 的口径结论（R=调度等待，实际处理窗口是 Running 996,346 ns，04-EventHub与InputReader.md:981）在此框架下就是"路径 1 的 R 窗口＋路径内 Running 段"的组合。
 
 ## 6. D 态与 write_pmsg
 
@@ -817,7 +817,7 @@ int PmsgWrite(log_id_t logId, struct timespec* ts, struct iovec* vec, size_t nr)
 
 - 【已证】Reader 在 CPU3 上进入 D（D 前两个 Running 177,731/120,884 ns 均 cpu=3，批14-q10）；D 窗口内 tid 1489 无任何 sched slice（出队，core.c:6436）——D 期间该线程不占任何 CPU。
 - 【已证】D 不可被信号打断（§6.1）；3,716,500 ns 全长由事件侧（pmsg_lock 持有者或后端写入完成时刻）决定。
-- 【未证】pmsg_lock 的持有者身份；D 窗口与同 ID 关键路径（0x3b3b7f02）的因果——契约 :74 口径维持（"发生在 notifyMotion 之后，与同 ID 关键路径的因果未证"）；批06 已证分发线程与主线程在该空档无 D 态（06-InputDispatcher入队与裁决.md:978），"日志税"旧表述按 00 篇 §5 禁复活处理。
+- 【未证】pmsg_lock 的持有者身份；D 窗口与同 ID 关键路径（0x3b3b7f02）的因果——契约 :74 口径维持（"发生在 notifyMotion 之后，与同 ID 关键路径的因果未证"）；批06 已证分发线程与主线程在该空档无 D 态（06-Dispatcher入队裁决.md:978），"日志税"旧表述按 00 篇 §5 禁复活处理。
 - 【盲区】pmsg 后端写入的物理耗时构成（RAM 后端的具体写路径时长无观测量）。
 
 ## 7. 迁移约束：其他核 idle 不证明可迁核

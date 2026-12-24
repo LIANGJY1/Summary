@@ -13,7 +13,7 @@
 - **上游边界**：input core 的 `input_pass_values`（`drivers/input/input.c:128`）调用 handler 回调为止。input core 的处置判定与攒批语义归第 02 篇；本篇只引用其已核对的行号作为到达路径。
 - **下游边界**：`read()` 返回用户态字节流为止。EventHub 把 `read()` 结果组装成 RawEvent 并进入 InputReader 的过程归第 04 篇（本文 §10 给出"见批04"衔接点）。
 - **本篇职责（批03 作业单，战役计划与台账.md:100-104）**：evdev_open/client 分配/缓冲大小、evdev_events 写缓冲、evdev_read packet 化、evdev_poll、缓冲满与 SYN_DROPPED 机制、evdev_grab、消费端实际调用的 ioctl 子集、时钟换算；并完成三项 trace 配对——touch.txt 与 trace eventTime 同源吻合的机制根源、1194 个间隔的透传链路、touch.txt 无 SYN_DROPPED 的反证判据。
-- **兑现批01 的两个遗留承诺**：批01 §8.2（01-virtio_input前端驱动.md:726-754）把"eventTime 由 evdev 层 `input_get_timestamp`→`ktime_get()` 补齐"标为已证但声明"evdev 侧细节归 03 篇展开"；批01 §9.1（:798）把"event0 序号 0 的分配规则"留给本篇。两处分别在 §6.3 与 §3.2 兑现。
+- **兑现批01 的两个遗留承诺**：批01 §8.2（01-virtio_input驱动.md:726-754）把"eventTime 由 evdev 层 `input_get_timestamp`→`ktime_get()` 补齐"标为已证但声明"evdev 侧细节归 03 篇展开"；批01 §9.1（:798）把"event0 序号 0 的分配规则"留给本篇。两处分别在 §6.3 与 §3.2 兑现。
 
 **一条硬结论预告（本篇逐段证明）**：evdev 层对事件流只有三种加工——逐 client 复制写入（§4）、packet 边界判定（§5）、缓冲满时的覆盖丢弃（§6.1）。除缓冲满覆盖外，evdev 不产生、不合并、不延迟、不丢事件，也不改写时戳（§7.1）。因此 event0 节点 1194 个报点间隔的分布形状（均值 16.617 ms、P90 31.416 ms、P95 36.122 ms）在 getevent 采集客户端这一层的归属下界与批01 的驱动层下界衔接：**guest 内核从 virtio 中断到用户态 `read()` 的整段对该分布零塑造**（合并判定见 §7.2）。
 

@@ -21,23 +21,23 @@ CSS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "book.css")
 
 ARTICLES = [
     ("a00", "00-总纲与目录.md"),
-    ("a01", "01-virtio_input前端驱动.md"),
+    ("a01", "01-virtio_input驱动.md"),
     ("a02", "02-input_core核心层.md"),
     ("a03", "03-evdev用户态接口.md"),
-    ("a04", "04-EventHub与InputReader读取段.md"),
+    ("a04", "04-EventHub与InputReader.md"),
     ("a05", "05-触摸烹调段.md"),
-    ("a06", "06-InputDispatcher入队与裁决.md"),
-    ("a07", "07-InputDispatcher分发与ANR.md"),
+    ("a06", "06-Dispatcher入队裁决.md"),
+    ("a07", "07-Dispatcher分发与ANR.md"),
     ("a08", "08-应用输入消费.md"),
-    ("a09", "09-帧调度与RecyclerView布局.md"),
+    ("a09", "09-帧调度与RV布局.md"),
     ("a10", "10-HWUI与RenderThread.md"),
     ("a11", "11-BufferQueue与BLAST.md"),
     ("a12", "12-SurfaceFlinger合成.md"),
     ("a13", "13-virtio_gpu与呈现.md"),
     ("a14", "14-CFS调度与线程状态.md"),
-    ("a15", "15-诊断实战全时序归因.md"),
-    ("a16", "16-证据复审旧结论逐条审计.md"),
-    ("aA", "附录A-Perfetto方法论索引.md"),
+    ("a15", "15-全时序诊断归因.md"),
+    ("a16", "16-旧结论证据复审.md"),
+    ("aA", "附录A-Perfetto索引.md"),
 ]
 FILE2SID = {fn: sid for sid, fn in ARTICLES}
 

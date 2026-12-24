@@ -105,25 +105,25 @@ docs/others/framework/Android窗口弹窗与通知/
 ├── README.md                                        # 全书总目录、知识地图、阅读路径与相关文档外链
 ├── 00-全书导读.md                                    # 控制权光谱、统一场景全景、本地源码口径与实测约定
 ├── 01-窗口底座篇/
-│   ├── 01-窗口抽象与跨进程契约.md                    # 第 1 章
-│   ├── 02-窗口类型层级树与权限门禁.md                # 第 2 章
-│   └── 03-addWindow上屏与输入焦点闭环.md             # 第 3 章
+│   ├── 01-窗口抽象与契约.md                    # 第 1 章
+│   ├── 02-窗口类型与层级树.md                # 第 2 章
+│   └── 03-addWindow与焦点.md             # 第 3 章
 ├── 02-应用内弹窗篇/
-│   ├── 04-Dialog与AlertDialog原理.md                 # 第 4 章
-│   ├── 05-DialogFragment托管与重建机制.md            # 第 5 章
-│   └── 06-PopupWindow子窗口与定位机制.md             # 第 6 章
+│   ├── 04-Dialog原理.md                 # 第 4 章
+│   ├── 05-DialogFragment机制.md            # 第 5 章
+│   └── 06-PopupWindow机制.md             # 第 6 章
 ├── 03-系统托管篇/
-│   ├── 07-Toast跨NMS与WindowManager混血机制.md       # 第 7 章
-│   ├── 08-Notification投递与NMS裁决链路.md           # 第 8 章
-│   ├── 09-Notification系统渲染与交互闭环.md          # 第 9 章
-│   └── 10-横幅通知HUN与车机AAOS通知架构.md           # 第 10 章
+│   ├── 07-Toast机制.md       # 第 7 章
+│   ├── 08-Notification投递.md           # 第 8 章
+│   ├── 09-Notification渲染.md          # 第 9 章
+│   └── 10-HUN与AAOS通知.md           # 第 10 章
 ├── 04-辨析与选型篇/
-│   ├── 11-八大形态本质全景对比.md                    # 第 11 章
-│   └── 12-工程选型决策树与高频坑位总图.md            # 第 12 章
+│   ├── 11-八大形态对比.md                    # 第 11 章
+│   └── 12-选型与避坑.md            # 第 12 章
 └── 05-实践与附录/
-    ├── 01-端到端排查与验证手册.md                    # 场景驱动 dumpsys 实战手册
-    ├── 02-附录A-全书术语表.md                        # 分组术语表（直链章节）
-    ├── 03-附录B-高频dumpsys与排障命令速查.md         # 按故障场景编排的命令速查
+    ├── 01-排查与验证手册.md                    # 场景驱动 dumpsys 实战手册
+    ├── 02-术语表.md                        # 分组术语表（直链章节）
+    ├── 03-排障命令速查.md         # 按故障场景编排的命令速查
     └── 04-题库沉淀计划.md                            # 对接 knowledge-base/ 的出题与验收规范
 ```
 
@@ -148,7 +148,7 @@ docs/others/framework/Android窗口弹窗与通知/
 
 | 旁支领域 | 本书讲到哪里为止 | 止步后的处理 |
 | --- | --- | --- |
-| **图形合成管线** | `ViewRootImpl.relayoutWindow()` 拿到 `SurfaceControl` 并在 WMS 挂到 `WindowState` 的 `WindowContainer` 树节点 | SurfaceFlinger 图层合并、`BLASTBufferQueue` 缓冲轮转、透明混合算法外链至 [Android13窗口透明与合成全链路解剖.md](../../others/framework/Android窗口与合成/Android13窗口透明与合成全链路解剖.md) |
+| **图形合成管线** | `ViewRootImpl.relayoutWindow()` 拿到 `SurfaceControl` 并在 WMS 挂到 `WindowState` 的 `WindowContainer` 树节点 | SurfaceFlinger 图层合并、`BLASTBufferQueue` 缓冲轮转、透明混合算法外链至 [窗口透明与合成.md](../../others/framework/Android窗口与合成/窗口透明与合成.md) |
 | **输入系统底层** | **适度加深**：`LayoutParams.flags`（`FLAG_NOT_FOCUSABLE` / `FLAG_NOT_TOUCH_MODAL` / `FLAG_WATCH_OUTSIDE_TOUCH` / `FLAG_ALT_FOCUSABLE_IM`）→ `InputMonitor` / `WindowState.fillInputWindowHandle()` 同步到 `InputWindowHandle` → `InputDispatcher` 焦点窗口与触摸命中裁决结论 | InputReader 事件读取、epoll/socketpair 传输细节与 C++ 全流程外链至 `knowledge-base/01-android/10-输入系统/` |
 | **Dialog 派生变体** | 深挖 AOSP `Dialog` / `AlertDialog` / `AlertController` + AndroidX `DialogFragment` | `MaterialAlertDialog`、`BottomSheetDialog`、`Compose Dialog` 仅在第 11 章对比表中一行点明底层载体，不单开源码节 |
 | **Notification 边缘特性** | 深挖普通通知 + Channel/Importance + 信号提取与排序 + `RemoteViews` + `PendingIntent`/Action + HUN + AAOS `CarNotification` | `Bubbles`（气泡）、`MediaStyle`、第三方 `NotificationListenerService` 仅在第 8–9 章架构表中点明挂接点 |
@@ -157,10 +157,10 @@ docs/others/framework/Android窗口弹窗与通知/
 
 | 存量文档 | 复用策略 |
 | --- | --- |
-| [AAOS13-addWindow全链路分析.md](../../others/framework/Android窗口与合成/AAOS13-addWindow全链路分析.md) | 复用其已核验的 A13 `IWindow` / `WindowToken` / `ActivityRecord` / `BLAST` 架构结论，按教学书节奏重写精炼到第 1–3 章，章末外链原报告 |
-| [Android13横幅通知全链路解剖.md](../../others/framework/Android通知/Android13横幅通知全链路解剖.md) | 复用其已核验的 NMS 八道拒绝点、11 路提取器、SystemUI `HeadsUpCoordinator` 与 `CarHeadsUpNotificationManager` 源码路径，拆解并重编进第 8、9、10 章；雅迪项目审计不入正文，仅外链 |
+| [addWindow全链路.md](../../others/framework/Android窗口与合成/addWindow全链路.md) | 复用其已核验的 A13 `IWindow` / `WindowToken` / `ActivityRecord` / `BLAST` 架构结论，按教学书节奏重写精炼到第 1–3 章，章末外链原报告 |
+| [横幅通知全链路.md](../../others/framework/Android通知/横幅通知全链路.md) | 复用其已核验的 NMS 八道拒绝点、11 路提取器、SystemUI `HeadsUpCoordinator` 与 `CarHeadsUpNotificationManager` 源码路径，拆解并重编进第 8、9、10 章；雅迪项目审计不入正文，仅外链 |
 | [AndroidContext/09-Context实战与内存泄漏.md](../../others/framework/AndroidContext/09-Context实战与内存泄漏.md) | 第 3、4、7 章讲解 `Context` 错用、`WindowLeaked`、Toast/Dialog 持有链时保持口径一致，并在「相关文档」互链 |
-| [Android13窗口透明与合成全链路解剖.md](../../others/framework/Android窗口与合成/Android13窗口透明与合成全链路解剖.md) | 作为第 3 章上屏与透明背景（dim / translucent）的延伸阅读外链 |
+| [窗口透明与合成.md](../../others/framework/Android窗口与合成/窗口透明与合成.md) | 作为第 3 章上屏与透明背景（dim / translucent）的延伸阅读外链 |
 
 ---
 
@@ -401,18 +401,18 @@ docs/others/framework/Android窗口弹窗与通知/
 
 ### 第五卷：实践与附录
 
-#### `01-端到端排查与验证手册.md`
-- **定位**：完全对标 [Android分区与镜像/06-实践与附录/01-端到端验证手册.md](../../others/framework/Android分区与镜像/06-实践与附录/01-端到端验证手册.md)，按现场故障现象切入，提供可直接复制执行的 `adb shell dumpsys` 观测方法、关键输出字段解读与高频误判纠偏：
+#### `01-排查与验证手册.md`
+- **定位**：完全对标 [Android分区与镜像/06-实践与附录/01-验证手册.md](../../others/framework/Android分区与镜像/06-实践与附录/01-验证手册.md)，按现场故障现象切入，提供可直接复制执行的 `adb shell dumpsys` 观测方法、关键输出字段解读与高频误判纠偏：
   - **场景一：窗口不见了 / 被遮挡 / 报 `BadTokenException`**（`dumpsys window windows`、`dumpsys window containers`、`dumpsys window tokens` 看层级树、Token、可见性与 `mViewVisibility`）
   - **场景二：弹窗抢焦点 / 点击穿透异常 / 返回键与软键盘失效**（`dumpsys input`、`dumpsys window displays` 核对 `FocusedWindow`、`TouchableRegion` 与 `InputWindowHandle.inputConfig`）
   - **场景三：Toast 不显示或严重延迟**（`dumpsys notification --noredact` 查 `ToastQueue`、应用通知总开关与 logcat 拦截关键词）
   - **场景四：通知发了看不见 / 不响 / 不弹横幅 HUN**（`dumpsys notification` 查 `NotificationRecord`、`importance`、`Channel`、`DND` 抑制原因；`dumpsys activity service com.android.systemui` / 车机 `CarNotification` 查 HUN 裁决日志）
   - **场景五：窗口泄漏与悬浮窗权限排查**（`dumpsys window windows` 查残留 `DecorView`、`appops get <pkg> SYSTEM_ALERT_WINDOW`）
 
-#### `02-附录A-全书术语表.md`
+#### `02-术语表.md`
 - 按主题分组（窗口与 WMS 术语、弹窗组件术语、通知与 SystemUI 术语、车机 AAOS 术语），每条给出一句话精准定义并直链正文对应章节。
 
-#### `03-附录B-高频dumpsys与排障命令速查.md`
+#### `03-排障命令速查.md`
 - 按“查窗口树 / 查焦点与输入 / 查通知与 Channel / 查 Toast 与悬浮窗权限 / 动态调调试日志”五大场景整理的一页速查命令表。
 
 #### `04-题库沉淀计划.md`
@@ -449,9 +449,9 @@ docs/others/framework/Android窗口弹窗与通知/
 | 阶段 | 产出内容 | 关键前置与核验动作 |
 | --- | --- | --- |
 | **Phase 0：骨架与源码预扫** | 搭建目录树，编写初版 `README.md` 与 `00-全书导读.md` | 核对 `/home/liang/Project/AAOS13`、`AndroidLibs/androidx`、`Android_14.0.0_r9` 中全部核心类路径真实存在，建立全书源码锚点台账 |
-| **Phase 1：第一卷《窗口底座篇》** | 第 1、2、3 章 | 实读 `PhoneWindow` / `WindowManagerGlobal` / `ViewRootImpl` / `WMS` / `PhoneWindowManager` / `InputMonitor` 源码拿精确行号；核对与 `AAOS13-addWindow全链路分析.md` 一致性 |
+| **Phase 1：第一卷《窗口底座篇》** | 第 1、2、3 章 | 实读 `PhoneWindow` / `WindowManagerGlobal` / `ViewRootImpl` / `WMS` / `PhoneWindowManager` / `InputMonitor` 源码拿精确行号；核对与 `addWindow全链路.md` 一致性 |
 | **Phase 2：第二卷《应用内弹窗篇》** | 第 4、5、6 章 | 实读 `Dialog` / `AlertDialog` / `AlertController` / `X:DialogFragment` / `PopupWindow` 源码拿精确行号；确保三者对比口径与第一卷严格闭环 |
-| **Phase 3：第三卷《系统托管篇》** | 第 7、8、9、10 章 | 实读 `Toast` / `ToastPresenter` / `ToastUI` / `NMS` / `RemoteViews` / `SystemUI` / `CarNotification` 源码拿精确行号；复用并核验 `Android13横幅通知全链路解剖.md` 线索 |
+| **Phase 3：第三卷《系统托管篇》** | 第 7、8、9、10 章 | 实读 `Toast` / `ToastPresenter` / `ToastUI` / `NMS` / `RemoteViews` / `SystemUI` / `CarNotification` 源码拿精确行号；复用并核验 `横幅通知全链路.md` 线索 |
 | **Phase 4：第四卷《辨析与选型篇》** | 第 11、12 章 | 反向回查第 1–10 章全部断言，确保七维对照表与决策树每一格都有前文源码佐证、零自相矛盾 |
 | **Phase 5：第五卷《实践与附录》与全书收尾** | 端到端排查手册、附录 A/B、题库沉淀计划；同步更新 `README.md`、`00-全书导读.md` 与 [docs/本地源码与资料索引.md](../../本地源码与资料索引.md) | 若环境允许，连本地 AAOS 13 模拟器实抓关键 `dumpsys` 片段（或按真实 Android 13 输出格式校准）；跑全书链接、Mermaid 与 `file:line` 路径核验 |
 

@@ -52,7 +52,7 @@
 
 - 全仓相对 Markdown 链接 3089 个；指向 01-android 的链接目标全部存在，无真断链。
 - 11 处「断链」实为 `<绝对路径:行号>` 形式的源码引用（AAOS13_study），目标文件全部存在，不属于断链。
-- 指向 01-android 路径的外部引用文件：`AGENTS.md`、`knowledge-base/ROUTING.md`、`knowledge-base/05-os/README.md`、`knowledge-base/04-exp/README.md`、`knowledge-base/04-exp/00-项目缺陷画像与复盘方法.md`、`knowledge-base/02-testing/README.md`、`knowledge-base/android-provider.md`、`knowledge-base/sdk-design.md`、`atlas/questions.md`、`docs/others/Launcher3_Technical_Document.md`、`docs/others/framework/Android时间/Android时间同步.md`、`docs/网络/CAN_LIN_UDS_车载总线与诊断详解.md`、`ai/OpenCode/opencode-usage-guide.md`、`research/android-four-components-interview.md`、`tools/skills/android-cli/{SKILL,references/interact}.md`、`tools/skills/android-intent-security/SKILL.md`、`project/yadi/pet/08-调试注入命令清单.md`。
+- 指向 01-android 路径的外部引用文件：`AGENTS.md`、`knowledge-base/ROUTING.md`、`knowledge-base/05-os/README.md`、`knowledge-base/04-exp/README.md`、`knowledge-base/04-exp/00-项目缺陷画像与复盘方法.md`、`knowledge-base/02-testing/README.md`、`knowledge-base/android-provider.md`、`knowledge-base/sdk-design.md`、`atlas/questions.md`、`docs/others/Launcher3技术文档.md`、`docs/others/framework/Android时间/时间同步.md`、`docs/网络/CAN_LIN_UDS_车载总线与诊断详解.md`、`ai/OpenCode/opencode-usage-guide.md`、`research/android-four-components-interview.md`、`tools/skills/android-cli/{SKILL,references/interact}.md`、`tools/skills/android-intent-security/SKILL.md`、`project/yadi/pet/08-调试注入命令清单.md`。
 - Atlas 配置：`knowledge-base/atlas/config/settings.properties` `sourceQuestionPaths` 含目录规则 `knowledge-base/01-android/`（另含 `knowledge-base/` 与 kotlin 语法册）→ 目录内改名不需改配置；Task 8 仍需核对 Atlas 侧已保存的选中路径与树导航。
 
 ## README 计数核对

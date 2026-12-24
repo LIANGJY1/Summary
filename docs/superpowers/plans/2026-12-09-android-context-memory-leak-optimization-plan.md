@@ -39,25 +39,25 @@
 docs/others/framework/AndroidContext/
 ├── README.md                                        # [新增] 全书总目录、知识地图、双阅读路径（机制通读 vs 泄漏专攻）与跨书外链
 ├── 00-总纲：Context类型体系与设计原理.md             # [增强] 补 Mermaid 体系图 + mOuterContext 双向环泄漏伏笔 + 导航
-├── 01-ContextImpl创建全流程.md                       # [增强] 补创建时序 Mermaid 图 + 导航
-├── 02-ApplicationContext与Application生命周期.md     # [增强] 补生命周期图 + 新增「回调注册（ActivityLifecycle/ComponentCallbacks）泄漏分析」
-├── 03-Context与四大组件协作.md                       # [增强] 补四大组件 Context 形态图 + 新增「四大组件生命周期与泄漏画像对比表」
-├── 04-Context与PackageManager.md                     # [增强] 补缓存链路图 + 导航
-├── 05-Context与系统服务SystemServiceRegistry.md      # [重点增强] 补四态闸门图 + 新增「第 6 节：系统服务缓存与 Context 泄漏陷阱（Static vs Cached、IMM 泄漏）」
-├── 06-Context与资源系统.md                           # [增强] 补三层资源图 + 新增「派生 Context / WindowContext 生命周期与 ResourcesManager 弱引用防漏机制」
-├── 07-Context与存储.md                               # [增强] 补存储视图图 + 新增「SP WeakHashMap 双向陷阱与 ContentObserver 跨进程泄漏」
-├── 08-Context与组件启动IPC.md                        # [增强] 补 InnerConnection/InnerReceiver 弱引用桩 Mermaid 图，与 09a 精准互链
-├── 09-Context内存泄漏本质与框架审计机制.md           # [重度重构] 内存泄漏三部曲之一：ART GC Root、mOuterContext 爆炸链、框架三道兜底与系统服务隐蔽泄漏
-├── 09b-高频与现代Context泄漏全景解剖.md              # [新增] 内存泄漏三部曲之二：12 大场景（含 Kotlin 协程/ViewModel/Fragment/动画/Binder Stub/A11+ Toast/WebView/AAOS 车机）
-├── 09c-Context内存泄漏定位、排查与防御体系.md        # [新增] 内存泄漏三部曲之三：Context 选型决策树、LeakCanary 源码原理、StrictMode、HPROF/MAT 实战与线上监控
-└── 10-面试题与实战场景全集.md                        # [大幅升级] 第 6 组内存泄漏面试题扩充至 15+ 道高阶追问并同步更新速查表
+├── 01-ContextImpl创建.md                       # [增强] 补创建时序 Mermaid 图 + 导航
+├── 02-Application生命周期.md     # [增强] 补生命周期图 + 新增「回调注册（ActivityLifecycle/ComponentCallbacks）泄漏分析」
+├── 03-四大组件协作.md                       # [增强] 补四大组件 Context 形态图 + 新增「四大组件生命周期与泄漏画像对比表」
+├── 04-PackageManager.md                     # [增强] 补缓存链路图 + 导航
+├── 05-系统服务注册表.md      # [重点增强] 补四态闸门图 + 新增「第 6 节：系统服务缓存与 Context 泄漏陷阱（Static vs Cached、IMM 泄漏）」
+├── 06-资源系统.md                           # [增强] 补三层资源图 + 新增「派生 Context / WindowContext 生命周期与 ResourcesManager 弱引用防漏机制」
+├── 07-存储机制.md                               # [增强] 补存储视图图 + 新增「SP WeakHashMap 双向陷阱与 ContentObserver 跨进程泄漏」
+├── 08-组件启动IPC.md                        # [增强] 补 InnerConnection/InnerReceiver 弱引用桩 Mermaid 图，与 09a 精准互链
+├── 09-内存泄漏原理.md           # [重度重构] 内存泄漏三部曲之一：ART GC Root、mOuterContext 爆炸链、框架三道兜底与系统服务隐蔽泄漏
+├── 09b-常见泄漏场景.md              # [新增] 内存泄漏三部曲之二：12 大场景（含 Kotlin 协程/ViewModel/Fragment/动画/Binder Stub/A11+ Toast/WebView/AAOS 车机）
+├── 09c-泄漏排查与防御.md        # [新增] 内存泄漏三部曲之三：Context 选型决策树、LeakCanary 源码原理、StrictMode、HPROF/MAT 实战与线上监控
+└── 10-面试题库.md                        # [大幅升级] 第 6 组内存泄漏面试题扩充至 15+ 道高阶追问并同步更新速查表
 ```
 
 ---
 
 ## 3. 核心重点：内存泄漏深度三部曲详细蓝图（`09` / `09b` / `09c`）
 
-### 3.1 `09-Context内存泄漏本质与框架审计机制.md`（原理 × 框架层 × 隐蔽系统泄漏）
+### 3.1 `09-内存泄漏原理.md`（原理 × 框架层 × 隐蔽系统泄漏）
 
 | 章节 | 核心剖析内容 | 本地源码锚点（写作阶段实读核验） | Mermaid 图 |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ docs/others/framework/AndroidContext/
 
 ---
 
-### 3.2 `09b-高频与现代Context泄漏全景解剖.md`（12 大工程场景逐一源码拆解）
+### 3.2 `09b-常见泄漏场景.md`（12 大工程场景逐一源码拆解）
 
 每个场景严格按 **「反模式代码 → GC Root 真实引用链（Mermaid/路径）→ 底层源码机理 → 正确改法与边界陷阱」** 四步展开：
 
@@ -104,7 +104,7 @@ docs/others/framework/AndroidContext/
 
 ---
 
-### 3.3 `09c-Context内存泄漏定位、排查与防御体系.md`（选型 × 检测原理 × 线上/线下实操）
+### 3.3 `09c-泄漏排查与防御.md`（选型 × 检测原理 × 线上/线下实操）
 
 1. **终极选型矩阵与 10 秒决策树（Mermaid）**
    - 覆盖 `ApplicationContext`、`ActivityContext`、`ServiceContext`、`DisplayContext`、`WindowContext`、`createDeviceProtectedStorageContext` 六类上下文在 15 种常见场景中的精确选型与底层依据。
@@ -167,7 +167,7 @@ docs/others/framework/AndroidContext/
 | 阶段 | 执行内容 | 验收门禁 |
 | --- | --- | --- |
 | **Phase 1：源码核验与入口骨架** | 实读 `AAOS13_study`（及 AAOS13 车机接口）核验全部新增泄漏源码锚点；新建 `README.md` | 核验 `InputMethodManager`、`ValueAnimator`、`AnimationHandler`、`Toast`（A11+ 分叉）、`SharedPreferencesImpl`、`StrictMode`、`Car.java` 精确行号 |
-| **Phase 2：内存泄漏三部曲核心爆破** | 重构 `09-Context内存泄漏本质与框架审计机制.md`，新建 `09b-高频与现代Context泄漏全景解剖.md` 与 `09c-Context内存泄漏定位、排查与防御体系.md` | 12 大场景全带 GC Root 链路与正确改法；Toast 勘误完毕；LeakCanary/StrictMode/HPROF/车机监控闭环落地 |
+| **Phase 2：内存泄漏三部曲核心爆破** | 重构 `09-内存泄漏原理.md`，新建 `09b-常见泄漏场景.md` 与 `09c-泄漏排查与防御.md` | 12 大场景全带 GC Root 链路与正确改法；Toast 勘误完毕；LeakCanary/StrictMode/HPROF/车机监控闭环落地 |
 | **Phase 3：存量 `00–08` 篇精准增强** | 为 `00–08` 篇补齐 Mermaid 图、上下导航，并在 `00`/`02`/`03`/`05`/`06`/`07`/`08` 植入泄漏风险联动小节 | 原有 244 处源码引文零损坏；`05` 篇系统服务缓存泄漏分析完整落地 |
-| **Phase 4：面试全集与索引同步** | 升级 `10-面试题与实战场景全集.md`（内存泄漏组扩至 15+ 题）；同步更新 [docs/本地源码与资料索引.md](../../本地源码与资料索引.md) 第 2、3 节 | 面试题与 `09`/`09b`/`09c` 章节跳转 100% 一致 |
+| **Phase 4：面试全集与索引同步** | 升级 `10-面试题库.md`（内存泄漏组扩至 15+ 题）；同步更新 [docs/本地源码与资料索引.md](../../本地源码与资料索引.md) 第 2、3 节 | 面试题与 `09`/`09b`/`09c` 章节跳转 100% 一致 |
 | **Phase 5：全系列自动化体检** | 跑 `AAOS13_study/scripts/check_doc_paths.py`、相对链接检查脚本与 Mermaid 语法检查 | `0` 断链、`0` 失效源码路径、全系列 14 篇结构与口径完全统一 |
