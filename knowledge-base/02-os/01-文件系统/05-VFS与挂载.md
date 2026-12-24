@@ -29,27 +29,32 @@
 
 **Q3: [done] VFS 是什么，解决了什么问题？**
 
-VFS（Virtual File System，虚拟文件系统）是内核中的文件系统抽象层。它的主要目的是**统一文件访问接口，并让不同文件系统接入同一目录树**：应用使用 open、read、write 等接口，内核再将操作交给对应的文件系统实现。
+VFS（Virtual File System，虚拟文件系统）是内核的文件访问抽象层。它统一不同文件系统的操作接口，使应用能用 open、read、write 访问 ext4、tmpfs、procfs 等文件系统。
 
-VFS 解决的核心问题是：ext4、tmpfs 和 procfs 等文件系统的存储方式与内部实现不同。如果应用需要分别适配每一种实现，程序就难以跨文件系统复用。VFS 定义通用对象和操作接口，让应用按同一方式访问，同时允许内核接入不同的文件系统。
+```text
+open(路径) → VFS 解析路径 → 找到 dentry 和 inode → 创建 file，返回 fd
+read(fd)  → VFS 找到 file → 调用对应的读取操作
+                            ├─ ext4 文件 → ext4 实现
+                            └─ /proc 文件 → procfs 实现
+```
 
-1. **四类通用对象：**
+VFS 通过 superblock 表示文件系统实例，dentry 关联路径名称与 inode，inode 保存文件元数据，file 记录一次打开的状态。具体实现提供操作表，VFS 据此分派请求。
 
-    1. `superblock`：代表一个已挂载的文件系统实例。
-    2. `inode`：代表一个文件对象的内存元数据与操作入口。
-    3. `dentry`：代表路径中一个分量及其解析缓存。
-    4. `file`：代表一次打开。
+Linux、BSD 等系统采用类似抽象。VFS 使各系统能接入多种文件系统，跨系统运行仍取决于系统调用和库接口的兼容性。
 
-    四者共同支撑“路径到对象再到操作”的链路。
-2. **分派机制：**每个具体文件系统注册自己的操作表（如何查目录项、如何读 inode、如何写数据）。VFS 的通用函数取对象的操作表调用，同一次 read 系统调用在 ext4 挂载点下落到 ext4 的代码，在 /proc 下落到 procfs 的代码。
-3. **设备也走 VFS：**设备节点是特殊文件，open 与读写同样经 VFS 分派，块设备实现再把它们翻译成块请求。“一切皆文件”之所以成立，正是 VFS 把接口层统一了。
-4. **边界：**VFS 定义接口契约，不定义磁盘格式；同一文件在不同文件系统下磁盘布局可以完全不同。VFS 对象（内存 inode、dentry）与磁盘上同名结构不是同一个东西。
+依据：Linux 内核 Documentation/filesystems/vfs.rst。
 
-不同系统的 VFS 对象模型并不完全相同：BSD 常称通用文件对象为 vnode；Linux 使用内存 inode、dentry 和打开文件对象 `struct file` 协作，并无独立的 vnode 对象。内存中的 inode 也不等于磁盘上的 inode 格式，不能假定每次打开都会复制一份磁盘 inode。
+**Q4: [done] Linux 一切皆文件？**
 
-依据：Linux 内核 VFS 层结构（内核 Documentation/filesystems）。
+"一切皆文件"是 Linux 的设计哲学：把普通文件、设备、管道、套接字、目录都抽象成文件，用同一套 open/read/write/close 与文件描述符统一访问。
 
-**Q4: [done] 通用 Linux 的 fstab 是什么，系统怎样使用它？**
+1. **统一的是接口，不是存储** → 各类资源都以文件形式出现，经 VFS 分派到各自实现（设备节点如 /dev/binder 落到驱动，procfs 落到内核数据结构）；程序按 fd 操作，不关心背后是什么。
+2. **为什么这样设计** → 一套系统调用与工具链通吃所有资源：cat、重定向、shell 管道不必为每类资源重学；新设备写个驱动挂上文件接口就能被既有工具使用。
+3. **边界** → 统一的是主路径，不是全部：套接字另有 send/recv 等专有调用，进程控制有 ptrace 等专用系统调用——抽象不消灭特例。
+
+依据：Linux 内核 Documentation/filesystems；VFS 分派机制见上题 Q3。
+
+**Q5: [done] 通用 Linux 的 fstab 是什么，系统怎样使用它？**
 
 fstab（file system table，文件系统表）是通用 Linux 常见的挂载配置文件 `/etc/fstab`。每行描述文件系统来源、挂载点、类型、挂载选项、备份标志和检查顺序；启动工具可据此尝试挂载文件系统或启用交换区。
 
@@ -57,7 +62,7 @@ fstab（file system table，文件系统表）是通用 Linux 常见的挂载配
 
 依据：`fstab(5)`。
 
-**Q5: [done] OverlayFS 是什么？如何合并目录，以及处理读写和删除？**
+**Q6: [done] OverlayFS 是什么？如何合并目录，以及处理读写和删除？**
 
 OverlayFS 是 Linux 的联合文件系统：它把一个或多个下层目录与可选的上层目录组合成一个合并视图，应用通过挂载点访问结果。它提供统一的路径视图，不取代存储设备或底层文件系统。
 
@@ -90,7 +95,7 @@ work 与 upper 需要位于同一文件系统。实际实现也可能使用未�
 
 Android 支持该调试机制的设备可以在只读系统分区之上叠加可写 upper，从合并视图进行开发调试。upper 存储在哪里、是否跨重启保留，取决于设备配置和清理流程。不要在运行中的覆盖层背后直接修改 upper 或 lower 并假定结果可靠。
 
-**Q6: [done] 文件的挂载？**
+**Q7: [done] 文件的挂载？**
 
 挂载（又称安装/装载）是把一个新的文件系统接入操作系统使其可被正常访问，日常操作如插入 U 盘就会触发。教材把挂载概括为三步：在 VFS 挂载表中注册、向 VFS 提供函数地址列表、挂载到指定挂载点；只有确定挂载点，用户才能通过路径访问新文件系统。Linux 的实际流程把顺序反过来——函数接口在文件系统类型注册时已经备好。
 
@@ -118,7 +123,7 @@ Android 支持该调试机制的设备可以在只读系统分区之上叠加可
 
 依据：《操作系统概念》第 9 版 §11.2.2；Linux 5.15 内核 register_filesystem 与挂载流程（fs/filesystems.c、fs/super.c）；Linux man-pages 的 mount_namespaces(7)。
 
-**Q7: [done] mount 系统调用的参数怎样决定挂载内容和位置？**
+**Q8: [done] mount 系统调用的参数怎样决定挂载内容和位置？**
 
 `mount()` 把一个文件系统接到已有目录上：`filesystemtype` 和 `source` 决定挂载的内容，`target` 决定挂载的位置。以 `mount("proc", "/proc", "proc", 0, nullptr)` 为例，五个参数各自的作用是：
 
@@ -150,7 +155,7 @@ source 的含义取决于文件系统是否有对应的磁盘设备：
 
 查看 `/proc/mounts` 每行的第一列可以直接验证：设备型文件系统显示设备路径，伪文件系统显示 source 标签。
 
-**Q8: [done] mount 系统调用在内核里的完整调用链是什么，块设备与伪文件系统在哪里分叉？**
+**Q9: [done] mount 系统调用在内核里的完整调用链是什么，块设备与伪文件系统在哪里分叉？**
 
 一次 mount 进入内核后，先校验挂载点、再按类型找驱动、最后由驱动构造文件系统实例挂入命名空间。块设备与伪文件系统在驱动的 get_tree 处分叉。主线如下（Linux 5.15）：
 
@@ -173,7 +178,7 @@ mount(source, target, type, flags, data)
 
 依据：《Android 分区与镜像》第 3 章 3.2、3.3 节；Linux 5.15 fs/namespace.c、fs/super.c、fs/filesystems.c、block/bdev.c。
 
-**Q9: [done] 挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？**
+**Q10: [done] 挂载如何遮蔽原有目录，怎样验证与只读挂载镜像？**
 
 挂载不是合并目录树，而是遮盖：挂载期间，经过挂载点的路径进入新文件系统，原目录内容并未删除，执行 `umount` 后恢复可见。Android 根镜像中的 `/vendor`、`/data` 等空挂载点开机后呈现分区内容，遵循同一机制。
 
@@ -197,7 +202,7 @@ mount(source, target, type, flags, data)
 
 依据：Linux man-pages 的 `unshare(1)`、`mount(8)`；某车机项目实测。
 
-**Q10: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
+**Q11: [learning] NFS 怎样让远程文件系统挂进本地目录树？**
 
 ![图１１－１４ ＮＦＳ的安装](./assets/图11-14.png)
 
