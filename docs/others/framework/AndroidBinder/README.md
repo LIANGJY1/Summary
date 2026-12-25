@@ -62,4 +62,4 @@
 - **关联系列**：
   - [Android ART 虚拟机深度剖析](../AndroidART虚拟机/README.md)（衔接 JNI 边界、线程状态与内存治理）
   - [AndroidContext 全链路系列](../AndroidContext/README.md)（衔接 `SystemServiceRegistry` 与组件启动 IPC）
-  - 知识库题库沉淀：[Binder 通信](../../../../knowledge-base/01-android/01-系统架构/06-Binder/README.md)（9 册、50 题）
+  - 知识库题库沉淀：[Binder 通信](../../../../knowledge-base/01-android/01-系统架构/06-Binder/README.md)（11 册、87 题）

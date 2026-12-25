@@ -15,8 +15,6 @@ Binder 驱动用四个结构记录进程、对象、引用和线程。
 
 依据为 Linux 5.15 的 drivers/android/binder_internal.h 和 drivers/android/binder.c。
 
-
-
 **Q2: [done] binder_proc 详解？**
 
 binder_proc 是驱动在内核中为一次 Binder 设备打开创建的管理记录。应用和服务端通常都会打开设备；同一进程独立打开多次，也会有多个 binder_proc。
@@ -48,8 +46,6 @@ struct binder_proc {
 例如应用调用 AMS，驱动用应用的 handle 在 refs_by_desc 中找到 binder_ref，再经 binder_node 定位 AMS 的 binder_proc。再次向应用传递同一对象时，驱动可用 refs_by_node 查找并复用引用。
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_proc、binder.c 的 binder_open 和 binder_get_ref_for_node_olocked。
-
-
 
 **Q3: [done] binder_node 详解？**
 
@@ -141,8 +137,6 @@ binder_work 是驱动使用的工作队列项，标记待处理工作的类型�
 
 依据：Linux 5.15 Documentation/core-api/rbtree.rst、drivers/android/binder_internal.h、binder.c 的 binder_get_ref_olocked 和 binder_get_ref_for_node_olocked。
 
-
-
 **Q8: [done] Binder 寻址机制是什么？**
 
 Binder 寻址机制解决跨进程调用时，如何找到目标 Binder 对象及其所在进程的问题。驱动通过 handle 找到内核中的目标节点，再将事务送到服务端。
@@ -173,8 +167,6 @@ handle 0 → 当前域的管理节点 → ServiceManager
 3. **服务恢复**。同名服务重新注册会产生新的对象引用。客户端需要重新获取代理，旧句柄不会自动改指新服务。
 
 依据：drivers/android/binder.c 的 binder_node_release、binder_transaction、binder_thread_read。
-
-
 
 **Q10: [learning] binder_flush 与 binder_release 如何清理 Binder 资源？**
 

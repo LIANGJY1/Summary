@@ -1,20 +1,39 @@
 # Binder
 
-Binder 与 IPC、Binder 驱动、Binder 对象、ServiceManager、JNI 映射、AIDL、Parcel、事务调度、Binder 异常。
+> 共 11 册、87 题。按「全景与内核对象 → 驱动初始化与三大系统调用 → 服务发现与跨层架构 → 事务调度 → 异常与诊断」五条主线组织，与教程系列 [AndroidBinder](../../../../docs/others/framework/AndroidBinder/README.md) 逐模块对应。
 
-1. [Binder 与 IPC](01-Binder与IPC.md)（9 题）。Binder 架构、通信模型、通信域、引用、代理与 IPC 选型。
-2. [Binder 驱动](02-Binder驱动.md)（12 题）。驱动、一次拷贝与通信协议。
-3. [Binder 对象](03-Binder对象.md)（6 题）。核心结构、binder_proc、红黑树、寻址与对象生命周期。
-4. [ServiceManager](04-ServiceManager.md)（4 题）。ServiceManager 与服务发现。
-5. [JNI 映射](05-JNI映射.md)（2 题）。Native 层与 JNI 映射。
-6. [AIDL](06-AIDL.md)（5 题）。AIDL 与 Proxy/Stub。
-7. [Parcel](07-Parcel.md)（8 题）。Parcel 与大数据传输。
-8. [事务调度](08-事务调度.md)（5 题）。事务调度与异步通信。
-9. [Binder 异常](09-Binder异常.md)（11 题）。异常、稳定性与诊断。
+## 一、全景架构与内核对象
 
-## 后续主题
+1. [Binder 与 IPC](01-Binder与IPC.md)（10 题）。Binder 架构、libbinder、具名与匿名服务、三套通信域、通信模型、handle/Proxy/Stub 直觉与 IPC 选型。
+2. [Binder 对象](02-Binder对象.md)（10 题）。内核四大核心结构（binder_proc、binder_node、binder_ref、binder_thread、binder_work）、红黑树索引、寻址机制、死亡句柄与资源清理。
 
-1. Binder 权限、Binder 线程池。
+## 二、驱动初始化与系统调用链路
+
+3. [驱动与初始化](03-驱动与初始化.md)（6 题）。Binder 虚拟字符驱动定位、LKM 与内建差异、驱动初始化全链路（misc_register / binderfs）与 binder_fops 系统调用映射。
+4. [open 链路](04-open链路.md)（18 题）。从 ProcessState::open_driver、bionic 与 ARM64 svc 陷入，到 VFS、misc_open/binderfs 与 binder_open 建档。
+5. [mmap 与一次拷贝](05-mmap与一次拷贝.md)（5 题）。copy_from_user/copy_to_user、传统管道两次拷贝、接收映射一次拷贝、buffer 分配归还与分配失败诊断。
+6. [ioctl 与协议](06-ioctl与协议.md)（2 题）。BINDER_WRITE_READ 读写复用与用户态/内核态三层通信数据协议。
+
+## 三、服务发现与跨层架构
+
+7. [ServiceManager](07-ServiceManager.md)（3 题）。Context Manager（handle = 0）入口、应用与系统服务获取路径、设备侧服务可用性核验。
+8. [Native 基座与 Parcel](08-Native基座与Parcel.md)（10 题）。ProcessState 进程入口、RefBase 所有权冲突、Parcel 容器与 Parcelable 序列化、1 MiB 接收窗口与大数据传输设计。
+9. [JNI 与 AIDL](09-JNI与AIDL.md)（7 题）。Java/JNI/Native 桥接、AIDL/Stable AIDL/HIDL 选型、Stub/Proxy 机制、in/out/inout 参数方向、服务端回调客户端与手写 IPC。
+
+## 四、事务调度与异步机制
+
+10. [事务调度](10-事务调度.md)（5 题）。服务端线程派发、线程池默认上限 15、oneway 确认与排队语义、进程冻结下的同步与异步行为。
+
+## 五、异常、稳定性与诊断
+
+11. [Binder 异常](11-Binder异常.md)（11 题）。同步失败语义、RemoteException 与 FAILED_TRANSACTION、linkToDeath 竞态、客户端计时、ANR 与 Perfetto 耗时归因、失败事务与驱动观测工具。
+
+## 后续扩充落点
+
+1. `05-mmap与一次拷贝.md`：VMA 建档、Guard Page、PROT_READ 防 TOCTOU、`binder_vm_fault` 与 `kmap` 双重映射。
+2. `06-ioctl与协议.md`：`open_driver` 初始化三命令（`BINDER_VERSION` / `SET_MAX_THREADS` / `ONEWAY_SPAM`）与 `_IOC` 编码。
+3. `07-ServiceManager.md`：`main.cpp` 单线程 Looper、5 秒 `timerfd` lazy service 监控与 SELinux `Access` 权限校验。
+4. `10-事务调度.md`：AMS 注册/获取与 `startActivity` 11 步调用闭环、优先级继承与嵌套同步回环。
 
 ## 相关主题
 

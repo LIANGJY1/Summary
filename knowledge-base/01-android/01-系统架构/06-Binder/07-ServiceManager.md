@@ -17,15 +17,7 @@ init 启动的原生 servicemanager 通过驱动登记为当前 Binder 上下文
 1. **应用服务**：客户端调用 `bindService()`。服务的 `onBind()` 返回 `IBinder`，系统再通过 `ServiceConnection.onServiceConnected()` 交给客户端。AIDL 的 `Stub.asInterface()` 会按 Binder 是否本地选择本地实现或远端代理。
 2. **系统服务**：应用通过公开管理类获取能力，例如用 `Context.getSystemService()` 获取对应 manager。Framework 内部再查询相应 Binder 服务名。具体服务是否公开由 Android API 与权限决定。
 
-**Q3: [learning] Binder 如何支持服务端回调客户端？**
-
-客户端把回调接口作为 Binder 对象传给服务端。服务端保存该接口后，可以反向发起 Binder 事务，调用方向因此从原来的“客户端到服务端”变成“服务端到客户端”。
-
-1. **远端回调**：通常由客户端 Binder 线程池中的线程执行，不保证回到主线程。需要更新 UI 时，应显式切换到主线程或指定执行器。
-2. **同进程调用**：本地 Binder 可能直接调用实现，不经过驱动，也不一定切换线程。
-3. **生命周期**：客户端死亡、注销竞态、并发和重入都需处理。回调接口本身不保证必达或业务顺序，必要时应设计确认与序列号。
-
-**Q4: [learning] 怎样确认设备上的 Binder 服务已注册且可用？**
+**Q3: [learning] 怎样确认设备上的 Binder 服务已注册且可用？**
 
 先查对应域的注册表，再验证服务是否能响应。二者只能说明检查当时的状态。
 
