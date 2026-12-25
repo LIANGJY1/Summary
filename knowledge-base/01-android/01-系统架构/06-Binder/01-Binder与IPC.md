@@ -76,7 +76,7 @@ Binder 采用客户端与服务端模型。客户端取得服务引用后发送�
 
 **二、内核态**
 
-1. **binder_proc**：驱动为打开 Binder 设备的进程建立的上下文，管理该上下文中的线程、实体和引用。
+1. **binder_proc**：驱动在进程打开 Binder 设备时创建的记录，保存该次打开对应的线程、实体和引用。其 context 字段指向所属域的 binder_context。
 2. **binder_node**：驱动维护的实体记录，关联服务所在的 binder_proc 和本地对象标识。
 3. **binder_ref**：驱动维护的引用记录，归引用方的 binder_proc 管理，指向目标 binder_node。
 4. **handle**：引用方上下文中的编号，驱动用它查找 binder_ref。不同进程的同一编号可以指向不同实体。

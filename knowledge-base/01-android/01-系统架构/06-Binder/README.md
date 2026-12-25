@@ -2,9 +2,9 @@
 
 Binder 与 IPC、Binder 驱动、Binder 对象、ServiceManager、JNI 映射、AIDL、Parcel、事务调度、Binder 异常。
 
-1. [Binder 与 IPC](01-Binder与IPC.md)（3 题）。架构与 IPC 选型。
-2. [Binder 驱动](02-Binder驱动.md)（9 题）。驱动与一次拷贝。
-3. [Binder 对象](03-Binder对象.md)（3 题）
+1. [Binder 与 IPC](01-Binder与IPC.md)（9 题）。Binder 架构、通信模型、通信域、引用、代理与 IPC 选型。
+2. [Binder 驱动](02-Binder驱动.md)（12 题）。驱动、一次拷贝与通信协议。
+3. [Binder 对象](03-Binder对象.md)（6 题）。核心结构、binder_proc、红黑树、寻址与对象生命周期。
 4. [ServiceManager](04-ServiceManager.md)（4 题）。ServiceManager 与服务发现。
 5. [JNI 映射](05-JNI映射.md)（2 题）。Native 层与 JNI 映射。
 6. [AIDL](06-AIDL.md)（5 题）。AIDL 与 Proxy/Stub。
@@ -19,6 +19,7 @@ Binder 与 IPC、Binder 驱动、Binder 对象、ServiceManager、JNI 映射、A
 ## 相关主题
 
 - 进程隔离、虚拟地址空间、用户态/内核态、传统 IPC 与 RPC 概念 → [02-os](../../../02-os/README.md)
+- 红黑树、哈希表等通用数据结构原理与选型 → [10-数据结构与算法](../../../10-数据结构与算法/README.md)
 - 平台分层与 HAL → [系统架构](../01-Android分层/README.md)
 - 跨进程数据共享 → [共享内存](../04-Native/06-共享内存.md)
 - ContentProvider 组件契约 → [组件与生命周期](../../04-应用框架/01-应用组件/README.md)

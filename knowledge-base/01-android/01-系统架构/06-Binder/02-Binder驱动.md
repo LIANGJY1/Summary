@@ -28,6 +28,8 @@ Binder 驱动是 Linux 内核中的虚拟字符设备驱动（drivers/android/bi
 
 依据：drivers/android/binder.c（binder_fops :6446、device_initcall(binder_init) :6605）。
 
+用户态通过设备节点取得 fd，再经 ioctl 提交或读取 Binder 命令。接收方通过 mmap 建立的区域访问事务载荷。
+
 **Q3: [learning] Binder 驱动为何不需要对应的硬件设备？**
 
 Binder 是由内核提供的虚拟字符设备。它管理跨进程引用、事务缓冲区和线程唤醒，无需操作物理芯片。
@@ -136,3 +138,20 @@ Binder 事务缓冲区从接收方的映射窗口中分配，由接收方通过 
 3. **物理页准备失败：**地址范围已经选定，分配页面或安装映射仍可能失败。ENOMEM 等错误应结合内存和映射日志判断。这类失败与地址窗口自身的容量上限分别诊断。
 
 依据：Android Common Kernel android14-6.1，drivers/android/binder_alloc.c 的 binder_alloc_mmap_handler 与 binder_alloc_new_buf。
+
+**Q12: [learning] Binder 用户空间与内核空间的三层通信数据协议是什么？**
+
+以 ioctl 的 BINDER_WRITE_READ 为例，用户态提交命令并读取驱动返回的命令。数据分为收发容器、事务描述和业务载荷三层。
+
+1. **binder_write_read**：ioctl 参数包含读写缓冲区地址、大小和已消费长度。读写任一侧可为空。
+2. **命令与事务描述**：命令流包含 BC_TRANSACTION、BC_REPLY 等命令，事务命令携带 binder_transaction_data。它描述目标、code、flags 和数据地址等。
+3. **Parcel 载荷**：业务参数或返回值编码在数据缓冲区中。对象偏移表标出 Binder 引用等特殊对象的位置，供驱动转换。
+
+```text
+ioctl → binder_write_read → 命令 + binder_transaction_data
+                              → 数据缓冲区与对象偏移表
+```
+
+驱动向用户态返回 BR_TRANSACTION、BR_REPLY 等命令。事务结构通过地址引用载荷，具体字段见 Binder UAPI。
+
+依据：Linux include/uapi/linux/android/binder.h、AOSP libbinder 的 IPCThreadState。

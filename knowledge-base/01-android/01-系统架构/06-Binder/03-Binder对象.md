@@ -47,17 +47,43 @@ struct binder_proc {
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_proc、binder.c 的 binder_open 和 binder_get_ref_for_node_olocked。
 
-**Q3: [learning] Binder 为什么用红黑树管理对象和引用？**
+**Q3: [learning] Binder 为什么用红黑树管理对象、引用和线程？**
 
-驱动既要按 handle 查引用，也要判断某个节点是否已有引用。红黑树支持有序查找、插入和删除，避免每次遍历全部对象。
+红黑树是自动保持近似平衡的二叉搜索树，通过节点颜色约束和局部旋转将树高限制在 O(log n)，避免有序输入下退化成链表。Binder 需要频繁按线程 ID、对象标识和 handle 编号查找并增删记录，红黑树既保证单次树查找稳定为 O(log n)，又无需预分配哈希桶，并支持按编号有序遍历。红黑树的五条性质、树高证明及插入删除修复细节见[树与红黑树](../../../10-数据结构与算法/03-树与红黑树.md)。
 
-1. **nodes**：按用户态对象标识查本上下文导出的 binder_node。
-2. **refs_by_desc**：按 handle 查 binder_ref，用于发起事务。
-3. **refs_by_node**：按目标节点查已有 binder_ref，复用引用。它与 refs_by_desc 索引的是同一批引用。
+**Binder 用什么键查什么**
 
-查找复杂度为 O(log n)。树由驱动在相应锁保护下访问。
+每个 binder_proc 维护四棵红黑树，驱动按通信场景选树。
 
-依据：Linux 5.15 drivers/android/binder_internal.h、binder.c。
+1. **threads**：按线程 ID 查 binder_thread，找到参与通信的线程记录。
+2. **nodes**：按本地对象标识 ptr 查 binder_node，找到本地导出的节点。
+3. **refs_by_desc**：按 handle（引用编号 desc）查 binder_ref，用于调用远端对象。
+4. **refs_by_node**：按目标 binder_node 的内核地址查 binder_ref，判断是否已有引用。它与 refs_by_desc 索引同一批引用。
+
+例如应用持有 AMS 的 handle 8，驱动在引用树中按大小比较定位。
+
+```text
+应用的 refs_by_desc
+       5 黑
+      /    \
+    2 红   8 红
+
+查 8：8 > 5 → 向右 → 找到 desc 为 8 的 binder_ref
+      → binder_node → AMS 的 binder_proc
+```
+
+1. **调用时**：驱动在调用方的 refs_by_desc 中查 handle，再经 binder_ref 找到目标节点。
+2. **传递对象时**：驱动在接收方的 refs_by_node 中查目标节点，已有引用就复用，没有才创建引用并加入两棵引用树。
+
+**为什么选择红黑树**
+
+1. **查找有界**：即使 handle 编号递增，红黑树高度仍为 O(log n)；有序链表按键查找最坏为 O(n)。
+2. **增删可控与零额外分配**：定位后仅需至多常数次旋转即可恢复平衡，树操作为 O(log n)。Linux 将 `rb_node` 直接嵌入 binder_ref 等宿主结构体，树操作无需另分配包装节点。
+3. **与哈希表的取舍**：哈希表平均查找可达 O(1)，但需要管理桶容量、扩容与碰撞退化。红黑树无需预设桶数，也能按键顺序遍历寻找空闲编号。
+
+树操作的复杂度不代表整次 Binder 操作的复杂度。Linux 5.15 为新引用分配编号时会按序遍历 refs_by_desc 寻找可用最小编号，该步骤最坏为 O(n)。
+
+依据：Linux 5.15 Documentation/core-api/rbtree.rst、drivers/android/binder_internal.h、binder.c 的 binder_get_ref_olocked 和 binder_get_ref_for_node_olocked。
 
 **Q4: [learning] Binder 寻址机制是什么？**
 

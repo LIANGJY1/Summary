@@ -15,6 +15,7 @@
 | `knowledge-base/06-testing/`、`07-devtools/` | 测试基础、策略、用例、自动化，以及 Git 等通用开发工具 | 按目录 README 组织；Android 测试机制归 `knowledge-base/01-android/`，项目治理经验归 `knowledge-base/08-项目经验/` |
 | `knowledge-base/08-项目经验/` | 跨项目非技术经验：阶段定位、质量投入、度量、流程和协作，Q 序列供 atlas 直读 | 技术根因归 `knowledge-base/01-android/` 等主题目录。项目事实归 `project/project-architecture/` 或对应项目目录。单次事件归 `issue/`。项目名按“某车机项目”惯例脱敏 |
 | `knowledge-base/09-安全/` | 平台无关的密码学与安全：《图解密码技术》原语与组合协议 | 遵守 `WRITING-GUIDE.md`；Android 实现归 `01-android/`，TLS 网络行为归 `03-network/`，操作系统访问控制归 `02-os/07-保护与安全/` |
+| `knowledge-base/10-数据结构与算法/` | 平台与语言无关的复杂度、线性结构、哈希表、树与红黑树、堆图及经典算法 | 遵守 `WRITING-GUIDE.md`；Linux 内核容器归 `02-os/06-Linux内核/`，语言标准库归 `04-language/`，Android/Binder 应用归 `01-android/` |
 | `knowledge-base/atlas/` | Atlas 配置协作目录，内容不入索引 | `config/settings.properties` 可手动修改并重启生效；本机配置和 PIN 位于 `~/.local/share/atlas/`；不得写入凭据 |
 | `knowledge-base/03-network/` | 平台无关的分层、DNS、TLS、TCP、NAT 等网络知识 | 车载网络与车云通信归 `01-android/07-AAOS/05-车载网络/`，Android 通用网络归 `01-android/03-系统服务/09-网络/` |
 | `project/project-architecture/` | 带 commit 锚点的项目架构解码 | 解读前阅读对应项目文档；使用 project-decoder 增量更新 |
