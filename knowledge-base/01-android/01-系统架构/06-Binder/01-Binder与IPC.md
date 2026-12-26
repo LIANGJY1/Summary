@@ -127,28 +127,59 @@ Binder 采用客户端与服务端模型。客户端取得服务引用后发送�
 
 依据为 Linux drivers/android/binder.c、AOSP libbinder 的 BpBinder。
 
-**Q8: [learning] Client 为什么需要 Proxy？**
+**Q8: [learning] Binder、IBinder、IInterface、Stub、Proxy 和 BinderProxy 分别解决什么问题？**
 
-Proxy 实现客户端看到的业务接口，把方法调用转换为 Binder 事务。它保存远端引用，并负责参数编码和同步回复解码。
+IBinder 统一了本地对象和远端引用的事务入口，IInterface 让业务接口能交出对应的 IBinder。Stub 和 Proxy 知道业务方法，Binder 和 BinderProxy 提供底层事务能力。
 
-例如调用 getName()，Proxy 写入接口标识，使用对应的方法编号调用 transact。服务端 Stub 按编号分派，Proxy 从回复中读取名称。
+以 Java 生成的 ICounter 为例，客户端调用的是 ICounter.add，框架传递的是 IBinder。两者之间有两个不同方向的转换。
 
-依据为 AOSP AIDL 生成代码、libbinder。
+- **服务端**：ICounter.Stub 继承 Binder 并实现 ICounter。业务类继承 Stub 实现 add。Stub.asBinder 返回自己，因此 onBind 可以直接返回这个对象。
+- **客户端**：ICounter.Stub.Proxy 实现 ICounter，持有一个 IBinder。它知道 add 要写几个整数、怎样读取结果。远端场景中这个 IBinder 通常是 BinderProxy，它知道怎样进入原生事务路径，无须知道加法语义。
+- **两个方向**：asBinder 从业务接口取得传输引用。Stub.asInterface 从传输引用取得可调用的业务接口，可能返回本地实现、代理或 null。
 
-**Q9: [learning] Binder 能不能不要 Proxy 和 Stub？**
+同一远端引用可以被多次 asInterface 包装。用业务 Proxy 的 Java 引用相等判断是否为同一订阅者可能失败，维护回调表时应比较同一进程中的 asBinder 结果。
 
-可以不用生成的 Proxy 和 Stub。驱动只处理事务协议，调用方和接收方可以自行编码、提交和分派。
+依据：Android 13 的 IBinder.java、IInterface.java、Binder.java、BinderProxy.java 和 AIDL Java 生成器 generate_java_binder.cpp。
 
-手写时，双方必须约定方法编号、参数格式、错误与回复处理。接口较多时，AIDL 可减少两端协议不一致的风险。同进程调用若取得本地接口，也可直接调用实现。
+**Q9: [learning] 一次同步 AIDL 调用怎样从 Proxy 到 Stub 再返回？**
 
-依据为 AOSP IBinder、BBinder 和 AIDL 生成代码。
+先取得代表服务的引用，再由客户端代理把方法和参数写成事务。驱动把请求送给目标进程，服务端解码执行，回复沿同步调用链回到原线程。
 
-**Q10: [learning] Android 为什么选择 Binder，而不是 Socket 或共享内存？**
+假设计数服务初值为 5，客户端第一次调用 add(2)，服务与客户端在不同进程，调用期间没有其他写入。
 
-Binder 为本机服务调用提供对象引用传递、调用方身份和事务机制，适合系统服务的控制请求。Socket 和共享内存也可实现通信，但调用协议和对象管理通常需要额外设计。
+1. **取得接口**：应用绑定成功时收到 IBinder。ICounter.Stub.asInterface 查不到本地实现，于是创建业务代理。若服务已绑定，后续每次加法不需要再向系统查询服务。
+2. **编码请求**：业务代理写入接口描述符和整数 2，调用 transact，传入 add 的事务码、请求和回复 Parcel，标志为 0。目标由代理持有的引用决定，方法由事务码决定。
+3. **穿过驱动**：BinderProxy 经本地桥进入 BpBinder 和 IPCThreadState。驱动在调用进程查句柄，找到服务节点，在服务进程的接收窗口分配空间并复制载荷。
+4. **服务执行**：接单线程读到 BR_TRANSACTION，JavaBBinder 回到 Java Binder，Stub.onTransact 校验接口、读取整数，调用服务实现。实现把值从 5 改为 7，Stub 写入成功状态和 7。
+5. **交还结果**：驱动为回复在客户端分配空间，原线程收到 BR_REPLY。代理先读异常状态，再读整数，回收 Parcel 后调用者才拿到 7。
 
-- **Socket** 适合流或数据报通信。Unix 域套接字也支持凭据和文件描述符传递。
-- **共享内存** 适合大块数据，双方可直接访问映射页。应用需协调访问和生命周期。
-- **Binder** 适合短请求与回复。大数据可通过 Binder 传递共享内存句柄，再通过映射访问。
+若第 4 步已经修改状态而第 5 步失败，客户端看不到 7。用相同参数直接重试一次，值可能变成 9。若两端在同一进程且取得本地实现，则整段编解码和驱动往返都可以省去。
 
-依据为 AOSP Binder IPC 文档、Linux unix(7)。
+依据：Android 13 的 BinderProxy.transact、android_util_Binder.cpp、IPCThreadState::transact 与 executeCommand、Linux 5.15 的 binder_transaction。
+
+**Q10: [learning] 不用 AIDL 能不能跨进程？不用驱动还能不能调用 Binder 接口？**
+
+可以手写 transact 和 onTransact 完成内核 Binder 通信，也可以对本地对象直接调用接口。是否使用生成器和是否跨进程是两个独立判断。
+
+1. **生成接口，本地对象**：asInterface 命中本地实现，直接执行 Java 方法。这里不会自动执行写在 onTransact 里的检查。
+2. **手写协议，远端对象**：客户端手动写 Parcel，服务端自己解释 code。仍由 BinderProxy 和驱动完成传输。双方还要共同维护异常头、对象所有权、兼容性和未识别事务的处理。
+3. **手写协议，本地对象**：对 Java Binder 直接调用 transact，会调整 Parcel 读写位置并在当前线程调用 onTransact。可以验证读写顺序，却测不到跨进程身份、驱动窗口和远端死亡。
+
+因此测试协议时至少保留一组真实的独立进程调用。只用本地 Stub 做单元测试，漏写 Parcelable 字段也可能全部通过。
+
+依据：Android 13 的 Binder.transact、BinderProxy.transact 与 Binder.onTransact。
+
+**Q11: [learning] Android 为什么用 Binder 调系统服务，Socket、管道和共享内存什么时候更合适？**
+
+系统服务需要传递可调用对象、识别调用者、分派请求和监听进程死亡，Binder 同时提供这些能力。连续字节流可优先考虑管道或 Socket，大块数据反复读写可考虑共享内存。
+
+以播放器提供播放、进度订阅和音频数据为例。
+
+- **Binder**：播放命令带会话引用，订阅请求带回调对象。服务可以按调用身份检查权限、按回调对象注销、在客户端死亡后释放会话。代价包括编解码、调度和接收窗口占用。
+- **管道**：生产者持续写入、消费者顺序读取时，传一对读写端即可。管道有容量和阻塞行为，应用要约定记录边界，双向请求还需安排返回通道。
+- **Socket**：已有流协议、需要双向字节流或跨设备时更自然。Unix 域套接字也能传凭据和文件描述符，但业务对象编号、请求关联和回调分派仍需约定。
+- **共享内存**：连续音频样本适合复用共享区域。双方要协调读写位置、数据就绪、消费者落后和关闭时机。可用 Binder 交付描述符和控制命令。
+
+普通读写的载荷复制次数不能单独预测延迟。例如每帧同步查询 100 个属性，即使每次只传一个整数，100 次调度和等待仍可能远慢于一次批量快照。
+
+依据：AOSP《Binder overview》《Handle threads》、Linux pipe(7)、unix(7) 与 Android SharedMemory。

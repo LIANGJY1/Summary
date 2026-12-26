@@ -1,41 +1,80 @@
 # Binder
 
-> 共 11 册、119 题。按「全景与内核对象 → 驱动初始化与三大系统调用 → 服务发现与跨层架构 → 事务调度 → 异常与诊断」五条主线组织，与教程系列 [AndroidBinder](../../../../docs/others/framework/AndroidBinder/README.md) 逐模块对应。
+> 共 11 册、165 题。按「全景与内核对象 → 驱动初始化与三大系统调用 → 服务发现与跨层架构 → 事务调度 → 异常与诊断」五条主线组织，与教程系列 [AndroidBinder](../../../../docs/others/framework/AndroidBinder/README.md) 逐模块对应。
+
+## 用一次调用串起整条链路
+
+以 Android 13 的应用绑定独立进程计数服务为例。服务初始值为 5，客户端调用 add(2)。先顺着下表回答每一步由谁执行，再看条件改变后结论是否成立。驱动细节以 Android Common Kernel 5.15 为例。
+
+| 阶段 | 主问题 | 面试追问 |
+|---|---|---|
+| 进程接入 | [04 册 Q1、Q7–Q10](04-open链路.md) 打开设备后有什么 | 有了设备文件描述符，为什么还不能调用计数器 |
+| 获得引用 | [07 册 Q7、Q11–Q12](07-ServiceManager.md) 系统怎样交付 onBind 的结果 | 为什么 service list 里没有这个服务 |
+| 对象寻址 | [02 册 Q8–Q12](02-Binder对象.md) 谁把引用转换成本地句柄 | 同一个对象传回原进程会得到什么 |
+| 编码请求 | [09 册 Q4–Q9](09-JNI与AIDL.md) add 和参数 2 各写在哪里 | 去掉独立进程配置，哪些步骤会消失 |
+| 驱动投递 | [06 册 Q3–Q6](06-ioctl与协议.md) 与 [05 册 Q4–Q7](05-mmap与一次拷贝.md) 数据写到哪一端 | 为什么还有 copy_to_user |
+| 线程执行 | [10 册 Q2–Q9](10-事务调度.md) 谁进入 Stub 并把 5 改成 7 | 若服务同步回调，原线程还能执行代码吗 |
+| 返回与释放 | [06 册 Q6–Q8](06-ioctl与协议.md) 和 [05 册 Q7](05-mmap与一次拷贝.md) 何时拿到 7 | 回复和缓冲区归还是同一件事吗 |
+| 故障恢复 | [11 册 Q1–Q5、Q8–Q12](11-Binder异常.md) 写入后没收到结果怎么办 | 怎样避免重试后变成 9 |
+
+把完整过程复述一遍，再用 [01 册 Q9](01-Binder与IPC.md) 核对。若改成单向清零后立即读取，先判断可能的结果，再对照 [10 册 Q10–Q12](10-事务调度.md)。
+
+## 按开发任务查题
+
+| 要解决的问题 | 从哪里开始 | 继续追问 |
+|---|---|---|
+| 编写和升级双进程服务 | [09 册 Q4–Q11](09-JNI与AIDL.md) | 同册 Q20 手写协议 |
+| 系统服务注册成功，应用拿不到 | [07 册 Q4–Q10](07-ServiceManager.md) | 同册 Q13–Q15 对照身份和设备证据 |
+| 同进程正常，跨进程后状态丢失 | [09 册 Q8–Q11、Q19](09-JNI与AIDL.md) | [08 册 Q10–Q14](08-Native基座与Parcel.md) 核对编解码和持有期限 |
+| 鉴权、回调乱序和断线恢复 | [09 册 Q12–Q18](09-JNI与AIDL.md) | [11 册 Q8–Q13](11-Binder异常.md) 定位失效和积压 |
+| 页面停止时事务过大 | [11 册 Q5–Q6、Q21](11-Binder异常.md) | [08 册 Q7–Q8、Q15–Q19](08-Native基座与Parcel.md) 估算载荷和分页 |
+| 死锁、线程池饥饿或单向积压 | [10 册 Q4–Q16](10-事务调度.md) | [11 册 Q22–Q24、Q28–Q30](11-Binder异常.md) 对照日志和等待关系 |
+| 主线程卡在 transactNative | [11 册 Q14–Q20](11-Binder异常.md) | 同册 Q25–Q27 对照车机上电、设备切换和批量查询 |
 
 ## 一、全景架构与内核对象
 
-1. [Binder 与 IPC](01-Binder与IPC.md)（10 题）。Binder 架构、libbinder、具名与匿名服务、三套通信域、通信模型、handle/Proxy/Stub 直觉与 IPC 选型。
-2. [Binder 对象](02-Binder对象.md)（10 题）。内核四大核心结构（binder_proc、binder_node、binder_ref、binder_thread、binder_work）、红黑树索引、寻址机制、死亡句柄与资源清理。
+1. [Binder 与 IPC](01-Binder与IPC.md)（11 题）。Binder 架构、libbinder、具名与匿名服务、三套通信域、通信模型、同步调用全链路、代理分工与 IPC 选型。
+2. [Binder 对象](02-Binder对象.md)（16 题）。节点与引用、句柄转换、会话令牌、死亡通知和资源清理。
 
 ## 二、驱动初始化与系统调用链路
 
-3. [驱动与初始化](03-驱动与初始化.md)（6 题）。Binder 虚拟字符驱动定位、LKM 与内建差异、驱动初始化全链路（misc_register / binderfs）与 binder_fops 系统调用映射。
-4. [open 链路](04-open链路.md)（50 题）。从 ProcessState::open_driver、Bionic `__openat` 与 ARM64 `svc`/`entry.S`，到内核 syscall 路由、VFS、`misc_open`/binderfs、`binder_open` 建档与 `fd_install`/后续闭环。
-5. [mmap 与一次拷贝](05-mmap与一次拷贝.md)（5 题）。copy_from_user/copy_to_user、传统管道两次拷贝、接收映射一次拷贝、buffer 分配归还与分配失败诊断。
-6. [ioctl 与协议](06-ioctl与协议.md)（2 题）。BINDER_WRITE_READ 读写复用与用户态/内核态三层通信数据协议。
+3. [驱动与初始化](03-驱动与初始化.md)（6 题）。字符设备、内建配置、设备注册、文件操作、轮询和通信域。
+4. [open 链路](04-open链路.md)（10 题）。ProcessState、设备选择、Bionic 与 VFS 分派、binder_open、上下文和初始化失败。
+5. [mmap 与一次拷贝](05-mmap与一次拷贝.md)（11 题）。接收映射、只读保护、按需装页、一次拷贝、缓冲区归还与分配失败。
+6. [ioctl 与协议](06-ioctl与协议.md)（10 题）。ioctl 分派和编码、命令流、同步请求与回复、跨进程引用计数。
 
 ## 三、服务发现与跨层架构
 
-7. [ServiceManager](07-ServiceManager.md)（3 题）。Context Manager（handle = 0）入口、应用与系统服务获取路径、设备侧服务可用性核验。
-8. [Native 基座与 Parcel](08-Native基座与Parcel.md)（10 题）。ProcessState 进程入口、RefBase 所有权冲突、Parcel 容器与 Parcelable 序列化、1 MiB 接收窗口与大数据传输设计。
-9. [JNI 与 AIDL](09-JNI与AIDL.md)（7 题）。Java/JNI/Native 桥接、AIDL/Stable AIDL/HIDL 选型、Stub/Proxy 机制、in/out/inout 参数方向、服务端回调客户端与手写 IPC。
+7. [ServiceManager](07-ServiceManager.md)（15 题）。主循环、AMS 注册、服务查找与等待、绑定和启动入口、权限与设备核验。
+8. [Native 基座与 Parcel](08-Native基座与Parcel.md)（19 题）。进程与线程状态、fork、引用管理、Parcel、文件描述符和大数据传输。
+9. [JNI 与 AIDL](09-JNI与AIDL.md)（20 题）。Java 与原生对象映射、双进程示例、生成代码、接口演进、身份、回调和手写协议。
 
 ## 四、事务调度与异步机制
 
-10. [事务调度](10-事务调度.md)（5 题）。服务端线程派发、线程池默认上限 15、oneway 确认与排队语义、进程冻结下的同步与异步行为。
+10. [事务调度](10-事务调度.md)（16 题）。线程池扩容、嵌套回调、死锁、优先级继承、oneway、冻结与超时。
 
 ## 五、异常、稳定性与诊断
 
-11. [Binder 异常](11-Binder异常.md)（11 题）。同步失败语义、RemoteException 与 FAILED_TRANSACTION、linkToDeath 竞态、客户端计时、ANR 与 Perfetto 耗时归因、失败事务与驱动观测工具。
+11. [Binder 异常](11-Binder异常.md)（31 题）。失败重试、页面状态、订阅恢复、Perfetto 查询、线程池与 Watchdog、车机案例和驱动快照。
 
-## 后续扩充落点
+## 按面试追问复习
 
-1. `05-mmap与一次拷贝.md`：VMA 建档、Guard Page、PROT_READ 防 TOCTOU、`binder_vm_fault` 与 `kmap` 双重映射。
-2. `06-ioctl与协议.md`：`open_driver` 初始化三命令（`BINDER_VERSION` / `SET_MAX_THREADS` / `ONEWAY_SPAM`）与 `_IOC` 编码。
-3. `07-ServiceManager.md`：`main.cpp` 单线程 Looper、5 秒 `timerfd` lazy service 监控与 SELinux `Access` 权限校验。
-4. `10-事务调度.md`：AMS 注册/获取与 `startActivity` 11 步调用闭环、优先级继承与嵌套同步回环。
+[教程第十三章的 20 道面试题](../../../../docs/others/framework/AndroidBinder/13-图谱与面试题库.md)可按下列路径复习。左列为教程题号，右列为本专题各册题号。
+
+| 教程题号 | 追问方向 | 题库位置 |
+|---|---|---|
+| 1–4 | 驱动、选型、代理和注册表 | 03 册 Q1–Q4、01 册 Q7–Q11、07 册 Q5 |
+| 5 | 打开设备与驱动建档 | 04 册 Q1–Q10 |
+| 6–9 | 映射保护、装页与复制次数 | 05 册 Q1–Q8、08 册 Q15 |
+| 10–11 | 初始化命令与服务管理器主循环 | 04 册 Q10、06 册 Q1–Q2、07 册 Q3 |
+| 12–15 | 双索引、对象转换、弱引用与本地直调 | 02 册 Q7–Q9、08 册 Q6、09 册 Q1–Q2 和 Q5–Q8 |
+| 16–17 | 同步重入与异步排队 | 10 册 Q7–Q14 |
+| 18–20 | 小请求失败、主线程阻塞与死亡清理 | 11 册 Q5、Q16–Q21、02 册 Q13–Q16 |
 
 ## 相关主题
+
+- 代理对象数量持续增长 → [内存故障](../../03-系统服务/06-内存管理/03-内存故障.md)
+- Messenger 与 AIDL 选型 → [Handler 与 Looper](../../04-应用框架/02-消息与线程/01-Handler与Looper.md)
 
 - 进程隔离、虚拟地址空间、用户态/内核态、传统 IPC 与 RPC 概念 → [02-os](../../../02-os/README.md)
 - 红黑树、哈希表等通用数据结构原理与选型 → [10-数据结构与算法](../../../10-数据结构与算法/README.md)

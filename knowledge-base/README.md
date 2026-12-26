@@ -1,10 +1,10 @@
 # Android 开发知识库
 
-共 10 个知识域，264 册已有问答，共 3994 题。另有 1 册待补。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
+共 10 个知识域，264 册已有问答，共 4059 题。另有 1 册待补。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
 
 ## 平台主线
 
-[Android 与 AAOS](01-android/README.md)（171 册有题，2739 题）。按 8 个目录和 62 个专题查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。
+[Android 与 AAOS](01-android/README.md)（171 册有题，2804 题）。按 8 个目录和 62 个专题查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。
 
 ## 基础知识
 

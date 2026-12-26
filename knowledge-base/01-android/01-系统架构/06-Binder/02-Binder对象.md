@@ -99,43 +99,17 @@ binder_work 是驱动使用的工作队列项，标记待处理工作的类型�
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_work、binder.c 的 binder_proc_transaction、binder_thread_read 和 binder_free_buf。
 
-**Q7: [learning] Binder 为什么用红黑树管理对象、引用和线程？**
+**Q7: [learning] 为什么同一个 binder_ref 要挂两棵红黑树？查找和分配都只要 O(log n) 吗？**
 
-红黑树是自动保持近似平衡的二叉搜索树，通过节点颜色约束和局部旋转将树高限制在 O(log n)，避免有序输入下退化成链表。Binder 需要频繁按线程 ID、对象标识和 handle 编号查找并增删记录，红黑树既保证单次树查找稳定为 O(log n)，又无需预分配哈希桶，并支持按编号有序遍历。红黑树的五条性质、树高证明及插入删除修复细节见[树与红黑树](../../../10-数据结构与算法/03-树与红黑树.md)。
+按句柄发起调用与按节点复用引用需要两个查找方向。单次按键查树的最坏复杂度为 O(log n)，分配新编号还可能扫描已有引用。
 
-**Binder 用什么键查什么**
+1. **发起调用**：客户端使用句柄 8，binder_get_ref_olocked 在 refs_by_desc 查编号，随后取出目标节点。
+2. **交付对象**：驱动已经知道节点，要判断接收进程是否持有它。binder_get_ref_for_node_olocked 查 refs_by_node，命中即可复用同一引用，无须遍历全部句柄。
+3. **新增引用**：同一 binder_ref 内嵌两个树节点。Linux 5.15 的编号选择会从有序索引前端寻找空位，若小编号连续占用，最坏需检查 O(n) 个已有编号。
 
-每个 binder_proc 维护四棵红黑树，驱动按通信场景选树。
+有序索引既能查键也能按序遍历。不要把一次查树的复杂度外推到包含编号分配、缓冲区分配、复制和调度的整笔事务。树本身的平衡机制见[树与红黑树](../../../10-数据结构与算法/03-树与红黑树.md)。
 
-1. **threads**：按线程 ID 查 binder_thread，找到参与通信的线程记录。
-2. **nodes**：按本地对象标识 ptr 查 binder_node，找到本地导出的节点。
-3. **refs_by_desc**：按 handle（引用编号 desc）查 binder_ref，用于调用远端对象。
-4. **refs_by_node**：按目标 binder_node 的内核地址查 binder_ref，判断是否已有引用。它与 refs_by_desc 索引同一批引用。
-
-例如应用持有 AMS 的 handle 8，驱动在引用树中按大小比较定位。
-
-```text
-应用的 refs_by_desc
-       5 黑
-      /    \
-    2 红   8 红
-
-查 8：8 > 5 → 向右 → 找到 desc 为 8 的 binder_ref
-      → binder_node → AMS 的 binder_proc
-```
-
-1. **调用时**：驱动在调用方的 refs_by_desc 中查 handle，再经 binder_ref 找到目标节点。
-2. **传递对象时**：驱动在接收方的 refs_by_node 中查目标节点，已有引用就复用，没有才创建引用并加入两棵引用树。
-
-**为什么选择红黑树**
-
-1. **查找有界**：即使 handle 编号递增，红黑树高度仍为 O(log n)；有序链表按键查找最坏为 O(n)。
-2. **增删可控与零额外分配**：定位后仅需至多常数次旋转即可恢复平衡，树操作为 O(log n)。Linux 将 `rb_node` 直接嵌入 binder_ref 等宿主结构体，树操作无需另分配包装节点。
-3. **与哈希表的取舍**：哈希表平均查找可达 O(1)，但需要管理桶容量、扩容与碰撞退化。红黑树无需预设桶数，也能按键顺序遍历寻找空闲编号。
-
-树操作的复杂度不代表整次 Binder 操作的复杂度。Linux 5.15 为新引用分配编号时会按序遍历 refs_by_desc 寻找可用最小编号，该步骤最坏为 O(n)。
-
-依据：Linux 5.15 Documentation/core-api/rbtree.rst、drivers/android/binder_internal.h、binder.c 的 binder_get_ref_olocked 和 binder_get_ref_for_node_olocked。
+依据：Linux 5.15 的 binder_internal.h、binder_get_ref_olocked 和 binder_get_ref_for_node_olocked。
 
 **Q8: [done] Binder 寻址机制是什么？**
 
@@ -158,22 +132,92 @@ handle 0 → 当前域的管理节点 → ServiceManager
 
 依据：Linux 5.15 drivers/android/binder.c 的 binder_ioctl_set_ctx_mgr、binder_transaction、binder_translate_binder、binder_translate_handle。
 
-**Q9: [learning] 为什么服务进程已死，客户端还持有 Binder 句柄？**
+**Q9: [learning] 同一个 Binder 从 A 传给 B，再转给 C 或传回 A，接收方各拿到什么？**
+
+驱动保留节点身份，按接收进程重写对象表示。第三方 C 得到自己的句柄，节点所有者 A 收回本地对象表示。
+
+1. A 写入本地对象时，flattenBinder 编码本地 Binder 类型、标识和 cookie。驱动查找或建立 A 的节点，在 B 建立或复用引用，把对象改成句柄类型。
+2. B 把代理交给 C 时，驱动先在 B 中按句柄找到节点，再为 C 查找或建立引用。B 和 C 的整数即使相同也没有跨进程比较意义。
+3. B 把代理交还 A 时，驱动发现目标拥有该节点，恢复本地标识和 cookie。直接 writeInt 发送句柄数值不会触发转换，接收方也不能据此取得访问能力。
+
+依据：Linux 5.15 的 binder.c 中 binder_translate_binder、binder_translate_handle 和 Android 13 的 Parcel.cpp。
+
+**Q10: [learning] 同一个远程 Binder 反复传给客户端，会创建多少个代理？**
+
+要分开看驱动引用、原生 BpBinder、Java BinderProxy 和 AIDL 业务 Proxy。已有对象仍有效时，底层多处可以复用，最外层业务包装仍可能反复创建。
+
+1. 驱动在接收方按节点查 refs_by_node，已存在的引用可复用其编号。多个业务变量保存这个引用，不要求每个变量占一个新句柄。
+2. Android 13 的 ProcessState::getStrongProxyForHandle 按句柄找缓存项，尝试安全取得原生对象。找不到或原对象已无法取得时才创建 BpBinder，旧对象销毁时还要防止清除替代项。
+3. javaObjectForIBinder 把原生对象交给 BinderProxy.getInstance。它按本进程中的原生对象标识查弱引用，仍存活的包装可以复用。
+4. 普通 Java 生成接口的 Stub.asInterface 在本地接口不匹配时会构造业务 Proxy。对同一个远端 IBinder 连续包装两次，业务对象可能不相等，但 asBinder 返回相同的引用。
+
+排查代理增长时，先区分高频临时包装与不断导出新 Stub。若每次注册都 new 一个回调 Stub，服务端看到的是不同节点，无法靠相同业务参数自动合并。进一步排查见[内存故障](../../03-系统服务/06-内存管理/03-内存故障.md)。
+
+依据：Linux 5.15 的 binder_get_ref_for_node_olocked、Android 13 的 ProcessState.cpp、android_util_Binder.cpp 和 BinderProxy.java。
+
+**Q11: [learning] 一个没有业务方法的 Binder 为什么也能当会话令牌？**
+
+Binder 引用跨进程传递后仍指向同一节点，服务可用它关联会话。令牌标识的是这份引用所代表的会话，持有者可能变化。
+
+1. 客户端创建一个 Binder 并在申请资源时传给服务。服务用收到的 IBinder 作键保存资源记录，再次收到同一令牌时可定位该记录。重新创建的 Binder 即使没有字段，也对应另一对象。
+2. 服务可监听客户端提供的远端令牌，在客户端进程死亡时释放资源。若令牌由服务自己创建，监听本地令牌无法获知哪个客户端退出。
+3. 引用可以转交。若只允许原申请者释放资源，还应把记录绑定到经验证的调用身份，并核对资源归属。
+
+依据：Android 13 的 IBinder.java、Binder.java 和 Linux 5.15 的 binder_translate_handle。
+
+**Q12: [learning] 调用者进程号、Binder 句柄、节点编号和事务编号能相互换算吗？**
+
+这些编号的分配范围与生命周期不同，没有固定换算关系。要通过同一时段的进程引用表和事务事件把它们关联起来。
+
+假设进程 A 的句柄 7 与进程 B 的句柄 3 都引用服务 S 的同一个节点。两个客户端各调用一次相同方法。
+
+- **句柄**：属于各自打开的 Binder 上下文。单独记录 7 不能确定目标，引用释放后整数也可能复用。
+- **节点调试编号**：对应驱动维护的实体节点，可辅助确认两个引用是否指向同一实体。服务重启后同名注册可能换节点。
+- **事务调试编号**：每笔传输单独标识，用于配对发送和接收。两笔相同方法调用各有自己的编号，一次回复也有新的编号。
+- **进程和线程号**：定位执行者。进程死亡后编号可复用，要配合启动时间和追踪区间判断。
+
+若只有一份客户端异常日志且没有对应时刻的驱动记录，不能拿重启后的句柄表反推故障当时的目标。应同时记录接口、方法、连接代次和业务请求编号。
+
+依据：Linux 5.15 的 binder_internal.h、binder_trace.h 和 binder.c 中 print_binder_ref_olocked。
+
+**Q13: [learning] linkToDeath 注册后，驱动怎样把死亡事件送回客户端？**
+
+客户端 libbinder 为远端引用申请死亡通知，驱动在节点失去所属进程后返回 BR_DEAD_BINDER。客户端线程再把通知交给已登记的接收者。
+
+1. BpBinder 首次需要通知时经 IPCThreadState 提交 BC_REQUEST_DEATH_NOTIFICATION，携带句柄与用于回找代理的 cookie。同一代理可以在用户态维护多个接收者。
+2. 若关联时节点已死亡，驱动可立即排入死亡工作。若先完成登记，节点释放路径会为已登记的引用排入工作。
+3. 客户端读出 cookie 后调用 sendObituary，并提交 BC_DEAD_BINDER_DONE 确认处理。对端线程卡住但进程仍存活时，这套机制无法替代超时检测。
+
+依据：Linux 5.15 的 binder.c 和 Android 13 的 BpBinder.cpp、IPCThreadState.cpp。
+
+**Q14: [learning] 为什么服务进程已死，客户端还持有 Binder 句柄？**
 
 句柄代表本地引用，不能保证远端进程仍然存活。强引用能维持对象生命周期，却无法阻止进程崩溃或被终止。
 
-1. **正常释放**。驱动跟踪引用方的强弱计数及节点的本地、内部和临时引用，条件满足后才能回收节点。释放最后一个客户端强引用不等于服务进程死亡。
-2. **远端退出**。节点失去所属进程后仍可能被本地引用指向。已登记死亡通知的客户端可收到 BR_DEAD_BINDER，同步事务也可能收到 BR_DEAD_REPLY。
-3. **服务恢复**。同名服务重新注册会产生新的对象引用。客户端需要重新获取代理，旧句柄不会自动改指新服务。
+1. **正常释放**：驱动跟踪引用方的强弱计数及节点的本地、内部和临时引用，条件满足后才能回收节点。释放最后一个客户端强引用不等于服务进程死亡。
+2. **远端退出**：节点失去所属进程后仍可能被本地引用指向。已登记死亡通知的客户端可收到 BR_DEAD_BINDER，同步事务也可能收到 BR_DEAD_REPLY。
+3. **服务恢复**：同名服务重新注册会产生新的对象引用。客户端需要重新获取代理，旧句柄不会自动改指新服务。
 
 依据：drivers/android/binder.c 的 binder_node_release、binder_transaction、binder_thread_read。
 
-**Q10: [learning] binder_flush 与 binder_release 如何清理 Binder 资源？**
+**Q15: [learning] binder_flush 与 binder_release 如何清理 Binder 资源？**
 
 flush 负责通知等待线程返回，release 在文件对象最后一个引用释放后安排上下文清理。关闭一个描述符未必触发最终释放。
 
 1. **binder_flush** 安排延迟刷新，标记相关线程需要返回并唤醒等待者。
 2. **binder_release** 安排延迟释放，清理线程、待处理工作、节点和引用。仍有外部引用的节点可以暂时保留为失效节点。
-3. **业务边界**。进程异常退出也会触发内核资源清理，但业务注销代码未必运行。跨进程会话应能通过死亡通知等机制清理。
+3. **业务边界**：进程异常退出也会触发内核资源清理，但业务注销代码未必运行。跨进程会话应能通过死亡通知等机制清理。
 
 依据：drivers/android/binder.c 的 binder_fops、binder_deferred_flush、binder_deferred_release。
+
+**Q16: [learning] 一个 Binder 工作线程退出和整个服务进程死亡，对客户端有何区别？**
+
+线程退出可能中断它正在处理的同步请求，而服务节点仍属于存活的进程。整个进程或对应 Binder 上下文释放时，相关节点才失去所有者。
+
+1. Android 13 的 IPCThreadState.threadDestructor 在正常线程退出清理中可发送 BINDER_THREAD_EXIT。驱动清理该线程的等待状态、待处理工作和事务栈。
+2. 如果线程退出时仍背负待回复的同步请求，binder_thread_release 可以沿调用链发送 BR_DEAD_REPLY。此时不能只凭这次调用失败断定所有服务节点都已死亡。
+3. 进程退出触发更大范围的清理。观察同一进程其他服务是否同时失效、是否发生死亡通知以及进程启动时间是否变化，再决定是恢复一次操作还是重建全部依赖。
+
+普通 Java 服务方法抛异常不等价于线程退出。框架可能已经捕获异常并写入回复，原生致命崩溃则常导致整个进程退出。
+
+依据：Android 13 的 IPCThreadState::threadDestructor 与 Linux 5.15 的 binder_thread_release、binder_send_failed_reply、binder_deferred_release。
