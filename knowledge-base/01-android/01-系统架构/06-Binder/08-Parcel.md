@@ -1,71 +1,12 @@
-# Native 基座与 Parcel 传输
+# Parcel
 
-**Q1: [done] ProcessState 是什么？**
+数据布局以 Android 13 的 Parcel.java 和 frameworks/native/libs/binder/Parcel.cpp 为准。区分数据副本、对象引用与文件描述符。
 
-ProcessState 是 libbinder 在用户态维护的进程级 Binder 状态对象，为进程连接 Binder 驱动、管理代理和线程池提供入口。Android 13 中，它由 ProcessState::self 等入口按需创建并在进程内复用。
+## 第一章 数据布局
 
-ProcessState 可以直接理解成当前进程在用户态管理 Binder 的总入口对象。它做的第一件事，就是替当前进程打开 Binder 驱动，拿到后续 ioctl()、mmap()、close() 都要使用的那个 fd。
+**Q1: [learning] Parcel 为什么不适合持久化？**
 
-1. **连接驱动**：初始化时打开 Binder 设备，保存文件描述符，并通过 ioctl 检查协议版本和配置驱动。
-2. **映射接收区**：通过 mmap 建立 Binder 事务接收缓冲区的用户态映射。
-3. **管理代理**：按 handle 查找或创建 BpBinder，让进程引用远端 Binder 对象。
-4. **管理线程池**：提供启动和配置 Binder 线程池的入口，服务端线程通过它参与处理事务。
-
-```text
-用户态 ProcessState → open 设备 → 内核 binder_open → 创建 binder_proc
-                   → mmap → 建立事务接收区映射
-```
-
-ProcessState 保存用户态的进程级状态。驱动为这次设备打开创建的 binder_proc 保存内核侧状态，线程级事务收发由 IPCThreadState 处理。
-
-依据：Android 13 frameworks/native/libs/binder/ProcessState.cpp、IPCThreadState.cpp，Linux drivers/android/binder.c 的 binder_open。
-
-**Q2: [learning] 多个线程共用 Binder 设备，为什么每个线程还需要 IPCThreadState？**
-
-ProcessState 共享设备和接收映射，IPCThreadState 通过线程局部存储隔离命令缓冲区和当前调用身份。驱动另用 binder_thread 记录各线程的等待关系。
-
-1. 同一进程的两个线程各自调用 self，分别向自己的 mOut 写命令，从各自的 mIn 取返回命令。两个线程同时发起同步请求时可以独立等待。
-2. 一个线程在等待回复时又收到嵌套事务，executeCommand 保存原调用上下文，装入新请求的身份，处理完恢复。换到普通工作线程后不能靠 self 找回原始来访者。
-3. mIn 存放返回命令及描述信息。事务载荷可指向进程共用的接收映射，增加线程不会按线程增加映射容量。
-
-依据：Android 13 的 ProcessState.cpp、IPCThreadState.cpp。
-
-**Q3: [learning] 父进程已初始化 Binder，fork 后子进程能直接复用吗？**
-
-Android 13 的 libbinder 拒绝子进程继续使用继承的 ProcessState。文件描述符可以继承，但接收映射与线程池状态无法照搬。
-
-1. fork 复制用户空间状态，子进程只保留调用 fork 的线程。继承的描述符仍关联父进程打开的文件，Binder 接收区又带 VM_DONTCOPY，子进程缺少匹配的接收环境。
-2. libbinder 注册的 childPostFork 标记已有实例，后续经过 verifyNotForked 的入口会触发致命错误。O_CLOEXEC 在执行新程序时生效，无法解决单独 fork 的问题。
-3. 若崩溃信息包含 ProcessState can not be used after fork，回查父进程首次初始化位置。可把初始化放在派生完成后，或让子进程执行新程序再独立初始化。
-
-依据：Android 13 的 ProcessState.cpp 中 childPostFork、verifyNotForked 和 Linux 5.15 的 binder_mmap。
-
-**Q4: [learning] Native Binder 里的 BpInterface、BnInterface、BpBinder 和 BBinder 怎么分工？**
-
-BpInterface 和 BnInterface 把业务接口接到通用 Binder 对象上。客户端业务代理通过 BpBinder 发事务，服务端业务桩继承 BBinder 接收事务。
-
-以传统 C++ libbinder 的 IFoo 接口为例，假设服务端实现名为 FooService。
-
-1. **接口**：IFoo 继承 IInterface，声明业务方法。interface_cast 进入对应接口的 asInterface，先尝试查找本地接口，远端路径才需要业务代理。
-2. **发送侧**：BpFoo 继承 `BpInterface<IFoo>`，把参数写进 Parcel，调用 remote()->transact。remote() 返回持有的 IBinder，内核远端路径通常是 BpBinder。后者持有句柄并转交 IPCThreadState。
-3. **接收侧**：BnFoo 继承 `BnInterface<IFoo>`，因而也具备 BBinder 的事务入口。FooService 实现业务方法，BnFoo.onTransact 负责从事务码和参数恢复调用。二者不要求是两个独立服务对象。
-4. **定位问题**：方法编号或读写顺序错，优先看 BpFoo 与 BnFoo。句柄失效、原生返回状态或驱动等待问题，继续看 BpBinder、IPCThreadState 和驱动。
-
-这里描述传统 C++ 后端。使用 NDK 后端时生成类、持有类型和 API 不同，不能用找不到某个 C++ 宏来否定底层使用了 Binder。
-
-依据：Android 13 的 frameworks/native/libs/binder/include/binder/IInterface.h、Binder.cpp、BpBinder.cpp。
-
-**Q5: [learning] RefBase 报 Double owned 时如何定位所有权冲突？**
-
-Double owned 表示 RefBase 对象进入析构时仍有强引用。应先找出谁触发析构，再判断哪个持有者仍未释放。
-
-1. **定位**：根据 tombstone 的 Abort message 核对对象地址和强引用计数，沿析构堆栈查找显式 delete 或包装层释放逻辑。
-2. **核对所有权**：检查对象是否已由 sp 管理，又被裸指针或另一套智能指针销毁。Java 包装对象被回收只是可能的触发时机。
-3. **修复**：明确唯一的生命周期管理机制，按持有关系释放强引用。竞态问题可在调试构建启用引用跟踪后复现。
-
-**Q6: [learning] Parcel 有哪些数据？为什么不能把它当普通字节数组长期保存？**
-
-内核 Binder 的原生 Parcel 同时维护数据区、读写位置和特殊对象偏移表。业务字段按约定顺序编码，Binder 引用与文件描述符还需要驱动按接收方转换。
+Parcel 保存按顺序编码的字节、读写位置和特殊对象偏移表。Binder 引用和文件描述符只有在相应进程环境中才有效，保存字节无法在重启后恢复这些资源。
 
 以注册回调的请求为例。整数订阅号写在数据区，回调对象也有一段扁平表示，但它的起始位置还要记入偏移表。驱动按表找到回调，接收方才能取得对自己有效的引用。dataSize 只描述数据区大小，不能代表全部驱动开销。
 
@@ -73,7 +14,7 @@ Android 13 的 android_os_Parcel_marshall 检查 objectsCount，遇到此类特�
 
 依据：Android 13 的 Parcel::writeObject、ipcObjects、ipcDataSize 及 android_os_Parcel.cpp。
 
-**Q7: [learning] Parcel 的 dataSize、dataPosition、dataCapacity 和 dataAvail 为什么不相等？**
+**Q2: [learning] Parcel 的长度、位置和容量有何区别？**
 
 dataSize 是有效数据长度，dataPosition 是当前读写位置，dataCapacity 是已分配容量，dataAvail 表示当前位置之后还可读取的字节数。读过字段会移动位置，不会把已读内容从有效数据中删除。
 
@@ -102,9 +43,9 @@ setDataPosition(0) 只移动游标。若改写第一个整数，旧的第二个�
 
 依据：Android 13 的 Parcel.java、frameworks/native/libs/binder/Parcel.cpp 中 dataSize、dataAvail、setDataPosition。
 
-**Q8: [learning] 怎样量出一个 Bundle 或 Intent 到底占多少 Binder 载荷？**
+**Q3: [learning] 如何测量 Intent 和 Bundle 大小？**
 
-在 Android 进程中按实际使用的写入方法把对象写入临时 Parcel，再读取 dataSize。这个值适合比较字段对载荷的贡献，不能作为剩余驱动容量或必然成功的证明。
+把目标对象按实际传输方式写入临时 Parcel，读取 dataSize 可以估算数据区大小。它适合比较删掉某个字段前后的变化，不能单独预测整笔事务能否成功。
 
 下例估算把 Bundle 作为一个字段写入时的字节数。必须在同一设备、相同写法下比较。
 
@@ -134,26 +75,72 @@ payloadCost() 的增量约为 128 KiB 加上键、类型、长度和对齐开销
 
 依据：Android 13 的 Parcel.writeBundle、BaseBundle.writeToParcelInner、Intent.writeToParcel、binder_alloc_new_buf。
 
-**Q9: [learning] 通过 Binder 传文件描述符后，两端能否独立关闭和移动文件偏移？**
+**Q4: [learning] 写入整数后容量为何大于数据长度？**
 
-接收方取得自己描述符表中的条目，两端可以独立关闭，但它们引用同一个打开文件对象。对可定位的普通文件，使用当前偏移的读写会相互影响。
+dataSize 表示已有的有效字节数，dataCapacity 表示当前存储空间能容纳多少字节。向空 Parcel 写入 123 只增加 4 字节有效数据，分配器可以一次预留更多空间。
 
-1. 驱动检查事务是否允许传递文件描述符以及传递权限，取得文件引用，在接收进程安装描述符并修正数据。只传一个整数不会建立这个引用。
-2. 假设普通文件内容为 ABCD，初始位置为零。发送方读走 A 后，接收方再顺序读一个字节会得到 B。若按独立位置读取，可在支持的文件上用 pread 指定偏移。
-3. 需要跨越 Parcel 生命周期保存资源时，先明确接口返回的是借用还是自有描述符。借用时先复制，自有的 ParcelFileDescriptor 用完关闭。复制描述符仍共享文件偏移。
+![用一个整数区分有效数据与预留空间，图中容量用于演示](assets/ahao/31-01.png)
 
-依据：Android 13 的 Parcel.cpp、ParcelFileDescriptor.java 和 Linux 5.15 的 binder_translate_fd、binder_apply_fd_fixups。
+*阿豪《学穿 Binder》031 图 1。用一个整数区分有效数据与预留空间，图中容量用于演示。*
 
-**Q10: [learning] Java 对象在 Android 进程间传递时，Parcelable 与 Serializable 应怎样选择？**
+Android 13 的 Parcel::growData 在普通首次扩容时至少申请 128 字节。把 dataPosition 移回 0 再写另一个 int 会覆盖原值，不能把每次写入都算成追加。排查传输量看有效数据和对象偏移等开销，排查堆占用才要看容量。
 
-Android 组件传参通常优先选 Parcelable。还要按数据量、生命周期和接收端能力判断。
+**Q5: [learning] Parcel 写两个字符为何占 12 字节？**
+
+以 writeString16 写入 A中 为例，长度字段占 4 字节，两个 UTF-16 码元和结尾零共占 6 字节，补齐到 4 字节边界后合计 12 字节。
+
+空串仍有长度和结尾零，null 则用负长度表示。包含辅助平面字符时，一个可见字符可能对应两个码元。验证时在写入前后各读一次 dataPosition，比较差值，避免把其他字段算进去。
+
+依据 `frameworks/native/libs/binder/Parcel.cpp` 的 writeString16 和 writeInplace。
+
+**Q6: [learning] 整数和字符串如何写入 Parcel？**
+
+整数长度固定，能按固定宽度写入。字符串需要表达空值、长度、内容与对齐，申请的空间取决于实际输入。
+
+在 Parcel.cpp 中先看 writeAligned 对容量的判断，再对照 writeString16 和 writeInplace。两者都会移动游标，但不能用字符个数预测全部字节数。
+
+**Q7: [learning] readInt32 返回 0 就是成功吗？**
+
+平台 C++ 可以调用带输出指针的重载并检查 status_t。只取便利重载的整数结果，容易把某些读取错误误认为业务零值。
+
+准备一份写入 0 后回到起点的 Parcel，再准备一份空 Parcel。两次都记录返回状态和游标变化，前者应成功消费 4 字节，后者没有足够数据。
+
+**Q8: [learning] 读取对象为何要核对偏移表？**
+
+普通字节恰好符合对象结构的布局，并不代表驱动处理过该引用。读取逻辑需要验证当前位置是否允许按对象解释。
+
+在 Android 13 的 Parcel::readObject 中对照偏移查找和空对象处理。只有经过相应协议的引用才能交给后续对象恢复逻辑，简单复制整数无法构造有效代理。
+
+**Q9: [learning] Java 和 C++ 是否共用 Parcel 游标？**
+
+同一 Java Parcel 包装的原生 Parcel 维护实际字节位置。Java 的基本读写和位置查询都通过原生入口操作该对象。
+
+写入两个整数后回到偏移 4，下一次读取应得到第二个整数。若同时把该包装交给两个解析者，先读取的一方会改变后一方看到的位置。
+
+**Q10: [learning] recycle 会销毁底层内存吗？**
+
+不一定。recycle 表示调用方结束使用，框架可以清理数据并把包装放回对象池。拥有原生对象和借用原生对象的包装走不同路径。
+
+沿 Parcel.obtain、recycle 和 destroy 对照 mOwnsNativeParcelObject。即使调试器还能看到 Java 实例，也不能再使用旧引用，下一次借用者可能已写入其他数据。
+
+**Q11: [learning] 传 IBinder 和传数据对象有何区别？**
+
+写入 IBinder 保留调用目标的身份，写入普通 Parcelable 通常重建数据副本。一个 Parcelable 内也可以包含 Binder 引用。
+
+例如把学生姓名和监听器一起传给远端，修改接收侧姓名不会自动改变发送端字段，调用监听器却能再次进入发送进程。两种语义可以同时存在。
+
+## 第二章 对象与生命周期
+
+**Q12: [learning] Parcelable 和 Serializable 如何选？**
+
+Android 组件之间频繁传输自定义对象，通常优先选择 Parcelable。已有的 Serializable 小对象可用于低频场景，但要确认接收端能加载对应类，并评估序列化成本。
 
 1. **组件传参**：通常优先使用 `Parcelable`。类型按明确字段顺序写入 Parcel，避免 Java 原生序列化的通用对象图编码与反射成本。实际开销仍取决于载荷结构和读写实现。
 2. **实现简单的小型数据**：`Serializable` 使用方便，但通常有更高的反射和编码开销。自定义类型还要管理 `serialVersionUID` 与兼容策略。
 3. **较大载荷**：两种格式都不能绕过 Binder 事务缓冲区限制。传 URI、数据库键或文件描述符等间接引用，让接收方按需读取数据。
 4. **持久化或网络传输**：用有版本管理能力、适合目标语言与存储介质的格式，例如 JSON 或 Protobuf。不要把 Parcel 或默认 Java 序列化格式直接当成稳定协议。
 
-**Q11: [learning] Parcelable 写错字段顺序为什么不一定崩溃？**
+**Q13: [learning] 字段读写顺序不一致会怎样？**
 
 Parcelable 按约定的位置和类型恢复字段，普通字段没有可用来纠正顺序的名称。两个同类型值交换时，读取可能完全成功而含义已改变。
 
@@ -165,9 +152,9 @@ Parcelable 按约定的位置和类型恢复字段，普通字段没有可用来
 
 依据：Android 13 的 Parcelable.java、Parcel.java 及 android.graphics.Rect 的读写实现。
 
-**Q12: [learning] writeParcelable 和 writeTypedObject 能交叉读取吗？CREATOR 是怎样选出来的？**
+**Q14: [learning] 写 Parcelable 时何时用类型化接口？**
 
-不能随意混用。writeParcelable 会记录可用于恢复类型的类名，writeTypedObject 依赖接收端事先知道类型，先写空值标志，再由对象写字段。
+writeParcelable 记录类名，接收端据此查找 CREATOR。writeTypedObject 由接收端预先指定 CREATOR，非空对象的编码不同，两组接口不能随意交叉使用。
 
 假设两种方法都要传一个非空的 android.graphics.Rect，内容为左上角 (1, 2)、右下角 (3, 4)。
 
@@ -179,15 +166,15 @@ Parcelable 按约定的位置和类型恢复字段，普通字段没有可用来
 
 依据：Android 13 的 Parcel.writeTypedObject、readTypedObject、writeParcelableCreator 与 readParcelableCreatorInternal。
 
-**Q13: [learning] 跨进程读取 Parcelable 为什么找不到类？**
+**Q15: [learning] 如何排查 BadParcelableException？**
 
-Bundle 可延迟解包。发送端成功投递后，接收端首次取值才可能发现加载器看不到该类，进而出现 BadParcelableException 等错误。
+BadParcelableException 表示对象恢复失败，常见原因包括类加载器找不到类型、两端类定义不兼容或编码损坏。Bundle 可以延迟解包，所以异常位置可能在首次取值时。
 
 1. **查定义**：核对实际写入的类名、两端依赖版本和混淆结果。接收进程未包含目标类型时，仅更换加载器无效。
 2. **查加载器**：若目标类由插件或专用加载器定义，读取前应给 Bundle 设置可访问该类的加载器。
 3. **区分格式错误**：类能够加载后仍失败，再检查 CREATOR 和字段顺序，避免把解析异常误判为事务投递失败。
 
-**Q14: [learning] 为什么不能把 onTransact 收到的 Parcel 直接 post 给工作线程慢慢读？**
+**Q16: [learning] 入站 Parcel 为何不能异步读取？**
 
 入站 Parcel 由事务分派路径管理，onTransact 返回后包装对象和底层缓冲区都可能被释放或复用。异步任务应持有已经解码且拥有明确生命周期的数据。
 
@@ -199,9 +186,37 @@ Bundle 可延迟解包。发送端成功投递后，接收端首次取值才可�
 
 依据：Android 13 的 Binder.execTransact、Parcel.recycle、IPCThreadState::executeCommand 与 freeBuffer。
 
-**Q15: [learning] Binder 日志里的大小阈值都能当成单次事务上限吗？**
+从 execTransact 取得的包装可能借用原生 Parcel。mOwnsNativeParcelObject 区分包装是否拥有原生对象，保留 Java 引用不能延长借用期限。
 
-不能。要区分内核映射上限、用户态请求长度、接口建议、异常分类和另一种传输实现的分配限制。
+**Q17: [learning] Parcelable 怎样传递可空对象？**
+
+类型化写入通常先记录对象是否存在，再由对象写入字段。读取方必须使用匹配的读取协议和 Creator。
+
+空对象、存在但字段为空的对象是两种输入。用这两种值分别往返测试，并在对象后追加一个整数，检查读完后游标是否仍对齐到该整数。
+
+**Q18: [learning] 结构化 Parcelable 如何跳过新字段？**
+
+生成代码在对象边界记录长度。旧读者完成已知字段后，可以根据声明的边界跳过尾部未知内容，继续读取下一项。
+
+新读者面对旧数据时要保留缺失字段的默认值。只有双方遵守这种编码约定才能这样演进，手写无长度边界的 Parcelable 不能自动获得该能力。
+
+**Q19: [learning] Parcel 中的 fd 需要谁关闭？**
+
+先区分借用、复制与所有权转移。调用方要按照具体 API 的约定关闭自己拥有的描述符，不能关闭仅在 Parcel 生命周期内借用的句柄。
+
+例如原生读取后还要交给异步任务，可以先取得独立描述符并让任务负责关闭。对照 Parcel::readFileDescriptor 和 ParcelFileDescriptor 的关闭约定，覆盖取消和提交失败路径。
+
+**Q20: [learning] Parcel.marshall 能保存远端回调吗？**
+
+不能把含 Binder 引用或文件描述符的 Parcel 当成自足的字节流持久化。对象身份和描述符依赖当前进程及驱动状态。
+
+需要恢复订阅时，保存服务名称、订阅条件和必要版本号。进程重新启动后重新获取接口并注册新回调，再用快照补齐停机期间的状态。
+
+## 第三章 大数据传输
+
+**Q21: [learning] Binder 日志的大小阈值各指什么？**
+
+各个阈值分别约束映射长度、接口设计或错误分类。先确认数值来自哪段代码，再判断它能否解释当前失败。
 
 | 观察值 | 对应来源 | 能判断什么 |
 |---|---|---|
@@ -213,17 +228,17 @@ Bundle 可延迟解包。发送端成功投递后，接收端首次取值才可�
 
 例如 201 KiB 的普通内核 Binder 请求有可能成功，两个较小请求也可能因并发占用失败。先确认传输实现和失败方向，再查接收方最大空闲块、对象元数据和在途占用。慢事务日志衡量时间，不能用来推算载荷大小。
 
-映射和异步预算的计算见[mmap 与一次拷贝](05-mmap与一次拷贝.md)，异常映射见[Binder 异常](11-Binder异常.md)。
+映射和异步预算的计算见[mmap 与一次拷贝](04-Binder内存.md)，异常映射见[Binder 异常](14-稳定性治理.md)。
 
-**Q16: [learning] Parcel 传字节数组和共享内存时，哪些数据会被复制？**
+**Q22: [learning] 字节数组和共享内存有何区别？**
 
-驱动的“一次拷贝”只描述内核 Binder 的普通载荷路径。端到端成本取决于传入 Parcel 的究竟是内容还是句柄。
+普通 byte[] 的内容会写入 Parcel 并随事务传输。共享内存方案通过 Binder 传递文件描述符和元数据，接收方映射同一批数据页，主体无需作为普通 Parcel 字节再次传输。
 
 1. **普通 byte[]**：调用方把数组写入 Parcel → 驱动将载荷复制到接收映射 → 接收方解码成数组。两端编解码仍可能发生额外复制。
 2. **共享内存**：Binder 传递描述符和元数据，双方映射同一批数据页。大块内容不占用普通事务载荷，但生产、读取和同步仍有成本。
 3. **特定分流**：Android 13 的 C++ Parcel::writeBlob 在超过 16 KiB 且允许传文件描述符时可走共享区域。普通字节数组并不会自动使用该接口。
 
-**Q17: [learning] 系统怎样通过 ParceledListSlice 传长列表，为什么一条记录特别大时仍可能失败？**
+**Q23: [learning] ParceledListSlice 如何分批传输？**
 
 Android 13 的 BaseParceledListSlice 把先装得下的一部分写入首包，剩余内容通过一个 Binder 检索对象继续获取。它以元素为单位分段，不能自动切开一个巨大的元素。
 
@@ -235,18 +250,18 @@ Android 13 的 BaseParceledListSlice 把先装得下的一部分写入首包，�
 
 依据：Android 13 的 frameworks/base/core/java/android/content/pm/BaseParceledListSlice.java 中 writeToParcel 与读取构造函数。
 
-**Q18: [learning] 大数据跨进程传输应该如何设计？**
+**Q24: [learning] 文件、快照和数据流如何跨进程传输？**
 
-让 Binder 传递控制信息和句柄，再根据访问模式选择数据通道。
+Binder 适合传控制参数和引用。大文件可交付文件描述符，图片等大块快照可使用共享内存，连续数据流可复用共享缓冲区。
 
 1. **文件或按需读取**：传递有访问权限的资源标识或文件描述符，约定读取范围和关闭责任。
 2. **大块快照**：用 SharedMemory 写入后解除可写映射，收紧为只读再交给对端。setProtect 不能恢复已移除的权限，也不会追溯撤销已有可写映射。
 3. **高频固定布局数据流**：快速消息队列（Fast Message Queue，FMQ）使用共享内存。同步队列单写单读，非同步队列可多读但落后读者可能丢数据。
 4. **协议边界**：共享区域应明确版本、有效长度、同步方式和生命周期，不能仅靠传递句柄保证数据已经完整可读。
 
-**Q19: [learning] 把一万条记录拆成每页一百条，为什么仍会漏数据、重复或超出 Binder 限制？**
+**Q25: [learning] 分页查询如何避免重漏和超限？**
 
-页数限制控制的是条目数量。记录大小可变时还要控制编码字节数，数据集变化时还要固定查询视图或定义一致的游标规则。
+每页同时限制记录数和编码字节数，查询过程使用稳定排序和游标。要求完整一致的数据集时，还要让后续页面读同一份快照。
 
 假设按时间倒序，首页取 A、B。此时在最前面插入 X，第二页按偏移 2 开始就会再次读到 B。反过来，若删除 A，按偏移 2 开始会跳过原本的 C。
 
@@ -256,3 +271,19 @@ Android 13 的 BaseParceledListSlice 把先装得下的一部分写入首包，�
 4. **验证**：在两次请求之间插入、删除、更新排序字段，加入一条极大记录并在中途重启服务。检查唯一性、终止条件、快照失效和恢复行为。
 
 依据：Android Developers《TransactionTooLargeException》与 Android 13 的 BaseParceledListSlice。游标和快照是应用层设计选择。
+
+**Q26: [learning] 大图为何用广播发送失败，用 AIDL 却能成功？**
+
+广播 Intent 离开进程时会限制文件描述符。允许携带文件描述符的 AIDL 事务可以把较大的像素数据放在共享内存中，只传描述信息和文件描述符。差别取决于 Bitmap 的序列化路径。
+
+以 Android 13 的普通软件位图为例，比较的是像素数据量，不能拿压缩图片文件大小代替。
+
+| 传输条件 | Bitmap 写入方式 | 2 MiB 像素的结果 |
+|---|---|---|
+| 不允许文件描述符 | 走内联写入，超过 1 MiB 会拒绝 | 可能在序列化时就失败 |
+| 允许文件描述符 | 超过 12 KiB 可走共享内存，合适的不可变位图还可复用已有描述符 | 有机会成功，仍受资源和接收方限制 |
+| 改传普通 byte 数组 | 数组内容通常直接进入事务 | 不能套用 Bitmap 的阈值 |
+
+这两个阈值属于该版本的 Bitmap 实现。排查时先看异常栈落在写入还是 transact，再检查实际载荷。跨应用分发大图通常使用带读取授权的内容 URI。
+
+依据 `frameworks/base/core/java/android/content/Intent.java` 的 prepareToLeaveProcess 和 `frameworks/base/libs/hwui/jni/Bitmap.cpp` 的 writeBlob。

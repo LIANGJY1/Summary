@@ -1,4 +1,8 @@
-# Binder 架构与 IPC 选型
+# Binder架构
+
+从一次调用判断进程边界，再区分车控受理、执行和状态反馈。整车业务见[车控](../../07-AAOS/01-车控/README.md)。
+
+## 第一章 通信角色
 
 **Q1: [done] Binder 是什么？**
 
@@ -127,9 +131,9 @@ Binder 采用客户端与服务端模型。客户端取得服务引用后发送�
 
 依据为 Linux drivers/android/binder.c、AOSP libbinder 的 BpBinder。
 
-**Q8: [learning] Binder、IBinder、IInterface、Stub、Proxy 和 BinderProxy 分别解决什么问题？**
+**Q8: [learning] Stub、Proxy 和 BinderProxy 如何分工？**
 
-IBinder 统一了本地对象和远端引用的事务入口，IInterface 让业务接口能交出对应的 IBinder。Stub 和 Proxy 知道业务方法，Binder 和 BinderProxy 提供底层事务能力。
+Stub 把收到的事务分派给服务实现，AIDL 生成的 Proxy 把业务方法编码成事务，BinderProxy 负责把事务交给原生 Binder。一次远程调用通常同时用到后两种代理。
 
 以 Java 生成的 ICounter 为例，客户端调用的是 ICounter.add，框架传递的是 IBinder。两者之间有两个不同方向的转换。
 
@@ -139,27 +143,31 @@ IBinder 统一了本地对象和远端引用的事务入口，IInterface 让业�
 
 同一远端引用可以被多次 asInterface 包装。用业务 Proxy 的 Java 引用相等判断是否为同一订阅者可能失败，维护回调表时应比较同一进程中的 asBinder 结果。
 
+例如两次从同一个远端 IBinder 构造 ICounter，业务代理可以是两个对象。要注销监听器，应保留注册时那一个回调 Stub 或它对应的 Binder 身份，重新创建一个实现相同的 Stub 并不会指向原来的节点。
+
 依据：Android 13 的 IBinder.java、IInterface.java、Binder.java、BinderProxy.java 和 AIDL Java 生成器 generate_java_binder.cpp。
 
-**Q9: [learning] 一次同步 AIDL 调用怎样从 Proxy 到 Stub 再返回？**
+## 第二章 调用链路
 
-先取得代表服务的引用，再由客户端代理把方法和参数写成事务。驱动把请求送给目标进程，服务端解码执行，回复沿同步调用链回到原线程。
+**Q9: [learning] 同步 AIDL 调用经过哪些步骤？**
+
+客户端通过业务代理把方法编号和参数交给 Binder 驱动，服务进程的 Stub 解码并调用实现。同步调用方要等到收到回复或遇到错误才结束等待。
 
 假设计数服务初值为 5，客户端第一次调用 add(2)，服务与客户端在不同进程，调用期间没有其他写入。
 
 1. **取得接口**：应用绑定成功时收到 IBinder。ICounter.Stub.asInterface 查不到本地实现，于是创建业务代理。若服务已绑定，后续每次加法不需要再向系统查询服务。
 2. **编码请求**：业务代理写入接口描述符和整数 2，调用 transact，传入 add 的事务码、请求和回复 Parcel，标志为 0。目标由代理持有的引用决定，方法由事务码决定。
 3. **穿过驱动**：BinderProxy 经本地桥进入 BpBinder 和 IPCThreadState。驱动在调用进程查句柄，找到服务节点，在服务进程的接收窗口分配空间并复制载荷。
-4. **服务执行**：接单线程读到 BR_TRANSACTION，JavaBBinder 回到 Java Binder，Stub.onTransact 校验接口、读取整数，调用服务实现。实现把值从 5 改为 7，Stub 写入成功状态和 7。
+4. **服务执行**：服务端线程读到 BR_TRANSACTION，JavaBBinder 回到 Java Binder，Stub.onTransact 校验接口、读取整数，调用服务实现。实现把值从 5 改为 7，Stub 写入成功状态和 7。
 5. **交还结果**：驱动为回复在客户端分配空间，原线程收到 BR_REPLY。代理先读异常状态，再读整数，回收 Parcel 后调用者才拿到 7。
 
 若第 4 步已经修改状态而第 5 步失败，客户端看不到 7。用相同参数直接重试一次，值可能变成 9。若两端在同一进程且取得本地实现，则整段编解码和驱动往返都可以省去。
 
 依据：Android 13 的 BinderProxy.transact、android_util_Binder.cpp、IPCThreadState::transact 与 executeCommand、Linux 5.15 的 binder_transaction。
 
-**Q10: [learning] 不用 AIDL 能不能跨进程？不用驱动还能不能调用 Binder 接口？**
+**Q10: [learning] 不用 AIDL 能跨进程调用吗？**
 
-可以手写 transact 和 onTransact 完成内核 Binder 通信，也可以对本地对象直接调用接口。是否使用生成器和是否跨进程是两个独立判断。
+可以。AIDL（Android Interface Definition Language，Android 接口定义语言）替开发者生成编解码和分派代码，双方也能手写相同的协议。调用是否跨进程取决于目标对象在哪里。
 
 1. **生成接口，本地对象**：asInterface 命中本地实现，直接执行 Java 方法。这里不会自动执行写在 onTransact 里的检查。
 2. **手写协议，远端对象**：客户端手动写 Parcel，服务端自己解释 code。仍由 BinderProxy 和驱动完成传输。双方还要共同维护异常头、对象所有权、兼容性和未识别事务的处理。
@@ -169,9 +177,9 @@ IBinder 统一了本地对象和远端引用的事务入口，IInterface 让业�
 
 依据：Android 13 的 Binder.transact、BinderProxy.transact 与 Binder.onTransact。
 
-**Q11: [learning] Android 为什么用 Binder 调系统服务，Socket、管道和共享内存什么时候更合适？**
+**Q11: [learning] 系统服务为什么选 Binder？**
 
-系统服务需要传递可调用对象、识别调用者、分派请求和监听进程死亡，Binder 同时提供这些能力。连续字节流可优先考虑管道或 Socket，大块数据反复读写可考虑共享内存。
+Binder 能把远端服务表示为可调用的对象，还能传递回调、识别调用者并通知对端死亡。应用若只需要传输字节流或持续共享大块数据，管道、Socket 或共享内存可能更合适。
 
 以播放器提供播放、进度订阅和音频数据为例。
 
@@ -183,3 +191,87 @@ IBinder 统一了本地对象和远端引用的事务入口，IInterface 让业�
 普通读写的载荷复制次数不能单独预测延迟。例如每帧同步查询 100 个属性，即使每次只传一个整数，100 次调度和等待仍可能远慢于一次批量快照。
 
 依据：AOSP《Binder overview》《Handle threads》、Linux pipe(7)、unix(7) 与 Android SharedMemory。
+
+**Q12: [learning] ServiceManager 和驱动如何分工？**
+
+ServiceManager 参与服务注册和按名查找。客户端取得引用后，普通远程调用直接由 Binder 驱动送到服务进程，无须 ServiceManager 转发。
+
+以应用首次查找并调用 ActivityManagerService（AMS）为例，假设没有命中本地缓存。
+
+```text
+注册    system_server → Binder 驱动 → servicemanager
+查找    应用进程       → Binder 驱动 → servicemanager
+调用    应用进程       → Binder 驱动 → system_server
+```
+
+图中每行只画出请求方向。两端是用户进程，驱动运行在内核中。进程通过系统调用进入驱动，驱动再把工作投递给目标进程。
+
+若应用命中了已缓存的引用，本次甚至看不到查找事务。分析调用轨迹时要区分“进程进入内核”和“驱动把工作交给另一个进程”这两个事件。
+
+依据：Android 13 的 ServiceManager.java、ActivityManager.java、原生 ServiceManager.cpp，Linux 5.15 的 binder_transaction。
+
+**Q13: [learning] 如何沿调用栈读 Binder 源码？**
+
+先确定目标是本地实现还是远端代理。跨进程时，沿业务代理、原生收发、驱动投递、服务分派四处分别找证据，比从驱动入口猜业务方法更直接。
+
+![作者的 Binder 学习导图，按预备知识、示例、源码和实践定位学习阶段](assets/ahao/00-01.png)
+
+*阿豪《学穿 Binder》000 图 1。作者的 Binder 学习导图，按预备知识、示例、源码和实践定位学习阶段。*
+
+例如客户端调用 hello，先在生成的 Proxy 查事务码，再在 IPCThreadState 看目标句柄，最后从接收线程回到 Stub。若调用栈里已经直接出现服务实现，先检查是否走了本地接口。
+
+![Java、JNI、原生库、系统调用与 Binder 驱动之间的层次关系](assets/ahao/01-01.png)
+
+*阿豪《学穿 Binder》001 图 1。Java、JNI、原生库、系统调用与 Binder 驱动之间的层次关系。*
+
+图里 C 示例能直接和驱动交换命令，Java 代码通常经 Java 本地接口（JNI）进入 libbinder。它们共享内核协议，调用栈不必相同。
+
+**Q14: [learning] 如何判断接口调用是否跨进程？**
+
+在调用点和实现入口分别记录进程号、线程号及一次请求的业务标识。不同进程号能证实跨进程，单凭线程变化无法判断。
+
+让同一份 Service 分别在默认进程和独立进程运行，比较 asInterface 的返回类型、实现线程和可变参数。即便跨进程，进程号相同的两次日志也可能来自不同请求，因此要按请求标识配对。
+
+**Q15: [learning] 远程调用有哪些本地调用没有的风险？**
+
+远程参数通常按值重建，调用会经历排队，对端可能在任意一步退出。接口的类型检查无法消除这些行为差异。
+
+例如远端已完成扣减却在回复前退出，客户端只能确认未得到结果。对有副作用的调用，协议要能查询执行状态或按请求标识去重。
+
+**Q16: [learning] 不同接口的事务码为何能相同？**
+
+事务码只在目标接口约定的范围内解释。驱动先根据目标引用确定对象，服务端再决定由哪个方法处理。
+
+若把 A 的参数发到 B，B 的接口令牌校验通常先拒绝。即使令牌相同，双方方法顺序不一致仍可能错误分派，因而发布后的编号需要保持兼容。
+
+**Q17: [learning] 一个进程能同时收发请求吗？**
+
+能。角色取决于当前事务的发起方向，一个进程可以持有远端代理，也可以向外提供本地对象。
+
+应用向系统注册监听时是调用方，系统随后调用该监听时应用变成接收方。分析线程和内存时要跟着每一跳的方向重新确定接收端。
+
+## 第三章 整车通信
+
+**Q18: [learning] 车控链路哪些步骤经过 Binder？**
+
+看每一步的进程边界和实际传输接口。应用调用 CarService、CarService 调用独立进程的 AIDL 车辆硬件抽象层（Vehicle HAL，VHAL），都可能产生 Binder 事务。
+
+例如空调设温，应用侧先经 Manager 发请求，系统服务完成权限和参数检查后再访问车辆接口。VHAL 到网关或控制器走什么传输由车型实现决定。画图时给每一跳标出进程、调用方向和完成条件。
+
+**Q19: [learning] Binder 调用成功等于车控生效吗？**
+
+只能按接口承诺判断。请求送达、服务受理、控制器执行和状态回读是不同的确认点。
+
+以调节温度为例，区分目标温度与实际舱温。即使目标设定已确认，也不能说舱温已经达到目标。排查时关联请求编号、区域、受理结果和对应属性的新鲜回读。
+
+**Q20: [learning] 何时应拆分车载服务进程？**
+
+优先考虑权限边界、故障影响和资源隔离，再评估新增跨进程调用的成本。
+
+例如高负载媒体分析不应长期占用车控入口的工作线程。拆进程后还要检查双方是否仍依赖同一个阻塞下游，比较峰值延迟、内存开销和单边重启后的恢复时间。
+
+**Q21: [learning] 高频车速适合逐次查询吗？**
+
+连续展示更适合订阅更新并读取最新快照。逐帧同步查询会把渲染线程的时限交给远端服务。
+
+区分采样频率、推送频率和绘制频率。仪表显示可以按约定合并旧样本，记录或告警链路可能需要保留每个事件。先定义允许丢失的内容，再决定通信方式。
