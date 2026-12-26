@@ -3,7 +3,7 @@
 ELF、Bionic、BPF 与日志、Rust、Native 稳定性、共享内存。
 
 1. [ELF](01-ELF.md)（9 题）。Android 可执行文件与 ELF 装载。
-2. [Bionic](02-Bionic.md)（21 题）。Bionic 动态链接器：命名空间隔离与符号解析。
+2. [Bionic](02-Bionic.md)（22 题）。Bionic 架构与系统调用封装、动态链接器命名空间隔离、符号解析与内存分配。
 3. [BPF 与日志](03-BPF与日志.md)（11 题）。BPF 与日志服务。
 4. [Rust](04-Rust.md)（6 题）。平台 Rust 与 FFI。
 5. [Native 稳定性](05-Native稳定性.md)（30 题）。稳定性治理：Native 检测、Hook、动态库与 SDK。

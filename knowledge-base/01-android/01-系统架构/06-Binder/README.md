@@ -1,6 +1,6 @@
 # Binder
 
-> 共 11 册、87 题。按「全景与内核对象 → 驱动初始化与三大系统调用 → 服务发现与跨层架构 → 事务调度 → 异常与诊断」五条主线组织，与教程系列 [AndroidBinder](../../../../docs/others/framework/AndroidBinder/README.md) 逐模块对应。
+> 共 11 册、119 题。按「全景与内核对象 → 驱动初始化与三大系统调用 → 服务发现与跨层架构 → 事务调度 → 异常与诊断」五条主线组织，与教程系列 [AndroidBinder](../../../../docs/others/framework/AndroidBinder/README.md) 逐模块对应。
 
 ## 一、全景架构与内核对象
 
@@ -10,7 +10,7 @@
 ## 二、驱动初始化与系统调用链路
 
 3. [驱动与初始化](03-驱动与初始化.md)（6 题）。Binder 虚拟字符驱动定位、LKM 与内建差异、驱动初始化全链路（misc_register / binderfs）与 binder_fops 系统调用映射。
-4. [open 链路](04-open链路.md)（18 题）。从 ProcessState::open_driver、bionic 与 ARM64 svc 陷入，到 VFS、misc_open/binderfs 与 binder_open 建档。
+4. [open 链路](04-open链路.md)（50 题）。从 ProcessState::open_driver、Bionic `__openat` 与 ARM64 `svc`/`entry.S`，到内核 syscall 路由、VFS、`misc_open`/binderfs、`binder_open` 建档与 `fd_install`/后续闭环。
 5. [mmap 与一次拷贝](05-mmap与一次拷贝.md)（5 题）。copy_from_user/copy_to_user、传统管道两次拷贝、接收映射一次拷贝、buffer 分配归还与分配失败诊断。
 6. [ioctl 与协议](06-ioctl与协议.md)（2 题）。BINDER_WRITE_READ 读写复用与用户态/内核态三层通信数据协议。
 

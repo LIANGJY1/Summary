@@ -1,8 +1,45 @@
-# Bionic 动态链接器：命名空间隔离与符号解析
+# Bionic：C 运行库、系统调用封装与动态链接器
 
-> 以 Android 13 的 bionic/linker 为主，区分文件查找、跨命名空间共享、符号解析和实际设备配置。
+> 以 Android 13 的 bionic 为主，涵盖基础架构与系统调用转发、动态链接器命名空间隔离、符号解析及内存分配。
 
-**Q1: [learning] Bionic 链接器如何利用 AT_BASE 完成自举？**
+**Q1: [learning] Bionic 是什么，它由哪些核心模块组成，如何把用户态函数转成内核系统调用？**
+
+Bionic 是 Android 平台自研的 C 标准运行库、数学库与动态链接器总称，定位等同于桌面 Linux 上的 glibc，是所有用户态原生代码（含 ART、libbinder 与 NDK 应用）接入 Linux 内核的基础层。它通过「C/C++ 参数规整包装 + 构建期生成的架构汇编 stub」把标准函数调用转为内核系统调用，并在返回时把内核负数错误码转换为 POSIX 的 `-1` 与线程局部 `errno`。
+
+以 Android 13 源码为例，Bionic 由五个核心部分组成。
+
+1. **libc（libc.so / libc.a）**：提供 POSIX 与 C 标准接口（如 `open`、`ioctl`、`mmap`、`pthread`、`malloc`），整合了上游 BSD 源码与 Android 定制实现（系统属性、Scudo 堆分配器、fd 追踪等）。
+2. **libm（libm.so / libm.a）**：提供独立的数学函数实现（如 `sin`、`cos`），沿袭 Unix 将数学库与基础 C 库分离的传统。
+3. **libdl（libdl.so）**：提供 `dlopen`、`dlsym` 等动态加载接口桩，运行期由动态链接器接管并指向自身真实实现。
+4. **libstdc++（libstdc++.so）**：仅提供极简 C++ ABI 运行时支持（如线程安全静态初始化 `__cxa_guard_acquire` 与纯虚函数兜底），完整 C++ 标准库由 `libc++` 提供。
+5. **linker / linker64（/system/bin/linker64）**：ELF 动态链接器（对应 `PT_INTERP`），负责装载共享库、执行命名空间隔离校验与符号重定位，随后将控制权交给程序入口。
+
+Android 选择自研 Bionic 而非直接采用 glibc，主要基于三点工程权衡。
+
+1. **许可证边界**：glibc 使用 LGPL，而 Bionic 主体采用 BSD 协议，避免了基础用户态库向生态引入传染性合规风险。
+2. **体积与移动裁剪**：去除大量桌面历史兼容包袱以节省内存与存储，并直接内置轻量 pthread、linker 命名空间隔离等 Android 平台机制。
+3. **安全演进可控**：便于按 Android 版本持续集成 Scudo 分配器、FORTIFY 边界检查、MTE 内存标签和 `fdtrack` 调试能力。
+
+系统调用转发原理（以 Android 13 ARM64 上 `open` 打开 `/dev/binder` 为例）。
+
+```text
+用户代码 open(path, flags)
+  → bionic/libc/bionic/open.cpp（参数规整：needs_mode / force_O_LARGEFILE）
+  → 构建期生成的 __openat 汇编 stub（x0~x3 传参，x8 = 56，执行 svc #0）
+  → EL1 内核态（查 sys_call_table[56] → sys_openat）
+  → 返回 EL0（负错误码转 errno 并返 -1；成功经 FDTRACK_CREATE 登记后返 fd）
+```
+
+1. **参数规整包装**：`open.cpp` 检查 `flags` 是否包含 `O_CREAT` 或 `O_TMPFILE` 以决定是否通过 `va_list` 读取 `mode`（打开已有设备时为 0），补齐 `O_LARGEFILE` 后转发给内部符号 `__openat(AT_FDCWD, ...)`。
+2. **构建期生成汇编 stub**：`bionic/libc/SYSCALLS.TXT` 声明系统调用映射（如 `int __openat:openat(int, const char*, int, mode_t) all`），Soong 构建时由 `gensyscalls.py` 依据脚本内模板自动生成各架构汇编文件。双下划线内部符号会追加 `.hidden` 伪指令，仅在构建 `libc` 时内部链接，不导出至动态符号表。
+3. **寄存器传参与特权切换**：ARM64 遵循 AAPCS64 约定，用 `x0`–`x3` 依次装载 `AT_FDCWD`、路径指针、`flags` 与 `mode`，把系统调用号 `__NR_openat`（56）装入 `x8`，再执行 `svc #0` 触发同步异常从 EL0 切入 EL1 内核态。
+4. **错误码翻译与追踪**：Linux 内核以负值（如 `-ENOENT`）表示失败，汇编 stub 用 `cmn x0, #(MAX_ERRNO + 1)` 识别错误区间，命中时以 `cneg` 取反并跳转 `__set_errno_internal` 写入线程局部 `errno` 后返回 `-1`。调用成功返回非负 `fd` 时，`open.cpp` 再经 `FDTRACK_CREATE` 记录调试信息。
+
+边界：Bionic 不承担业务协议与内核驱动路由逻辑，只提供符合 ABI 的用户态运行库与系统调用桥梁。系统调用号、传参寄存器与陷入指令强依赖 CPU 架构（如 x86_64 使用 `syscall` 指令与 `rax`），不能把 ARM64 的 `x8 = 56` 直接推广到其他架构。
+
+依据：Android 13 `bionic/README.md`、`bionic/libc/bionic/open.cpp`、`bionic/libc/SYSCALLS.TXT`、`bionic/libc/tools/gensyscalls.py`。
+
+**Q2: [learning] Bionic 链接器如何利用 AT_BASE 完成自举？**
 
 内核根据主程序的 PT_INTERP 映射解释器，并通过辅助向量中的 AT_BASE 提供解释器基址。链接器先运行不依赖常规重定位结果的早期代码。
 
@@ -12,7 +49,7 @@
 
 依据：Android 13 的 linker_main.cpp。
 
-**Q2: [learning] Android 动态链接器为什么需要命名空间？**
+**Q3: [learning] Android 动态链接器为什么需要命名空间？**
 
 命名空间限定一组共享库的搜索范围和符号可见性。Android 用它控制同一进程中来自系统、厂商和应用的原生依赖。
 
@@ -22,7 +59,7 @@
 
 依据：AOSP《Linker namespace》。
 
-**Q3: [learning] Android 如何生成链接器命名空间配置？**
+**Q4: [learning] Android 如何生成链接器命名空间配置？**
 
 Android 11 起，linkerconfig 在系统启动时根据分区、模块和兼容性配置生成运行时规则。
 
@@ -30,7 +67,7 @@ Android 11 起，linkerconfig 在系统启动时根据分区、模块和兼容�
 2. **确认配置段**。检查可执行文件匹配的目录段及默认命名空间，再结合实际调用库判断加载上下文。
 3. **读取规则**。查搜索路径、许可目录和跨空间链接。源码模板描述生成输入，设备上的最终配置还受产品选择影响。
 
-**Q4: [learning] Bionic 命名空间的隔离、共享和匿名标志分别控制什么？**
+**Q5: [learning] Bionic 命名空间的隔离、共享和匿名标志分别控制什么？**
 
 Android 13 的 create_namespace 用标志位组合行为。是否限制文件路径和是否继承父命名空间是两个独立条件。
 
@@ -42,7 +79,7 @@ Android 13 的 create_namespace 用标志位组合行为。是否限制文件路
 
 依据：linker.cpp 中 create_namespace、set_anonymous_namespace。
 
-**Q5: [learning] soinfo 如何描述已加载的共享库？**
+**Q6: [learning] soinfo 如何描述已加载的共享库？**
 
 soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查问题时可按三个维度读取。
 
@@ -52,7 +89,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker_soinfo.h、linker.cpp。
 
-**Q6: [learning] is_accessible 为什么分别检查路径和已加载对象？**
+**Q7: [learning] is_accessible 为什么分别检查路径和已加载对象？**
 
 路径检查判断能否加载一个文件，对象检查判断查找符号时能否搜索一个已加载对象。文件已经映射不保证其中符号对当前调用者可见。
 
@@ -62,7 +99,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker_namespaces.cpp 中 is_accessible 的两个重载。
 
-**Q7: [learning] search.paths 与 permitted.paths 为什么不能互换？**
+**Q8: [learning] search.paths 与 permitted.paths 为什么不能互换？**
 
 搜索目录决定按库名去哪里找，许可目录决定隔离空间还允许从哪些位置加载。允许访问子目录并不会让链接器递归搜索它。
 
@@ -72,7 +109,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker_namespaces.cpp 中 is_accessible(const std::string&)。
 
-**Q8: [learning] 命名空间之间怎样共享库，链接关系能否传递？**
+**Q9: [learning] 命名空间之间怎样共享库，链接关系能否传递？**
 
 命名空间链接是有方向的回退通道。A 链接 B、B 链接 C 时，A 不会自动获得 C 的全部库。
 
@@ -82,7 +119,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker_namespaces.cpp 中 get_global_group、get_shared_group，linker.cpp 中 create_namespace。
 
-**Q9: [learning] dlopen 按库名和按绝对路径加载有什么区别？**
+**Q10: [learning] dlopen 按库名和按绝对路径加载有什么区别？**
 
 按库名加载可以先复用可见的同名库，绝对路径则直接指定文件。跳过名称匹配不等于一定加载新副本。
 
@@ -92,7 +129,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker.cpp 中 find_loaded_library_by_soname、load_library、find_library_in_linked_namespace。
 
-**Q10: [learning] 按库名打开文件时，LD_LIBRARY_PATH 排在什么位置？**
+**Q11: [learning] 按库名打开文件时，LD_LIBRARY_PATH 排在什么位置？**
 
 在调用方命名空间内尚未复用已有库、且请求名不含路径时，Android 13 的 open_library 依次尝试以下来源。
 
@@ -102,7 +139,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：linker.cpp 中 open_library、linker_main.cpp 中环境变量处理。搜索优先级不能替代访问控制。
 
-**Q11: [learning] android_dlopen_ext 与 dlopen 有什么区别？**
+**Q12: [learning] android_dlopen_ext 与 dlopen 有什么区别？**
 
 `dlopen` 是不提供扩展参数的加载接口。`android_dlopen_ext` 额外接受 `android_dlextinfo`，可指定 fd、文件偏移、固定映射地址或命名空间等加载条件。传入扩展参数不代表库已经加载，也不保证链接器会直接复用已加载对象。
 
@@ -113,7 +150,7 @@ soinfo 是 Bionic 链接器为已加载对象维护的运行时记录。排查�
 
 依据：Android 13 Bionic `linker/dlfcn.cpp`、`linker/linker.cpp` 与 `libdl` 的 `android_dlextinfo` 定义。
 
-**Q12: [learning] 传入 RTLD_LAZY 能把 Bionic 的符号绑定推迟到首次调用吗？**
+**Q13: [learning] 传入 RTLD_LAZY 能把 Bionic 的符号绑定推迟到首次调用吗？**
 
 Android 13 的 Bionic 接受 RTLD_LAZY 标志，但仍在加载时执行所需重定位。缺失必要的强符号通常会在加载阶段暴露。
 
@@ -123,7 +160,7 @@ Android 13 的 Bionic 接受 RTLD_LAZY 标志，但仍在加载时执行所需�
 
 依据：linker.cpp、ART 的 JavaVMExt::LoadNativeLibrary。
 
-**Q13: [learning] dlsym 的普通句柄、RTLD_DEFAULT 与 RTLD_NEXT 从哪里查符号？**
+**Q14: [learning] dlsym 的普通句柄、RTLD_DEFAULT 与 RTLD_NEXT 从哪里查符号？**
 
 普通库句柄从指定对象出发，两个特殊句柄则先走命名空间内的线性查找。选错起点会漏掉已经加载的符号。
 
@@ -133,7 +170,7 @@ Android 13 的 Bionic 接受 RTLD_LAZY 标志，但仍在加载时执行所需�
 
 依据：linker.cpp 中 dlsym_linear_lookup、dlsym_handle_lookup_impl。
 
-**Q14: [learning] 应用能加载哪些公开原生库？**
+**Q15: [learning] 应用能加载哪些公开原生库？**
 
 应用通常可以使用自身打包且匹配当前架构的库，以及系统按应用命名空间公开的库。系统内部已经加载的库未必对应用开放。
 
@@ -143,7 +180,7 @@ Android 13 的 Bionic 接受 RTLD_LAZY 标志，但仍在加载时执行所需�
 
 依据：AOSP《Namespaces for native libraries》。
 
-**Q15: [learning] 链接器 greylist 与 exempt list 是什么关系，能否让应用随意加载私有库？**
+**Q16: [learning] 链接器 greylist 与 exempt list 是什么关系，能否让应用随意加载私有库？**
 
 不能。早期源码把兼容例外称为 greylist。后续 Bionic 使用 exempt list 等实现承接旧应用兼容，但它不是供新应用任意加载私有库的通用白名单。是否启用取决于命名空间配置、目标 SDK 和所请求的库。
 
@@ -153,7 +190,7 @@ Android 13 的 Bionic 接受 RTLD_LAZY 标志，但仍在加载时执行所需�
 
 依据：AOSP Android 13 Bionic `linker/linker.cpp`、`linker/linker.h` 的 exempt-list 路径与 namespace flag。
 
-**Q16: [learning] product 分区的原生接口约束如何在构建和运行时生效？**
+**Q17: [learning] product 分区的原生接口约束如何在构建和运行时生效？**
 
 Android 11 对 product 分区强化接口约束，目的是让产品组件可以独立于系统内部实现演进。构建检查和运行时命名空间处理不同问题。
 
@@ -163,7 +200,7 @@ Android 11 对 product 分区强化接口约束，目的是让产品组件可以
 
 依据：AOSP《Enforce product partition interfaces》。
 
-**Q17: [learning] 跨 Android 版本排查链接器命名空间时，需要核对哪些差异？**
+**Q18: [learning] 跨 Android 版本排查链接器命名空间时，需要核对哪些差异？**
 
 跨版本比较要同时确认系统分支、目标应用版本和设备生成的配置。相同的库路径不保证两台设备拥有相同可见范围。
 
@@ -171,7 +208,7 @@ Android 11 对 product 分区强化接口约束，目的是让产品组件可以
 2. **配置来源**。Android 11 起需优先核对启动时生成的配置及已安装模块，避免套用旧版本模板。
 3. **应用差异**。对同系统版本还要核对目标 SDK、加载器和实际调用库。历史兼容例外可能使两个应用的加载结果不同。
 
-**Q18: [learning] VNDK 弃用后，framework 与 vendor 的原生库隔离靠什么维持？**
+**Q19: [learning] VNDK 弃用后，framework 与 vendor 的原生库隔离靠什么维持？**
 
 Android 15 起弃用 VNDK（Vendor Native Development Kit）后，链接器命名空间和稳定接口仍约束框架与厂商之间的依赖。
 
@@ -181,7 +218,7 @@ Android 15 起弃用 VNDK（Vendor Native Development Kit）后，链接器命�
 
 依据：AOSP《Vendor Native Development Kit》。
 
-**Q19: [learning] 如何区分找不到库、命名空间拒绝和符号缺失？**
+**Q20: [learning] 如何区分找不到库、命名空间拒绝和符号缺失？**
 
 先记录最早的加载错误、调用进程、目标架构及实际失败的依赖名。顶层库存在时，失败也可能来自它的间接依赖。
 
@@ -189,7 +226,7 @@ Android 15 起弃用 VNDK（Vendor Native Development Kit）后，链接器命�
 2. **访问受限**。若提示 namespace 不可达，检查加载方所属空间、许可路径和共享链接。若有权限错误或匹配的拒绝日志，再核对文件权限及 SELinux。
 3. **符号缺失**。检查实际加载的库版本、动态符号表、符号版本和查找范围。能打开文件不代表它导出了调用方需要的符号。
 
-**Q20: [learning] 调试环境能加载的库，为什么量产环境仍可能失败？**
+**Q21: [learning] 调试环境能加载的库，为什么量产环境仍可能失败？**
 
 调试成功只说明当前进程满足了加载条件。稳定修复需要恢复正确的依赖关系。
 
@@ -197,7 +234,7 @@ Android 15 起弃用 VNDK（Vendor Native Development Kit）后，链接器命�
 2. **修改搜索环境后成功**。说明路径或候选顺序发生变化。应检查正式构建的安装规则及依赖声明，避免依赖临时环境。
 3. **换同名库后成功**。名称相同不能保证二进制接口一致，还要检查架构、导出符号和依赖版本。应用依赖私有接口时优先迁移到公开接口。
 
-**Q21: [learning] Bionic 的 malloc 最终走到哪个分配器？**
+**Q22: [learning] Bionic 的 malloc 最终走到哪个分配器？**
 
 Bionic 的 malloc 是分配入口。实际分配器取决于产品构建及是否启用了调试或跟踪分派。
 
