@@ -1,12 +1,12 @@
 # Android 与 AAOS
 
-8 个目录，62 个专题，172 册、2804 题。待补内容列在各专题索引中。
+8 个目录，62 个专题，173 册、2817 题。待补内容列在各专题索引中。
 
 ## 按目录查找
 
-1. [系统架构](01-系统架构/README.md)（31 册、414 题）。Android 分层、内核与驱动、HAL、Native、ART、Binder。
+1. [系统架构](01-系统架构/README.md)（32 册、426 题）。Android 分层、内核与驱动、HAL、Native、ART、Binder。
 2. [构建与启动](02-构建与启动/README.md)（15 册、240 题）。系统编译、应用构建、分区与镜像、系统启动、OTA。
-3. [系统服务](03-系统服务/README.md)（24 册、459 题）。SystemServer、AMS、ATMS、PMS、权限与安全、内存管理、存储管理、电源管理、网络、蓝牙、设备接入、用户与账号。
+3. [系统服务](03-系统服务/README.md)（24 册、460 题）。SystemServer、AMS、ATMS、PMS、权限与安全、内存管理、存储管理、电源管理、网络、蓝牙、设备接入、用户与账号。
 4. [应用框架](04-应用框架/README.md)（23 册、385 题）。应用组件、消息与线程、View、Compose、资源与主题、Bitmap、应用库、应用架构。
 5. [窗口与输入](05-窗口与输入/README.md)（13 册、274 题）。WMS、WM-Shell、Input、IME。
 6. [图形与多媒体](06-图形与多媒体/README.md)（17 册、306 题）。图形渲染、SurfaceFlinger、显示、Camera、视频编解码、Audio、媒体播放。

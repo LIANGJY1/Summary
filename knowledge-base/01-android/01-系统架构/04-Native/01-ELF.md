@@ -74,9 +74,47 @@ Linux 的 execve 按文件内容和执行条件选择装载方式。文件名后
 2. **模块名**。例如 AAOS 13 的 init_second_stage 标识构建目标，不要求设备上存在同名文件。
 3. **产物与路径**。该模块的输出名为 init，安装在 `/system/bin/init`。早期启动使用的 /init 来自不同构建目标。
 
-## 第三章 依赖分析与运行排查
+## 第三章 符号表、可见性与 PLT/GOT
 
-**Q8: [learning] ldd 的工作原理是什么，与 readelf -d 有什么区别？**
+**Q8: [learning] C/C++ 源码编译链接生成 ELF 时，符号表、Name Mangling 与 extern "C" 如何工作？**
+
+编译期每个源文件独立生成目标文件（`.o`），其中用符号表记录本文件定义的函数/变量地址（已定义符号）以及引用外部的符号（未定义符号），链接器随后按符号名把引用与定义绑定在一起。
+
+1. **C++ 名称修饰（Name Mangling）**：C 语言不支持函数重载，符号名与源码名一致（如 `open`）。C++ 允许同名不同参的函数重载，编译器会按作用域与参数类型把函数名编码成唯一修饰名（如 `void foo(int)` 变为 `_Z3fooi`）。
+2. **extern "C" 的作用**：在 C++ 文件中声明 `extern "C" int __openat(...)` 时，编译器对该符号禁用名称修饰，强制按未修饰的 C 符号名 `__openat` 生成引用或导出，使其能与纯 C 或汇编生成的标号精确匹配。
+3. **验证方式**：使用 `nm -C` 或 `readelf -s` 可分别查看解码前后与原始的 ELF 符号名。
+
+依据：Itanium C++ ABI、ELF 规范（System V ABI）。
+
+**Q9: [learning] ELF 的符号可见性（default 与 hidden）和动态符号表 .dynsym 有什么关系？**
+
+ELF 动态库对外暴露的接口存放在动态符号表 `.dynsym` 中，符号可见性（Visibility）决定一个符号是否导出到 `.dynsym` 并允许其他共享库在运行期解析。
+
+1. **default 可见性**：符号写入 `.dynsym` 并对外可见，其他 `.so` 或可执行文件可通过动态链接或 `dlsym` 解析它（例如 `libc.so` 导出的公开函数 `open`）。
+2. **hidden 可见性**：在源码用 `__attribute__((visibility("hidden")))` 或在汇编用 `.hidden <符号>` 标记。该符号在构建单个 `.so` 的静态合并阶段内部可见，但不会进入 `.dynsym` 对外导出，外部模块无法通过动态链接引用它。
+3. **工程价值**：隐藏内部实现符号可缩小 `.dynsym` 体积、加快动态链接器启动解析速度，并防止外部绕过公开封装直接调用私有桩函数（如 Bionic 的 `.hidden __openat`）。
+
+依据：ELF gABI（Symbol Visibility）、Android 13 `bionic/libc/tools/gensyscalls.py`。
+
+**Q10: [learning] 什么是 PLT、GOT、重定位与 RELRO，调用共享库函数时如何跳转？**
+
+共享库在运行期加载的虚拟地址因 ASLR 随机化而变化，代码段（`.text`）本身只读且须在多进程间共享，不能直接修改代码指令填入绝对地址。ELF 通过「重定位 + GOT + PLT」把可变地址集中隔离到独立数据表，实现位置无关代码（PIC）调用外部函数。
+
+```text
+业务代码 bl open@PLT → PLT 跳板段（读取 GOT 槽位地址并跳转）
+                     → GOT 表项（动态链接器重定位后填入 libc.so 中 open 的真实运行地址）
+                     → libc.so 的 open()
+```
+
+1. **GOT（Global Offset Table，全局偏移表）**：存放外部函数与全局变量真实运行地址的指针数组。动态链接器装载完共享库后执行重定位（Relocation），将目标符号的实际地址写入对应 GOT 槽位。
+2. **PLT（Procedure Linkage Table，过程链接表）**：代码段中的短小跳板指令块，外部函数调用指令先跳到 PLT，再由 PLT 间接读取 GOT 槽位跳转到目标共享库。
+3. **RELRO（Relocation Read-Only）**：安全加固机制。Android 上动态链接器默认在加载期即完成重定位，并将 GOT 等重定位区域经 `mprotect` 设为只读（Full RELRO），防止攻击者运行期篡改 GOT 劫持控制流。
+
+依据：System V ABI（ELF Relocation / PLT / GOT），Android 13 `bionic/linker/linker.cpp`。
+
+## 第四章 依赖分析与运行排查
+
+**Q11: [learning] ldd 的工作原理是什么，与 readelf -d 有什么区别？**
 
 readelf 静态查看动态段，ldd 展示当前环境中加载器解析的依赖树。分析 Android 产物时要明确运行工具的环境。
 
@@ -86,7 +124,7 @@ readelf 静态查看动态段，ldd 展示当前环境中加载器解析的依�
 
 依据：man-pages ldd(1)、Android 13 的 Bionic linker。
 
-**Q9: [learning] Android ELF 文件存在但启动失败，应检查哪些条件？**
+**Q12: [learning] Android ELF 文件存在但启动失败，应检查哪些条件？**
 
 沿着内核 exec 装载和动态链接器解析两阶段检查。先看失败系统调用的 errno 与 linker 日志，再核对对应条件。
 

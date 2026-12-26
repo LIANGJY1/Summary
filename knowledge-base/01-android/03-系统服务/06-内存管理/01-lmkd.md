@@ -70,7 +70,7 @@ DMA-BUF 是跨设备、跨驱动、跨进程共享缓冲区的框架：导出方
 8. **映射文件写入**：MMKV 等存储组件可用 mmap 更新文件映射，减少显式 read/write 拷贝。映射写入仍需编码数据，进程崩溃后能否恢复取决于写回、同步和存储实现。
 9. **边界**：可写文件映射的脏页靠内核回写或 msync 落盘；映射文件被截断后访问触发 SIGBUS；mmap 失败（ENOMEM）未必是内存用完；粒度是页，4KB/16KB 页设备上一次小写入私有化的字节数不同。
 
-跨进程共享内存的机制深挖见 [共享内存](../../01-系统架构/04-Native/06-共享内存.md)；Binder 缓冲区与事务限制的机制见 Binder 驱动册。
+跨进程共享内存的机制深挖见 [共享内存](../../01-系统架构/04-Native/07-共享内存.md)；Binder 缓冲区与事务限制的机制见 Binder 驱动册。
 
 依据：本机 Android 13 模拟器 /proc/<pid>/maps 实测；frameworks/base/core/java/android/os/SharedMemory.java、frameworks/native/libs/binder/ProcessState.cpp:47（BINDER_VM_SIZE）、libs/androidfw/Asset.cpp:323、frameworks/native/libs/ui/GraphicBufferMapper.cpp:141、art/runtime/jit/jit_memory_region.cc:71-74、bionic/libc/bionic/pthread_create.cpp:74（AAOS13_study 核对）。
 

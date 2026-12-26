@@ -2,7 +2,7 @@
 
 应用沙箱、Permission、SELinux、生物识别、Keystore。
 
-1. [应用沙箱](01-应用沙箱.md)（17 题）。应用身份、进程隔离与数据访问。
+1. [应用沙箱](01-应用沙箱.md)（18 题）。应用身份、进程隔离、seccomp-bpf 与数据访问。
 2. [Permission](02-Permission.md)（11 题）。Android 权限系统。
 3. [SELinux](03-SELinux.md)（28 题）。标签与授权、AVC 排查、服务查询与策略验证。
 4. [生物识别](04-生物识别.md)（6 题）。生物识别服务链路。

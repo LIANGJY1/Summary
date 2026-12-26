@@ -148,7 +148,7 @@ AAOS13 实现核对（本地源码）：每个应用的 GL/Vulkan/ANGLE 加载�
 
 OpenGL ES 资源要在属于相应 share group 的 context 中调用匹配的 delete API，删除后 driver 仍可等引用它的命令完成再释放。Vulkan 要区分 object 与 bound memory——销毁 VkImage 不会隐式替代 vkFreeMemory，suballocation 要交还应用 allocator，不要用 vkDeviceWaitIdle 当生产修复。
 
-可通过 [DMA-BUF 的持有与系统统计](../../01-系统架构/04-Native/06-共享内存.md) 区分进程引用与系统唯一缓冲区。
+可通过 [DMA-BUF 的持有与系统统计](../../01-系统架构/04-Native/07-共享内存.md) 区分进程引用与系统唯一缓冲区。
 
 **Q13: [learning] SurfaceView 和 TextureView 谁更省内存？**
 
