@@ -128,13 +128,17 @@ Android 支持多网络并存（Wi-Fi、蜂窝、VPN 与按应用绑定网络）
 
 ## 第三章 系统调用封装与快速路径
 
-**Q11: [learning] 为什么用户态不能直接调用内核函数，Bionic 在其中起什么作用？**
+**Q11: [done] 为什么用户态不能直接调用内核函数，Bionic 在其中起什么作用？**
 
-Linux 借助 CPU 特权级与 MMU 页表权限隔离用户空间与内核空间，EL0 代码无权读写或跳转内核地址。Bionic 同样运行在 EL0、没有任何额外特权，它并非直接调用内核函数，而是按架构 ABI 整理参数并执行受控陷入指令 `svc #0`，由硬件把控制权交给内核固定入口。
+Android 应用和 Bionic 都运行在用户态，处理器不允许它们像调用普通函数那样直接执行内核代码。应用要访问设备，可以通过系统调用向内核提出请求，Bionic 负责把这一步封装成开发者熟悉的 C 函数。
 
-1. **硬件拦截原理**：ARM64 Linux 用 `TTBR0_EL1` 管理用户态低地址页表、用 `TTBR1_EL1` 管理内核高地址页表，且内核页表项通过 `AP` 与 `UXN` 位禁止 EL0 读写和执行。EL0 越界访问会触发 Data Abort 或 Instruction Abort，内核随后投递 `SIGSEGV` 终止进程（详见 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 第一章）。
-2. **Bionic 同处 EL0 的合法入口**：Bionic 同样不能用 `bl` 跳转至 `sys_openat` 或 `binder_open`，而是执行 EL0 允许使用的 `svc #0`。该指令不接受用户指定跳转地址，而是由 CPU 强制提权至 EL1 并跳入向量表固定槽位 `vbar_el1 + 0x400`，再由内核查 `sys_call_table` 执行对应服务。
-3. **Bionic 的实际职责**：以 `ProcessState::open_driver()` 调用 `open("/dev/binder", ...)` 为例，Bionic 不感知 Binder 业务，只负责参数规整、按 ABI 装参、触发 `svc #0` 并在返回 EL0 后转换错误码。
+以应用进程第一次打开 Binder 设备为例。
+
+1. **应用进程**：进程里的 libbinder 调用 Bionic 提供的 open，请求以读写方式打开 `/dev/binder`。
+2. **Bionic**：接收路径和打开选项，发起 openat 系统调用。对 Bionic 来说，这和打开普通文件用的是同一套接口。
+3. **内核**：检查应用是否有权打开这个设备。检查通过后，内核调用 Binder 驱动的 binder_open。打开成功，应用就能拿到文件描述符。
+
+即使应用把 Java 代码改成 C++，也不能直接调用 binder_open。若内核拒绝访问，Bionic 的 open 会返回 `-1`，调用方可以通过 errno 查看原因。
 
 依据：Android 13 `frameworks/native/libs/binder/ProcessState.cpp`、`bionic/libc/bionic/open.cpp`。
 
