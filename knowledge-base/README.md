@@ -2,15 +2,15 @@
 
 我的目标是成为 **Android 整车资深系统专家（AAOS System Expert）**，能够独立设计整车系统架构，跨应用、Framework、HAL 和内核定位故障，主导量产车型的性能优化与稳定性治理。
 
-共 10 个知识域，270 册已有问答，共 4422 题。另有 1 册待补。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
+共 10 个知识域，308 册已有问答，共 4782 题。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
 
 ## 平台主线
 
-[Android 与 AAOS](01-android/README.md)（176 册有题，3127 题）。按 8 个目录和 62 个专题查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。
+[Android 与 AAOS](01-android/README.md)（209 册有题，3400 题）。按 8 个目录和 62 个专题查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。
 
 ## 基础知识
 
-1. [编程语言](04-language/README.md)（23 册、297 题）。Java、Kotlin、C++ 与跨语言选型。
+1. [编程语言](04-language/README.md)（28 册、384 题）。Java、Kotlin、C++ 与跨语言选型。
 2. [操作系统](02-os/README.md)（38 册、598 题）。进程、内存、文件、设备、虚拟化与 Linux 内核。
 3. [网络协议](03-network/README.md)（2 册、24 题）。网络分层、寻址、传输与 HTTP。
 4. [密码与安全](09-安全/README.md)（16 册、251 题）。密码技术、身份认证与安全协议。

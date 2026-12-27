@@ -34,7 +34,7 @@ BC（Binder Command）是用户态发给驱动的命令，BR（Binder Return）�
 
 依据：Android 13 的 IPCThreadState::writeTransactionData、talkWithDriver、waitForResponse，Linux 5.15 的 binder_ioctl_write_read。
 
-**Q3: [learning] binder_transaction_data 描述什么？**
+**Q3: [learning] binder_transaction_data 包含哪些信息？**
 
 客户端用 target.handle 指定服务，code 指定方法，数据区与偏移表描述参数。交付给服务进程时，驱动把目标换成接收端能识别的 ptr 和 cookie。
 
@@ -46,6 +46,8 @@ BC（Binder Command）是用户态发给驱动的命令，BR（Binder Return）�
 4. **回调谁**：监听器已转换成服务端可用的引用。服务以后回调时，这个引用才成为新事务的目标。原注册请求的目标并没有因此改变。
 
 不能把发送端结构中的地址直接用于接收者。驱动改写事务描述中的载荷地址，也转换其中标出的特殊对象。
+
+同一事务在发送端的目标句柄与接收端看到的本地对象信息不同。分析日志时先确认进程和传输方向，再解释联合体字段。
 
 依据：Linux 5.15 的 binder_transaction_data、binder_transaction、binder_thread_read，Android 13 的 IPCThreadState::executeCommand。
 

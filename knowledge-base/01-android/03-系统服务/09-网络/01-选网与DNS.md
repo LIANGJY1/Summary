@@ -2,7 +2,7 @@
 
 > 学习资料：Connectivity 状态、默认网络、多网络绑定、DNS、策略路由、车机以太网与排查。VPN 见 [VPN](03-VPN.md)，多 APN 见 [多APN与虚拟网卡](../../07-AAOS/05-车载网络/02-多APN.md)。版本敏感结论以各题标明的 Android 版本和源码为准。
 
-**Q1: [learning] 为什么应以 NetworkCallback 替代 NetworkInfo.isConnected()？**
+**Q1: [learning] 为什么用 NetworkCallback 监听联网状态？**
 
 `NetworkInfo.isConnected()` 随 `NetworkInfo` 在 API 29 废弃；它只描述单个旧式网络对象的连接状态，不能完整表达多网络的能力、默认网络和验证状态。应用应注册合适的 `ConnectivityManager.NetworkCallback`，按回调提供的 `Network` 与能力更新状态。`INTERNET` 表示网络配置为访问互联网，`VALIDATED` 表示系统验证成功；二者都不保证业务端点可达。依据：Android SDK `NetworkInfo`、`ConnectivityManager` 与 `NetworkCapabilities` API 参考。
 
@@ -28,7 +28,7 @@ Android 17（API 37）新增 `DnsResolver(Context, Looper)`，由该 `Looper` �
 
 错误信息差别影响诊断：`query()` 返回整理后的 `InetAddress` 列表，`DnsResolver.Callback` 能区分成功与 `DnsException`。`rawQuery()` 还提供 DNS rcode 与原始应答报文。而 `InetAddress` 与 OkHttp 常规路径把多种失败折叠成 `UnknownHostException`——不能从这一个异常反推 NXDOMAIN、SERVFAIL、超时还是本地策略拒绝。`FLAG_NO_CACHE_LOOKUP`、`FLAG_NO_CACHE_STORE`、`FLAG_NO_RETRY` 是诊断或特定协议用途：旁路缓存会增加延迟、流量与 resolver 压力，不适合为“更实时”长期全量开启。
 
-**Q6: [learning] 切网后“域名已解析到新地址、请求却还在走旧链路”是如何回事？**
+**Q6: [learning] 切网后“域名已解析到新地址、请求却还在走旧链路”如何回事？**
 
 DNS 配置与缓存按网络隔离。Android 17 的 Connectivity 实现将 `LinkProperties` 中的 DNS 配置交给 `DnsManager`，再通过 `IDnsResolver` 配置对应 `netId` 的 resolver。AAOS 13 libcore 源码中，`Inet6AddressImpl` 的缓存键为主机名与 `netId`；系统可广播 `ACTION_CLEAR_DNS_CACHE`，由 ActivityManager 通知进程清理 Java 地址缓存。证据：Android 17 `packages/modules/Connectivity`；AAOS 13 `libcore/ojluni/.../Inet6AddressImpl.java`、`libcore/luni/.../AddressCache.java`、`ActivityManagerService.java`。
 
@@ -52,7 +52,7 @@ Android 为每个网络维护独立路由表并用 `ip rule` 规则按 fwmark �
 
 三段式读法（社区经验归纳）：先看默认网络与各网络清单（netId、transport、capabilities、验证状态），确认“系统认为谁可用”。再看 per-uid/per-pid 绑定与 NetworkRequest 登记，确认“应用实际挂在谁上”。最后对齐 netd 侧路由与 DNS 配置。配合 `dumpsys telephony.registry`（蜂窝数据状态）与抓包定位“框架认为通、实际不通”的分裂——这类分裂在车机多 APN 环境是高发问题。
 
-**Q11: [learning] VALIDATED 探测是如何做的？**
+**Q11: [learning] 系统如何验证网络可用性？**
 
 系统使用配置的探测方式评估互联网连通性和认证门户。探测成功可标记 `NET_CAPABILITY_VALIDATED`，门户检测结果可提示用户认证；探测地址和流程随版本及设备配置变化。
 
@@ -62,7 +62,7 @@ Android 为每个网络维护独立路由表并用 `ip rule` 规则按 fwmark �
 
 框架网络由 NetworkAgent 注册产生：链路提供方（Wi-Fi 服务、蜂窝 data 栈、以太网服务、VPN）创建 NetworkAgent，声明 capabilities、评分与底层 LinkProperties（地址/路由/DNS），系统据此把链路纳入评分与分发体系，并回调两侧的连通性验证结果（机制为官方与社区分析口径，ConnectivityService 不在本地树）。它解释了两套绑定机制：Wi-Fi/蜂窝/以太网有 NetworkAgent 所以能用 `bindProcessToNetwork`，而裸 veth 没有——要让 veth 成为“框架网络”，平台若需要将接口作为 Android Network 管理，应由受信任的平台网络提供方注册并维护 NetworkAgent。普通应用不能直接把任意接口注册成系统网络。
 
-**Q13: [learning] 应用发出 NetworkRequest 之后，“网络”是如何被拉起来的？**
+**Q13: [learning] 提交 NetworkRequest 后系统如何建立网络？**
 
 请求并不直接驱动硬件：NetworkRequest 进入 ConnectivityService 后按 capabilities 匹配已注册的网络。若无人满足，系统可向注册的网络提供方发布需求。提供方评估请求后负责建立链路，并通过 NetworkAgent 向系统报告网络（机制为官方与社区分析口径，源码不在本地树）。
 
@@ -99,11 +99,13 @@ Android 可配置全局代理或针对网络配置静态代理与 PAC。应用�
 
 预装位置或平台签名不能单独证明所有相关权限已经授予。排查应核对具体 API 的权限与角色要求、应用实际授权状态和系统日志，再决定使用公开系统入口还是由具备相应权限的系统组件提供能力。
 
-**Q19: [learning] Connectivity 属于 Mainline 模块，ConnectivityService 跑在哪个进程？**
+**Q19: [learning] ConnectivityService 运行在哪个进程？**
 
 模块归属与进程归属不同。标准独立 NetworkStack 构建中，ConnectivityService 在 `system_server`，NetworkMonitor 由 NetworkStack 组件承载；AOSP 也提供进程内构建变体，因此不能把 `com.android.networkstack.process` 当作所有设备的固定进程名。验证探测由 NetworkStack 路径执行，不能仅凭探测卡住就断定 `system_server` 正在发 HTTP 请求。netd 则是执行网络、路由和 UID 网络策略配置的原生守护进程。依据：AOSP NetworkStack 独立与 InProcess manifest、Connectivity AIDL；设备构建配置可能不同。
 
-**Q20: [learning] Android 的 INTERNET、VALIDATED 和 NOT_METERED 分别说明什么？**
+分开记录模块交付位置、服务注册位置和实际执行线程。模块能单独更新，不能据此推断每次调用都会进入独立进程。
+
+**Q20: [learning] INTERNET、VALIDATED 和 NOT_METERED 有何区别？**
 
 三个能力分别描述网络用途、系统探测结果和计费属性。可用网络还可能被策略限制，应用能否访问具体端点要看请求结果。
 
@@ -127,7 +129,7 @@ Android 17 源码明确 legacy int 只供测量与日志、不再参与网络排
 
 VPN 的 legacy int 101 只是历史兼容值，排序靠 TRANSPORT_VPN 策略位而非“继承底层分数”。非计费网络也不会直接获得数值加分。业务代码不应复制这套顺序：运营商配置、VPN 与后续版本都会改变结果，且 requestNetwork 之外的打分无公开 API。
 
-**Q23: [learning] 怎样选择 ConnectivityManager 的网络回调，并避免同步查询产生的竞态？**
+**Q23: [learning] 如何避免监听网络变化时的竞态？**
 
 按观察范围和是否需要系统维持连接选择注册方式。收到回调后，以该次投递携带的 Network、capabilities 和 link properties 更新状态。同步查询会取调用瞬间的快照，在 onAvailable 或 onCapabilitiesChanged 中查询可能读到更新后的状态，导致较旧事件与较新属性被拼到一起。
 

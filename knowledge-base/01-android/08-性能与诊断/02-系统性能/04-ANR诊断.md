@@ -8,15 +8,15 @@
 
 ANR 是不同系统模块对不同响应义务设置的计时器，起点、截止条件和后果并不相同。AOSP 基础值可能乘 `Build.HW_TIMEOUT_MULTIPLIER`，OEM 也可调整。排查应先确认报告中的 ANR 类型与实际等待值：
 
-1. **输入分发：**常见连接等待约 5 秒，但窗口可提供自己的 dispatch timeout。无焦点窗口是另一条路径，不能都归咎于 `onTouchEvent()`。
-2. **广播：**前台优先级约 10 秒、后台优先级约 60 秒。计时从系统向目标进程调度接收器前开始，广播在系统队列中等待不属于接收器执行窗口。Android 14 起进程长期得不到 CPU 时，可延至约 10–20 秒或 60–120 秒。
-3. **Service：**按进程前后台状态约 20 秒或 200 秒，覆盖 `onCreate()`、`onStartCommand()` 等回调完成。它与前台服务类型不是同一个维度。
-4. **前台服务提升：**`startForegroundService()` 后未及时调用 `startForeground()` 有独立计时，常见默认是 30 秒超时再延迟 10 秒触发 ANR。
-5. **ContentProvider：**发布、就绪和异步回调等候分别有 10 秒、20 秒、3 秒的不同处理结果。普通 CRUD 没有统一 Provider ANR 超时。
+1. **输入分发**：常见连接等待约 5 秒，但窗口可提供自己的 dispatch timeout。无焦点窗口是另一条路径，不能都归咎于 `onTouchEvent()`。
+2. **广播**：前台优先级约 10 秒、后台优先级约 60 秒。计时从系统向目标进程调度接收器前开始，广播在系统队列中等待不属于接收器执行窗口。Android 14 起进程长期得不到 CPU 时，可延至约 10–20 秒或 60–120 秒。
+3. **Service**：按进程前后台状态约 20 秒或 200 秒，覆盖 `onCreate()`、`onStartCommand()` 等回调完成。它与前台服务类型不是同一个维度。
+4. **前台服务提升**：`startForegroundService()` 后未及时调用 `startForeground()` 有独立计时，常见默认是 30 秒超时再延迟 10 秒触发 ANR。
+5. **ContentProvider**：发布、就绪和异步回调等候分别有 10 秒、20 秒、3 秒的不同处理结果。普通 CRUD 没有统一 Provider ANR 超时。
 
 这些是题内版本对应的 AOSP/Pixel 基础行为，不能作为跨设备不变的 API 常量。
 
-**Q2: [learning] execute-service ANR 的“前台 20 秒”和前台服务（FGS）是什么关系？**
+**Q2: [learning] 服务执行超时中的前台与 FGS 是一回事吗？**
 
 没有直接关系。AMS 向进程调度服务生命周期事务后，ActiveServices 的 scheduleServiceTimeoutLocked 按 ProcessServiceRecord.shouldExecServicesFg() 在两档预算中选择：AAOS13 源码为 SERVICE_TIMEOUT = 20 秒 × HW_TIMEOUT_MULTIPLIER、SERVICE_BACKGROUND_TIMEOUT 为其 10 倍（200 秒）。
 
@@ -28,9 +28,9 @@ ANR 是不同系统模块对不同响应义务设置的计时器，起点、截�
 
 前台服务有三类互不等价的期限，结果要分开统计：
 
-1. **启动后提升：**调用 startForegroundService() 后须在官方要求的几秒内调用 startForeground()。AAOS13 内部默认 30 秒超时加 10 秒 ANR 延迟，但可被 DeviceConfig 改写，不能当业务预算。到期路径可能记录 ANR，也可能抛 ForegroundServiceDidNotStartInTimeException，须按晋升契约排查。
-2. **shortService：**Android 14 起约 3 分钟到期并调用 onTimeout()，源码默认再给约 10 秒，仍未停止则走 ANR。
-3. **dataSync/mediaProcessing：**Android 15 起对 targetSdk 35+ 的后台累计约 6 小时，超时未停止会抛 ForegroundServiceDidNotStopInTimeException，不调用 appNotResponding，不能计入 ANR。
+1. **启动后提升**：调用 startForegroundService() 后须在官方要求的几秒内调用 startForeground()。AAOS13 内部默认 30 秒超时加 10 秒 ANR 延迟，但可被 DeviceConfig 改写，不能当业务预算。到期路径可能记录 ANR，也可能抛 ForegroundServiceDidNotStartInTimeException，须按晋升契约排查。
+2. **shortService**：Android 14 起约 3 分钟到期并调用 onTimeout()，源码默认再给约 10 秒，仍未停止则走 ANR。
+3. **dataSync/mediaProcessing**：Android 15 起对 targetSdk 35+ 的后台累计约 6 小时，超时未停止会抛 ForegroundServiceDidNotStopInTimeException，不调用 appNotResponding，不能计入 ANR。
 
 AAOS13（API 33）的 ServiceInfo 没有 FOREGROUND_SERVICE_TYPE_SHORT_SERVICE，也没有限时 FGS 路径。报告类型必须与运行平台和 target SDK 对齐。
 
@@ -38,9 +38,9 @@ AAOS13（API 33）的 ServiceInfo 没有 FOREGROUND_SERVICE_TYPE_SHORT_SERVICE�
 
 三条时间线有不同起点和结果：
 
-1. **回调返回：**onStartJob()/onStopJob() 在主线程执行，超时未返回可触发 ANR。材料按 Android 17 核对默认回调预算为 8 秒（乘 HW_TIMEOUT_MULTIPLIER），对 targetSdk 34+ 显式上报。服务绑定另有约 18 秒预算，但结果是绑定失败与重新调度，不是这一 ANR 阈值。
-2. **job 运行：**onStartJob 返回 true 后，JobScheduler 可因配额或执行时限停止 job 并调用 onStopJob。系统停止本身不是 ANR，onStopJob 仍须在回调期限内返回。
-3. **通知提供：**user-initiated job 启动后约 10 秒内须调用 setNotification()。缺失时 reason 为 `required notification not provided`，可触发 ANR。
+1. **回调返回**：onStartJob()/onStopJob() 在主线程执行，超时未返回可触发 ANR。材料按 Android 17 核对默认回调预算为 8 秒（乘 HW_TIMEOUT_MULTIPLIER），对 targetSdk 34+ 显式上报。服务绑定另有约 18 秒预算，但结果是绑定失败与重新调度，不是这一 ANR 阈值。
+2. **job 运行**：onStartJob 返回 true 后，JobScheduler 可因配额或执行时限停止 job 并调用 onStopJob。系统停止本身不是 ANR，onStopJob 仍须在回调期限内返回。
+3. **通知提供**：user-initiated job 启动后约 10 秒内须调用 setNotification()。缺失时 reason 为 `required notification not provided`，可触发 ANR。
 
 本地 AAOS13 树未包含 jobscheduler 模块源码，以上数值按材料与官方文档转写。工程做法不变：onStartJob 中快速把工作交给有并发上限的执行器并返回 true，任务完成时调用 jobFinished()，收到 onStopJob 后快速取消或标记后台工作。在回调里等待 Future、join 或同步 Binder 会直接耗尽 8 秒窗口。
 
@@ -48,16 +48,16 @@ AAOS13（API 33）的 ServiceInfo 没有 FOREGROUND_SERVICE_TYPE_SHORT_SERVICE�
 
 AAOS 13 的 Provider 发布、获取与异步回调有四种等待预算（均乘 HW_TIMEOUT_MULTIPLIER），不能把到期一概记为 ANR：
 
-1. **publish 10 秒：**已 attach 的进程发布清单 Provider 的保护。到期以 REASON_INITIALIZATION_FAILURE 和 `timeout publishing content providers` 移除宿主，是初始化失败，不进 AnrHelper。
-2. **ready 20 秒：**调用方等待正在启动的 Provider 发布。到期获取失败，日志可见 `Failed to find provider info`。
-3. **connected callback 3 秒：**getTypeAsync 等短异步回调。到期结束等待，返回空结果或错误。
-4. **remote callback 23 秒：**经 system_server 异步获取 MIME type 等结果，期限由 ready 加 3 秒组成。到期是结果降级。
+1. **publish 10 秒**：已 attach 的进程发布清单 Provider 的保护。到期以 REASON_INITIALIZATION_FAILURE 和 `timeout publishing content providers` 移除宿主，是初始化失败，不进 AnrHelper。
+2. **ready 20 秒**：调用方等待正在启动的 Provider 发布。到期获取失败，日志可见 `Failed to find provider info`。
+3. **connected callback 3 秒**：getTypeAsync 等短异步回调。到期结束等待，返回空结果或错误。
+4. **remote callback 23 秒**：经 system_server 异步获取 MIME type 等结果，期限由 ready 加 3 秒组成。到期是结果降级。
 
 唯一进入 ANR 处理的是 call detector：特权调用方配置 ContentProviderClient.setDetectNotResponding() 后，远程调用超时会经 appNotRespondingViaProvider() 由 ContentProviderHelper 以 reason "ContentProvider not responding" 调 AnrHelper 处理 Provider 宿主（AAOS13 源码核对。
 
 Android 17 起该 reason 由 TimeoutRecord.forContentProvider 承载）。普通应用在主线程同步 query 慢而触发的 ANR，类型由外层契约决定（常是 Input），不能标成 Provider ANR。
 
-**Q6: [learning] system_server 的 Watchdog 与应用 ANR 有什么区别？**
+**Q6: [learning] system_server 的 Watchdog 与应用 ANR 有何区别？**
 
 两者都处理“长时间没有进展”，但保护对象和恢复方式不同：应用 ANR 保护应用组件、输入窗口与应用进程，由各子系统检测器判定。Watchdog 保护 system_server 的关键 Handler 与 Monitor，由 Watchdog 线程和 HandlerChecker 检查。
 
@@ -73,10 +73,10 @@ AAOS13 的 Watchdog 默认期限为 60 秒（`Watchdog.java` 的 `DEFAULT_TIMEOU
 
 处理链把检测和高成本报告分开：
 
-1. **检测：**InputDispatcher、广播、Service 或 Provider 模块建立期限并发现超时。
-2. **编排：**AnrHelper 拒绝同一 PID 正在处理或已排队的重复请求，再交给独立消费者线程。
-3. **报告：**ProcessErrorStateRecord.appNotResponding() 写日志与统计、生成 trace、提交 DropBox。
-4. **处置：**按进程是否与用户界面相关选择终止或显示无响应界面。
+1. **检测**：InputDispatcher、广播、Service 或 Provider 模块建立期限并发现超时。
+2. **编排**：AnrHelper 拒绝同一 PID 正在处理或已排队的重复请求，再交给独立消费者线程。
+3. **报告**：ProcessErrorStateRecord.appNotResponding() 写日志与统计、生成 trace、提交 DropBox。
+4. **处置**：按进程是否与用户界面相关选择终止或显示无响应界面。
 
 完整报告要抓 system_server、常驻进程、native 进程和 CPU 状态，成本高，不能让检测调用方承担。
 
@@ -90,9 +90,9 @@ AAOS13 的 Watchdog 默认期限为 60 秒（`Watchdog.java` 的 `DEFAULT_TIMEOU
 
 三类产物回答的层次不同，必须按时间与事件身份关联：
 
-1. **EventLog 事件：**`am_anr` 事件（AAOS13 中 tag 30008）依次记录 User、PID、进程名、应用 flags 和 reason，回答“何时、谁、因为什么”。events 缓冲区会循环覆盖，线上应尽早保存完整 bugreport。
-2. **ANR trace：**AAOS13 的 `ANR_TRACE_DIR` 指向 `/data/anr/`，新版本文件名使用 `anr_` 加时间戳。它回答采样时线程在做什么，不能单独证明整个超时窗口的执行状态。
-3. **DropBox：**`ProcessErrorStateRecord` 调 `addErrorToDropBox` 保存更完整的上下文，tag 与进程类别有关，例如 `data_app_anr`、`system_app_anr`。
+1. **EventLog 事件**：`am_anr` 事件（AAOS13 中 tag 30008）依次记录 User、PID、进程名、应用 flags 和 reason，回答“何时、谁、因为什么”。events 缓冲区会循环覆盖，线上应尽早保存完整 bugreport。
+2. **ANR trace**：AAOS13 的 `ANR_TRACE_DIR` 指向 `/data/anr/`，新版本文件名使用 `anr_` 加时间戳。它回答采样时线程在做什么，不能单独证明整个超时窗口的执行状态。
+3. **DropBox**：`ProcessErrorStateRecord` 调 `addErrorToDropBox` 保存更完整的上下文，tag 与进程类别有关，例如 `data_app_anr`、`system_app_anr`。
 
 关联时同时使用时间、PID、进程名和错误 ID。PID 可能复用，一个 bugreport 也可能包含多次 ANR。Android 11（API 30）起，应用可用 `getHistoricalProcessExitReasons()` 筛选本进程的 `REASON_ANR`，再通过 `traceInputStream` 读取保留片段。它只含目标进程第一段和前置头部，范围小于完整 bugreport。环形缓冲被覆盖时流可为 null，必须按正常缺失处理。
 
@@ -108,9 +108,9 @@ AAOS13 的 Watchdog 默认期限为 60 秒（`Watchdog.java` 的 `DEFAULT_TIMEOU
 
 不是。候选进程来自三组：
 
-1. **firstPids：**以 ANR 目标进程开头，还可包含其 parent、system_server、persistent 常驻进程和可能是当前输入法的进程。
-2. **lastPids：**收集其余 Java 进程，由 ProcessCpuTracker 按 CPU 活动挑选。
-3. **nativePids：**来自系统关注的 native 进程清单。某进程出现在文件中只说明它符合本轮采集候选规则，Binder 因果关系必须用事务 flow、双方调用栈或 transaction log 确认。
+1. **firstPids**：以 ANR 目标进程开头，还可包含其 parent、system_server、persistent 常驻进程和可能是当前输入法的进程。
+2. **lastPids**：收集其余 Java 进程，由 ProcessCpuTracker 按 CPU 活动挑选。
+3. **nativePids**：来自系统关注的 native 进程清单。某进程出现在文件中只说明它符合本轮采集候选规则，Binder 因果关系必须用事务 flow、双方调用栈或 transaction log 确认。
 
 范围会缩小的场景：报告过期（AAOS13 为排队超 1 分钟，Android 17 为排队超 10 秒或开机 10 分钟内）只转储目标进程自身。后台 silent ANR、系统启动早期也会收缩采集。因此“文件里没有对端栈”推不出“系统没尝试采集对端”，更推不出对端无责任。把结论建立在缺失的段子上属于证据越界。
 
@@ -118,17 +118,17 @@ AAOS13 的 Watchdog 默认期限为 60 秒（`Watchdog.java` 的 `DEFAULT_TIMEOU
 
 三者粒度不同，交叉验证才有效：
 
-1. **ART 状态：**Blocked、Waiting、Native、Runnable 等是 ART 在可安全暂停的 suspend point 观察到的类型。Native 表示线程在原生代码中，不区分是否消耗 CPU。主线程在 epoll 中等待消息时也是 Native。sCount 是当前 suspend 请求计数，不是历史被暂停次数。
-2. **Linux 状态：**R/S/D 是内核在采样点看到的 task state。D 对应不可中断等待，常见于 I/O、direct reclaim、驱动等待，但状态字母本身不含原因。普通 futex 等待通常应按 S 分析。freezer 有独立的 TASK_FROZEN 状态，冻结需用 cgroup.events 的 frozen 与 freeze/unfreeze 事件确认。
-3. **Java/native 栈：**提供调用路径与等待机制，如 Object.wait、futex_wait、nativePollOnce。单看任何一列都不能定因：栈停在业务方法只说明采样时仍在该路径，不说明它消耗了整个超时时间。
+1. **ART 状态**：Blocked、Waiting、Native、Runnable 等是 ART 在可安全暂停的 suspend point 观察到的类型。Native 表示线程在原生代码中，不区分是否消耗 CPU。主线程在 epoll 中等待消息时也是 Native。sCount 是当前 suspend 请求计数，不是历史被暂停次数。
+2. **Linux 状态**：R/S/D 是内核在采样点看到的 task state。D 对应不可中断等待，常见于 I/O、direct reclaim、驱动等待，但状态字母本身不含原因。普通 futex 等待通常应按 S 分析。freezer 有独立的 TASK_FROZEN 状态，冻结需用 cgroup.events 的 frozen 与 freeze/unfreeze 事件确认。
+3. **Java/native 栈**：提供调用路径与等待机制，如 Object.wait、futex_wait、nativePollOnce。单看任何一列都不能定因：栈停在业务方法只说明采样时仍在该路径，不说明它消耗了整个超时时间。
 
 **Q12: [learning] ANR 根因结论怎样按证据强度分级？**
 
 报告措辞要与已闭合的因果链一致，不能把时间相关性直接写成根因：
 
-1. **已确认：**日志、trace、源码语义与复现或单变量 A/B 实验连成完整因果链，可写“根因已确认”。
-2. **强推断：**多项独立证据方向一致，但仍缺一段直接证据，写“高概率相关因素”并标明缺口。
-3. **未闭合：**只有相关日志、异常负载或静态堆栈，时间或对象身份无法对齐。保留线索并写下一轮采集项。
+1. **已确认**：日志、trace、源码语义与复现或单变量 A/B 实验连成完整因果链，可写“根因已确认”。
+2. **强推断**：多项独立证据方向一致，但仍缺一段直接证据，写“高概率相关因素”并标明缺口。
+3. **未闭合**：只有相关日志、异常负载或静态堆栈，时间或对象身份无法对齐。保留线索并写下一轮采集项。
 
 修复后在相同场景比较超时窗口内责任线程状态与 P95/P99 耗时，并检查功能回归。有效的解释必须回答“移除工作或缩短持锁后，为什么原期限可以满足”，不能只观察到采样栈顶变化。
 
@@ -156,9 +156,9 @@ AAOS13 的 Watchdog 默认期限为 60 秒（`Watchdog.java` 的 `DEFAULT_TIMEOU
 
 报告中的三类系统量各有不同分母和时间窗：
 
-1. **CPU 百分比：**ProcessCpuTracker 统计某采样区间，进程的 user/kernel 占比在多核上可以超过 100%。TOTAL 行用所有 CPU 的 /proc/stat 增量作分母，非 idle 部分含 iowait，不能当纯执行利用率或与进程行直接相减。fault 计数是采样点之间的缺页事件数，不等于分配量或 I/O 字节数。
-2. **Load：**1/5/15 分钟衰减平均统计可运行与不可中断等待的任务数。8 核设备 Load 为 8 可能是八个任务持续用 CPU，也可能包含 D 状态 I/O 等待。短 ANR 会被长窗口稀释，Load 不能单独证明 CPU 满载。
-3. **PSI：**some/full 与 avg10/avg60/avg300、total 描述资源停顿。当前 ANR 要用窗口内 total 增量，不用开机累计值。cpu.pressure 的 full 恒为 0。
+1. **CPU 百分比**：ProcessCpuTracker 统计某采样区间，进程的 user/kernel 占比在多核上可以超过 100%。TOTAL 行用所有 CPU 的 /proc/stat 增量作分母，非 idle 部分含 iowait，不能当纯执行利用率或与进程行直接相减。fault 计数是采样点之间的缺页事件数，不等于分配量或 I/O 字节数。
+2. **Load**：1/5/15 分钟衰减平均统计可运行与不可中断等待的任务数。8 核设备 Load 为 8 可能是八个任务持续用 CPU，也可能包含 D 状态 I/O 等待。短 ANR 会被长窗口稀释，Load 不能单独证明 CPU 满载。
+3. **PSI**：some/full 与 avg10/avg60/avg300、total 描述资源停顿。当前 ANR 要用窗口内 total 增量，不用开机累计值。cpu.pressure 的 full 恒为 0。
 
 这些都是环境证据，要与 trace、Perfetto 的调度和 I/O 轨迹在同一时间窗对齐后才能指向原因。
 
@@ -193,18 +193,18 @@ Android 17（API 37）加入 ActivityManager.registerAnrWarningListener()：应�
 
 四个边界决定应用如何处理 warning：
 
-1. **预警语义：**计时进入预警点，系统尚未宣告 ANR。阻塞在 deadline 前解除则计时取消。
-2. **投递保证：**投递是 best-effort，系统可能来不及调用，executor 排队期间也可能到达 deadline。
-3. **回调成本：**回调不暂停、不延长原计时器，只适合记录轻量状态，不适合全线程 dump、同步写盘或网络上传。
-4. **执行线程：**官方要求 executor 不用主线程，因为主线程可能正是被监视的阻塞线程。版本门槛是运行平台 API 37（公开文档未要求 targetSdk 37），且受功能开关影响。AAOS13 源码中没有该 API 与 AnrWarningController，预警是 Android 17 新增能力，Android 14–16 也不能倒推获得。
+1. **预警语义**：计时进入预警点，系统尚未宣告 ANR。阻塞在 deadline 前解除则计时取消。
+2. **投递保证**：投递是 best-effort，系统可能来不及调用，executor 排队期间也可能到达 deadline。
+3. **回调成本**：回调不暂停、不延长原计时器，只适合记录轻量状态，不适合全线程 dump、同步写盘或网络上传。
+4. **执行线程**：官方要求 executor 不用主线程，因为主线程可能正是被监视的阻塞线程。版本门槛是运行平台 API 37（公开文档未要求 targetSdk 37），且受功能开关影响。AAOS13 源码中没有该 API 与 AnrWarningController，预警是 Android 17 新增能力，Android 14–16 也不能倒推获得。
 
 **Q19: [learning] Android 17 的预警覆盖为什么小于 AnrTypes 的 11 个枚举？**
 
 类型常量覆盖 ANR 分类，不表示每种类型都已接入产生预警的 producer。已核对的 producer 按检测入口分组：
 
-1. **输入无焦点窗口：**no-focused-window 路径可发预警。
-2. **组件期限：**广播投递、Service 执行、short FGS 与 start-foreground 计时走 AnrTimer 的 50% split point。AAOS13 没有 AnrTimer 类，广播与 Service 用 Handler 消息计时。
-3. **未确认覆盖：**普通 window-unresponsive（输入连接超时）在 InputDispatcher 侧没有 pre-ANR producer。ContentProvider、JobService、应用启动等也不能因存在枚举就推断有预警。统计时应保留“有 ANR 无预警”与“预警后恢复”两类记录。
+1. **输入无焦点窗口**：no-focused-window 路径可发预警。
+2. **组件期限**：广播投递、Service 执行、short FGS 与 start-foreground 计时走 AnrTimer 的 50% split point。AAOS13 没有 AnrTimer 类，广播与 Service 用 Handler 消息计时。
+3. **未确认覆盖**：普通 window-unresponsive（输入连接超时）在 InputDispatcher 侧没有 pre-ANR producer。ContentProvider、JobService、应用启动等也不能因存在枚举就推断有预警。统计时应保留“有 ANR 无预警”与“预警后恢复”两类记录。
 
 no-focused-window 的预警时刻：pre_window = max(实际 timeout / 2, 2000 ms × HwTimeoutMultiplier)，warning_at = deadline − pre_window。
 
@@ -214,13 +214,13 @@ no-focused-window 的预警时刻：pre_window = max(实际 timeout / 2, 2000 ms
 
 Android 17 为 ApplicationExitInfo 增加了 getAnrInfo()：退出原因为 REASON_ANR 且系统保留结构化信息时，提供 anrId、anrType、timeoutMillis 与 isUserPerceptible。warning 的 anrId 可与之匹配。anrId 只保证在每个 anrType 内唯一，持久化键至少用 (type, id) 并附加 boot/session，避免跨重启混数据。匹配应保留三类结果：
 
-1. **recovered：**warning 后恢复，没有对应 exit。
-2. **matched：**warning 与 exit 的类型、ID 和同一 boot/session 可对应。
-3. **ANR-without-warning：**有 exit 无 warning，可能是该类型未接入 producer、开关关闭、投递失败或当时未注册。isUserPerceptible 是系统记录的用户可感知标志，不等于一定展示了固定样式的对话框。
+1. **recovered**：warning 后恢复，没有对应 exit。
+2. **matched**：warning 与 exit 的类型、ID 和同一 boot/session 可对应。
+3. **ANR-without-warning**：有 exit 无 warning，可能是该类型未接入 producer、开关关闭、投递失败或当时未注册。isUserPerceptible 是系统记录的用户可感知标志，不等于一定展示了固定样式的对话框。
 
 多进程重复的根源：AMS 的回调表按 UID 分组，同一 UID 的多个已注册进程都会收到同一 warning，而载荷没有目标 PID。应对：记录中加入 Application.getProcessName()，按 (type, id, boot/session) 去重后上传，预先决定由哪个进程持久化，并且不从“收到回调的进程”推断“发生阻塞的进程”。
 
-**Q21: [learning] AAOS13 中 Native Crash 从致命信号到 tombstone 经过哪些系统组件？**
+**Q21: [learning] AAOS 13 如何从致命信号生成 tombstone？**
 
 AAOS13 的 Native Crash 路径按以下顺序经过系统组件：
 
@@ -232,7 +232,7 @@ AAOS13 的 Native Crash 路径按以下顺序经过系统组件：
 
 应用可见性的边界：普通应用不能直接遍历 `/data/tombstones`——AAOS13 的 tombstoned 默认保留 32 组产物（属性 `tombstoned.max_tombstone_count`），槽位会被轮转。可用入口是 bugreport、平台崩溃报告、API 30 起的 `getHistoricalProcessExitReasons()`，以及 Android 12（API 31）起对 `REASON_CRASH_NATIVE` 调用 `getTraceInputStream()` 读取 protobuf tombstone。protobuf 必须按 schema 解析并限制输入大小，返回值可能因环形缓冲轮转为 `null`。
 
-**Q22: [learning] 为什么只凭 SIGSEGV、SIGABRT 的信号编号不能完成 Native 崩溃归因？**
+**Q22: [learning] 信号编号能直接定位 Native 崩溃吗？**
 
 信号只给出故障入口：CPU、内核、运行库和应用代码都可能触发同一信号，归因要同时读 `si_code`（内核细分原因）、fault address、abort message、寄存器与分配器报告。`SIGABRT` 尤其常见误判——它常常是检测器发现错误后的结果，根因在 abort message 与上游栈，而不是 abort 本身。
 
@@ -260,7 +260,7 @@ backtrace 中的 `pc` 列通常是模块相对地址（rel_pc）：系统回溯�
 
 ## 第二章 平台差异与系统诊断
 
-**Q25: [learning] 同一个 APK 在两台设备上启动、掉帧或后台行为不同，怎样把差异归因到具体层而不是笼统的“ROM 优化”？**
+**Q25: [learning] 同一 APK 在两台设备表现不同如何归因？**
 
 OEM 性能分析要回答三个可验证的问题：当前设备相对 AOSP 基线改了什么、改动通过哪一层影响了目标进程、改善了哪个指标又把成本转移到哪里。启动、流畅性、内存、功耗、温控五类目标共享 CPU、GPU、内存带宽、存储带宽、电池功率与散热能力，局部收益经常伴随另一项成本，比如预热换启动快、峰值提频牺牲稳态帧率。
 
@@ -270,7 +270,9 @@ native 层包括 SurfaceFlinger、HWC、AudioFlinger 等，显示路径差异常
 
 归因流程：固定实验条件（机型、内存档位、build fingerprint、温度、刷新率）→ 建立 AOSP 基线并记录默认值与可覆盖项 → 读取目标设备配置（Settings、DeviceConfig、overlay、task profiles，user build 读不到的记为未知）→ 用 trace 确认执行动作（启动链、掉帧链、后台链、功耗链）→ 逐项做单变量消融 → 给结论标注证据等级：L1 源码与运行证据一致、L2 官方文档或产品配置加运行证据、L3 仅有现象。品牌和地区不能替代设备证据，“某厂商一定杀后台”会把排障变成长期维护的例外集合。
 
-**Q26: [learning] 一轮 AOSP 平台性能优化开始前，怎样判断问题属于平台而不是单个应用？**
+固定账号、数据、网络和温控状态，逐项改变应用配置、系统限制与硬件负载。若换机后首个分歧出现在进程启动前，就不要从页面绘制开始优化。
+
+**Q26: [learning] 一轮 AOSP 平台性能优化开始前，如何判断问题属于平台而不是单个应用？**
 
 只有证据指向公共路径、或应用无法在公开接口与文档约定内避开问题时，才应优先修改平台：同机多个应用出现相同的合成、调度或驱动等待，比单应用的 View 遍历、图片解码更接近平台问题。判断不能只靠一次 trace，应找同版本同设备的对照应用，再比较不同版本、设备与兼容性开关（compat change），现象只有随平台变量稳定移动，才有依据继续检查 framework、ART、native 服务或内核。
 
@@ -282,10 +284,10 @@ native 层包括 SurfaceFlinger、HWC、AudioFlinger 等，显示路径差异常
 
 证据到位后按以下顺序推进：
 
-1. **确认分布：**用多轮样本比较 P50/P90 等分位数与离散程度，避免只凭单次 trace 定结论。
-2. **解释慢样本：**用 Perfetto、simpleperf 或 dumpsys 追到实际执行路径。
-3. **控制变量：**一次只改一个主要变量；无法隔离时降低结论强度。
-4. **评估副作用与回退：**检查稳定性、资源、正确性、兼容性和安全；可配置优化要定义默认值、分批发布设备组，以及回滚后的清理动作。
+1. **确认分布**：用多轮样本比较 P50/P90 等分位数与离散程度，避免只凭单次 trace 定结论。
+2. **解释慢样本**：用 Perfetto、simpleperf 或 dumpsys 追到实际执行路径。
+3. **控制变量**：一次只改一个主要变量；无法隔离时降低结论强度。
+4. **评估副作用与回退**：检查稳定性、资源、正确性、兼容性和安全；可配置优化要定义默认值、分批发布设备组，以及回滚后的清理动作。
 
 跨层归因时，按应用契约、framework/service 执行、HAL/驱动/硬件资源逐层闭合证据。应用侧补偿只标为规避或恢复措施。不能把配套应用改动当成设备根因修复。结论应分别写清观察事实、推断与尚未验证路径。
 

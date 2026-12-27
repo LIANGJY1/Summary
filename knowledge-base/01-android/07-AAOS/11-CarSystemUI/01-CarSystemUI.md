@@ -4,9 +4,9 @@
 
 先确认谁创建界面，再查谁决定它的行为。系统栏、通知和锁屏通常由 CarSystemUI 呈现，业务页面和桌面内容分别由应用与 CarLauncher 维护。
 
-1. **界面内容**。修改状态栏图标、音量面板或空调面板，先查 packages/apps/Car/SystemUI 中对应的模块。
-2. **窗口行为**。系统栏遮挡应用时，先查窗口边界与 Insets，再区分应用适配问题和 WMS 布局策略。
-3. **车辆状态**。若空调面板显示值错误，先核对 CarService 的属性回调与 VHAL 上报值，再判断是否需要修改界面绑定。
+1. **界面内容**：修改状态栏图标、音量面板或空调面板，先查 packages/apps/Car/SystemUI 中对应的模块。
+2. **窗口行为**：系统栏遮挡应用时，先查窗口边界与 Insets，再区分应用适配问题和 WMS 布局策略。
+3. **车辆状态**：若空调面板显示值错误，先核对 CarService 的属性回调与 VHAL 上报值，再判断是否需要修改界面绑定。
 
 依据为 AAOS 13 的 CarSystemUI 与 packages/services/Car。
 
@@ -21,7 +21,7 @@ CarSystemUI 通过清单中的 AppComponentFactory 选择车机初始化器。�
 
 依据为 AAOS 13 CarSystemUIAppComponentFactory.java 与 CarSystemUIInitializer.java。
 
-**Q3: [learning] 新增车机组件后如何排查 Dagger MissingBinding？**
+**Q3: [learning] CarSystemUI 新组件缺少 Dagger 绑定怎么查？**
 
 沿报错中的依赖链找到第一个无法提供的类型，再确认提供它的模块是否安装在请求方可见的组件中。AAOS 13 的 CarSysUIComponent 扩展 SysUIComponent，车机绑定应接入现有依赖图。
 
@@ -41,7 +41,7 @@ CarSystemUI 通过清单中的 AppComponentFactory 选择车机初始化器。�
 
 以上是 AOSP SystemUI 的常见分工。AAOS 13 还会通过车载系统栏组件管理多个显示，排查时用 `dumpsys window` 按显示 ID 和窗口类型查找，避免只按手机端窗口标题匹配。
 
-**Q5: [learning] CarSystemUI 重启后 TaskPanel 为什么可能空白？**
+**Q5: [learning] CarSystemUI 重启后 TaskPanel 为何空白？**
 
 在使用 TaskPanel 的产品上，用户可能早已解锁。重启后的 CarSystemUI 若只等待下一次解锁事件，就可能错过面板初始化时机。
 
@@ -50,6 +50,8 @@ CarSystemUI 通过清单中的 AppComponentFactory 选择车机初始化器。�
 3. 若根任务已经存在，再核对嵌入任务是否恢复、窗口边界和图层是否可见。
 
 AOSP 问题 394411179 是这一恢复路径的排查线索。若画面已恢复但旋钮无效，应转查输入焦点。
+
+让宿主重启而被嵌入任务保持存活，对照旧任务是否重新分派给新监听器、宿主 Surface 是否创建和图层是否重新挂接。不要只验证冷启动。
 
 **Q6: [learning] TaskPanel 已显示却不响应旋钮，怎样定位焦点丢失？**
 

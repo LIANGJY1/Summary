@@ -55,12 +55,14 @@ Context 定义环境访问契约，ContextImpl 是框架常用的具体实现，
 
 依据：frameworks/base/core/java/android/app/ContextImpl.java:223、408-415。core/java/android/content/ContextWrapper.java:65-73。core/java/android/app/Application.java:57、Activity.java:752。《Android Context》00 篇 §0.1–0.3、01 篇 §1.2。
 
-**Q5: [learning] 为什么 Application 构造时不能直接使用基础 Context？**
+**Q5: [learning] Application 构造时为何还没有基础 Context？**
 
 Application 等组件先构造，再由框架附加基础上下文。构造期间调用依赖 mBase 的方法，可能因尚未绑定而失败。
 
 1. **创建** → 应用进程绑定或组件启动时，框架准备相应的 ContextImpl。
 2. **附加** → Application、Activity、Service 分别在框架创建流程中完成 attachBaseContext。ContextWrapper 已有非空基础上下文时不能重复附加。
 3. **委托** → 默认方法沿包装链转交给基础上下文。依赖 getSharedPreferences 等方法的初始化应放到附加完成之后。
+
+把同一项资源读取分别放在构造阶段和完成 attachBaseContext 后，比较调用栈。若前者失败，先核对基础上下文是否已挂接。
 
 依据为 ContextWrapper.attachBaseContext 与 ActivityThread 的组件创建逻辑。

@@ -8,9 +8,9 @@
 
 按需要的证据选择，三种任务的时间读数不能互换：
 
-1. **System Trace：**记录带时间戳的系统事件、线程状态、调度、渲染与部分系统进程信息。Android 10 及以上采用 Perfetto 格式。先用它区分执行、等待、调度和渲染并圈定窗口；没有显式 tracepoint 的普通方法不会自动展开。
-2. **Callstack Sample：**周期性采样运行中的调用栈，给出 CPU 时间分布。已确认时间主要花在 Running 且缺方法标记时，用它找高占比路径；它不记录线程睡眠期间的墙钟等待。
-3. **Record Java/Kotlin Methods：**ART 在方法进入和退出时插桩记录调用层级。调用顺序仍不清楚时再缩小场景录制；插桩会改变时序，官方建议控制在约 5 秒内，并用无插桩 trace 或基准测试复核绝对耗时。
+1. **System Trace**：记录带时间戳的系统事件、线程状态、调度、渲染与部分系统进程信息。Android 10 及以上采用 Perfetto 格式。先用它区分执行、等待、调度和渲染并圈定窗口；没有显式 tracepoint 的普通方法不会自动展开。
+2. **Callstack Sample**：周期性采样运行中的调用栈，给出 CPU 时间分布。已确认时间主要花在 Running 且缺方法标记时，用它找高占比路径；它不记录线程睡眠期间的墙钟等待。
+3. **Record Java/Kotlin Methods**：ART 在方法进入和退出时插桩记录调用层级。调用顺序仍不清楚时再缩小场景录制；插桩会改变时序，官方建议控制在约 5 秒内，并用无插桩 trace 或基准测试复核绝对耗时。
 
 Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 26）及以上忽略该上限。这不意味着可以无成本长时间录制。
 
@@ -22,9 +22,9 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 解释结果时分开三类限制：
 
-1. **采样缺失：**短于间隔的调用可能没有样本，同一方法的多次调用已被聚合。
-2. **墙钟等待：**主线程等待 Binder、锁或 I/O 时不在 CPU 上运行，样本很少也可能是关键路径。用 System Trace 的 Running、Runnable、Sleeping 等状态还原等待。
-3. **栈展示：**JNI、ART、`/apex/`、`/system/` 与内核帧可能出现在栈中；隐藏这些帧只改变展示，不改变原始样本。应用 native 采样可由 Simpleperf 后端支持。
+1. **采样缺失**：短于间隔的调用可能没有样本，同一方法的多次调用已被聚合。
+2. **墙钟等待**：主线程等待 Binder、锁或 I/O 时不在 CPU 上运行，样本很少也可能是关键路径。用 System Trace 的 Running、Runnable、Sleeping 等状态还原等待。
+3. **栈展示**：JNI、ART、`/apex/`、`/system/` 与内核帧可能出现在栈中；隐藏这些帧只改变展示，不改变原始样本。应用 native 采样可由 Simpleperf 后端支持。
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q4 -->
 
@@ -32,9 +32,9 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 优先用接近发布配置的 profileable 变体定位，再在确需 Java 堆细节时缩小问题并制作 debuggable 变体。两者开放的采集能力不同：
 
-1. **profileable：**Android 10（API 29）起，manifest 的 `<profileable>` 允许受控、相对低扰动的 System Trace、Callstack Sample 和 Native allocations。Studio 的低开销 Profile 入口走这一路径。
-2. **debuggable：**开放 Java/Kotlin allocations、heap dump 和 Interaction timeline 等完整数据。debug 构建会改变 Java、JNI 与编译优化行为，测到的绝对时间未必代表发布包。
-3. **量产现场：**Android 15（API 35）起 ProfilingManager 提供受系统限流和脱敏约束的生产采集入口，适用于开发机不在场的样本。
+1. **profileable**：Android 10（API 29）起，manifest 的 `<profileable>` 允许受控、相对低扰动的 System Trace、Callstack Sample 和 Native allocations。Studio 的低开销 Profile 入口走这一路径。
+2. **debuggable**：开放 Java/Kotlin allocations、heap dump 和 Interaction timeline 等完整数据。debug 构建会改变 Java、JNI 与编译优化行为，测到的绝对时间未必代表发布包。
+3. **量产现场**：Android 15（API 35）起 ProfilingManager 提供受系统限流和脱敏约束的生产采集入口，适用于开发机不在场的样本。
 
 材料口径的推荐环境为 API 29+、带 Google Play 的测试设备与 AGP 7.3+。采集能力仍须以目标 Studio、设备和构建版本验证。
 
@@ -60,13 +60,13 @@ Android 7.1 及以下的采集量受 File size limit 约束，Android 8.0（API 
 
 ## 第二章 Simpleperf 采样与微架构
 
-**Q6: [learning] simpleperf 的 stat、record、report 与 Overhead 分别表示什么？**
+**Q6: [learning] simpleperf 如何统计和定位热点？**
 
 simpleperf 的各阶段回答不同问题。Overhead 只是在选定事件上的权重占比，不能一律当墙钟时间：
 
-1. **stat：**汇总事件计数，回答目标累计消耗多少。
-2. **record：**按事件触发采样，把程序计数器、线程、映射与可选调用栈写入 `perf.data`，回答消耗发生在哪。
-3. **report：**读取 `perf.data`，默认按进程/线程、动态库与符号聚合样本，回答样本归属。
+1. **stat**：汇总事件计数，回答目标累计消耗多少。
+2. **record**：按事件触发采样，把程序计数器、线程、映射与可选调用栈写入 `perf.data`，回答消耗发生在哪。
+3. **report**：读取 `perf.data`，默认按进程/线程、动态库与符号聚合样本，回答样本归属。
 
 解释 Overhead 前先看采样事件：`task-clock` 表示线程在 CPU 上运行的时间，`cpu-cycles` 还受频率、微架构和迁核影响，`instructions` 是已退休指令数。离散样本占比相近也不证明调用次数接近。采样参数按需求选择：
 
@@ -76,13 +76,15 @@ simpleperf 的各阶段回答不同问题。Overhead 只是在选定事件上的
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q6 -->
 
+先用 stat 比较相同工作量的事件总数，再用 record 和 report 找样本集中位置。若采样总体减半，某函数占比上升也可能意味着绝对成本下降。
+
 **Q7: [learning] 非 root 设备如何判断 simpleperf 的采样权限？**
 
 先看目标进程是否可采样，再看所用二进制与平台版本。“设备支持事件”不能代替采样授权。常见路径：
 
-1. **profileable 应用：**manifest 声明 `<profileable android:shell="true">` 后，shell 可通过预装工具采样。它不等于 debuggable，也不授予任意进程内存读取权限。
-2. **debuggable 应用：**可走 run-as 流程，但构建行为可能偏离发布包。材料按 Android 17 核对的 `app_profiler.py` 默认拒绝此类构建，接受偏差时需显式传入 `--unrepresentative_profile_debug_app`。
-3. **root 或 userdebug/eng：**可分析普通发布应用、系统 native 进程或全系统目标。
+1. **profileable 应用**：manifest 声明 `<profileable android:shell="true">` 后，shell 可通过预装工具采样。它不等于 debuggable，也不授予任意进程内存读取权限。
+2. **debuggable 应用**：可走 run-as 流程，但构建行为可能偏离发布包。材料按 Android 17 核对的 `app_profiler.py` 默认拒绝此类构建，接受偏差时需显式传入 `--unrepresentative_profile_debug_app`。
+3. **root 或 userdebug/eng**：可分析普通发布应用、系统 native 进程或全系统目标。
 
 Android 16 起，材料所引 `environment.cpp` 注释说明侧载 simpleperf 不再拥有所需内核采样权限，优先经 `simpleperf_app_runner` 启动设备内置版本。Android 13 等更早版本优先走 run-as。simpleperf 源码不在本地 AAOS13 树，这条版本差异按材料转写。采集前用 `run_simpleperf_on_device.py list --show-features` 和 `list` 探测能力。`permission denied`、`not supported`、`event not found` 分别指向权限、支持情况和事件名称。
 
@@ -119,10 +121,10 @@ Android 16 起，材料所引 `environment.cpp` 注释说明侧载 simpleperf �
 
 Topdown（自顶向下微架构分析）把处理器的执行机会按 slot 分成四类，用于判断瓶颈方向：
 
-1. **Retiring：**公式认定已退休的 slot。
-2. **Bad Speculation：**错误推测与恢复开销。
-3. **Frontend Bound：**前端未及时供给后端的损失。
-4. **Backend Bound：**后端资源约束导致的损失。
+1. **Retiring**：公式认定已退休的 slot。
+2. **Bad Speculation**：错误推测与恢复开销。
+3. **Frontend Bound**：前端未及时供给后端的损失。
+4. **Backend Bound**：后端资源约束导致的损失。
 
 四类比例不是优化处方。函数热点、调用栈和数据地址仍需采样工具定位。
 

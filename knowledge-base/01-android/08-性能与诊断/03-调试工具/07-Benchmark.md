@@ -4,30 +4,30 @@
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q31 -->
 
-**Q1: [learning] Macrobenchmark 的 StartupMode 与 CompilationMode 控制什么？**
+**Q1: [learning] Macrobenchmark 如何控制启动和编译状态？**
 
 `StartupMode` 控制测量前的进程与 Activity 状态：
 
-1. **COLD：**测量前终止目标进程，但不清 app data 或业务缓存，也不模拟全新安装。
-2. **WARM：**保留进程，重建或启动 Activity。
-3. **HOT：**保留进程和 Activity，再恢复到前台。
+1. **COLD**：测量前终止目标进程，但不清 app data 或业务缓存，也不模拟全新安装。
+2. **WARM**：保留进程，重建或启动 Activity。
+3. **HOT**：保留进程和 Activity，再恢复到前台。
 
 `setupBlock` 在每轮测量前运行。COLD 会在 setup 与 measure 之间终止进程，不能把必须留在目标进程内存中的准备工作放在 setup 中。
 
 `CompilationMode`（AndroidX Benchmark 1.4.1 口径）控制测量前的 ART 编译状态：
 
-1. **DEFAULT：**API 24+ 等价于 `Partial(UseIfAvailable)`。Profile 或 ProfileInstaller 缺失时记录而不报错。API 23 使用 Full。
-2. **Partial(Require, 0)：**要求 APK 包含 Baseline Profile 与 ProfileInstaller，且由 AGP 7.0+ 正确打包 Profile。条件不满足时报错，适合 Profile 回归门禁。无参 `Partial()` 的默认参数是 Require 与 0。
-3. **Partial(Disable, N)：**先运行 N 次工作负载收集运行时 profile，再进行部分编译。N 必须大于 0。
-4. **None()：**清除 Profile 和预编译状态，测无预编译路径。不清应用数据。
-5. **Full()：**全量 AOT，代码体积变大时可能慢于 Partial，不代表性能上限。
-6. **Ignore()：**不重置或改变编译状态，只用于外部已精确控制 ART 状态的实验。
+1. **DEFAULT**：API 24+ 等价于 `Partial(UseIfAvailable)`。Profile 或 ProfileInstaller 缺失时记录而不报错。API 23 使用 Full。
+2. **Partial(Require, 0)**：要求 APK 包含 Baseline Profile 与 ProfileInstaller，且由 AGP 7.0+ 正确打包 Profile。条件不满足时报错，适合 Profile 回归门禁。无参 `Partial()` 的默认参数是 Require 与 0。
+3. **Partial(Disable, N)**：先运行 N 次工作负载收集运行时 profile，再进行部分编译。N 必须大于 0。
+4. **None()**：清除 Profile 和预编译状态，测无预编译路径。不清应用数据。
+5. **Full()**：全量 AOT，代码体积变大时可能慢于 Partial，不代表性能上限。
+6. **Ignore()**：不重置或改变编译状态，只用于外部已精确控制 ART 状态的实验。
 
 “预热”还对应三种不同操作：
 
-1. **Microbenchmark warmup：**让 JIT 与缓存达到稳定判定，不纳入正式统计。
-2. **Partial.warmupIterations：**运行工作负载收集 ART profile 后编译，会改变目标应用的测试条件。
-3. **持续负载预热：**让温度与频率进入稳态，数据应单独保存。
+1. **Microbenchmark warmup**：让 JIT 与缓存达到稳定判定，不纳入正式统计。
+2. **Partial.warmupIterations**：运行工作负载收集 ART profile 后编译，会改变目标应用的测试条件。
+3. **持续负载预热**：让温度与频率进入稳态，数据应单独保存。
 
 编译模式的默认值及失败条件按 AndroidX Benchmark 官方 `CompilationMode`、`CompilationMode.Partial`、`BaselineProfileMode` API 参考核对。固定库版本后再复现实验。
 
@@ -63,7 +63,7 @@ Macrobenchmark 由单独安装的 test APK 从外部进程驱动目标应用（U
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q26 -->
 
-**Q5: [learning] Macrobenchmark 中 UI Automator、Espresso 与 Monkey 各做什么？**
+**Q5: [learning] 性能测试如何选择界面驱动工具？**
 
 Macrobenchmark 的测试 APK 运行在目标应用进程之外，而 Espresso 是白盒工具——它面向目标应用的 instrumentation 环境，`onView()` 前会等待消息队列与 `IdlingResource` 空闲，把它的 matcher 和同步放进 `measureBlock` 会把框架同步、断言与测试代码的开销计入测量。完整性能场景的驱动是 UI Automator：它在测试进程中通过系统级 UiAutomation 连接读取 accessibility node、注入手势，不要求目标应用链接测试代码，因此能驱动保留 release 优化的 APK 并处理权限弹窗。
 
@@ -73,15 +73,17 @@ Android CLI（材料口径：2026 年 5 月发布 1.0）是运行在开发机/CI
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q27 -->
 
+同一启动场景若等待了不同的页面条件，测得时长就不可直接比较。固定起点、终点和数据准备方式，把随机稳定性压力与可重复基准分开。
+
 **Q6: [learning] 性能 CI 怎样固定环境、采集证据并判定回归？**
 
 性能 CI 按产物流向固定五个阶段：
 
-1. **构建：**生成接近 release 的 `benchmark` 变体，关闭 debuggable，保留 R8 和资源压缩，只更换 CI 签名。
-2. **设备准备：**固定型号、build fingerprint、电量、充电方式、亮度、刷新率与账号后台。
-3. **执行：**PR 冒烟以 `dryRunMode` 或少量场景验证脚本。夜间趋势在固定物理设备跑完整迭代，发布候选增加机型。
-4. **产物收集：**保存指标 JSON、每轮系统 trace，并在同一次记录中绑定 Git commit、APK 哈希和设备指纹。
-5. **回归判定：**只比较同名测试和指标、同一启动与编译模式、同类设备。阈值来自历史方差和业务预算。
+1. **构建**：生成接近 release 的 `benchmark` 变体，关闭 debuggable，保留 R8 和资源压缩，只更换 CI 签名。
+2. **设备准备**：固定型号、build fingerprint、电量、充电方式、亮度、刷新率与账号后台。
+3. **执行**：PR 冒烟以 `dryRunMode` 或少量场景验证脚本。夜间趋势在固定物理设备跑完整迭代，发布候选增加机型。
+4. **产物收集**：保存指标 JSON、每轮系统 trace，并在同一次记录中绑定 Git commit、APK 哈希和设备指纹。
+5. **回归判定**：只比较同名测试和指标、同一启动与编译模式、同类设备。阈值来自历史方差和业务预算。
 
 AndroidX Benchmark 会把模拟器判为配置错误。即使通过 `suppressErrors` 继续运行，结果也只能用于诊断，不能进入物理设备基线。同一 invocation 的迭代还共享温度、缓存和后台状态，并非独立样本。设备刷机、Benchmark 升级或 Baseline Profile 更新时应建立新基线。
 
@@ -100,13 +102,13 @@ Benchmark 的输出是连续数值，受设备、温度、编译状态与系统�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q39 -->
 
-**Q7: [learning] FrameTimingMetric 与 TraceSectionMetric 的结果怎样解读？**
+**Q7: [learning] 帧耗时和跟踪区间指标如何解读？**
 
 `FrameTimingMetric` 输出三类样本：
 
-1. **单帧 CPU 耗时：**`frameDurationCpuMs` 是 UI thread 与 RenderThread 产出一帧的 CPU duration（API 31 前无法计入 `Choreographer#doFrame` 开始前的时间）。
-2. **deadline 超期或余量：**`frameOverrunMs` 为 API 31+ 提供，AAOS13 的 `FrameMetrics.DEADLINE` 已支持。它表示相对帧 deadline 的超期或余量，正值超期、负值仍有余量。变刷新率设备上应优先用它判断 deadline 表现。
-3. **产出帧数：**`frameCount` 是测量窗口内产出的帧数，用来解释“删掉无效帧后分位数反而上升”这类样本变化。
+1. **单帧 CPU 耗时**：`frameDurationCpuMs` 是 UI thread 与 RenderThread 产出一帧的 CPU duration（API 31 前无法计入 `Choreographer#doFrame` 开始前的时间）。
+2. **deadline 超期或余量**：`frameOverrunMs` 为 API 31+ 提供，AAOS13 的 `FrameMetrics.DEADLINE` 已支持。它表示相对帧 deadline 的超期或余量，正值超期、负值仍有余量。变刷新率设备上应优先用它判断 deadline 表现。
+3. **产出帧数**：`frameCount` 是测量窗口内产出的帧数，用来解释“删掉无效帧后分位数反而上升”这类样本变化。
 
 它仍要与 FrameTimeline、主线程、RenderThread 与 GPU 轨道联读，不能凭一个分位数定位根因。
 
@@ -158,13 +160,13 @@ TTID（`timeToInitialDisplayMs`）衡量启动请求到目标 Activity 首帧显
 
 发版门禁至少覆盖以下域：
 
-1. **启动：**按启动类型、入口与设备群比较 TTID。仅对正确调用 `reportFullyDrawn()` 的场景使用 TTFD。
-2. **渲染：**按刷新率与页面分组检查 FrameTiming 分布、生产慢帧与冻帧。
-3. **内存：**检查 Java / 原生堆、PSS / RSS、OOM 与低内存退出。
-4. **稳定性：**检查崩溃、ANR、原生崩溃与 `ApplicationExitInfo` 原因，分别呈现受影响用户数与事件数。
-5. **功耗：**检查固定场景能耗与异常唤醒。
-6. **数据健康度：**检查实验分组、采样配置、上报与查询延迟。
-7. **包体与配置：**检查 AAB / 动态特性大小、资源与远程参数快照。
+1. **启动**：按启动类型、入口与设备群比较 TTID。仅对正确调用 `reportFullyDrawn()` 的场景使用 TTFD。
+2. **渲染**：按刷新率与页面分组检查 FrameTiming 分布、生产慢帧与冻帧。
+3. **内存**：检查 Java / 原生堆、PSS / RSS、OOM 与低内存退出。
+4. **稳定性**：检查崩溃、ANR、原生崩溃与 `ApplicationExitInfo` 原因，分别呈现受影响用户数与事件数。
+5. **功耗**：检查固定场景能耗与异常唤醒。
+6. **数据健康度**：检查实验分组、采样配置、上报与查询延迟。
+7. **包体与配置**：检查 AAB / 动态特性大小、资源与远程参数快照。
 
 任一域失败都执行预设动作并记录审批人。
 
@@ -186,9 +188,9 @@ A/B 指只改变待验证因素（系统版本）的对照实验。先固定其�
 
 排除规则须在运行前写入协议，至少覆盖：
 
-1. **环境失效：**热状态门控失败、设备更新或重启、已知设备池故障。
-2. **场景失效：**目标页面断言失败、脚本未完成目标动作。
-3. **证据失效：**预先要求的 trace 缺失或损坏。
+1. **环境失效**：热状态门控失败、设备更新或重启、已知设备池故障。
+2. **场景失效**：目标页面断言失败、脚本未完成目标动作。
+3. **证据失效**：预先要求的 trace 缺失或损坏。
 
 看到慢值后不能以“可能遇到 GC”为由事后剔除有效样本。应保留它并用 trace 判断是否属于用户路径。每次排除都保存原因、原始记录和排除前后样本量。
 

@@ -426,3 +426,33 @@ API 清单记录平台承诺的签名。应用还需要对应 SDK 中的可见�
 本地接口可以直接使用进程内部类型，远程接口必须明确哪些数据允许跨进程、谁有权调用以及在哪个线程处理。两者可以共用内部实现。
 
 例如同进程调度器可以接收内部状态对象，对外只返回经过筛选的快照。将权限检查放在外部入口，并明确内部方法接收的是调用者身份还是系统自身身份。
+
+**Q45: [learning] servicemanager 如何链接 libbinder？**
+
+通过 `Android.bp` 声明 `shared_libs` 依赖 `libbinder`、`main.cpp` 包含其导出头文件，并在 `main()` 调用 `ProcessState::initWithDriver()` 接入驱动。
+
+```bp
+// frameworks/native/cmds/servicemanager/Android.bp（摘录）
+cc_defaults {
+    name: "servicemanager_defaults",
+    shared_libs: [
+        "libbinder",
+        // ...
+    ],
+}
+
+cc_binary {
+    name: "servicemanager",
+    defaults: ["servicemanager_defaults"],
+    init_rc: ["servicemanager.rc"],
+    srcs: ["main.cpp"],
+}
+```
+
+1. **构建声明依赖**：`servicemanager_defaults` 在 `shared_libs` 中声明 `"libbinder"`，`cc_binary` 复用该配置产出 `/system/bin/servicemanager`，并以 `init_rc` 关联 `servicemanager.rc` 由 `init` 启动。
+2. **源码引入声明**：借助 `libbinder` 导出的头文件目录，`main.cpp` 直接写 `#include <binder/ProcessState.h>`，并通过 `using ::android::ProcessState` 省略 `android::` 前缀。
+3. **运行触发建连**：`main()` 解析设备节点（默认 `"/dev/binder"`）后调用 `ProcessState::initWithDriver(driver)`，经 `std::call_once` 构造单例并执行 `open_driver()` 与 `mmap`，随后调用 `setThreadPoolMaxThreadCount(0)` 切为单线程模式。
+
+查看 Android 13 的 `frameworks/native/cmds/servicemanager/Android.bp`，再核对目标二进制的动态依赖。能包含 ProcessState.h 只证明声明可见。
+
+依据：Android 13 `frameworks/native/cmds/servicemanager/Android.bp`、`main.cpp`、`servicemanager.rc`，`frameworks/native/libs/binder/ProcessState.cpp`。

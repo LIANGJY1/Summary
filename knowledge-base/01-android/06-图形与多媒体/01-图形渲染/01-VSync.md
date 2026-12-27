@@ -53,7 +53,7 @@ SurfaceView 则拥有独立 Surface 与独立 Layer，内容完全不经宿主 S
 
 结果与做法：全屏视频用 SurfaceView 最省电省合成。需要与 UI 同步做变换动效（位移、圆角遮罩）用 TextureView。普通列表走默认宿主 Surface 即可，不要为局部内容滥用 TextureView。
 
-**Q4: [learning] 说「VSync」时指哪个：VBlank、TE、HWC 回调，还是 App 收到的 VSync？**
+**Q4: [learning] VBlank、TE 和应用 VSync 有何区别？**
 
 这是四个不同层的概念：VBlank 是扫描消隐期的物理时窗，TE 是面板向 SoC 发出的 tearing effect 信号，HWC VSync 是 HAL 层向 SF 上报的回调事件，App/SF 的 VSync 是 EventThread 基于预测模型派发的软件唤醒时刻。
 
@@ -61,35 +61,37 @@ SurfaceView 则拥有独立 Surface 与独立 Layer，内容完全不经宿主 S
 
 App 在 frameTimeNanos 里拿到的是预测值而非硬件中断时间。边界：混用这四个词会让延迟分析差出半个周期甚至整周期。判断对齐关系时「硬件回调是真值、App 时间戳是预测值」。做法：分析抖动先把 HWC VSync 回调时间线作为基准，再看 App 帧时间戳相对它的偏差，而不是直接拿 frameTimeNanos 自比。
 
-**Q5: [learning] 一帧没有显示出来，如何用证据链区分是 App 没画、SurfaceFlinger 没合成，还是显示没翻转？**
+**Q5: [learning] 如何定位一帧在哪个阶段丢失？**
 
 渲染责任分三个调度域：App 域（Choreographer 唤醒到 RenderThread 出 buffer）、SF 域（收 Transaction、latch、合成、提交 HWC）、显示域（DRM 翻转与扫描输出），每个域有各自的可观测证据，卡在哪一段就看哪一段的证据缺失或超时。机制上，App 域的证据是 Choreographer#doFrame 与 RenderThread 的 DrawFrame 任务，结束标志是 BLAST 提交 Transaction，SF 侧 trace 中的 `BufferTX - <layer>` 表示 SF 已收到 pending buffer transaction。SF 域的证据是 onMessageInvalidate/onMessageRefresh 对应的 flushTransactionQueues、latchBuffers 与合成提交。显示域的证据是 HWC present 与 DRM atomic commit。三段之间由 fence 传递：acquire fence 证明 App 是否写完 buffer，release fence 证明 SF/HWC 是否已用完 buffer，present fence 证明显示是否采纳了这一帧。做法：把「谁在等谁的 fence」对上号，App 域看 FrameTimeline 的 jank 分类与 FrameInfo 五阶段，SF 域看 SurfaceFlinger 轨道与 BufferTX 时序，显示域看 present fence 信号时间，即可把掉帧归因到具体域，而不是笼统结论「卡了」。
+
+固定一次操作，以同一显示的帧时间线关联应用提交、合成端取帧和显示反馈。若应用已提交但本轮未被选中，继续查缓冲就绪时刻和合成截止点。
 
 **Q6: [learning] Android 图形渲染模型在哪些版本节点发生变化？**
 
 最关键的变化是硬件加速绘制、帧调度与渲染线程分离、buffer/事务提交以及可变刷新率。版本先后如下：
 
-1. **Android 3.0（API 11）：**引入 View 硬件加速和绘制指令记录；这不是默认开启的版本节点。
-2. **Android 4.0（API 14）：**对 target API 14 及以上的应用默认启用硬件加速。
-3. **Android 4.1（API 16）：**Project Butter 将 Choreographer 与 VSync 帧调度带入应用绘制主链。
-4. **Android 5.0（API 21）：**加入 RenderThread，使硬件绘制的同步与提交可与 UI 线程分开。
-5. **Android 7.0（API 24）：**公开 FrameMetrics，并提供 Vulkan NDK。
-6. **Android 11（API 30）：**提供 BLAST 窗口 buffer 提交路径与 Surface.setFrameRate API；具体设备和窗口路径仍应按构建核实。
-7. **Android 12（API 31）：**系统提供 FrameTimeline 帧时序观测。
-8. **Android 13（API 33）：**公开 Choreographer 帧时间线回调与 AGSL RuntimeShader。
-9. **Android 15 及后续版本：**逐步加入 ARR 与 View/Display 帧率偏好能力；API 36–37 的能力查询和速度映射不能回推到 Android 13。
+1. **Android 3.0（API 11）**：引入 View 硬件加速和绘制指令记录；这不是默认开启的版本节点。
+2. **Android 4.0（API 14）**：对 target API 14 及以上的应用默认启用硬件加速。
+3. **Android 4.1（API 16）**：Project Butter 将 Choreographer 与 VSync 帧调度带入应用绘制主链。
+4. **Android 5.0（API 21）**：加入 RenderThread，使硬件绘制的同步与提交可与 UI 线程分开。
+5. **Android 7.0（API 24）**：公开 FrameMetrics，并提供 Vulkan NDK。
+6. **Android 11（API 30）**：提供 BLAST 窗口 buffer 提交路径与 Surface.setFrameRate API；具体设备和窗口路径仍应按构建核实。
+7. **Android 12（API 31）**：系统提供 FrameTimeline 帧时序观测。
+8. **Android 13（API 33）**：公开 Choreographer 帧时间线回调与 AGSL RuntimeShader。
+9. **Android 15 及后续版本**：逐步加入 ARR 与 View/Display 帧率偏好能力；API 36–37 的能力查询和速度映射不能回推到 Android 13。
 
 版本节点的 API 可用性不等于每台设备都实现相同能力：刷新率与 ARR 还取决于 Composer、显示硬件和厂商配置。依据：Android Developers《Hardware acceleration (Views)》、相关 API reference 与各版本 AOSP 图形实现。Skia 后端默认值、ANGLE 可选机制及 BLAST 覆盖范围应按目标版本和设备单独核验，不用单一大版本作推断。
 
-**Q7: [learning] 同一台设备上 HWUI 何时走 SkiaGL、何时走 SkiaVulkan，由什么决定，怎么复现对比？**
+**Q7: [learning] 如何确认 HWUI 实际使用的渲染后端？**
 
 由 HWUI 启动时的 `Properties::peekRenderPipelineType()` 决定：默认 SkiaGL，`debug.hwui.renderer` 设为 skiavulkan（或设备预配置/ANGLE 偏好介入）时走 SkiaVulkan。前提是两条管线共享同一 RenderNode/DisplayList 前端，差异只在后端提交与 fence 处理。机制上，HWUI 读取系统属性与开发者选项选择管线，实例化 SkiaOpenGLPipeline 或 SkiaVulkanPipeline。Android 9 起 skiagl 是默认值，Vulkan 后端长期受驱动兼容性限制未全面默认，Android 15 引入的 ANGLE 是 OpenGL 之上的可选翻译层（prefer_angle 控制），Android 17 语境仍非强制。边界：切换后端不改变上层 Canvas 语义，但会改变 shader 编译时机与 fence 行为，部分 GPU 专属问题只在一个后端出现。做法：复现渲染疑难时可用 `setprop debug.hwui.renderer skiavulkan`（进程重启生效）做两个后端的 A/B 对比，把「框架逻辑问题」与「驱动/后端问题」分开。
 
-**Q8: [learning] 引入 BLAST 之后，BufferQueue 及其 slot 状态机还存在吗，三缓冲是固定的吗？**
+**Q8: [learning] BLAST 还使用 BufferQueue 吗？**
 
 存在。BLAST 改变的只是「谁替 App 把 buffer 交给 SF」：App 侧的 BLAST 消费者把渲染完成的 GraphicBuffer 包进 SurfaceControl.Transaction 调 setBuffer() 提交，底层 BufferQueue 的 FREE/DEQUEUED/QUEUED/ACQUIRED 状态机与动态深度管理照旧工作。机制上，传统路径 queueBuffer 会直接触发 SF 侧取用，buffer 与窗口几何属性的提交时序可能错开导致不同步。BLAST 路径把两者合并为原子 Transaction，SF 在 `BufferTX - <layer>` 记录 pending buffer transaction，等下一个合成周期统一 latch。结果是把问题域从「buffer 与属性不同步」转为「Transaction 提交时序与合并策略」。边界：buffer 数量不是固定 3 个，由 `min_undequeued_buffers + 2` 计算得出（典型为 3，随生产者约束可变）。slot 状态迁移仍是分析 buffer 阻塞的基本模型。
 
-**Q9: [learning] FPS 达到 60 就等于流畅吗，FPS、刷新率、present 间隔、输入延迟各度量什么？**
+**Q9: [learning] 为什么 60 FPS 仍可能不流畅？**
 
 不等于。FPS 是吞吐量（单位时间提交的帧数），显示刷新率是面板物理扫描频率，present-to-present 间隔是相邻两帧实际上屏的时间差（度量平滑度），input-to-present 是输入事件到其生效帧上屏的延迟（度量跟手度），四者不一致时高 FPS 依然会卡。
 
@@ -109,13 +111,13 @@ LTPO 是面板硬件技术，是前两者能低功耗运行长刷新的物理基
 
 播放开始或内容切换时，可在承载视频的 Surface 上声明源帧率，让系统把内容节奏纳入显示模式选择。Surface.setFrameRate 是偏好声明，不会限制应用提交帧率，也不保证面板切到请求值。
 
-1. **兼容性参数：**固定帧率视频可用 `FIXED_SOURCE`；一般 UI 用 `DEFAULT`。系统可选择匹配模式，也可按内容与设备能力采用倍频显示。
-2. **切换策略：**`CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS` 只接受无缝切换；`CHANGE_FRAME_RATE_ALWAYS` 允许可能可见的切换，适合持续播放且匹配收益明确的内容。
-3. **清理声明：**内容停止或 Surface 不再承载该内容时，用 0 清除偏好；不要让失效的 vote 继续影响模式选择。
+1. **兼容性参数**：固定帧率视频可用 `FIXED_SOURCE`；一般 UI 用 `DEFAULT`。系统可选择匹配模式，也可按内容与设备能力采用倍频显示。
+2. **切换策略**：`CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS` 只接受无缝切换；`CHANGE_FRAME_RATE_ALWAYS` 允许可能可见的切换，适合持续播放且匹配收益明确的内容。
+3. **清理声明**：内容停止或 Surface 不再承载该内容时，用 0 清除偏好；不要让失效的 vote 继续影响模式选择。
 
 API 从 Android 11（API 30）提供，调用成功仅表示请求被接受。最终模式仍由系统策略、其他 layer 的 vote、硬件能力和用户设置共同决定。视频源帧率应按真实值传入，例如 23.976，而不是粗略取整。应用生产帧率、Choreographer 节奏、SurfaceFlinger 合成节奏和面板刷新率是不同量；应分别记录请求值、VSync 间隔与实际显示模式。依据：Android `Surface.setFrameRate` API 文档；非无缝切换策略以目标系统版本 API 定义为准。
 
-**Q12: [learning] UI 内容的运动速度如何影响刷新率，Android 15 到 17 加了哪些速度类 API？**
+**Q12: [learning] Android 15 至 17 如何按运动速度调帧？**
 
 系统对刷新率的投票分显式与启发式两类：显式来自 setFrameRate/setRequestedFrameRate 类 API，启发式来自 SurfaceFlinger 的 LayerHistory 对每层内容更新频率的采样。Android 15 起新增按「内容速度」投票的 API，让快速滚动拉高刷新率、静止降回低刷新率由框架自动完成。
 
@@ -133,7 +135,7 @@ setProducerThrottlingEnabled（API 37）可约束生产者提交节奏。边界�
 
 做法：调试时在 SF trace 中看 RefreshRateSelection 过程与各层 vote 值，先确认投票分布再查约束。
 
-**Q14: [learning] 刷新率从 desired 到 active 要经过哪些状态，上线后用什么计数器验证切换生效？**
+**Q14: [learning] 如何确认目标刷新率已经生效？**
 
 状态机是 desired mode（DisplayModeDirector 依据投票与约束选出）→ pending mode（SF 确认可切换并排程）→ active mode（Composer/HWC 完成实际切换）。验证用 HasDesiredMode、PendingModeFps、ActiveModeFps、RenderRateFps 四个 trace 计数器。机制上，生效路径有两条：走 `setActiveModeWithConstraints()` 时返回 VsyncPeriodChangeTimeline，按时间线异步生效。Composer3 的 DisplayCommand setDisplayMode 则随提交立即 finalize。切换请求被 EX_SEAMLESS_NOT_ALLOWED 或 EX_NOT_POSSIBLE 拒绝时会停在 desired 不前进。结果判读：HasDesiredMode 长期为 1 说明卡在约束或拒绝。ActiveModeFps 已变但 RenderRateFps 没跟上，说明刷新率切了而 App 提交节拍没跟上。PendingModeFps 有值说明切换在排程中。做法：用 Perfetto 观察四个计数器随时间的变化，与投票 API 调用时刻对齐，区分「没投票」「投了没生效」「生效了没用上」三类问题。
 
@@ -155,7 +157,7 @@ App 侧经 EventThread 注册回调，SF 侧走 MessageQueue 的 "sf" 连接。�
 
 两端预算不同，唤醒点自然错开，这正是流水线并行的来源。边界：计数器上 VSync-app/VSync-sf 的出现频率不等于 doFrame 执行次数，EventThread 回调可能丢失或合并，两者解耦。相位偏移属于版本敏感实现细节。做法：把 app/sf 两条轨道的 wakeup 与各自工作段长对齐观察，判断是哪一端的预算溢出导致掉帧。
 
-**Q17: [learning] Choreographer 一帧内按什么顺序执行回调，多次 post 为什么只请求一次 VSync？**
+**Q17: [learning] Choreographer 如何安排一帧内的回调？**
 
 五类回调按固定顺序执行：INPUT → ANIMATION → INSETS_ANIMATION → TRAVERSAL → COMMIT。同一帧内多次 postCallback 会合并进各类型队列，mFrameScheduled 标志保证只请求一次 VSync，回调执行后才清标志。
 
@@ -177,7 +179,7 @@ frameTimeNanos 是本帧的预测 VSync 时间（同时是动画时间基准）�
 
 边界：frameTimeNanos 晚于真实唤醒即为 jitter。动画以它为时间基准意味着丢帧时动画会跳值而不是整体变慢。FrameMetrics 是聚合视图，单帧归因要用 FrameTimeline 按 vsyncId 对齐。做法：线上用 FrameMetrics 监控总时长与分量占比，线下用 Perfetto FrameTimeline 把单帧各分量与 vsyncId 串联定位异常帧。
 
-**Q20: [learning] UI 线程与 RenderThread 如何分工，什么情况下 UI 线程会被「晚解锁」拖住？**
+**Q20: [learning] UI 线程与 RenderThread 如何分工，何时 UI 线程会被「晚解锁」拖住？**
 
 UI 线程构建并更新 RenderNode 树（updateDisplayListIfDirty），RenderThread 执行 syncFrameState 与 CanvasContext::draw 完成 GPU 绘制和 buffer 提交，两者经 DrawFrameTask::postAndWait 用条件变量握手。
 
@@ -187,7 +189,7 @@ UI 线程构建并更新 RenderNode 树（updateDisplayListIfDirty），RenderTh
 
 做法：trace 中 UI 线程在 syncAndDrawFrame 内长时间等待时，先查纹理上传与缓存状态，而不是优化绘制指令本身。
 
-**Q21: [learning] RenderThread 的 waitOnFences 在等什么，一帧缓冲池有几个 buffer？**
+**Q21: [learning] RenderThread 的 waitOnFences 在等什么？**
 
 waitOnFences 等待的是先前已排队帧的 present/release fence 信号，实现上通过 CommonPool 的 std::future 异步轮询 fence 状态，并不是在 RenderThread 上直接阻塞等单个 sync_file。
 
@@ -217,7 +219,7 @@ RenderNode 属性类动画（RenderNodeAnimator，如 RenderNode 上的 translat
 
 硬件层受 maxTextureSize 限制，超出则建层失败退回直绘。做法：只有当子树「内容少变、变换频繁」时才值得建层，否则两次渲染的成本反而更高。
 
-**Q24: [learning] 没有设置 LAYER_TYPE_HARDWARE 的 View 什么情况下会被自动晋升成硬件层？**
+**Q24: [learning] View 何时会自动提升为硬件层？**
 
 当节点满足 promotedToLayer() 条件时 HWUI 会自动建临时层：包含 GL functors、应用了 ImageFilter、应用了 StretchEffect，或 alpha 处于 0 与 1 之间且存在重叠渲染。同时必须通过 fitsOnLayer() 的 maxTextureSize 检查，超限则晋升失败。
 
@@ -251,7 +253,7 @@ BoringLayout 是快路径：文本单行且 isBoring 校验通过（不含换行
 
 边界：同一段文本在可选与不可选状态下布局实现不同，性能基线不可跨状态比较。把可选属性误留在只读列表项上会白白付出 DynamicLayout 成本。做法：长列表项关闭 selectable、避免复杂 spannable。固定文案优先静态化，让快路径生效。
 
-**Q30: [learning] 一次 TextView 绘制背后文本引擎做了什么，LayoutCache 为什么有时不命中？**
+**Q30: [learning] TextView 排版缓存为何未命中？**
 
 Minikin 先 itemize（按字体与脚本切分 run），逐 run 调 HarfBuzz（Wiki 基线 11.4.1）的 hb_shape 完成字形整形，再经 LineBreaker 断行、Layout 生成字形位置，结果进入 LayoutCache（5000 条 LRU，文本长度 ≥128 个 UTF-16 单元时旁路缓存）。
 
@@ -259,7 +261,7 @@ Minikin 先 itemize（按字体与脚本切分 run），逐 run 调 HarfBuzz（W
 
 边界：连字（hyphenation）自 Android 10 起默认 NONE，开启后断行计算成本上升且对宽度更敏感。超长文本被排除在缓存外是刻意的内存保护。做法：宽度会变化的场景不要依赖缓存命中，用 PrecomputedText 锁定排版参数复用。
 
-**Q31: [learning] PrecomputedText 预计算了什么、没预计算什么，setTextFuture 有什么坑？**
+**Q31: [learning] PrecomputedText 能提前计算什么？**
 
 PrecomputedText（API 28）在后台线程完成文本测量与断行所需的大部分工作（成形、逐 run 度量），但不包含最终换行结果——因为其 Params 不含宽度，宽度仍是主线程构建 Layout 时的参数。AppCompatTextView.setTextFuture 把 Layout 构建挪到后台线程，但 setText 时会等待 future 完成，若后台计算尚未结束，主线程仍会阻塞在等待上。
 
@@ -269,7 +271,7 @@ PrecomputedText（API 28）在后台线程完成文本测量与断行所需的�
 
 宽度未定（如 waterfall 布局）前不要做 PrecomputedText。setTextFuture 场景先确保 future 已完成或接受首帧等待。
 
-**Q32: [learning] 不同类型的 Span 对 TextView 性能影响差别在哪，emoji 处理走哪条路径？**
+**Q32: [learning] Span 和表情符号如何影响排版性能？**
 
 影响结构重建的 span 最贵：改变度量与行结构的 span（如字号、样式类）会让 BoringLayout 快路径失效并触发 StaticLayout 重排，而纯外观绘制类 span（前景色、背景色）只影响 draw 阶段，成本差一个量级。
 
@@ -292,7 +294,7 @@ emoji 处理经 EmojiCompat/emoji2：初始化（App 内置字体或可下载字
 
 主体内容形成 child layer。引擎、解码器或硬件模块维护独立输出节奏。机制上「标准」只描述路径、不评价负载——常规列表页、详情页即使包含复杂布局、大量重组或高耗时 shader 仍是标准页面。页面嵌入视频、地图、相机预览或大型 WebView 后，要按实际占主体的 Producer 重新分类。做法：先分类再选方法，普通 UI 问题走标准 View 管线，独立内容走 Surface 与引擎专项。
 
-**Q34: [learning] 「软件渲染」和「离屏渲染」是同一维度的两种选择吗，常见路径如何按「生产方式 × 结果去向」分类？**
+**Q34: [learning] 软件渲染和离屏渲染有什么区别？**
 
 不是同一维度：软件渲染回答「谁生成像素」（CPU 还是 GPU），离屏渲染回答「像素先写到哪里」（可见 Surface 还是中间 buffer），两个维度正交、可以独立组合。常见路径分四组：CPU 直写当前窗口或独立 Surface buffer，入口是 drawSoftware 与 lockCanvas。
 
@@ -302,7 +304,7 @@ App GPU 写 HardwareBuffer 后经 Transaction 的 setBuffer 提交到独立 laye
 
 前两组是 CPU 软件栅格化，后两组是 GPU 离屏渲染，「软件绘制不等于没有 BufferQueue」——CPU 直写窗口仍走 dequeue/queue 与 fence。边界：中间结果若只交给编码器、算法或缓存，不会自然产生 SF latch、HWC present 与 display present fence。做法：诊断时按 Producer、输出位置、Consumer、最终可见 layer 的顺序确认，再决定沿显示链还是消费链分析。
 
-**Q35: [learning] 关闭硬件加速后普通 View 树的一次绘制走什么链路，它与标准 HWUI 路径的本质差异是什么？**
+**Q35: [learning] 关闭硬件加速后 View 如何绘制？**
 
 整窗口软件绘制由 ViewRootImpl 的 drawSoftware 完成：锁住窗口 Surface 取得 software Canvas，调用 mView.draw(canvas) 由 CPU 栅格化，再 unlockCanvasAndPost 提交，随后仍经 BufferQueue、BLAST、SF 与 HWC 显示（AAOS13 的 `frameworks/base/core/java/android/view/ViewRootImpl.java` 可核对）。本质差异在像素生产者：没有 RenderNode 录制与 RenderThread/GPU 异步渲染，draw 在当前线程同步完成，UI 线程绘制慢时掉帧更直接。
 

@@ -45,7 +45,7 @@ SELinux 根据源上下文、目标上下文、对象类和请求的权限查询
 
 用 `adb shell getenforce` 查询设备全局模式。Disabled 表示 SELinux 未启用，无法据此验证策略。发布验证应在强制模式且目标域未放宽的条件下进行。
 
-**Q6: [learning] neverallow 与运行时拒绝有什么关系？**
+**Q6: [learning] neverallow 与运行时拒绝有何关系？**
 
 neverallow 是构建期断言。若授权与断言冲突，策略构建失败。运行时按已加载的策略判定访问，日志中的 denied 不能证明存在对应的 neverallow。
 
@@ -184,13 +184,15 @@ EACCES 只能说明访问被拒。先核对进程实际凭据和文件权限，�
 
 查询服务检查的是服务类型上的 find 权限。拿到句柄再发起 Binder 调用时，内核还会检查调用方与实际服务端进程之间的通信权限。
 
-**Q22: [learning] servicemanager 在哪一步检查 audio 的 find 权限？**
+**Q22: [learning] servicemanager 何时检查 audio 的 find 权限？**
 
 Android 13 的查询到达 servicemanager 后，tryGetService 先查注册表，再调用 canFind 检查调用者对服务名的查找权限。找到 Binder 也可能因检查失败而返回空值。
 
 1. 已注册服务若禁止隔离进程访问，隔离调用者可能在 canFind 之前就被拒绝。
 2. 即使未找到服务，也要通过 canFind 才可能进入按需启动分支。因此 find 拒绝不能证明服务已注册。
 3. 客户端直接复用已缓存的句柄时，不会为这次复用再次发起服务查询。
+
+对照先查服务再调用与直接收到已有句柄两条路径。后者可能没有本次名称查找，仍需检查 Binder 调用和服务方法内鉴权。
 
 **Q23: [learning] Android 13 普通应用为什么能查找 audio 服务？**
 

@@ -27,9 +27,9 @@ bus 是软件可见的输出端点。要确认实际扬声器，还要查车型�
 
 按音区 → 音量组 → 输出设备 → 音频用途读取 car_audio_configuration.xml。先确定在哪个音区播放，再查哪组音量控制目标设备。
 
-1. **音区**。isPrimary 标记主音区，版本 2 可用 audioZoneId 和 occupantZoneId 建立音区与乘员区的对应关系。
-2. **音量组**。每组包含一台或多台设备。用户调节组音量时，组内设备共同接收增益调整。
-3. **设备**。address 对应音频策略中声明的 bus，设备下的 context 决定它承载的声音用途。
+1. **音区**：isPrimary 标记主音区，版本 2 可用 audioZoneId 和 occupantZoneId 建立音区与乘员区的对应关系。
+2. **音量组**：每组包含一台或多台设备。用户调节组音量时，组内设备共同接收增益调整。
+3. **设备**：address 对应音频策略中声明的 bus，设备下的 context 决定它承载的声音用途。
 
 例如导航和媒体可以分组独立调节，也可以共享一组。组数由车型决定。AAOS 13 的 CarAudioZonesHelper 支持配置版本 1 和 2，不能直接加载版本 3。
 
@@ -86,8 +86,8 @@ CarAudioZonesValidator 先检查音区与组内用途，再检查跨区设备地
 
 不会。AAOS 13 的 CarZonesAudioFocus 按音区独立裁决，播放器的实际输出由音频策略及用户或 UID 的路由归属决定。
 
-1. **焦点**。请求可通过 AUDIOFOCUS_EXTRA_REQUEST_ZONE_ID 选择目标音区的焦点管理器。不同区的请求通常不相互争抢。
-2. **播放**。CarAudioService 可以通过乘员区映射或 UID 绑定影响播放归属。焦点请求中的音区参数不会改写这些绑定。
+1. **焦点**：请求可通过 AUDIOFOCUS_EXTRA_REQUEST_ZONE_ID 选择目标音区的焦点管理器。不同区的请求通常不相互争抢。
+2. **播放**：CarAudioService 可以通过乘员区映射或 UID 绑定影响播放归属。焦点请求中的音区参数不会改写这些绑定。
 
 例如副驾视频可以在副驾区获焦，但若播放 UID 仍关联主区，声音仍可能从主区输出。同一应用跨区播放时要分别处理焦点和路由。
 
@@ -129,9 +129,9 @@ AOSP 参考实现的 CarAudioPolicyVolumeCallback 处理主音区的调节请求
 
 三者分别改变组静音状态、组增益索引和全局静音状态。判断恢复时能否回到原响度，先看改变的是哪一项。
 
-1. **音量组静音**。保留原索引，通过 AudioControl HAL 的 onDevicesToMuteChange 通知对应设备。解除静音后可以恢复原增益。
-2. **调到最低**。把组索引改为 0，对应设备配置的最小增益。恢复原音量需要重新调节索引。
-3. **全局静音**。master mute 不按音区分组，排查整车无声时要单独检查。
+1. **音量组静音**：保留原索引，通过 AudioControl HAL 的 onDevicesToMuteChange 通知对应设备。解除静音后可以恢复原增益。
+2. **调到最低**：把组索引改为 0，对应设备配置的最小增益。恢复原音量需要重新调节索引。
+3. **全局静音**：master mute 不按音区分组，排查整车无声时要单独检查。
 
 AAOS 13 默认关闭 audioUseCarVolumeGroupMuting，使用全局静音。启用组静音需支持设备静音通知的 AIDL HAL，且 audioVolumeAdjustmentContextsVersion 必须为 2。AOSP 默认值为 2，若改为 1 并开启组静音，CarAudioService 会拒绝该配置。
 
@@ -184,8 +184,8 @@ AAOS 13 的 CarDucking 在焦点变化后按音区计算需要临时衰减和恢
 
 关键是两路信号在施加衰减时能否分开控制。即使最终使用同一只扬声器，在混合前保留独立增益也可以只压低音乐。
 
-1. **共用混合输出**。AudioFlinger 已把两路信号混成一路 PCM 时，降低整条 bus 会同时影响导航。此时应在混合之前调节媒体增益。
-2. **独立 bus**。让媒体与导航先分别到达 HAL 或 DSP，单独降低媒体增益后再混合。需要确认设备地址确实对应可独立控制的通道。
+1. **共用混合输出**：AudioFlinger 已把两路信号混成一路 PCM 时，降低整条 bus 会同时影响导航。此时应在混合之前调节媒体增益。
+2. **独立 bus**：让媒体与导航先分别到达 HAL 或 DSP，单独降低媒体增益后再混合。需要确认设备地址确实对应可独立控制的通道。
 
 验收时同时播放稳定的媒体与导航提示，分别测量两者的电平变化。仅确认焦点授予或设备地址不同，无法证明衰减效果。
 
@@ -231,15 +231,15 @@ AAOS 13 的 AudioManager.playSoundEffect() 经 AudioService 交给 SoundEffectsH
 
 定位时沿信号链逐层取证：
 
-1. **焦点状态：**记录请求结果、当前持焦者和失焦回调，确认应用是否遵守裁决。
-2. **播放器状态：**确认音源已加载、播放器处于播放态，并实际提交了 PCM 或外部音频数据。
-3. **路由状态：**确认策略把流送到预期音区、bus 和输出设备。
-4. **设备增益：**核对音量组、静音状态、ducking 增益和 HAL/DSP 控制结果。
-5. **声学结果：**在最终扬声器侧测量输出，确认故障是否发生在软件路径之后。
+1. **焦点状态**：记录请求结果、当前持焦者和失焦回调，确认应用是否遵守裁决。
+2. **播放器状态**：确认音源已加载、播放器处于播放态，并实际提交了 PCM 或外部音频数据。
+3. **路由状态**：确认策略把流送到预期音区、bus 和输出设备。
+4. **设备增益**：核对音量组、静音状态、ducking 增益和 HAL/DSP 控制结果。
+5. **声学结果**：在最终扬声器侧测量输出，确认故障是否发生在软件路径之后。
 
 来源：[AAOS 音频焦点文档的非强制边界](https://source.android.com/docs/automotive/audio/audio-focus)、[AAOS 音频概览](https://source.android.com/docs/automotive/audio)。
 
-**Q22: [learning] 车机界面里的“当前音源”与 AudioFocusInfo 的“当前持焦者”为什么不一定相同？**
+**Q22: [learning] 当前音源为何不等于焦点持有者？**
 
 界面音源通常指用户选中的媒体内容提供者，例如蓝牙音乐、广播、USB 音乐或在线播放应用。焦点持有者指此刻获准主导某段声音的逻辑请求。导航、通话、点击音可临时持焦，却不应改写用户选中的媒体来源。媒体应用还可能已被选中但暂停或因通话未获焦点。
 
@@ -249,12 +249,14 @@ AAOS 13 的 AudioManager.playSoundEffect() 经 AudioService 交给 SoundEffectsH
 
 排查“音源显示蓝牙，喇叭却在播导航”时应分别记录媒体源、焦点持有者与活动 playback，不要把三种状态压成一个布尔。来源：[AAOS 音频概览](https://source.android.com/docs/automotive/audio)、[AAOS 媒体命令与 CarMediaService](https://source.android.com/docs/automotive/voice/voice_interaction_guide/fulfilling_commands)、[AAOS 音频焦点](https://source.android.com/docs/automotive/audio/audio-focus)。
 
+让导航短暂插播并保持媒体会话。分别记录界面选中的媒体源、该音区焦点栈和当前活跃播放器，检查导航结束后媒体是否按策略恢复。
+
 **Q23: [learning] FM 收音机如何在硬件混音时参与 Android 音频焦点？**
 
 外部媒体可以在车载硬件中直接混音，由 Android 应用代表它申请焦点、提供媒体会话并响应媒体键。音频样本无需为了申请焦点而进入 AudioFlinger。
 
-1. **系统路由**。调谐器输入可通过 HwAudioSource 或音频 patch 连接到输出，前提是音频策略和 HAL 支持该连接。
-2. **硬件混音**。应用应把焦点变化传递给实际控制调谐器的组件，验证暂停或衰减真正生效。只更新界面状态不会改变硬件声音。
-3. **请求归属**。若车辆侧已有独立的 HAL 焦点请求机制，应明确每个音源由谁申请和释放，避免同一音源重复持焦。
+1. **系统路由**：调谐器输入可通过 HwAudioSource 或音频 patch 连接到输出，前提是音频策略和 HAL 支持该连接。
+2. **硬件混音**：应用应把焦点变化传递给实际控制调谐器的组件，验证暂停或衰减真正生效。只更新界面状态不会改变硬件声音。
+3. **请求归属**：若车辆侧已有独立的 HAL 焦点请求机制，应明确每个音源由谁申请和释放，避免同一音源重复持焦。
 
 来源：[AAOS 音频概览的外部媒体源建议](https://source.android.com/docs/automotive/audio)、[AAOS 连接输入设备与 HwAudioSource](https://source.android.com/docs/automotive/audio/optional-player)、[AudioControl HAL 外部焦点](https://source.android.com/docs/automotive/audio/audio-control-hal)。

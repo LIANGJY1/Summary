@@ -131,7 +131,7 @@ Android 13 的 Parcel::growData 在普通首次扩容时至少申请 128 字节�
 
 ## 第二章 对象与生命周期
 
-**Q12: [learning] Parcelable 和 Serializable 如何选？**
+**Q12: [learning] Parcelable 和 Serializable 怎么选？**
 
 Android 组件之间频繁传输自定义对象，通常优先选择 Parcelable。已有的 Serializable 小对象可用于低频场景，但要确认接收端能加载对应类，并评估序列化成本。
 
@@ -139,6 +139,8 @@ Android 组件之间频繁传输自定义对象，通常优先选择 Parcelable�
 2. **实现简单的小型数据**：`Serializable` 使用方便，但通常有更高的反射和编码开销。自定义类型还要管理 `serialVersionUID` 与兼容策略。
 3. **较大载荷**：两种格式都不能绕过 Binder 事务缓冲区限制。传 URI、数据库键或文件描述符等间接引用，让接收方按需读取数据。
 4. **持久化或网络传输**：用有版本管理能力、适合目标语言与存储介质的格式，例如 JSON 或 Protobuf。不要把 Parcel 或默认 Java 序列化格式直接当成稳定协议。
+
+在车机列表页用同样条目数测序列化时间与 Parcel 大小。改用 Parcelable 仍可能超过事务预算，大列表还要分页或改传数据引用。
 
 **Q13: [learning] 字段读写顺序不一致会怎样？**
 

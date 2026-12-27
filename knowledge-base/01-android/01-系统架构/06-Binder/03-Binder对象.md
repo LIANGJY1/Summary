@@ -19,7 +19,7 @@ Binder 驱动用四个结构记录进程、对象、引用和线程。
 
 依据为 Linux 5.15 的 drivers/android/binder_internal.h 和 drivers/android/binder.c。
 
-**Q2: [done] binder_proc 详解？**
+**Q2: [done] binder_proc 管理什么？**
 
 binder_proc 是驱动在内核中为一次 Binder 设备打开创建的管理记录。应用和服务端通常都会打开设备；同一进程独立打开多次，也会有多个 binder_proc。
 
@@ -51,7 +51,7 @@ struct binder_proc {
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_proc、binder.c 的 binder_open 和 binder_get_ref_for_node_olocked。
 
-**Q3: [done] binder_node 详解？**
+**Q3: [done] binder_node 表示什么？**
 
 binder_node 是驱动在内核中为本地导出的 Binder 对象维护的节点。所属 binder_proc 的 nodes 树管理它，多个进程的 binder_ref 可以指向同一节点。
 
@@ -64,7 +64,7 @@ binder_node 是驱动在内核中为本地导出的 Binder 对象维护的节点
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_node、binder.c 的 binder_new_node、binder_node_release。
 
-**Q4: [done] binder_ref 详解？**
+**Q4: [done] binder_ref 如何引用远端对象？**
 
 binder_ref 是驱动在内核中为引用方维护的远端对象引用。引用方的 binder_proc 管理它；一个 binder_ref 指向一个 binder_node，多个引用方可指向同一节点。
 
@@ -77,7 +77,7 @@ binder_ref 是驱动在内核中为引用方维护的远端对象引用。引用
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_ref、binder_ref_data，binder.c 的 binder_get_ref_olocked 和 binder_get_ref_for_node_olocked。
 
-**Q5: [done] binder_thread 详解？**
+**Q5: [done] binder_thread 管理什么？**
 
 binder_thread 是驱动在内核中维护的线程通信记录。每个 binder_proc 按线程 ID 管理参与通信的 binder_thread；它关联已有线程，驱动不会用它创建线程。
 
@@ -90,7 +90,7 @@ binder_thread 是驱动在内核中维护的线程通信记录。每个 binder_p
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_thread、binder.c 的 binder_get_thread_ilocked、binder_transaction 和 binder_thread_read。
 
-**Q6: [done] binder_work 详解？**
+**Q6: [done] binder_work 如何表示待办任务？**
 
 binder_work 是驱动使用的工作队列项，标记待处理工作的类型。它通常嵌在事务、节点或死亡通知等结构中，队列通过它找到对应工作。
 
@@ -103,7 +103,7 @@ binder_work 是驱动使用的工作队列项，标记待处理工作的类型�
 
 依据：Linux 5.15 drivers/android/binder_internal.h 的 binder_work、binder.c 的 binder_proc_transaction、binder_thread_read 和 binder_free_buf。
 
-**Q7: [learning] binder_ref 为什么需要两棵红黑树？**
+**Q7: [learning] binder_ref 为何需要两棵红黑树？**
 
 客户端发起调用时，驱动按句柄找引用。服务对象再次传入同一进程时，驱动按节点找已有引用，避免为同一目标反复分配句柄。
 
@@ -213,6 +213,8 @@ binder_flush 通知相关等待线程返回，binder_release 在打开文件的�
 1. **binder_flush** 安排延迟刷新，标记相关线程需要返回并唤醒等待者。
 2. **binder_release** 安排延迟释放，清理线程、待处理工作、节点和引用。仍有外部引用的节点可以暂时保留为失效节点。
 3. **业务边界**：进程异常退出也会触发内核资源清理，但业务注销代码未必运行。跨进程会话应能通过死亡通知等机制清理。
+
+用 dup 后分两次关闭的场景理解区别。关闭一个描述符时，其他引用仍可能保留底层文件，不能把首次关闭当成全部驱动资源回收的时刻。
 
 依据：drivers/android/binder.c 的 binder_fops、binder_deferred_flush、binder_deferred_release。
 

@@ -17,7 +17,7 @@ Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成�
 
 依据：Android Developers《Add Room dependencies》与 Jetpack Room 发布说明（KSP 生成、Room 3.0 移除 KAPT）。
 
-**Q2: [learning] 表数据变了，LiveData 或 Flow 收集端是如何知道的？**
+**Q2: [learning] Room 如何通知 LiveData 和 Flow 数据变化？**
 
 靠 InvalidationTracker 的表级失效通知：Room 在建库时给监控的表安装失效追踪，事务提交后该表被标记失效，收集端（LiveData 或 Flow）收到通知后重新执行查询并把新结果投递出去——观察的是“表有没有变化”，不是“哪一行变了”。
 
@@ -29,6 +29,8 @@ Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成�
 4. **代价**：每次失效重跑整条查询。大结果集配合高频写入会造成重复全量查询，应缩小查询范围或在收集端做聚合。
 
 排查“界面数据不刷新”时按此分层：确认查询声明了正确的表、写入走的是同一个 RoomDatabase 实例、多进程场景确认失效配置——三个检查点互不替代。
+
+更新同一张表中不满足查询条件的行，观察查询是否重跑以及最终列表是否变化。表失效与结果内容改变是两件事。
 
 依据：androidx.room 源码（InvalidationTracker）与 Jetpack 发布说明（多实例失效 API）。
 

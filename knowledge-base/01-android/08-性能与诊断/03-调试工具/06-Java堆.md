@@ -14,7 +14,7 @@ zygote 和 boot image 对象通常不是应用泄漏的分配主体，但会出�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q14 -->
 
-**Q2: [learning] Perfetto android.java_hprof 与完整 ART HPROF 有何区别？**
+**Q2: [learning] Perfetto 堆快照与 ART HPROF 有何区别？**
 
 两者都来自 ART 托管堆，但产物和停顿边界不同：完整 HPROF（`am dumpheap`、`Debug.dumpHprofData()`）保存类、对象、字段、数组、字符串与 GC Root，能回答“某个字段保存了什么”。`android.java_hprof`（Android 11+ 数据源）只记录类型、对象大小、GC Root 与引用关系，直接写成 protobuf `HeapGraph` 包，不保存实例基本类型字段值、字符串内容、基本类型数组字节和 Bitmap 像素，因此文件更小、隐私面也更小，且能与同一 trace 里的 GC、调度事件做时间对齐。
 
@@ -24,13 +24,13 @@ zygote 和 boot image 对象通常不是应用泄漏的分配主体，但会出�
 
 <!-- 来源：03-resource-domains/01-memory-performance.md · Q2 -->
 
-**Q3: [learning] Shallow Size、Retained Size 与 GC Root path 分别说明什么？**
+**Q3: [learning] 如何读对象大小、保留大小与根引用路径？**
 
 三个概念分工明确：
 
-1. **Shallow Size：**对象自身在托管堆占用的字节，受对象头、对齐和压缩引用影响，不能按字段数硬算。
-2. **Retained Size：**该对象不可达后预计可一并回收的受支配对象总量。
-3. **GC Root path：**从 GC Root（活跃线程、JNI 全局引用等）到对象的引用链。
+1. **Shallow Size**：对象自身在托管堆占用的字节，受对象头、对齐和压缩引用影响，不能按字段数硬算。
+2. **Retained Size**：该对象不可达后预计可一并回收的受支配对象总量。
+3. **GC Root path**：从 GC Root（活跃线程、JNI 全局引用等）到对象的引用链。
 
 泄漏归因主要看 Retained Size 和 GC Root path。单看 Shallow Size 会低估像素位于 native 堆的图片对象。
 
@@ -95,7 +95,7 @@ App Summary 按 Java 堆、Native 堆、图形等类别汇总内存。AAOS 13 �
 2. `ActivityManager.getMemoryClass()` 给出应用堆预算的近似值，单位 MB。它与进程总 PSS 的范围不同，不能相除计算堆使用率。
 3. Android 10 起普通应用用 `ActivityManager.getProcessMemoryInfo()` 只能取得本 UID 的有效数据，频繁查询可能返回缓存值。
 
-**Q10: [learning] dumpsys meminfo 中 PSS、RSS、Private Pages 与 SwapPss 如何解读？**
+**Q10: [learning] dumpsys meminfo 的几种内存指标如何区分？**
 
 按问题选择口径。比较进程总体驻留量时先看 PSS，排查可疑增长时再看分类和私有页。
 
@@ -105,6 +105,8 @@ App Summary 按 Java 堆、Native 堆、图形等类别汇总内存。AAOS 13 �
 4. **SwapPss** 统计分摊到进程的换出页。后台驻留量下降时，同时核对 PSS 与 SwapPss。
 
 上述 PSS 指驻留部分。AAOS 13 的 `ActivityThread` 打印 TOTAL 时调用 `Debug.MemoryInfo.getTotalPss()`，已加上 SwapPss，不能重复相加。先读汇总区的 TOTAL PSS，再看 Java Heap、Native Heap、Graphics 等分类，最后查详细映射和对象计数。Graphics 为 0 也可能是设备未提供有效统计。对象计数反复上涨是追查引用链的线索。
+
+共享库被另一个进程映射后，本进程分摊的 PSS 可能下降，即便自己的对象没有减少。比较前后要同时记录共享进程与私有页变化。
 
 依据：Android Developers dumpsys 文档。
 

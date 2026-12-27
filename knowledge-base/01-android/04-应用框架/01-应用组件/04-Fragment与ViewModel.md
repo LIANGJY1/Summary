@@ -43,7 +43,7 @@ FragmentManager 已保存状态时，新事务无法进入原快照。为避免�
 
 异步结果到达时检查宿主生命周期与 isStateSaved。必要时先保存业务状态，等宿主重新活跃再更新页面。
 
-**Q6: [learning] 共享 ViewModel 后页面重建却不刷新或旧 View 泄漏，作用域与观察者应绑定谁？**
+**Q6: [learning] 共享 ViewModel 时谁负责观察视图状态？**
 
 ViewModel 的 `ViewModelStoreOwner` 决定数据实例存活与共享范围，观察者的 LifecycleOwner 决定何时接收更新。两者应分别选择，不能把数据共享范围误当成 View 生命周期。
 
@@ -53,15 +53,17 @@ ViewModel 的 `ViewModelStoreOwner` 决定数据实例存活与共享范围，�
 4. **观察视图状态**：只要观察结果会更新 Fragment 的 View，就绑定 `viewLifecycleOwner`。视图重建后，新 owner 重新观察共享 ViewModel。不要把观察者绑在 Fragment 实例生命周期上。
 5. **避免泄漏**：ViewModel 不持有 Fragment、Activity、View 或 ViewBinding 引用。ViewModel 可能比单个视图活得更久，直接引用会把已销毁的视图树留在内存中。
 
-**Q7: [learning] Android MVP 中 Model、View 和 Presenter 各自负责什么？**
+保留 Fragment 实例并反复重建其 View。每次只应有当前视图接收一次更新，旧绑定应随 onDestroyView 释放。
+
+**Q7: [learning] Android MVP 中 Model、View 和 Presenter 如何分工？**
 
 MVP（Model-View-Presenter）按职责拆分界面、业务协调和数据操作：View 展示界面并转发动作，Presenter 协调页面流程，Model 提供业务数据与操作。Presenter 通过 View 接口呈现状态，因此业务流程不必依赖具体 Activity 或 Fragment。
 
 三部分的职责边界如下：
 
-1. **View：**展示界面并转发用户动作，不承载跨页面复用的业务规则。
-2. **Presenter：**接收 View 转发的动作，协调业务流程并把结果整理为界面状态。它依赖 View 契约，不直接查找或持有具体控件。
-3. **Model：**提供业务数据与数据操作。较大的业务逻辑可再由用例或 Repository 承接，避免 Presenter 成为新的“全能类”。
+1. **View**：展示界面并转发用户动作，不承载跨页面复用的业务规则。
+2. **Presenter**：接收 View 转发的动作，协调业务流程并把结果整理为界面状态。它依赖 View 契约，不直接查找或持有具体控件。
+3. **Model**：提供业务数据与数据操作。较大的业务逻辑可再由用例或 Repository 承接，避免 Presenter 成为新的“全能类”。
 
 **Q8: [learning] MVP 中 Presenter 如何通过接口解耦 View 与 Model？**
 
@@ -69,10 +71,10 @@ MVP（Model-View-Presenter）按职责拆分界面、业务协调和数据操作
 
 实现时按调用方向划分接口：
 
-1. **View 契约：**只声明页面需要的读取、渲染和交互结果方法，不复制整套 Activity API。
-2. **Presenter 契约：**只暴露页面动作入口，例如提交、刷新或重试。
-3. **Presenter 实现：**依赖数据层接口，处理动作并通过 View 接口发布结果。
-4. **测试替身：**用假 View 和假数据源实现这些接口，即可单独验证 Presenter 的输入、数据调用和结果分支。
+1. **View 契约**：只声明页面需要的读取、渲染和交互结果方法，不复制整套 Activity API。
+2. **Presenter 契约**：只暴露页面动作入口，例如提交、刷新或重试。
+3. **Presenter 实现**：依赖数据层接口，处理动作并通过 View 接口发布结果。
+4. **测试替身**：用假 View 和假数据源实现这些接口，即可单独验证 Presenter 的输入、数据调用和结果分支。
 
 这样，页面仍可使用 Android 控件展示界面，但 Presenter 不需要知道具体 View 类或 Retrofit 实现。
 
@@ -89,19 +91,19 @@ MVP（Model-View-Presenter）按职责拆分界面、业务协调和数据操作
 
 登录契约可以按输入、动作和结果组织：
 
-1. **输入：**View 暴露用户名和密码读取入口。密码不得写入日志或长期保存在 Presenter 字段中。
-2. **动作：**Presenter 接收提交请求，完成必要的输入校验，再调用登录用例。
-3. **结果：**View 提供加载状态、登录成功、验证失败和网络错误等呈现方法。
-4. **依赖：**Presenter 依赖登录用例或数据接口，不直接依赖特定 Retrofit 实现。测试可用假数据源覆盖成功、失败和空输入路径。
+1. **输入**：View 暴露用户名和密码读取入口。密码不得写入日志或长期保存在 Presenter 字段中。
+2. **动作**：Presenter 接收提交请求，完成必要的输入校验，再调用登录用例。
+3. **结果**：View 提供加载状态、登录成功、验证失败和网络错误等呈现方法。
+4. **依赖**：Presenter 依赖登录用例或数据接口，不直接依赖特定 Retrofit 实现。测试可用假数据源覆盖成功、失败和空输入路径。
 
 **Q11: [learning] MVP 如何在页面销毁时解除 View 引用并收尾异步任务？**
 
 Presenter 应在 View 可用期间接收与发布页面状态，解绑时释放 View 引用与视图拥有的异步任务。若长寿命仓库、单例或未完成任务仍持有 Presenter，未解除的间接引用可能留住整个 Activity 或 Fragment 视图树。
 
-1. **Activity：**在 onDestroy 解除 View 绑定，并取消随 Activity 实例结束的任务。
-2. **Fragment：**在 onViewCreated 建立绑定，在 onDestroyView 解除。只服务旧视图的观察与任务随视图一起结束。Fragment 实例拥有的工作可延续至 onDestroy，重建后的视图从当前状态恢复。
-3. **数据与任务所有权：**数据层执行 I/O，通过回调、流或挂起函数返回结果。Presenter 只向当前绑定的 View 发布。应跨页面或进程持续的业务操作交给相应 owner，由页面取消观察。
-4. **清理方式：**RxJava 可用 CompositeDisposable 管理视图订阅，协程可使用归属明确的 CoroutineScope。显式解绑仍然负责清理回调和 View 引用。弱引用的回收时机不确定，无法表达页面是否仍允许更新。
+1. **Activity**：在 onDestroy 解除 View 绑定，并取消随 Activity 实例结束的任务。
+2. **Fragment**：在 onViewCreated 建立绑定，在 onDestroyView 解除。只服务旧视图的观察与任务随视图一起结束。Fragment 实例拥有的工作可延续至 onDestroy，重建后的视图从当前状态恢复。
+3. **数据与任务所有权**：数据层执行 I/O，通过回调、流或挂起函数返回结果。Presenter 只向当前绑定的 View 发布。应跨页面或进程持续的业务操作交给相应 owner，由页面取消观察。
+4. **清理方式**：RxJava 可用 CompositeDisposable 管理视图订阅，协程可使用归属明确的 CoroutineScope。显式解绑仍然负责清理回调和 View 引用。弱引用的回收时机不确定，无法表达页面是否仍允许更新。
 
 **Q12: [learning] 怎样在单元测试中验证 Presenter？**
 

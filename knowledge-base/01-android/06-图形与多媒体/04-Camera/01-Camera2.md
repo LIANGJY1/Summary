@@ -21,7 +21,7 @@
 
 加大 maxBuffers 可能暂时减少流水线阻塞，但会增加该流可驻留的图像内存，无法修复 consumer 长期吞吐不足。错误配置还会破坏 framework 与 HAL 的流控约定。`ImageReader.maxImages` 限制应用可同时持有的 Image 数，它会影响可用 buffer，但不等于 HAL 的 `max_buffers`。
 
-**Q3: [learning] Camera 输出 buffer 从 HAL 写入到消费方读取，fence 按什么顺序交接？**
+**Q3: [learning] 相机缓冲的同步栅栏如何交接？**
 
 fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”和“后一方何时可以开始访问”。Android 13 的流程是：
 
@@ -34,7 +34,7 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 
 判断 fence 方向时，应同时说明当前谁准备读写 buffer、前一方是否已结束访问。
 
-**Q4: [learning] Camera3BufferManager 与 HAL buffer management 是同一个机制吗？**
+**Q4: [learning] Camera3BufferManager 和 HAL 缓冲管理有何区别？**
 
 两者属于不同层次的 buffer 管理：
 
@@ -43,6 +43,8 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 3. `requestStreamBuffers()` 返回的 buffer 不会预先绑定到某个 `CaptureRequest`。HAL 可批量请求，再选择一个给某帧使用。已用 buffer 随 `processCaptureResult()` 返回。多取但未用的 buffer 由 `returnStreamBuffers()` 归还。
 4. CameraService 会逐 stream 检查 stream 是否存在、是否重复请求、Surface 是否断开、未归还数量加本次请求数是否超过 `maxBuffers`，以及当前是否正在执行 `configureStreams`。错误状态包括 `STREAM_DISCONNECTED`、`NO_BUFFER_AVAILABLE`、`MAX_BUFFER_EXCEEDED` 和 `FAILED_CONFIGURING`。归还未用 buffer 时会以错误状态和时间戳 0 走 `cancelBuffer()`。
 5. `bufferId` 缓存只在会话内有效。首次传输携带原生句柄，后续只需传 `streamId` 和 `bufferId`。会话关闭或 stream 移除后不得沿用旧映射。
+
+分别标出谁决定流之间共享、谁发起本次缓冲请求以及谁归还。复现卡顿时逐流统计借出与归还量，不能把两个层次的等待混在一起。
 
 **Q5: [learning] Camera2 的自动 ZSL 与应用重处理有何区别？**
 

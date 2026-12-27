@@ -264,7 +264,7 @@ binderfs 设备 → inode 已指定 binder_fops → binder_open
 
 依据：Linux 5.15 `fs/char_dev.c`、`drivers/char/misc.c`、`drivers/android/binderfs.c` 和 `drivers/android/binder.c`。
 
-**Q19: [learning] binder_open 如何初始化 binder_proc？**
+**Q19: [learning] binder_open 如何创建进程上下文？**
 
 binder_open 为这次设备打开创建一个 binder_proc，记录打开者、所属 Binder 通信域和后续收发事务所需的状态。成功后，它把 binder_proc 关联到本次打开的文件对象。
 
@@ -275,6 +275,8 @@ binder_open 为这次设备打开创建一个 binder_proc，记录打开者、�
 5. **保存并登记**：把 proc 写入 `filp->private_data`，再加入驱动的全局链表 binder_procs。全局链表便于遍历进程状态，后续 ioctl 不需要每次都遍历它。
 
 对照用户态看，ProcessState 保存进程使用的设备 fd，binder_proc 保存驱动为这次打开建立的状态。两者通过打开的文件关联，生命周期并不完全相同。
+
+对同一进程分别测试两次独立 open 和一次 open 后 dup。前者分别进入打开路径，后者共享已打开文件，不能按描述符数量统计 binder_proc。
 
 依据：Linux 5.15 `drivers/android/binder.c` 的 binder_open 和 `drivers/android/binder_alloc.c` 的 binder_alloc_init。
 

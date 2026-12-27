@@ -8,10 +8,10 @@
 
 权限判断同时看会话发起者与目标应用属性（材料按 Android 17 的 `CanProfileAndroid()` 核对。heapprofd 自 Android 10 引入，本地 AAOS13 树无 `external/perfetto`，bionic 侧已核对）：
 
-1. **Shell 或未指定发起者：**目标应用须声明 `profileable_from_shell`（`<profileable android:shell="true" />`）或 `debuggable`。
-2. **Trusted-system 发起者：**由 `traced` 赋予受信系统会话身份，普通 App 写入自己的配置也不会获得；目标只需 `profileable` 或 `debuggable`。
-3. **平台 UID：**user build 上小于 `AID_APP_START` 的 UID 只允许 trusted-system 发起；isolated process 的判定更严格。
-4. **Installer 过滤：**`target_installed_by` 只会缩小目标集合，不会授予权限。AAOS13 已核对 bionic 的 `malloc_heapprofd.cpp`：安装是多步流程，且已有不兼容 malloc hook（如 GWP-ASan/malloc debug 占用 dispatch）时 heapprofd 会拒绝安装。
+1. **Shell 或未指定发起者**：目标应用须声明 `profileable_from_shell`（`<profileable android:shell="true" />`）或 `debuggable`。
+2. **Trusted-system 发起者**：由 `traced` 赋予受信系统会话身份，普通 App 写入自己的配置也不会获得；目标只需 `profileable` 或 `debuggable`。
+3. **平台 UID**：user build 上小于 `AID_APP_START` 的 UID 只允许 trusted-system 发起；isolated process 的判定更严格。
+4. **Installer 过滤**：`target_installed_by` 只会缩小目标集合，不会授予权限。AAOS13 已核对 bionic 的 `malloc_heapprofd.cpp`：安装是多步流程，且已有不兼容 malloc hook（如 GWP-ASan/malloc debug 占用 dispatch）时 heapprofd 会拒绝安装。
 
 普通 App 的线上路径是 Android 15+ 的 `ProfilingManager` 请求自己的 heap profile：系统核对 Binder 调用 UID 与包名、配置目标固定为调用方包名、受单应用与全系统限流，请求被接受只表示开始尝试、不保证生成结果文件（`ERROR_FAILED_RATE_LIMIT_PROCESS`/`_SYSTEM`/`_INVALID_REQUEST` 等错误码要分别记录）。`:remote` 等次要进程不会自动加入。AAOS13（Android 13）没有 `ProfilingManager`。QA 复现走另一条路：release APK 声明 `android:shell="true"` 后在 user build 上由 shell 侧 Perfetto/`tools/heap_profile` 采集——它依赖本地调试通道，不代表 App 能在用户手机上自行启动系统采集。
 
@@ -25,7 +25,7 @@ heapprofd 对采集开始后的受支持 native 分配进行抽样，不是完�
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q6；03-resource-domains/01-memory-performance.md · Q3/Q4 -->
 
-**Q3: [learning] “Native Heap RSS 减 heapprofd unreleased 等于碎片”为什么不成立？**
+**Q3: [learning] Native Heap RSS 减未释放分配就是碎片吗？**
 
 三个数字分别描述请求、分配器持有量和驻留页，无法直接相减：
 
@@ -41,6 +41,8 @@ heapprofd 对采集开始后的受支持 native 分配进行抽样，不是完�
 4. 两个工具采样时刻不同。
 
 判断碎片时，先确认 live allocation（未释放分配）确实已下降，再看 allocator 统计与 smaps 匿名驻留页是否同步回落。RSS 滞后回落本身不能单独命名为泄漏或碎片。
+
+固定采样起点和进程，比较活跃分配、分配器保留页以及未被采集覆盖的映射。首次采样前已经存在的对象也可能造成差额。
 
 **Q4: [learning] 正式包无法采集 Native 堆调用栈时，怎样缩小内存增长范围？**
 
@@ -58,9 +60,9 @@ malloc debug 是否可用取决于构建与系统调试配置，应先在受控�
 
 按检出目标与运行前提选择：
 
-1. **malloc debug（API 24+）：**在分配器前加入 shim，用 `guard`/`front_guard`/`rear_guard` 检测越界写、`free_track` 提高 use-after-free 检出机会、`backtrace` 记录分配栈，适合错误在分配器检查点才显现的场景；它会改变被测进程的时序与内存行为，不能开在生产或性能基准里。
-2. **HWASan：**由编译器插桩并用影子内存保存地址标记，要求 ARM64、重编译目标 native 代码，且使用 libc++ 时必须选 `c++_shared`。Android 10 至 Android 13 上应用运行依赖 HWASan 系统镜像，Android 14 起普通系统才能用 `wrap.sh`（`LD_HWASAN=1`）启动 debuggable 应用（材料口径，AAOS13 属于前一档）。
-3. **MTE：**由 Arm CPU 比较指针标记与内存标记，需要 SoC、内核与系统支持，应用通过 `android:memtagMode`（API 31+）请求；`sync` 在出错指令处触发信号、精度高，`async` 精度低。
+1. **malloc debug（API 24+）**：在分配器前加入 shim，用 `guard`/`front_guard`/`rear_guard` 检测越界写、`free_track` 提高 use-after-free 检出机会、`backtrace` 记录分配栈，适合错误在分配器检查点才显现的场景；它会改变被测进程的时序与内存行为，不能开在生产或性能基准里。
+2. **HWASan**：由编译器插桩并用影子内存保存地址标记，要求 ARM64、重编译目标 native 代码，且使用 libc++ 时必须选 `c++_shared`。Android 10 至 Android 13 上应用运行依赖 HWASan 系统镜像，Android 14 起普通系统才能用 `wrap.sh`（`LD_HWASAN=1`）启动 debuggable 应用（材料口径，AAOS13 属于前一档）。
+3. **MTE**：由 Arm CPU 比较指针标记与内存标记，需要 SoC、内核与系统支持，应用通过 `android:memtagMode`（API 31+）请求；`sync` 在出错指令处触发信号、精度高，`async` 精度低。
 
 MTE 还可用于支持设备上的运行时防护。只是想找“哪些调用栈在持续分配”，默认选择仍是 heapprofd 而不是它们。
 
@@ -81,7 +83,7 @@ PLT/GOT Hook 只能捕获经目标 ELF 动态重定位槽发出的调用；内�
 
 ## 第二章 原生符号化
 
-**Q8: [learning] Native 栈回溯与符号化有什么区别？**
+**Q8: [learning] Native 栈回溯与符号化有何区别？**
 
 unwind 用崩溃现场（寄存器、栈内存、映射）按回溯规则恢复调用帧，symbolication 用匹配构建的符号文件把地址还原为函数与行号。两者依赖的证据不同，任何一环版本不匹配都会产出可读但错误的堆栈。AAOS13 的 `crash_dump` 使用 `libunwindstack`，它能读取 DWARF CFI、32 位 ARM 的 `.ARM.exidx`、frame pointer，并识别 ART 的 JIT 与 Dex 虚拟帧。
 

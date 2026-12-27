@@ -55,7 +55,7 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 2. **Handler 提供了 Callback**：调用 Callback.handleMessage()。返回 true 表示已处理，分发结束。返回 false 继续向下。
 3. **前两步均未消费**：调用 Handler 自身的 handleMessage()，继承 Handler 时重写此方法处理业务消息。
 
-**Q7: [learning] 为什么直接在子线程中创建 Handler 会抛异常，怎样在子线程正确创建 Handler？**
+**Q7: [learning] 子线程如何正确创建 Handler？**
 
 普通子线程默认没有 Looper。已弃用的无参 Handler 构造方法隐式查找当前线程的 Looper，查不到便抛异常。需要在已有主线程或工作线程执行时，可以从任意线程创建 Handler，并显式传入目标 Looper。
 
@@ -76,7 +76,7 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 
 任务所有者结束时停止专用消息循环或关闭执行器。需要跨进程死亡恢复的工作还要另做持久化调度。
 
-**Q9: [learning] Binder 工作线程里用 Looper.myLooper() 创建 Handler 会发生什么？**
+**Q9: [learning] Binder 线程能用当前 Looper 创建 Handler 吗？**
 
 如果服务端方法正在 Binder 线程池线程上执行，且该线程没有显式准备 Looper，那么 `Looper.myLooper()` 返回 null。将它传给要求非空 Looper 的 Handler 构造函数会抛出异常。Binder 线程不是应用主线程，也不保证自带消息队列。
 
@@ -85,6 +85,8 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 1. 回调需要投递到主线程时，显式绑定 `Looper.getMainLooper()`。
 2. 回调需要串行工作线程时，由服务主动创建并管理带 Looper 的线程。
 3. 异常若未在远端服务端处理，跨进程调用方通常会观察到远端异常，不能假定服务方法会继续正常返回。
+
+同一个接口可能通过本地对象在主线程执行，也可能经远程事务在工作线程执行。先记录实际线程与 myLooper 结果，再显式指定接收消息的线程。
 
 **Q10: [learning] Handler 内存泄漏的原因是什么，怎样解决？**
 
@@ -145,11 +147,11 @@ Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调�
 
 新结构把工作从多生产者路径转移到 Looper 消费路径：
 
-1. **生产者提交：**压栈路径为 O(1)，不随队列长度线性增长。
-2. **Looper 排序：**堆调整每次为 O(log N)。排序成本没有消失，而是从生产者在线性查找插入位置，转移到单个消费者集中整理。
-3. **消息顺序：**最小堆按 `when` 排序，同一时间用插入序号 `insertSeq` 保持 FIFO。`sendMessageAtFrontOfQueue()` 使用递减负序号使队首消息优先。
-4. **删除成本：**`removeMessages()` 要匹配所有符合项，仍可能遍历既有消息，不能整体宣称为 O(1)。读取线程短暂遇到墓碑节点时会按删除标记忽略。
-5. **屏障语义：**屏障生效时同步消息暂缓，到期异步消息可以越过。DeliQueue 不引入业务优先级或新的线程优先级策略。应用可观察的排序仍由 `when`、同时间插入顺序、同步屏障和异步标记决定。
+1. **生产者提交**：压栈路径为 O(1)，不随队列长度线性增长。
+2. **Looper 排序**：堆调整每次为 O(log N)。排序成本没有消失，而是从生产者在线性查找插入位置，转移到单个消费者集中整理。
+3. **消息顺序**：最小堆按 `when` 排序，同一时间用插入序号 `insertSeq` 保持 FIFO。`sendMessageAtFrontOfQueue()` 使用递减负序号使队首消息优先。
+4. **删除成本**：`removeMessages()` 要匹配所有符合项，仍可能遍历既有消息，不能整体宣称为 O(1)。读取线程短暂遇到墓碑节点时会按删除标记忽略。
+5. **屏障语义**：屏障生效时同步消息暂缓，到期异步消息可以越过。DeliQueue 不引入业务优先级或新的线程优先级策略。应用可观察的排序仍由 `when`、同时间插入顺序、同步屏障和异步标记决定。
 
 只有 Looper 线程调整堆结构，因此堆操作本身不需要额外 Java 锁。
 
@@ -161,13 +163,13 @@ Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收�
 
 全局复用会带来以下风险和代价：
 
-1. **ABA 风险：**线程读到栈顶对象 A 后暂停。期间 A 被移除、回收到全局池、再被复用为新消息并重新成为栈顶。只比较对象引用的 CAS 会看到栈顶“仍是 A”，误判栈未变化。
-2. **墓碑生命周期：**删除标记节点必须保留到 Looper 物理清理，以免已删除节点又被当作新消息复用。
-3. **分配代价：**不复用全局池会比旧路径产生更多小对象。评估 DeliQueue 时应同时观察锁竞争、对象分配速率和 GC，不能只看队列操作时长。
+1. **ABA 风险**：线程读到栈顶对象 A 后暂停。期间 A 被移除、回收到全局池、再被复用为新消息并重新成为栈顶。只比较对象引用的 CAS 会看到栈顶“仍是 A”，误判栈未变化。
+2. **墓碑生命周期**：删除标记节点必须保留到 Looper 物理清理，以免已删除节点又被当作新消息复用。
+3. **分配代价**：不复用全局池会比旧路径产生更多小对象。评估 DeliQueue 时应同时观察锁竞争、对象分配速率和 GC，不能只看队列操作时长。
 
 依据：AOSP Android 17 `Message.java` 的 obtain/recycle 分支及 `CombinedDeliMessageQueue/README.md`。
 
-**Q17: [learning] 把依赖 MessageQueue 内部结构的代码迁移到 Android 17 时要注意什么？**
+**Q17: [learning] Android 17 的消息队列改动影响哪些代码？**
 
 DeliQueue 路径不使用遗留私有字段 `mMessages`。官方迁移说明明确该字段在新路径中会保持 `null`，因此反射遍历它的监控、测试或调试工具不再可靠。迁移重点是移除对私有结构的假设，并把测试改为验证公开行为。
 
@@ -181,9 +183,9 @@ DeliQueue 路径不使用遗留私有字段 `mMessages`。官方迁移说明明�
 
 官方测试工具的迁移基线如下：
 
-1. **Espresso：**升级到 3.7.0 或更高版本。
-2. **Robolectric：**升级到 4.17 或更高版本，并从 `@LooperMode(LEGACY)` 迁移到 `@LooperMode(PAUSED)`。
-3. **设备端插桩测试：**使用 `TestLooperManager`。API 36 起可用 `peekWhen()` 和 `poll()`。
-4. **替代断言：**需要判断队列中是否还有待处理工作时，基于 Handler 语义、IdleHandler 或性能轨迹证据重建，而不是寻找新的内部字段。
+1. **Espresso**：升级到 3.7.0 或更高版本。
+2. **Robolectric**：升级到 4.17 或更高版本，并从 `@LooperMode(LEGACY)` 迁移到 `@LooperMode(PAUSED)`。
+3. **设备端插桩测试**：使用 `TestLooperManager`。API 36 起可用 `peekWhen()` 和 `poll()`。
+4. **替代断言**：需要判断队列中是否还有待处理工作时，基于 Handler 语义、IdleHandler 或性能轨迹证据重建，而不是寻找新的内部字段。
 
 依据：Android Developers《MessageQueue behavior change guidance》与 Android 17 `TestLooperManager` API reference。

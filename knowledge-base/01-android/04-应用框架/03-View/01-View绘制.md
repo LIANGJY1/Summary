@@ -13,7 +13,7 @@ View 是界面树中可参与测量、布局、绘制和输入处理的基础节
 
 因此，不能只凭“它是一个 View”推断控件支持某种交互或容器行为。
 
-**Q2: [learning] 自定义 View 首次显示时为什么要先 measure、再 layout、最后 draw？**
+**Q2: [learning] View 首次绘制为何要先测量和布局？**
 
 三趟遍历分别解决尺寸、位置和像素内容。layout 依赖 measure 的结果，draw 又依赖已经确定的几何信息，因此正常首次呈现按 measure → layout → draw 进行。
 
@@ -33,7 +33,7 @@ LayoutInflater 是布局填充器，把 XML 布局实例化为 View 对象，set
 4. **反射与缓存**：createView 用 Class.forName 加载类、getConstructor(Context, AttributeSet) 取构造器并 newInstance 创建实例；构造器缓存在进程级 sConstructorMap，避免重复反射。不含点号的标签名会补 android.view. 前缀。
 5. **递归挂载**：rInflate 按 parser 深度递归遍历子标签，逐个 createViewFromTag 创建并 addView 到父布局，完成后回调 onFinishInflate；merge、include、requestFocus、tag 等特殊标签走各自的解析分支。
 
-**Q4: [learning] ViewStub、merge、include 分别解决什么问题，哪些误用会直接抛异常或让优化失效？**
+**Q4: [learning] ViewStub、merge 和 include 怎么选？**
 
 `ViewStub` 延迟创建低频子树，`<merge>` 消除组合 View 或被 include 布局里的多余根容器，`<include>` 只复用 XML 结构。典型误用是反复对同一个 ViewStub 调 inflate、给 `<merge>` 传 null root 或 `attachToRoot=false`（直接抛 `InflateException`）、指望 `<include>` 减少 inflate 成本。机制与边界（AAOS 13 的 `ViewStub.java` 与 `LayoutInflater.java` 已核对）：
 
@@ -52,7 +52,7 @@ LayoutInflater 是布局填充器，把 XML 布局实例化为 View 对象，set
 3. **回调线程**：默认回调在 UI 线程执行，返回的 View 还未加入 parent，须在回调中 `addView()`。1.1.0 起的 callback executor 重载可改变回调线程。若回调不在 UI 线程，操作 View 前必须切回 UI 线程。
 4. **验收**：对比冷启动与预热后的 trace，使用后 UI 线程应只剩短的 addView/bind 工作。仍出现完整 inflate 表示回退。同时记录预创建未命中率和取消数，避免用额外 CPU、内存换取很少命中。数据绑定、图片解码和网络请求不属于该 API 自动转移的工作。
 
-**Q6: [learning] 自定义 View 尺寸为 0 或被截断，MeasureSpec 的 mode 和 size 如何约束结果？**
+**Q6: [learning] MeasureSpec 如何约束自定义 View 尺寸？**
 
 `MeasureSpec` 把模式和尺寸打包在一个整数中，父容器用它约束子 View 的尺寸。自定义 View 要按 mode 计算期望大小，并最终调用 `setMeasuredDimension()`。
 
@@ -107,7 +107,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 ## 第二章 布局失效与绘制记录
 
-**Q10: [learning] 内容更新后画面没变或位置错了，该调用 requestLayout() 还是 invalidate()？**
+**Q10: [learning] requestLayout 和 invalidate 怎么选？**
 
 布局几何可能变化时请求重新布局，绘制内容变化时标记需要重绘。两种变化同时发生时，应根据自定义 View 的实现分别发出所需请求。
 
@@ -118,7 +118,7 @@ setMeasuredDimension(resolveSizeAndState(mDesiredWidth, widthSpec, 0),
 
 只 `invalidate()` 而尺寸已变，可能仍按旧几何绘制。只 `requestLayout()` 而绘制数据变了，也可能留下旧内容。View.java 可核对这三个入口的失效路径。
 
-**Q11: [learning] requestLayout() 怎样调度 traversal，同步屏障与请求合并如何工作？**
+**Q11: [learning] requestLayout 如何合并遍历请求？**
 
 requestLayout 经 ViewRootImpl.scheduleTraversals 把遍历投递给 Choreographer：先插同步屏障阻塞同步消息，再 post CALLBACK_TRAVERSAL 回调绑定 VSYNC，因此绘制是异步的、在下一个 VSYNC 帧执行。尚未执行的 traversal 只保留一次，重复请求被合并。布局中再次请求可能补跑一轮，同帧补轮再请求则延后。
 
@@ -187,7 +187,7 @@ onVsync 不直接绘制，而是把时间戳记下来并发一条异步消息到
 
 “局部 invalidate 省不了多少”是经验判断而非普遍结论，需通过 trace 确认具体路径与瓶颈。
 
-**Q17: [learning] 动画中的 View 突然盖住兄弟控件，dispatchDraw() 的绘制顺序何时会变化？**
+**Q17: [learning] 动画为何改变兄弟 View 的绘制顺序？**
 
 子 View 的绘制顺序由 ViewGroup 的子节点顺序、Z 值和自定义绘制规则共同决定，动画本身不会普遍自动改变 `dispatchDraw()` 的遍历顺序。遇到遮挡变化时应先查层级和 Z，而不是只归因于动画。
 
@@ -196,7 +196,7 @@ onVsync 不直接绘制，而是把时间戳记下来并发一条异步消息到
 3. **Z 顺序**：`elevation`、`translationZ` 等影响子 View 的前后层级。动画改变这些属性时，视觉遮挡也会变化。
 4. **定位动态变化**：检查动画是否修改 Z/translationZ、父容器是否启用自定义顺序，以及运行期间是否新增或移除了子 View。`dispatchDraw()` 的行为需按具体父容器和 API 实现核对。
 
-**Q18: [learning] 子 View 需要画到父容器外却被裁掉，clipChildren 与 clipToPadding 分别该怎么设？**
+**Q18: [learning] clipChildren 和 clipToPadding 如何影响越界绘制？**
 
 `clipChildren` 控制子 View 是否可绘制到父容器边界之外，`clipToPadding` 控制绘制是否被父容器 padding 区域裁剪。两者解决的是不同边界。
 
@@ -205,6 +205,8 @@ onVsync 不直接绘制，而是把时间戳记下来并发一条异步消息到
 3. **默认与代价**：两者通常默认为 `true`。关闭裁剪会扩大需要绘制的区域，也可能影响滚动边缘效果和绘制开销。
 
 只按实际需要关闭对应边界，不能把 `clipChildren` 与 `clipToPadding` 当成同一个开关。
+
+先让子元素分别越过内容区与父容器外框，再逐层检查祖先裁剪。父容器允许绘制到外部，也不会自动扩大子元素的触摸命中区域。
 
 **Q19: [learning] 自定义 View 滚动时持续掉帧，onDraw() 中分配对象会造成什么开销？**
 
@@ -228,7 +230,7 @@ View 树越深、节点越多，递归测量和布局访问的节点越多。父
 
 Android 布局性能文档建议减少不必要嵌套。是否值得自定义容器，应由测量数据证明。
 
-**Q21: [learning] 旋转、透明度或阴影动画卡顿，View 的三种 Layer 类型该如何取舍？**
+**Q21: [learning] 旋转、透明度或阴影动画卡顿，View 的三种 Layer 类型如何取舍？**
 
 Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是动画是否能复用该内容以及额外纹理成本是否低于重复录制成本。默认值是 `LAYER_TYPE_NONE`。
 
@@ -280,7 +282,7 @@ Layer 类型决定 View 绘制结果是否进入离屏缓存，选择依据是�
 
 列表新增项目需要平滑改变容器高度时，使用包含 `ChangeBounds` 的 delayed transition。不要用 `layoutAnimation` 代替布局边界过渡。
 
-**Q26: [learning] 自定义 View 重建后状态没恢复，为什么 onSaveInstanceState() 可能根本没被调用？**
+**Q26: [learning] 自定义 View 为何没有收到状态保存回调？**
 
 View 层级状态按 View ID 保存。没有稳定 ID 的 View 通常不会进入层级状态保存/恢复映射，因此自定义状态保存回调可能不被调用。
 
@@ -291,7 +293,7 @@ View 层级状态按 View ID 保存。没有稳定 ID 的 View 通常不会进�
 
 View.java 的 `mID != NO_ID` 判断说明无 ID View 不进入相应状态保存流程。
 
-**Q27: [learning] onCreate() 中 post() 后能读到尺寸，但 doOnPreDraw 时机又不同，二者该怎么选？**
+**Q27: [learning] 读取 View 尺寸该用 post 还是 doOnPreDraw？**
 
 `post()` 只是把任务安排到 View 关联的消息队列，不承诺 View 已完成 layout。`doOnPreDraw` 在一次绘制前回调，适合读取已经计算好的布局尺寸，但也不代表像素已显示。
 
@@ -352,7 +354,7 @@ TextureView 的路径是 decoder → SurfaceTexture BufferQueue → 宿主 HWUI/
 
 排查时分别确认内容是否继续生产、宿主几何是否更新、本轮采用何种合成，不能仅凭组件名称推断 overlay 或性能结论。
 
-**Q32: [learning] Z-below 的 SurfaceView 为什么需要透明区域？**
+**Q32: [learning] Z-below 的 SurfaceView 为何需要透明区域？**
 
 Z-below 的 SurfaceView 位于宿主窗口下方。宿主窗口若在相同区域继续画不透明像素会遮住内容，因此 framework 让宿主 buffer 对应区域透明以便 SurfaceFlinger 合成下方 layer。`mDrawFinished` 只表示 framework 的 redraw 阶段完成，不证明 Producer 已提交或显示 buffer。
 

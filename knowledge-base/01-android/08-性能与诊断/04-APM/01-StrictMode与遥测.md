@@ -4,7 +4,7 @@
 
 ## 第一章 StrictMode
 
-**Q1: [learning] StrictMode 的 ThreadPolicy 与 VmPolicy 各管什么范围？**
+**Q1: [learning] StrictMode 的线程策略和虚拟机策略有何区别？**
 
 `ThreadPolicy` 只作用于调用 `StrictMode.setThreadPolicy()` 的那条 OS 线程——它不是“主线程策略”，常见写法覆盖主线程只是因为 `onCreate()` 恰好运行在主线程。线程池、Binder 线程和手工创建的线程不会自动继承这份 Java 线程策略，需要各自安装。`VmPolicy` 由 `setVmPolicy()` 安装到进程级静态状态，进程内各线程触发对应检查点时都受约束。两条机制细节（AAOS13 `StrictMode.java` 核对）：每次 `setThreadPolicy()`/`setVmPolicy()` 都会整体替换现有策略。
 
@@ -95,7 +95,7 @@ API 30 起可查系统保留的进程退出记录，补充应用异常处理器�
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q20 -->
 
-**Q10: [learning] getHistoricalProcessExitReasons() 的参数与查询边界是什么？**
+**Q10: [learning] 如何查询历史进程退出原因？**
 
 `ActivityManager.getHistoricalProcessExitReasons(packageName, pid, maxNum)` 的三个参数分别限定包、进程和返回数量：
 
@@ -128,13 +128,15 @@ Android 15（API 35）起，系统记录启动原因、进程身份、启动状�
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q24、Q25 -->
 
-**Q13: [learning] 读 ApplicationStartInfo 时为什么先看 startupState 再看 startType？**
+**Q13: [learning] ApplicationStartInfo 为何先看启动状态？**
 
 启动记录可能还在更新。只有到 `STARTUP_STATE_FIRST_FRAME_DRAWN` 才有可靠的启动类型，未设置值不能算热启动。
 
 1. 以同一记录内的单调纳秒时间计算 `FIRST_FRAME − LAUNCH`，缺键或时间倒置时不计入统计。Android 15、16 的 Service 启动时间起点可能不准。
 2. `addApplicationStartInfoCompletionListener()` 在首帧完成时回调一次。需要 TTFD 时，在 `reportFullyDrawn()` 后重新查询并检查 `FULLY_DRAWN` 时间戳。
 3. 阶段差值包含框架工作。例如 `APPLICATION_ONCREATE − BIND_APPLICATION` 无法测出 `onCreate()` 函数本身的耗时。
+
+未完成或已失败的记录可能没有完整时间戳。按启动类型汇总前，分别报告完整样本和缺失样本，避免只保留成功快启动造成偏差。
 
 ### Statsd 系统遥测
 
@@ -148,7 +150,7 @@ statsd 是平台指标守护进程，按 `StatsdConfig` 把结构化数据 atom 
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q32 -->
 
-**Q15: [learning] statsd 配置里的 AtomMatcher、Predicate 与各类 metric 各管什么？**
+**Q15: [learning] statsd 如何匹配事件、筛选条件和统计指标？**
 
 配置层不关心事件怎么产生，只关心“哪些 atom 算命中、怎么聚合”：
 
@@ -178,10 +180,10 @@ atom 与 metric 要分开看：报告里有条目只证明对应 atom 到达 sta
 
 最小流程按配置生命周期执行（材料按 Android 17 源码口径转写，本地树无 statsd 模块源码）：
 
-1. **编码：**用与目标版本匹配的 `statsd_config.proto` 将 textproto 编成 wire-encoded protobuf；`protoc --encode=android.os.statsd.StatsdConfig` 选择消息类型，省略 `--encode` 不会输出供 statsd 使用的二进制配置。
-2. **下发：**`adb shell cmd stats config update 123456 < config.pb` 从 stdin 读取二进制配置并以 int64 ID `123456` 登记；省略 UID 时使用调用方 UID，跨 UID 操作只对 eng/userdebug 开放。此处 ID 是本次调试选择的示例值，应与后续命令一致。
-3. **验证：**触发场景后用 `adb shell cmd stats dump-report 123456 --keep_data --include_current_bucket --proto` 拉取报告。`--keep_data` 避免默认导出即清除，`--include_current_bucket` 包含未结束 bucket，`--proto` 保留 protobuf 格式；省略这些选项会分别改变保存状态、可见时间窗与输出格式。
-4. **清理：**`cmd stats config remove 123456` 移除本次配置；这里不能省略 ID，否则可能操作比预期更广的配置集合。
+1. **编码**：用与目标版本匹配的 `statsd_config.proto` 将 textproto 编成 wire-encoded protobuf；`protoc --encode=android.os.statsd.StatsdConfig` 选择消息类型，省略 `--encode` 不会输出供 statsd 使用的二进制配置。
+2. **下发**：`adb shell cmd stats config update 123456 < config.pb` 从 stdin 读取二进制配置并以 int64 ID `123456` 登记；省略 UID 时使用调用方 UID，跨 UID 操作只对 eng/userdebug 开放。此处 ID 是本次调试选择的示例值，应与后续命令一致。
+3. **验证**：触发场景后用 `adb shell cmd stats dump-report 123456 --keep_data --include_current_bucket --proto` 拉取报告。`--keep_data` 避免默认导出即清除，`--include_current_bucket` 包含未结束 bucket，`--proto` 保留 protobuf 格式；省略这些选项会分别改变保存状态、可见时间窗与输出格式。
+4. **清理**：`cmd stats config remove 123456` 移除本次配置；这里不能省略 ID，否则可能操作比预期更广的配置集合。
 
 辅助命令：`print-uid-map` 查 UID 到包名映射，`pull-source <id>` 验证某个 puller 是否工作（它不创建 metric、不证明周期采集成功），`print-stats` 打印 statsd 自身统计，`print-logs` 需要 root。不能进量产的原因在权限模型：`cmd stats` 的 shell 入口只允许 root/shell UID。
 

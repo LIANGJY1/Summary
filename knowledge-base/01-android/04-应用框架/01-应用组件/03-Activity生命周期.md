@@ -105,7 +105,7 @@ StartingWindow 是系统在 Activity 启动过程中可能显示的临时窗口�
 
 配置项名称与变化覆盖关系以应用 targetSdk 和目标 Android 版本的 Activity manifest 文档为准。
 
-**Q13: [learning] 进程被系统回收后页面状态丢失，onSaveInstanceState 哪些内容需要自己保存？**
+**Q13: [learning] 进程重建后哪些页面状态要手动保存？**
 
 系统预计 Activity 可能被销毁并恢复时，会调用 onSaveInstanceState 保存轻量的临时界面状态。用户按返回结束页面或应用调用 finish() 时，系统不保证调用它（Android 官方文档口径）。因此它不适合保存必须持久化的业务数据。
 
@@ -116,6 +116,8 @@ StartingWindow 是系统在 Activity 启动过程中可能显示的临时窗口�
 3. **只放在静态字段或单例**：进程死亡后内存状态会一并消失。
 
 把轻量临时状态写入 Bundle，在 onCreate 或 onRestoreInstanceState 恢复。用户数据与必须持久化的业务状态应由数据层保存。
+
+分别测试旋转、进程被回收后从任务恢复和用户明确结束任务。只验证旋转会遗漏依赖进程内单例的恢复问题。
 
 **Q14: [learning] Activity 的实例状态保存与恢复分别发生在什么时候？**
 
@@ -150,9 +152,9 @@ ComponentActivity 实现多种宿主接口，使 Fragment、View 和 Compose 能
 
 `enableEdgeToEdge()` 让应用内容延伸到系统栏区域，再按 Android 版本配置系统栏外观和 inset 行为。AndroidX Activity 将版本差异拆到不同实现中，减少调用方直接维护窗口标志的分支。
 
-1. **版本分支：**实现按 API 级别选择窗口配置。低版本需自行处理系统栏透明度和图标明暗，较新版本可使用平台提供的 edge-to-edge 能力。
-2. **强制对比度：**API 29 及以上的导航栏强制对比度由系统策略处理，应用不应假设自绘背景会完全覆盖系统调整。
-3. **内容避让：**内容绘制到系统栏下方后，交互控件仍须按 WindowInsets 留出安全区域。启用 edge-to-edge 不会自动解决所有布局遮挡。
+1. **版本分支**：实现按 API 级别选择窗口配置。低版本需自行处理系统栏透明度和图标明暗，较新版本可使用平台提供的 edge-to-edge 能力。
+2. **强制对比度**：API 29 及以上的导航栏强制对比度由系统策略处理，应用不应假设自绘背景会完全覆盖系统调整。
+3. **内容避让**：内容绘制到系统栏下方后，交互控件仍须按 WindowInsets 留出安全区域。启用 edge-to-edge 不会自动解决所有布局遮挡。
 
 依据：AndroidLibs/androidx/activity 的 EdgeToEdge.kt。
 

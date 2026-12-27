@@ -16,7 +16,7 @@ Activity 管理页面生命周期与业务状态，Window 定义窗口级行为�
 2. **窗口管理** → 窗口管理服务 WMS（WindowManagerService）通过 WindowState 维护窗口边界、可见性与层级。内容正确但位置异常时，查窗口布局与 Insets。
 3. **合成** → SurfaceFlinger 根据缓冲区和图层状态合成。窗口位置正确但画面缺失时，查图层是否隐藏、裁剪或被遮挡。
 
-**Q3: [learning] DisplayContent、WindowToken 与 WindowState 各管什么？**
+**Q3: [learning] 显示、窗口令牌与窗口状态如何关联？**
 
 三者分别描述单个显示的容器树、窗口归属分组和具体窗口。
 
@@ -26,13 +26,15 @@ Activity 管理页面生命周期与业务状态，Window 定义窗口级行为�
 
 排查时沿目标显示和任务容器找到对应令牌，再检查具体窗口，不能把三个对象当成必然直接相邻的父子节点。
 
-**Q4: [learning] 普通 View 调整 z 序无效但 SurfaceView 可以置顶，窗口与 View 的层级由谁决定？**
+**Q4: [learning] View 和 SurfaceView 的层级由谁控制？**
 
 窗口层级由 WMS 按窗口类型、容器顺序和层级策略排序。普通 View 的兄弟顺序由父 ViewGroup 绘制，SurfaceView 则有独立 Surface，可由合成层调整相对父窗口的位置。
 
 1. **窗口之间**：LayoutParams.type、同类容器顺序及 subLayer/windowLayer 等层级参数共同影响顺序。AAOS 13 的 WindowSurfacePlacer.performSurfacePlacement 与 RootWindowContainer.performSurfacePlacement 负责遍历和计算。
 2. **普通 View 之间**：ViewGroup 的 dispatchDraw 决定子 View 绘制顺序。需要改变时由父容器调整子 View 次序或绘制前景，子 View 的 Z 值也会影响顺序，但不能据此越过宿主窗口层级。
 3. **SurfaceView 与宿主窗口之间**：setZOrderOnTop 改变独立 Surface 相对于宿主窗口 Surface 的合成层级，不会改变普通 View 的兄弟顺序。
+
+把两个普通 View 与一个独立 Surface 分别调序。只在 View 树内有效的变化应查子节点绘制顺序，跨 Surface 的遮挡再查实际图层树。
 
 **Q5: [learning] 系统栏与按键异常应查窗口策略还是窗口布局？**
 
@@ -116,7 +118,7 @@ ViewRootImpl 构造时经 WindowManagerGlobal.getWindowSession 取得进程级�
 
 依据：Android 13 的 ViewRootImpl 构造、WindowManagerGlobal.getWindowSession 与 WindowManagerService.openSession/Session。
 
-**Q13: [learning] ViewRootImpl.setView 为什么在注册窗口前调用 requestLayout？**
+**Q13: [learning] ViewRootImpl 为何先请求布局再注册窗口？**
 
 Android 13 的 ViewRootImpl.setView 先安排异步遍历，再同步注册窗口。requestLayout 只发起调度，不会立即测量和绘制根视图。
 
@@ -237,7 +239,7 @@ windowIsFloating 是主题中的窗口布局属性，WINDOWING_MODE_FULLSCREEN �
 
 依据：Android 13 的 ActivityRecord.launchedFromSystemSurface 和 validateStartingWindowTheme。
 
-**Q25: [learning] 怎样区分 legacy AppTransition 和 Shell Transitions？**
+**Q25: [learning] 如何区分传统窗口转场与 Shell 转场？**
 
 Android 13 两套实现的主要区别是转场由谁组织并执行动画。先确认服务端是否已注册转场播放器。
 
@@ -277,7 +279,7 @@ Launcher 是关闭方时，legacy 转场为其窗口或任务动画目标选择�
 
 例如 alpha 从 1 到 1 的退出资源没有透明度变化。只有它被选中并作用于退出目标时，才可能在指定时长内维持相关动画状态，窗口隐藏时机仍需检查。依据：Android 13 的 AppTransitionController.findAnimLayoutParamsToken、AppTransition.mapOpenCloseTransitTypes 与 loadAnimation。
 
-**Q29: [learning] 状态栏背景透明时，为什么不能直接推断看到的是桌面？**
+**Q29: [learning] 状态栏背景透明时，为何不能直接推断看到的是桌面？**
 
 设置窗口的状态栏背景色块、窗口自身的 buffer、SystemUI 状态栏窗口和桌面图层分别提供不同内容。最终能否看到桌面，取决于桌面图层在对应区域是否仍可见。
 

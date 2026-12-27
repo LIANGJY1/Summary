@@ -6,7 +6,7 @@
 
 `establish()` 返回的 `ParcelFileDescriptor` 关联 TUN 接口。系统按 Builder 路由把命中的 IP 包送给 VPN 服务，服务从文件描述符读取并处理数据包。Android 按用户/profile 管理 VPN；同一用户范围内的新 VPN 可替换当前 VPN，并通知旧服务撤销，不同用户的 VPN 状态相互隔离。依据：Android SDK `VpnService` 与 Android 多用户 VPN 文档。
 
-**Q2: [learning] Builder 的 addAddress/addRoute/addDnsServer 各决定什么？**
+**Q2: [learning] VPN 的地址、路由和 DNS 各控制什么？**
 
 Builder 方法语义（VpnService.java 564–795 行核对）：`addAddress()` 给 tun 配 tun 侧地址。`addRoute()` 决定哪些目的网段进 VPN——**没 addRoute 的网段根本不会进 tun**，`addRoute(0.0.0.0, 0)` 才是全局接管。`addDnsServer()` 设置 VPN 内 DNS。`setMtu()` 定 tun 的 MTU。DNS 泄漏的经典成因：接管了业务网段但 DNS 服务器地址没进 addRoute（或用了系统默认 DNS），解析请求从物理网卡明文发出——既拿不到内网解析也暴露访问意图。配置完整性检查：业务网段、DNS 服务器网段、（IPv6 双栈时）v6 默认路由三样都要进路由。
 
@@ -22,9 +22,11 @@ Builder 方法语义（VpnService.java 564–795 行核对）：`addAddress()` �
 
 always-on：用户在设置里指定开机自动拉起的 VPN 应用，系统在启动时直接启动其 VpnService（无需用户点开应用）。VPN 服务默认支持 always-on，也可通过 `SERVICE_META_DATA_SUPPORTS_ALWAYS_ON` 显式声明不支持。lockdown（锁定模式）在 always-on 基础上加“VPN 不通就断网”：未建隧道期间禁止流量走底层网络，白名单经 `ALWAYS_ON_VPN_LOCKDOWN_WHITELIST`（Vpn.java:207 核对）管理豁免应用。对应用的要求：服务需支持系统后台启动并正确管理凭据。`onRevoke()` 表示 VPN 授权已撤销，服务应关闭隧道和文件描述符，后续启动遵循系统及用户授权状态。
 
-**Q6: [learning] 平台级 VPN（Ikev2VpnProfile/VpnManager）与自研 VpnService 怎么选？**
+**Q6: [learning] 平台 VPN 和自建 VpnService 怎么选？**
 
 Android 11（API 30）起，平台提供 `VpnManager` 和 `Ikev2VpnProfile`，由系统内置 IKEv2/IPsec 实现管理配置和隧道。适用标准 IKEv2 且无需自定义数据面的场景；需要自定义隧道协议或包处理时才评估 `VpnService`，后者要自行实现数据转发和套接字生命周期。两种方案都受每个 Android 用户范围的 VPN 管理策略约束。依据：Android SDK `VpnManager`、`Ikev2VpnProfile` API。
+
+用网络切换、隧道断连和服务重启分别验收路由与域名解析。显示已连接时还应确认目标业务流量经过预期网络。
 
 **Q7: [learning] 车机上 VPN 与多 APN/多网卡怎么共存？**
 

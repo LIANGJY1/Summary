@@ -21,7 +21,7 @@ setContentView 全链六步：
 
 依据：AndroidLibs/androidx（appcompat 1.x，HEAD f38a5e5）AppCompatDelegateImpl 类头与沉淀文档 §1。
 
-**Q2: [learning] XML 里写的 TextView，运行时为什么变成 AppCompatTextView？**
+**Q2: [learning] XML 中的 TextView 为何被替换？**
 
 调包发生在 View 膨胀期：AppCompatViewInflater.createView 对高频控件（TextView、ImageView、Button 等）用 switch 硬编码直造对应 AppCompat 壳，长尾控件走反射兜底，并预留 viewInflaterClass 扩展点整体替换——XML 标签名不变，实例类型在 inflate 返回前被替换。
 
@@ -32,9 +32,11 @@ setContentView 全链六步：
 3. **家族例外**：ToggleButton 不包壳；AppCompatImageView 的 setImageResource 整个劫持不调 super（要经过自己的资源解析路径）。
 4. **能力搬运的意义**：兼容控件为旧平台补充着色等能力。手动创建平台控件时不会经过 XML 膨胀替换；若手动创建 AppCompat 控件，仍可使用该控件提供的兼容能力。
 
+对照同一布局在不同宿主下的 LayoutInflater、安装的 Factory2 与最终对象类型。布局标签相同不保证走相同创建路径。
+
 依据：AndroidLibs/androidx 的 AppCompatViewInflater、AppCompatButton 与沉淀文档 §2。
 
-**Q3: [learning] setDefaultNightMode 后界面是如何更新的？**
+**Q3: [learning] 设置夜间模式后界面如何更新？**
 
 AppCompatDelegate.setDefaultNightMode 经静态注册表广播到每个活实例，各实例走 applyApplicationSpecificConfig 生效链：能原地刷新资源就回调 onConfigurationChanged，接不住才 recreate。是否重建由“重建裁决双账本”对账决定，不是简单的开关。
 
@@ -47,7 +49,7 @@ AppCompatDelegate.setDefaultNightMode 经静态注册表广播到每个活实例
 
 依据：AndroidLibs/androidx 的 AppCompatDelegateImpl（applyApplicationSpecificConfig、sActivityDelegates）与沉淀文档 §1。
 
-**Q4: [learning] 着色（tint）是如何统一收口的？**
+**Q4: [learning] AppCompat 如何统一处理着色？**
 
 着色走 ResourceManagerInternal（机制层）加 AppCompatDrawableManager（策略层）两级：机制层负责 drawable 的三级加载回退、着色执行与按主题分桶缓存。策略层是“哪类控件染什么色”的决策表，两者分离使策略表可整体替换。调色查询返回 null 的语义是“不归我管”（交给调用方原样使用），不是“没找到”——混淆这两者会在自定义策略里错误地兜底。
 

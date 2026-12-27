@@ -1,6 +1,8 @@
-# 刷机与 OTA
+# 第 32 章　刷机与 OTA
 
-> 差分升级包、`update_engine`、A/B 槽位状态机、Virtual A/B COW 快照与合并、OTA 首启验证、recovery/BCB 与排障边界。
+[上一章](../04-系统启动/11-启动优化.md) · [本篇目录](README.md) · [下一章](02-Fastboot诊断.md)
+
+## 第1节　线刷与恢复入口
 
 **Q1: [done] 线刷是什么？**
 
@@ -18,7 +20,7 @@ fastboot 是刷写与设备管理协议，也指主机命令行工具及设备�
 2. **设备端**。命令可由引导固件处理，也可由恢复环境中的 fastbootd 处理。
 3. **识别环境**。按 AOSP fastboot 文档，支持时可查询 `fastboot getvar is-userspace`，结果为 yes 表示正在使用用户空间实现。
 
-**Q3: [learning] 为什么单独刷写动态逻辑分区通常使用 fastbootd？**
+**Q3: [learning] 刷写动态分区为什么常用 fastbootd？**
 
 逻辑分区由 super 元数据描述，单独更新它可能涉及区间调整和块设备映射。AOSP 将这些能力放在用户空间 fastbootd。
 
@@ -47,13 +49,15 @@ BCB（Bootloader Control Block，引导控制块）是启动控制记录，存�
 
 依据：system/core/init/reboot.cpp:1065-1078、bootable/recovery/recovery_main.cpp:165-166、bootable/recovery/etc/init.rc:93-96 与 132-133。
 
-**Q6: [learning] U 盘升级与 OTA 是互斥的升级方式吗？**
+**Q6: [learning] U 盘能安装 OTA 包吗？**
 
-不是。U 盘描述升级包的传输和存放介质，OTA 在 Android 工程中也常指系统更新包和更新框架。本地文件同样可能交给 update_engine 处理。实际写入路径由设备升级应用、包格式和平台实现决定。
+可以从 U 盘读取 Android 系统更新包。介质决定包从哪里来，实际写入路径取决于更新客户端、包格式和平台实现。
 
 1. **确认入口**：查升级应用的日志、调用链和包内容，判断是 update_engine、recovery 还是厂商刷写流程。
 2. **确认写入对象**：核对 payload、目标分区及 slot，而不是根据“U 盘升级”推断所有存储都会被覆盖。
 3. **确认完成状态**：下载或读取包成功、写入完成、切槽和新系统启动成功是不同阶段，应分别检查。
+
+## 第2节　双槽与升级包
 
 **Q7: [done] A/B 槽位是什么？**
 
@@ -63,7 +67,7 @@ A/B 槽位让设备在当前版本运行时准备另一套启动目标，重启�
 2. **Virtual A/B**。关键启动分区仍可保留双份，动态分区通过快照提供目标版本视图。
 3. **诊断**。分别核对当前运行槽、下次启动目标和成功标志，不能用其中一项代替另外两项。
 
-**Q8: [learning] [tags:系统启动] A/B 新槽从待尝试到成功或回退如何流转？**
+**Q8: [learning] [tags:系统启动] A/B 新槽如何转为成功或回退？**
 
 启动控制信息描述槽位优先级、可启动性、成功状态和剩余尝试次数。下次优先尝试某槽不等于当前已经运行该槽。
 
@@ -71,54 +75,40 @@ A/B 槽位让设备在当前版本运行时准备另一套启动目标，重启�
 2. 引导程序选择可启动槽，尝试未成功确认的槽时扣减剩余次数。计数按启动尝试变化，不按时间持续倒数。
 3. 系统调用 markBootSuccessful 确认当前槽成功。若未成功且重试耗尽，引导程序可选另一可用槽。依据为 AOSP《Implement A/B updates》。
 
-**Q9: [learning] 系统升级语境里的 patch 包（差分升级包）是什么？**
+**Q9: [learning] 全量包和差分包怎样生成目标内容？**
 
-差分升级包使用指定旧版本的数据重建目标版本。它是设备更新包，与作用于源码的补丁文件用途不同。
+全量包携带重建目标内容所需的数据。差分包依赖指定旧版本的内容，可以复用未变数据、应用补丁或直接提供新数据。
 
-1. **构建**。ota_from_target_files 通过 -i 指定源版本的 target_files，结合目标归档生成增量包。省略该选项时生成完整包。
-2. **应用**。未变化的内容可复用，变化较小的区域可用补丁表达，其余区域也可直接携带新数据。压缩后的体积取决于实际差异。
-3. **源版本约束**。设备必须满足包要求的源版本和内容校验。若直接提供跨版本差分包，不需要逐个安装中间版本。
-4. **维护成本**。每条支持的升级路径都要验证。未覆盖的旧版本可按发布策略提供完整包。
+Android 13 的 ota_from_target_files 使用目标归档，另用 `-i` 指定源归档时生成增量包。省略源归档时生成全量包。全量包仍可能限制目标设备和允许的版本范围。
 
-**Q10: [learning] A/B 设备的升级包由谁在什么时机应用？**
+若已有从版本 A 到 C 的直接差分包，设备满足其源版本要求时就不需要先安装 B。差分路线越多，需保存和验证的源版本组合也越多。
 
-A/B 设备的升级由 update_engine 在系统正常运行期间后台写入未使用的 slot，不需要重启进 recovery。安装完成并通过校验后，新 slot 默认被置为 active，设备下次重启尝试进入新版本。驱动这条链路的是系统更新应用（Google 设备上为 GmsCore）：它通过 `UpdateEngine` SystemApi 绑定服务、下发 payload，并靠回调接收进度与结果。
+## 第3节　载荷写入与执行
 
-1. **调用流程：**`UpdateEngine` 的最小流程是创建实例、`bind` 注册回调、`applyPayload` 下发升级。安装期间回调 `onStatusUpdate(status, percent)` 汇报进度，结束时回调 `onPayloadApplicationComplete(errorCode)`。错误码与 update_engine 的 error_code.h 对齐（`SUCCESS` 为 0）。
-2. **applyPayload 参数：**`applyPayload(url, offset, size, headerKeyValuePairs)` 的四个参数按职责逐项说明：
+**Q10: [learning] 谁在何时写入 A/B 更新？**
 
-    1. `url`：payload 位置。非流式更新可用 `file://` 指向本地文件。Google OTA 的 url 指向一个 zip，payload 以未压缩形式存放在 zip 内。
-    2. `offset`：payload 在 url 文件中的起始偏移。
-    3. `size`：payload 长度。offset 与 size 配合用于在 zip 里定位 payload 部分。
-    4. `headerKeyValuePairs`：向 update_engine 传递元数据键值对。Google 实现中这些键值对存为 zip 内的 payload_properties.txt，javadoc 示例包含 FILE_HASH、FILE_SIZE、METADATA_HASH、METADATA_SIZE。完整键表由 update_engine 的 constants 定义。
+在线 A/B 更新由系统客户端通过 UpdateEngine 提交载荷，update_engine 在当前系统运行时写入目标槽或快照。重启后才有机会从新系统运行。
 
-3. **slot 切换控制：**javadoc 描述的默认行为是升级成功结束后新 slot 即被置为 active，下次重启尝试进入新 slot。传 `SWITCH_SLOT_ON_REBOOT=0` 可推迟切换。之后以同一 payload 传 `SWITCH_SLOT_ON_REBOOT=1` 重新调用 `applyPayload`，update_engine 校验完整性后做最小工作切换 slot。
-4. **中断与撤销：**三个方法分别覆盖不同的中断场景：
+Android 13 的 `frameworks/base/core/java/android/os/UpdateEngine.java` 将执行过程分为三步。
 
-    1. `cancel()` 永久取消进行中的升级。
-    2. `suspend()` 与 `resume()` 暂停、续跑安装。
-    3. `resetStatus()` 撤销已完成但尚未重启进入的升级。
+1. **监听**：客户端用 `bind` 注册回调，记录当前任务和引擎状态。
+2. **提交**：`applyPayload(url, offset, size, headerKeyValuePairs)` 依次指定载荷来源、起始字节偏移、字节长度与载荷属性。流式读取升级包时，偏移和长度必须定位到载荷本身，计算方法见[发布制包](04-发布制包.md) Q6。
+3. **确认**：`onStatusUpdate` 提供阶段与进度，`onPayloadApplicationComplete` 回报应用载荷的结果。若提交时指定 `SWITCH_SLOT_ON_REBOOT=0`，更新可以完成而暂不激活新槽，后续处理见[升级客户端](06-升级客户端.md) Q5–Q7。
 
-5. **与 recovery 路径的分界：**传统 recovery 安装由 `RecoverySystem` 写入 /misc 的 bootloader 控制块（setupBcb/clearBcb）并重启执行。A/B 路径由 update_engine 在线完成写入，重启只承担切换 slot。
-
-依据：Android 13 的 frameworks/base/core/java/android/os/UpdateEngine.java 与 UpdateEngineCallback.java（类注释与 applyPayload javadoc）、RecoverySystem.java 的 setupBcb/clearBcb。
+验收时再核对实际启动槽、版本和成功标记。由恢复环境执行的更新要查该环境的入口和日志。
 
 **Q11: [learning] OTA payload 包含哪些更新数据？**
 
-payload 是 A/B OTA 升级包里真正携带"怎么把分区改成新版本"的核心文件（payload.bin）：头部是清单（Manifest），后面跟着操作数据流——清单按分区列出一系列块级操作，设备端照着执行。
+`payload.bin` 含有格式头、更新清单和操作所需的数据，另有相应的签名区域。清单按分区描述要读取和写入的块区间，设备据此重建目标内容。
 
-1. **两大组成**：Manifest（每个目标块"变成什么样"的操作清单＋校验信息）＋ 数据流（各操作所需数据：新块内容或差分补丁）。
-2. **四大类操作**：
-    - 直接覆盖：REPLACE、REPLACE_BZ、REPLACE_XZ——数据解压后直接写入目标块，全量包主力。
-    - 零块/丢弃：ZERO、DISCARD——空闲块填零或丢弃，省包体积。
-    - 源块复用：SOURCE_COPY——从当前槽复制未变的块，增量包主力，零下载流量。
-    - 差分补丁：SOURCE_BSDIFF、BROTLI_BSDIFF、PUFFDIFF——源块＋补丁运算还原新块，用于改动小的块（APK/so/DEX）；更新的 ZUCCHINI、LZ4DIFF 由更高 payload 版本号启用。
-3. **为什么必须块级**：AVB 根哈希按块计算，操作必须逐块还原出与构建期完全一致的字节，验签才能通过。
-4. **大小差距的来源**：增量包靠 SOURCE_COPY 复用绝大多数未变块，再用差分补丁表达少量改动——几 GB 的更新压到几百 MB。
+1. **直接替换**：`REPLACE` 携带原始数据，`REPLACE_BZ` 和 `REPLACE_XZ` 携带需解压的数据。
+2. **清零或丢弃**：`ZERO` 要求写零，`DISCARD` 请求丢弃区间，不能依赖丢弃后的读取结果必为零。
+3. **复用源块**：`SOURCE_COPY` 将指定源区间复制到目标，仍需传输操作描述并校验要求的源内容。
+4. **应用差分**：`SOURCE_BSDIFF`、`BROTLI_BSDIFF` 和 `PUFFDIFF` 结合源数据与补丁重建目标。使用更新的操作类型前要检查源设备的更新引擎是否支持。
 
-依据：system/update_engine/update_metadata.proto（InstallOperation 枚举）、payload_consumer/payload_constants.h（各操作的 minor version 门控）。
+同一目标版本使用不同源版本时，能复用的区间和补丁体积可能不同。以 `system/update_engine/update_metadata.proto` 中的 InstallOperation 及目标分支 `payload_consumer/payload_constants.h` 为准。
 
-**Q12: [learning] DeltaPerformer 如何执行 OTA 更新操作？**
+**Q12: [learning] DeltaPerformer 如何执行更新？**
 
 DeltaPerformer 在接收 payload 数据流时解析清单并推动分区操作，进度记录用于中断后恢复。
 
@@ -126,6 +116,8 @@ DeltaPerformer 在接收 payload 数据流时解析清单并推动分区操作�
 2. 当当前操作所需的数据已到齐时，按类型读取源块、执行补丁或直接写入，结果送往目标分区写入器。
 3. 传统 A/B 写入目标槽，Virtual A/B 可经快照写入器保存变化。
 4. 按已完成操作保存进度。恢复时核对更新身份和进度，再继续处理。依据为 update_engine 的 delta_performer.cc。
+
+## 第4节　写时复制与快照
 
 **Q13: [done] 写时复制 COW 是什么？**
 
@@ -135,27 +127,34 @@ DeltaPerformer 在接收 payload 数据流时解析清单并推动分区操作�
 2. **块设备快照**。Virtual A/B 在合并前通过基础数据与变化记录提供新系统视图，未变化的内容无需提前复制。
 3. **边界**。前者以内存页管理私有写入，后者还需跟踪持久化、切槽和合并状态。开始合并后的回退条件与合并前不同。
 
-**Q14: [learning] Virtual A/B 与双份静态 A/B 有什么区别？**
+**Q14: [learning] Virtual A/B 如何节省分区空间？**
 
 传统 A/B 为参与更新的分区保留两份内容，Virtual A/B 通过快照减少动态分区长期占用的空间。
 
-1. **存储**。启动关键物理分区仍可保留双槽。动态分区的写时复制数据可使用 super 中的可用空间，也可按设备方案使用数据分区上的后备文件。
-2. **更新**。SnapshotManager 创建目标快照，旧系统继续运行，新内容写到目标视图。启用用户空间快照时由 snapuserd 协助提供读取视图。
-3. **验证**。新系统通过快照启动，确认成功并满足合并条件后才将变化写回基础分区。合并已经开始后不能再假定可以丢弃快照恢复旧版本。
-4. **代价**。需要检查快照空间、启动时映射和跨重启合并状态。依据为 Android 13 libsnapshot/snapshot.h 与 AOSP Virtual A/B 文档。
+1. **存储**：启动关键物理分区仍可保留双槽。动态分区的写时复制数据可使用 super 中的可用空间，也可按设备方案使用数据分区上的后备文件。
+2. **更新**：SnapshotManager 创建目标快照，旧系统继续运行，新内容写到目标视图。启用用户空间快照时由 snapuserd 协助提供读取视图。
+3. **验证**：新系统通过快照启动，确认成功并满足合并条件后才将变化写回基础分区。合并已经开始后不能再假定可以丢弃快照恢复旧版本。
+4. **代价**：需要检查快照空间、启动时映射和跨重启合并状态。依据为 Android 13 libsnapshot/snapshot.h 与 AOSP Virtual A/B 文档。
 
-**Q15: [learning] snapuserd 在快照合并中负责什么？**
+**Q15: [learning] snapuserd 如何提供快照数据？**
 
-snapuserd 是 Virtual A/B 升级期的用户态守护进程：新系统的分区数据还在 COW 里时，由它把"底层旧块＋COW 新块"拼成完整的分区视图，供系统读取、也供合并使用。
+使用用户空间快照时，snapuserd 通过 dm-user 接收块请求，根据写时复制记录选择数据来源。传统内核快照路径可以不经过它。
 
-1. **为什么需要**：升级后动态分区的新内容在 COW（`super` 放不下时部分 COW 文件在 `/data`），读请求必须由它拼合才能看到新版本。
-2. **干什么**：配合 dm-user 块设备承接读写——读＝合成视图；合并＝把 COW 内容写回底层分区，经套接字命令触发（`initiate_merge`）与查询进度（`merge_percent`）。
-3. **时机敏感**：第一阶段 init 先拉起旧安全上下文的 snapuserd；SELinux 策略加载后再无缝换到新上下文的 snapuserd 接续 I/O（init 的 `StartTransition`/`FinishTransition`）。
-4. **合并闸门**：合并要等 `sys.boot_completed` 且槽被标记成功后才发起（update_engine 的 CleanupPreviousUpdateAction）——没确认健康前，底层旧数据一字节未动，这正是"失败秒回退"的原因。
+1. **读取**：未改变的块可来自基础设备。替换、复制、清零等操作按记录生成目标数据，压缩内容需先解压。即使桌面已显示新版本，底层数据也可能尚未合并。
+2. **启动**：第一阶段挂载可能已依赖快照，加载 SELinux 策略时还要维持快照服务。对照 `system/core/init/selinux.cpp` 的 `StartTransition` 和 `FinishTransition` 定位交接故障。
+3. **合并**：Android 13 正常启动路径中，`CleanupPreviousUpdateAction` 先等 `sys.boot_completed` 并检查当前槽成功标记，再按快照状态推进合并。合并把目标内容写入基础设备，完成后才能回收相关临时资源。
 
-依据：system/core/fs_mgr/libsnapshot/snapuserd/snapuserd_client.cpp:243-253、system/core/init/selinux.cpp:966-973、system/update_engine/aosp/cleanup_previous_update_action.cc。
+依据为 `system/core/fs_mgr/libsnapshot/snapuserd` 与 `system/update_engine/aosp/cleanup_previous_update_action.cc`。
 
-**Q16: [learning] [tags:系统启动] A/B 设备首次进入新槽时怎样验证启动成功？**
+## 第5节　启动确认与结果核对
+
+**Q16: [learning] A/B 切槽后哪些分区仍可能共用？**
+
+slot 是引导和更新使用的逻辑选择，不意味着设备上的每个分区都有两份独立物理副本。分区是否参与更新、如何映射和是否共享，取决于设备布局和更新类型。
+
+传统 A/B 可为部分分区准备两个槽位。动态分区由 super 元数据和 device-mapper 映射，Virtual A/B 对动态分区可使用快照。用户数据及厂商分区的处理也取决于实际方案。排查时应结合当前 slot、payload 清单、逻辑分区元数据和块设备映射，而非只看一个槽位后缀。
+
+**Q17: [learning] [tags:系统启动] 新槽启动成功由谁确认？**
 
 引导程序允许启动、系统验证通过和槽位成功标记是不同检查点。sys.boot_completed 无法替代槽位成功标记。
 
@@ -164,22 +163,14 @@ snapuserd 是 Virtual A/B 升级期的用户态守护进程：新系统的分区
 3. 验证成功后通过启动控制接口标记当前槽成功。实际标记时机以目标分支为准，不能假定总在全局启动完成属性置位之后。
 4. 反复回退时对照每次启动的槽位、验证日志、成功标记和重试次数。依据为 AOSP《Implement A/B updates》和 update_verifier.cpp。
 
-**Q17: [learning] A/B 升级切换 slot 后，为什么不能断言所有分区都换了一份？**
+把当前正在运行的槽位、启动成功标记和后续重启选槽分别记录。仅看到新版本桌面，无法证明下次重启仍会保留新槽。
 
-slot 是引导和更新使用的逻辑选择，不意味着设备上的每个分区都有两份独立物理副本。分区是否参与更新、如何映射和是否共享，取决于设备布局和更新类型。
+**Q18: [learning] 如何验证写入、切槽和启动结果？**
 
-传统 A/B 可为部分分区准备两个槽位。动态分区由 super 元数据和 device-mapper 映射，Virtual A/B 对动态分区可使用快照。用户数据及厂商分区的处理也取决于实际方案。排查时应结合当前 slot、payload 清单、逻辑分区元数据和块设备映射，而非只看一个槽位后缀。
+安装回调说明本次更新操作的结果，启动控制信息说明下一次尝试目标，重启后的当前槽和成功标记说明实际启动结果。用同一更新任务和每次启动标识关联这些证据。
 
-**Q18: [learning] 系统升级成功、切槽成功和启动成功各证明什么？**
+1. **重启前**：保存更新包标识、完成回调、当前槽和下次启动目标。若客户端推迟激活，写入完成后下次目标可能仍是旧槽。
+2. **重启后**：在提供 bootctl 且允许查询的设备上运行 `adb shell bootctl get-current-slot`。若返回 1，再用 `adb shell bootctl is-slot-marked-successful 1` 检查槽 1 的成功标记，保留命令退出状态。权限错误或接口不支持时结论未知。
+3. **再次启动**：若上次已经运行新槽，这次却进入旧槽，核对引导重试和回退记录。若只采到旧槽，不能确定新槽是否曾被尝试。
 
-它们分别描述更新写入、下次启动目标选择和新系统运行状态，不能互相替代。成功写入目标不保证新系统已经启动，也不保证应用业务正常。
-
-1. **更新完成**：更新组件报告目标写入和相关校验结果，具体范围由日志与 payload 决定。
-2. **切换目标**：启动控制设置下一次启动的 slot；仍需重启并确认实际启动的 slot。
-3. **启动成功**：系统将新槽标记成功有助于后续回退或快照合并决策，但业务界面和应用仍需要各自验证。
-
-**Q19: [learning] 恢复出厂后升级异常消失，为什么不能直接断定哪项数据导致问题？**
-
-恢复出厂会改变多个设备状态，故恢复正常只能证明这次组合操作后现象消失，不能单独证明 scratch、应用数据或包缓存中的某一项是根因。
-
-应在可重置设备上保存操作前后的分区映射、挂载、upper 文件清单及哈希、包状态和日志，再分别控制清理条件。若缺少故障前数据，后续干净状态不能证明故障时上层目录为空。厂商恢复流程是否清理或使 scratch 失效，也需通过实现与实验确认。
+最后单独核对快照清理和关键业务。依据为 Android 13 `frameworks/base/core/java/android/os/UpdateEngine.java` 和启动控制接口。

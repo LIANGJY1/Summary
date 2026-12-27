@@ -13,7 +13,7 @@ EventHub 是 Android 输入系统中的原生组件，负责发现输入设备�
 
 EventHub 是 InputReader 使用的组件，不应把它直接等同于一条独立线程。设备是否发现、节点能否打开，以及后续事件能否转换和分发，需要分别检查。依据：Android 13 `EventHub.cpp`、`InputReader.cpp` 和 `EventHub.h`。
 
-**Q2: [learning] 怎样沿 Android 13 源码追踪一次设备读取？**
+**Q2: [learning] Android 13 的 EventHub 如何读取设备事件？**
 
 从 `frameworks/native/services/inputflinger/reader/` 的 InputReader.cpp 入手，先看调用者，再跟到具体设备。
 
@@ -25,9 +25,9 @@ EventHub 是 InputReader 使用的组件，不应把它直接等同于一条独�
 
 Android 13 的 EventHub 使用一个 epoll 实例同时监听输入设备、设备目录变化和内部唤醒通道。
 
-1. **设备节点：**有输入数据时通知 EventHub 读取。
-2. **inotify：**观察输入设备目录的增删。
-3. **唤醒管道：**让其他系统操作能够打断等待，例如请求线程退出。
+1. **设备节点**：有输入数据时通知 EventHub 读取。
+2. **inotify**：观察输入设备目录的增删。
+3. **唤醒管道**：让其他系统操作能够打断等待，例如请求线程退出。
 
 设备可读只是就绪信号，InputReader 线程真正开始运行还取决于调度。依据：Android 13 EventHub.cpp。
 
@@ -70,7 +70,7 @@ Android 13 的 InputDevice.cpp 按设备类别挂载映射器，各自解释相�
 
 因此按钮正常而摇杆异常时，先核对轴能力和摇杆映射器，不能据按钮正常推断所有映射均正确。
 
-**Q8: [learning] RawEvent 中的事件时间和读取时间有什么区别？**
+**Q8: [learning] RawEvent 中的事件时间和读取时间有何区别？**
 
 RawEvent.when 是输入记录携带的事件时间，readTime 是 EventHub 读取记录时记下的时间。二者之差可用于观察两次取时之间的等待，但不是完整的物理触摸延迟。
 
@@ -118,13 +118,13 @@ Android 13 的 InputReader.loopOnce 在锁外调用 flush。这里仍可由同�
 
 不能。这些标识处于不同层次，用途不同。
 
-1. **事件 ID：**用于标识输入事件并辅助跨处理阶段关联。
-2. **触点 ID：**用于区分一次触摸手势中的多个触点。
-3. **通道序号：**用于匹配特定输入通道上的发送和完成回执。
+1. **事件 ID**：用于标识输入事件并辅助跨处理阶段关联。
+2. **触点 ID**：用于区分一次触摸手势中的多个触点。
+3. **通道序号**：用于匹配特定输入通道上的发送和完成回执。
 
 关联 trace 时要先确认字段来源和作用范围，同一个数值偶然相同并不表示同一个对象。依据：Android 13 Input.h、InputTransport 与 InputEventReceiver。
 
-**Q14: [learning] trace 中同一事件 ID 出现多次 notifyMotion，是否代表设备重复上报？**
+**Q14: [learning] 同一事件多次 notifyMotion 就是重复上报吗？**
 
 不一定。同一个输入事件经过多个监听器时，每层都可能记录同名处理片段，因此相同 ID 的多个片段可能表示同一事件被逐层传递。
 
@@ -133,5 +133,7 @@ Android 13 的 InputReader.loopOnce 在锁外调用 flush。这里仍可由同�
 1. 确认各片段对应的组件及先后顺序。
 2. 结合设备原始报点和后续分发记录核对事件数。
 3. 只有出现独立的上报或事件身份等证据，才能进一步判断是否重复。
+
+先按设备和原始同步包计数，再对照输入源、动作和目标显示。只在上层看到相似记录，不能定位为触摸控制器抖动。
 
 依据：Android 13 输入监听链与《全链路解剖》04 篇。

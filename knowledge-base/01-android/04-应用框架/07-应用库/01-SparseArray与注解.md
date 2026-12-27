@@ -2,7 +2,7 @@
 
 > 应用框架 API 契约。边界：本文回答 `SparseArray` 的结构、读写删除原理与适用取舍，以及 Android 资源和值域注解能提供的静态检查保证。SparseArray 源码按本地 AAOS13（Android 13）frameworks/base/core/java/android/util/SparseArray.java 核对。Q 序列即结构，供 Atlas 同源直读。
 
-**Q1: [learning] 为什么会有 SparseArray，为什么不直接用 HashMap<Integer, Object>？**
+**Q1: [learning] SparseArray 为何比整数键 HashMap 省空间？**
 
 SparseArray<E> 是 Android 为 int → Object 映射设计的轻量级容器，目标不是在所有场景替代 HashMap，而是在中小规模整数键场景里用更低的内存成本换取足够好的读写性能。
 
@@ -60,7 +60,7 @@ put() 先二分判断键是否存在：存在直接覆盖。不存在按 ~i 算�
 4. **append() 快路径**：新 key 严格大于当前最后一个 key 时只做尾插，不找中间位置、不搬移后半段数组。键天然递增时优先用 append()，比微观优化更直接有效。
 5. **扩容规则**：GrowingArrayUtils.growSize() 小数组快速拉到可用规模，之后按约 2 倍增长。
 
-**Q7: [learning] SparseArray 与 ArrayMap、SparseIntArray 怎样对比，什么时候适合用？**
+**Q7: [learning] SparseArray、ArrayMap 和 SparseIntArray 怎么选？**
 
 三者按值类型与通用性分工：SparseArray 面向 int 键对象值、延迟删除。ArrayMap 面向任意对象键、结构更复杂。SparseIntArray 面向 int 键原始 int 值、删除直接搬移。
 
@@ -70,6 +70,8 @@ put() 先二分判断键是否存在：存在直接覆盖。不存在按 ~i 算�
 4. **适合**：int 键、数据量不大、内存效率优先、读多写少、可利用递增键 append() 快路径。
 5. **不适合**：数据量很大、随机插入删除频繁、需要标准 Map 接口能力、需要线程安全——它不是并发容器。
 6. **使用建议与误区**：已知规模传 initialCapacity；删除密集阶段避免频繁 size()/keyAt()/valueAt()；“一定比 HashMap 快”“delete 就是真删”“size 永远 O(1)”“indexOfValue 用 equals”“clone 是深拷贝”“clear 会缩容”都是误读。
+
+先看键和值能否用原始整数表示，再用实际元素数量测查找与插删。小型稀疏映射节省装箱开销，不代表频繁中间插入也便宜。
 
 **Q8: [learning] IDE 语法检查是什么，@DrawableRes 等资源注解会在运行时验证资源类型吗？**
 

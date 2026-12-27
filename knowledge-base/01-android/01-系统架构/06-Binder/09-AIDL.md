@@ -26,6 +26,8 @@ AIDL（Android Interface Definition Language）描述调用契约，Stable AIDL 
 2. **Stable AIDL**：通过快照和兼容性检查支持独立升级。跨 system/vendor 的 AIDL 硬件抽象层（HAL）还需满足供应商接口（Vendor Interface，VINTF）稳定性要求。普通应用共享一份 .aidl 文件不会自动获得版本检查。
 3. **HIDL**：服务化实现常走 hwbinder，直通实现则在调用方进程加载共享库。选型应核对实际设备的接口与传输方式。
 
+评审迁移时列出旧客户端、新服务和回滚组合。接口语言改变后，仍要验证服务实例名、版本协商以及旧客户端对新增字段的处理。
+
 依据：AOSP《Stable AIDL》《AIDL for HALs》。
 
 **Q3: [learning] 如何验证 AIDL 是否跨进程？**

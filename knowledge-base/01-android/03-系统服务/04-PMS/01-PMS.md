@@ -51,7 +51,7 @@ IncFS 在 APK 尚未完整到达时允许读取已提供的块，缺块时等待
 
 增量安装卡顿时分别观察缺块等待、加载器供数及签名校验结果。
 
-**Q6: [learning] Staged install 与普通安装都是事务，为什么还需要跨重启的分阶段会话？**
+**Q6: [learning] Staged install 与普通安装都是事务，为何还需跨重启的分阶段会话？**
 
 普通安装的事务保护 Package Manager 状态提交。分阶段安装则为 APEX 与 APK 等更新提供跨重启激活协议，让新状态在一次重启过程中协调生效。Android 13 的流程如下：
 
@@ -64,13 +64,15 @@ IncFS 在 APK 尚未完整到达时允许读取已提供的块，缺块时等待
 
 `setStaged()` 自 Android 10 提供，是要求 `INSTALL_PACKAGES` 的 SystemApi。普通应用声明 `REQUEST_INSTALL_PACKAGES` 仍不能创建 staged session。ready、applied、failed 状态持久化在 `/data/system/install_sessions.xml`，重启后不依赖调用方重新提交。
 
-**Q7: [learning] Android 13 的 persistent 系统应用为什么可能拒绝普通 adb install 更新？**
+**Q7: [learning] Android 13 为何拒绝更新 persistent 应用？**
 
 本地 Android 13 Package Manager 对已安装的 persistent 应用有显式更新检查。普通非 staged 安装命中该条件时会返回 INSTALL_FAILED_INVALID_APK，不能只把失败归因于签名。
 
 1. **检查条件**：InstallPackageHelper 检查旧包是否为 persistent，以及安装标志是否缺少 INSTALL_STAGED。两者同时成立时抛出安装失败。
 2. **独立检查**：签名兼容性等检查也可能导致安装失败。应先读取实际安装返回码和日志，再判断命中哪项条件。
 3. **适用边界**：代码中 staged 标志不满足该项拒绝条件，不代表 staged 安装一定成功，也不代表任意应用可采用该方式。系统分区更新方式依设备构建和部署流程而定。
+
+先保留安装器原始失败码，再核对旧包持久化标志与实际安装路径。签名匹配只能排除部分原因，不能代替更新策略检查。
 
 依据：Android 13 的 InstallPackageHelper 旧包更新检查与 PackageManagerServiceUtils 签名校验。
 
@@ -121,7 +123,7 @@ adb pull /data/local/tmp/packages.xml
 
 第一条命令将原始二进制文件解码到临时路径，第二条将转换结果复制到本机。源文件保持不变，采集完毕应清理临时副本。Android 13 的 Settings.writeLPr 根据 Xml.resolveSerializer 选择序列化方式，是否采用 ABX 取决于系统配置。
 
-**Q13: [learning] PMS 的 changed; collecting certs 日志能证明 APK 签名错误吗？**
+**Q13: [learning] PMS 重新收集证书能证明签名有误吗？**
 
 不能。该日志表明包扫描进入证书收集路径，而不是直接给出签名验证失败的结论。
 

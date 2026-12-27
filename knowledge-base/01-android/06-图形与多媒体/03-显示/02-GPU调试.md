@@ -26,13 +26,13 @@ Android 同步框架允许 buffer 指针先交给消费者、再由 fence 表达
 
 两个常见误判要避开：RenderThread 很短不等于 GPU 慢——RenderThread 可能只负责异步提交，GPU 是否受限要靠 GPU stage、completion fence 与单变量实验共同指向。FrameTimeline 的 `GPU Composition` 标记只说明 SurfaceFlinger 本轮用了 GPU 合成，不说明应用内容是否 GPU 渲染——游戏 Surface 由应用 GPU 绘制后仍可被 HWC 直接扫描输出。另注意队列中可能有多帧 in-flight，抓到的 API 帧很重不代表它就是用户看到的那一帧，要用 frame id、latch 与 present 建立对应。
 
-**Q2: [learning] profileable 和 debuggable 有什么区别？**
+**Q2: [learning] profileable 和 debuggable 有何区别？**
 
 `profileable` 是 API 29 引入的 manifest 元素，允许 shell 侧 profiling 工具分析 release 构建并只暴露平台允许的有限数据，对运行时序的扰动通常更小。`debuggable` 则允许调试器和图形 layer 注入。帧捕获工具（AGI、RenderDoc、Sokatoa，材料口径）通常要求 debuggable 或 root，因为它们要把 Vulkan layer 加载进目标进程记录命令、资源和内存，这是 debuggable 才开放的通道。
 
 由此得到基线取法：用 profileable/release 包录低扰动基线，回答“正常跑多快、改动有没有收益”。用 debuggable 包做短窗口详细诊断，回答“这一帧里哪个 pass、哪条命令、哪个资源有问题”。debuggable 会改变运行时优化与安全检查，捕获 layer 本身也记录命令，两类构建的绝对帧时间不能直接比较。`profileable` 也不保证 GPU 数据源出现——`gpu.counters`、`gpu.renderstages` 或厂商内核事件由系统 producer、驱动与设备配置决定，profileable 包得到空 GPU 轨道时应先查 data-source descriptor 与厂商支持，而不是推断“GPU 没工作”。报告至少记录：工具与版本、设备 build 与 GPU driver、包类型与 Graphics API、分辨率与刷新率、温度与持续运行时间、是否注入 layer 或替换 backend。性能数字来自未注入 layer 的低扰动运行，帧 capture 只用来解释慢帧结构，不当帧率基准。另外 GPU counter 没有跨厂商通用阈值（如“ALU 超 80% 即瓶颈”），counter 名称、分母与采样窗口由厂商定义，结论要绑定同一设备、同画质、相近热状态下的 A/B 对照。
 
-**Q3: [learning] AGI Frame Profiler 是如何把 GraphicsSpy 注入目标进程的？**
+**Q3: [learning] AGI 如何加载 GraphicsSpy？**
 
 AGI 在设备上安装与目标 ABI 匹配的 gapid APK，然后写一组 global settings（`enable_gpu_debug_layers`、`gpu_debug_app`、`gpu_debug_layer_app`、`gpu_debug_layers`）让 Vulkan loader 把 GraphicsSpy layer 加载进目标进程，目标进程内的 gapii 捕获 Vulkan 调用后经 adb forward 送回主机。Android 用 settings 而不是桌面 loader 的 `VK_LAYER_PATH` 环境变量。
 
@@ -125,7 +125,7 @@ AAOS13 实现核对（本地源码）：每个应用的 GL/Vulkan/ANGLE 加载�
 1. 材料按 Android 17 核对的同名常量是 16，即每驱动每应用的加载耗时样本从 50 收窄到 16，跨版本比较加载耗时分布时样本量不同。
 2. AAOS13 判定应用是否使用 ANGLE 只看 `driverPackageName == "angle"`，材料口径的 Android 17 增加了按 driver 枚举判定的分支。另外 `dumpsys gpu --gpustats` 追加 `--clear` 会清空所选统计并改变后续 dumpsys 与 statsd pull 的结果，采集证据前不要使用。
 
-**Q11: [learning] dumpsys gpu --gpumem 显示某进程 GPU 内存持续增长，下一步怎么定位？**
+**Q11: [learning] GPU 内存持续增长如何定位？**
 
 下一步是按“进程总量 → buffer 身份 → layer 关联”逐层收窄：先用 `dmabuf_dump` 拿到该进程引用的 DMA-BUF inode 与 exporter，再用 `dumpsys SurfaceFlinger` 关联当前 layer。但 GpuMem、memtrack 与 DMA-BUF 统计的数字不能互相换算，它们覆盖的对象和共享内存分摊规则不同，只能要求“多口径同时增长/同步回落”这类定性一致。
 
@@ -137,6 +137,8 @@ AAOS13 实现核对（本地源码）：每个应用的 GL/Vulkan/ANGLE 加载�
 4. `dumpsys SurfaceFlinger --list` 与完整 dump 关联 layer 与合成状态。SF 的 dump 没有 per-buffer 引用跟踪，只提供上下文。
 
 口径差异的原因：GpuMem 是驱动上报的 `(gpu_id, pid)` 总量。memtrack 按类型核算且要求同一块内存不重复计入两个类型、共享 DMA-BUF 按引用者分摊 PSS。DMA-BUF 统计按 buffer 对象逐个列出，而 GPU private 分配可能根本没有 DMA-BUF 身份。进程退出后场景内存未立即归零也不自动构成泄漏——驱动缓存、延迟销毁和异步 fence 都会暂留，判断要靠多轮重复与稳定窗口。同时注意旧 PID entry 是否随进程退出删除，避免 PID 复用误判。
+
+在页面退出、图层销毁和 GPU 任务完成后分三次采样。若占用随在途工作结束而下降，优先查排队和释放时机，再判断是否存在持久引用。
 
 **Q12: [learning] 图形内存“泄漏”为什么先要排除三类延迟释放？**
 
@@ -160,7 +162,7 @@ BufferQueue 也没有通用“三缓冲”结论：可用 slot 与同时分配�
 
 每个 buffer 的 payload 可用 width × height × bytesPerPixel 粗估，真实 allocation 还要看 stride、plane、格式、压缩与对齐——16 KB 内核页会提高小分配尾部向上取整的最大额外字节，但不能推导统一的“图形内存增加百分比”，4 KB 与 16 KB 的差异要用同 workload 实测。
 
-**Q14: [learning] 像 renderD128 映射增长这类 GPU 驱动侧 OOM，排查方法有什么可迁移的？**
+**Q14: [learning] GPU 驱动映射增长如何排查？**
 
 可迁移的是方法而非结论。第一步按设备型号、SoC、GPU、OS、驱动与 ABI 聚类，确认问题只出现在少数组合——聚类结果本身就是证据。第二步监控 /proc/self/maps 或 smaps 中对应设备节点的映射，区分虚拟地址空间耗尽与物理驻留增长（32 位进程更容易被地址空间卡死）。
 

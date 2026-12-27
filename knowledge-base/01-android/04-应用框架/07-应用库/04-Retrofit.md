@@ -14,7 +14,7 @@ Retrofit 是 RESTful 风格的 HTTP 网络请求接口封装库，构建在 OkHt
 
 边界：文章按 Retrofit 2.6.1 描述基本用法，本册机制题按 3.0 系源码锚点核对，上述使用语义两代一致。
 
-**Q2: [learning] retrofit.create() 返回的对象是如何把接口方法调用翻译成 HTTP 请求的？**
+**Q2: [learning] Retrofit 如何把接口调用转换为 HTTP 请求？**
 
 create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，从该方法签名一次性解析出发请求所需的全部产物——请求怎么拼（RequestFactory）、返回值适配成什么形态（CallAdapter）、响应体转成什么类型（Converter）——缓存进 ConcurrentHashMap 后，每次调用只付“拼参数、建 Call”的成本。
 
@@ -26,9 +26,11 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 分离的原因是成本结构：反射解析与全量交叉校验昂贵，按“方法”粒度做一次即可。而运行期热路径只剩参数校验与拼装，解析结果不可变化又让缓存读无需加锁。缓存按方法复用，接口方法数不影响已经解析的方法的单次请求开销。源码中解析失败会移除临时缓存锁，下一次调用可重新解析。接口声明有误时，应修正声明或配置，网络重试无法修复该错误。
 
+对照调用接口方法、请求真正执行和回调交付三个时刻。返回 Call 时先构造调用对象，单看代理方法已返回不能证明请求已经发出。
+
 依据：AndroidLibs/retrofit（3.0 系，HEAD f38a5e5）的 Retrofit.create、ServiceMethod、HttpServiceMethod 与沉淀文档 §1。
 
-**Q3: [learning] 方法注解和参数注解是如何一步步变成一个合法的 okhttp3.Request 的？**
+**Q3: [learning] Retrofit 如何把注解转为 OkHttp 请求？**
 
 解析期把注解翻译成一排 ParameterHandler（每参数一个处理器）并完成全部交叉校验，运行期把实参逐个喂给处理器写入 RequestBuilder，最后收口出 Request。“会不会拼出非法请求”的判断全部前移到解析期，热路径只剩拼装。
 
@@ -79,7 +81,7 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 
 依据：AndroidLibs/retrofit 的 Platform、DefaultCallAdapterFactory、ExecutorCallbackCall 与沉淀文档 §7。
 
-**Q6: [learning] 一个 Call 只能执行一次是如何回事？**
+**Q6: [learning] 一个 Call 只能执行一次如何回事？**
 
 OkHttpCall 用 executed 标志保证单次执行：execute 与 enqueue 先抢占该标志，重复执行抛 IllegalStateException。需要重试或轮询时用 clone()——它创建全新实例、不复制任何状态。非 2xx 不抛异常是设计：parseResponse 把错误体读进内存后以 Response.error 返回，调用方必须在 onResponse 里先 isSuccessful() 分流。
 

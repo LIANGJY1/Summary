@@ -148,13 +148,15 @@ OomAdjuster（Android 17 位于 `com.android.server.am.psc`，入口 `ProcessSta
 - lmkd 的回收触发直接订阅内核 PSI 事件，通常不会先回调 AMS 要求“加快 cached 进程老化”。API 37 的 OomAdjuster 也没有按 PSI 分支修改 cached adj 的逻辑。
 - `am_proc_start` 记录的是发起进程创建的时刻，不是用户点击时刻。`am_proc_bound` 表示 AMS 已接受新进程的 `IApplicationThread` 连接，不代表 `Application.onCreate()` 结束或首帧显示。
 
-**Q16: [learning] v2 memory controller 的 memory.low/high/max 各自语义是什么？**
+**Q16: [learning] memory.low、high、max 如何限制内存？**
 
 `memory.low` 是尽力而为的回收保护（受祖先与过量承诺影响，不能写成“低于它绝不回收”）。`memory.high` 是软上限，超限后该 cgroup 进入强回收与节流，设置过低会增加 direct reclaim 与分配延迟。`memory.max` 是硬上限，回收无法满足时触发 cgroup OOM。`memory.oom.group=1` 时整个 cgroup 作为不可分割工作负载处理，可能扩大一次 OOM 的终止范围。LMKD 与内核 cgroup OOM 是两条并行路径：LMKD 根据内存 PSI、swap、thrashing 与 `oom_score_adj` 选择终止目标。`memory.max` 与 cgroup OOM 由内核执行。
 
 - AOSP 默认 profile 暴露这些能力，但没有给所有应用统一写入 `memory.max`/`memory.high`。是否设置属于产品策略，不能用假设的上限解释未知设备。
 - memory controller 在默认 `cgroups.json` 中为 optional（v2、`NeedsActivation`）。设备不支持或厂商改布局时，相应 action 不保证成功。
 - 排查“进程因内存消失”要区分：LMKD 日志、内核/cgroup OOM 日志、`memory.events` 的 `high`/`max`/`oom`/`oom_kill` 计数、tombstone 与 `ApplicationExitInfo`。只看 RSS 接近某个数值无法判断触发机制。
+
+观察目标控制组的 memory.current 和 memory.events 增量。high 事件增加时先看回收和任务延迟，不能直接推断已经发生进程终止。
 
 **Q17: [learning] Cached Apps Freezer 如何判断资格并冻结进程？**
 

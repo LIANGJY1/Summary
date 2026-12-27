@@ -11,8 +11,8 @@ Crash 与 user-perceived ANR rate 的分母都是单设备、单日活跃用户�
 
 当前 Google Play 文档列出的稳定性 bad-behavior 阈值如下。越线表示可能影响发现性，不是必然处罚或团队 SLO：
 
-1. **User-perceived crash rate：**整体 1.09%，单手机型号 8%，单手表型号 4%。
-2. **User-perceived ANR rate：**整体 0.47%，单手机型号 8%，单手表型号 5%。
+1. **User-perceived crash rate**：整体 1.09%，单手机型号 8%，单手表型号 4%。
+2. **User-perceived ANR rate**：整体 0.47%，单手机型号 8%，单手表型号 5%。
 
 Play 以最近 28 天数据评估。Excessive partial wake locks 的 Android Developers 指标页当前定义为单次电池会话后台 partial wake lock 总时长超过 3 小时，影响会话阈值为 5%。
 
@@ -21,7 +21,7 @@ Play Console Help 页面仍标为 beta，并说明 beta 期间不影响发现性
 
 <!-- 来源：05-observability/02-online-diagnostics.md · Q2 -->
 
-**Q2: [learning] Android Vitals 与内部 APM 的数据为什么不能直接比较？**
+**Q2: [learning] Android Vitals 与内部 APM 的数据为何不能直接比较？**
 
 两边纳入的用户、事件和分母可能都不同。Vitals 覆盖通过 Play 安装且同意共享诊断数据的认证设备用户。内部 APM 可能覆盖更多渠道并按会话计数，同一设备一天启动十次就可能贡献十个会话。
 
@@ -45,17 +45,17 @@ user-perceived LMK 统计用户活跃期间的低内存终止，可作为设备�
 
 查询与汇总时重点检查：
 
-1. **数据新鲜度：**先读 metric set 的 `freshnessInfo`，只拉取已推进的数据区间，并同时保存服务端更新时间与抓取时间。
-2. **时区：**DAILY 按 `America/Los_Angeles` 聚合，HOURLY 按 UTC 聚合；换算时要保留原始时间窗。
-3. **近似用户数：**rate metric 的 `distinctUsers` 可能按数量级取整；不要把不同维度行相加，整体值应单独查询。其他 metric set 的字段精度依各自 schema。
-4. **滚动 rate：**7 天/28 天 user-weighted rate 已按每日 `distinctUsers` 加权，不能再对日率做简单平均。
-5. **量纲与分页：**rate 是用户比例，`errorReportCount` 是报告条数；不能合并计算。分页请求除 `pageToken` 外须保持查询参数一致。
+1. **数据新鲜度**：先读 metric set 的 `freshnessInfo`，只拉取已推进的数据区间，并同时保存服务端更新时间与抓取时间。
+2. **时区**：DAILY 按 `America/Los_Angeles` 聚合，HOURLY 按 UTC 聚合；换算时要保留原始时间窗。
+3. **近似用户数**：rate metric 的 `distinctUsers` 可能按数量级取整；不要把不同维度行相加，整体值应单独查询。其他 metric set 的字段精度依各自 schema。
+4. **滚动 rate**：7 天/28 天 user-weighted rate 已按每日 `distinctUsers` 加权，不能再对日率做简单平均。
+5. **量纲与分页**：rate 是用户比例，`errorReportCount` 是报告条数；不能合并计算。分页请求除 `pageToken` 外须保持查询参数一致。
 
 API 的 metric set 在 `v1alpha1` 与 `v1beta1` 下都有资源；按当前官方 schema 选择版本、字段与聚合粒度，不把某个版本号写成不变承诺。`stuckBackgroundWakelockRate` 与 excessive partial wake locks 是不同指标，按各自 metric set 定义保存，不能把一方的时长阈值套给另一方。发布决策需同时看 Play 与内部采集覆盖：前者异常而后者无变化时，先查渠道、分母与上传成功率。
 
 <!-- 来源：05-observability/01-observability-governance.md · Q16 -->
 
-**Q5: [learning] Play staged rollout 的 userFraction、暂停与回退分别是什么？**
+**Q5: [learning] Play 分阶段发布如何暂停和回退？**
 
 `userFraction` 指有资格接收该版本的用户比例，适用于 `inProgress` 和 `halted`，取值严格介于 0 和 1 之间。实际安装占比还受用户更新行为影响。
 
@@ -65,6 +65,8 @@ API 的 metric set 在 `v1alpha1` 与 `v1beta1` 下都有资源；按当前官�
 <!-- 来源：05-observability/01-observability-governance.md · Q17 -->
 
 <!-- 官方核验：https://developer.android.com/topic/performance/app-score -->
+
+暂停扩量后分别统计仍在旧版和已经升级的用户。已安装新版本的设备不会因暂停自动回到旧版本，修复还要覆盖其数据迁移状态。
 
 **Q6: [learning] App Performance Score 的静态分与动态分怎样使用？**
 

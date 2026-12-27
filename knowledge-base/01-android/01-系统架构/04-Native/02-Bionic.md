@@ -24,7 +24,7 @@ Android 选择自研 Bionic 而非直接采用 glibc，主要基于三点工程�
 
 依据：Android 13 `bionic/README.md`。
 
-**Q2: [learning] Bionic 与 glibc 的核心差异是什么，哪些 POSIX 能力被刻意裁剪或禁用？**
+**Q2: [learning] Bionic 和 glibc 的兼容边界在哪？**
 
 Bionic 面向移动和嵌入式场景，在协议、体积、线程模型和系统服务集成上与桌面 Linux 的 glibc 存在明显取舍，部分桌面 POSIX 特性被刻意省略或受 SELinux 策略限制。
 
@@ -37,7 +37,7 @@ Bionic 面向移动和嵌入式场景，在协议、体积、线程模型和系�
 
 依据：Android 13 `bionic/docs/status.md`。
 
-**Q3: [learning] Bionic 为什么以 Runtime APEX 形态分发，和 /system/lib64/libc.so 是什么关系？**
+**Q3: [learning] Runtime APEX 与系统 libc.so 有何关系？**
 
 Android 10 起将 Bionic 核心运行库与动态链接器封装进 Runtime APEX（`/apex/com.android.runtime`），将最底层运行时与系统其余镜像解耦，而 `/system/lib64/libc.so`、`/system/bin/linker64` 等传统路径则保留为指向 APEX 内部实体的符号链接以兼容旧程序。
 
@@ -47,35 +47,25 @@ Android 10 起将 Bionic 核心运行库与动态链接器封装进 Runtime APEX
 
 依据：Android 13 `bionic/apex/Android.bp`。
 
-**Q4: [learning] Android 应用为什么应动态链接 libc.so，而不应静态链接 libc.a？**
+**Q4: [learning] Android 应用为何通常动态链接 libc？**
 
-Android 平台只对动态链接的 Bionic 公开符号承诺跨版本 ABI 兼容，静态链接 `libc.a` 会把随系统演进的内部通信协议固化进应用二进制中，导致跨版本失效并丧失平台级运行时能力。
+应用使用目标 API 级别公开的 C 接口，由设备上的 Bionic 提供实现。这样平台更新分配器或调整内部系统属性、DNS 通信方式时，应用不必把旧实现一直带在自己的二进制里。
 
-1. **内部协议易随版本变化**：系统属性共享内存布局、DNS 守护进程通信协议及内核适配细节并非跨版本稳定契约，动态链接可自动匹配当前设备配套的 `libc.so`。
-2. **失去动态运行时能力**：静态可执行文件无法使用动态链接器及其命名空间隔离，也无法自动获得系统升级带来的堆分配器加固、句柄防护与时区数据更新。
-3. **适用边界**：`libc.a` 仅用于极少数早期引导或恢复模式（如 `init`、recovery）独立程序，普通应用与 NDK 库一律动态链接 `libc.so`、`libm.so` 和 `libdl.so`。
+首阶段 init 要在系统动态库尚不可用时运行，静态链接有明确用途。普通 JNI 库已运行在具备 libc 的应用进程里，额外引入一套 C 运行时会增加状态和资源管理风险。
 
-依据：Android 13 `bionic/libc/bionic/libc_init_static.cpp`、`bionic/README.md`。
+构建里看到 `c++_static` 仅表示选择静态 C++ 运行库，不能据此断定 libc 也被静态链接。查看最终 so 的 `DT_NEEDED`，分别核对 `libc.so` 与 `libc++_shared.so`。
 
 ## 第二章 进程启动与运行时底座
 
-**Q5: [learning] 动态可执行文件启动时，Bionic 的 __libc_preinit 和 __libc_init 按什么顺序初始化运行环境？**
+**Q5: [learning] Bionic 在 main 之前做了什么？**
 
-动态链接器装载完 `libc.so` 后，先按最高构造优先级执行 `__libc_preinit` 搭好线程存储、堆分配器、系统属性与网络客户端底座，再由主程序入口 `_start`（`crtbegin.c`）调用 `__libc_init` 登记析构器并转入 `main`。
+Android 13 动态程序启动时，链接器先准备主线程和装载环境，再运行构造函数。程序入口随后通过 `__libc_init` 进入 `main`。因此崩溃发生在第一条业务日志之前，也可能是业务库的全局对象构造失败。
 
-```text
-内核映射主程序与 linker → linker 自举并装载 libc.so
-  → __libc_preinit（constructor(1)，早于所有其他库 C++ 静态构造）
-  → 其他依赖库与主程序的 .init_array 构造函数
-  → 主程序 _start → __libc_init → main(argc, argv, envp) → exit()
-```
+1. **装载**。内核按 ELF 解释器路径进入 linker。linker 完成自举、依赖装载与重定位，在 `linker_main.cpp` 返回主程序入口前调用构造函数。
+2. **运行库初始化**。`libc_init_dynamic.cpp` 的 `__libc_preinit` 初始化公共状态、系统属性与分配器等。`constructor(1)` 控制同一链接产物内的构造优先级，跨库还要看依赖顺序，主程序还有独立的 preinit 阶段。
+3. **进入业务**。主程序入口代码调用 `__libc_init`，登记退出清理并调用 `main`。若栈停在 `soinfo::call_constructors`，先找其上方的业务库栈帧。
 
-1. **__libc_preinit 阶段**：标注为 `__attribute__((constructor(1)))`，确保在任何业务代码与 C++ 全局对象构造前完成初始化。它从主线程 TLS 槽读取 `__stack_chk_guard`，同步动态 TLS 代次，依次初始化全局状态、`__libc_init_common`（含系统属性映射）、堆分配器与调试钩子、剖析信号处理器、`fork` 处理器和 `netdClientInit`。
-2. **__libc_init 阶段**：所有共享库和主程序构造函数执行完毕后，`_start` 调用 `__libc_init`。它经 `__cxa_atexit` 注册主程序的 `.fini_array` 析构列表，再调用 `main` 并将返回值传给 `exit`。
-
-依据：Android 13 `bionic/libc/bionic/libc_init_dynamic.cpp`、`bionic/libc/arch-common/bionic/crtbegin.c`。
-
-**Q6: [learning] Bionic 的 pthread 与 ELF TLS 是如何协同支撑多线程与 thread_local 的？**
+**Q6: [learning] Bionic 如何实现线程局部存储？**
 
 Bionic 直接基于 Linux `clone` 与 `futex` 在 `libc.so` 内部实现 `pthread`（不存在独立的 `libpthread.so`），并与动态链接器协作借助硬件线程指针（TP）及动态线程向量（DTV）实现线程局部存储（TLS）与 `thread_local` 变量。
 
@@ -105,7 +95,7 @@ Bionic 在标准堆分配之外提供了 Android 专属 `mallopt` 控制项与�
 
 依据：Android 13 `bionic/docs/native_allocator.md`。
 
-**Q9: [learning] 如何在 Native 代码中正确使用 Bionic 的系统属性接口读写和监听属性变化？**
+**Q9: [learning] Native 如何读写和监听系统属性？**
 
 Android 系统属性由 `init` 维护在只读共享内存区（`prop_area`），Bionic 在 `__libc_init_common` 中完成映射并在 `<sys/system_properties.h>` 提供零 IPC 读路径与等待接口。Android 8（API 26）起应使用回调读取替代已废弃的 `__system_property_get`。
 
@@ -116,15 +106,15 @@ Android 系统属性由 `init` 维护在只读共享内存区（`prop_area`）�
 
 依据：Android 13 `bionic/libc/include/sys/system_properties.h`。
 
-**Q10: [learning] Bionic 的 DNS 解析为何不读 /etc/resolv.conf，应用如何走 netd 完成域名解析？**
+**Q10: [learning] Bionic 如何按网络解析域名？**
 
-Android 支持多网络并存（Wi-Fi、蜂窝、VPN 与按应用绑定网络）以及全局共享 DNS 缓存，因此 Bionic 不读取传统 Linux 的 `/etc/resolv.conf`，而是把标准域名解析接口统一代理给系统 `netd` 守护进程。
+同一域名在车载蜂窝和 Wi-Fi 下可能得到不同结果。Android 13 的常规域名查询带有网络上下文，系统解析器按网络维护配置和缓存。
 
-1. **进程启动对接**：`__libc_preinit` 调用 `netdClientInit()` 完成客户端钩子初始化，接管网络标记与按网络 ID（`netId`）路由。
-2. **标准接口透明生效**：应用调用标准 POSIX `getaddrinfo` 时，Bionic 内部转发到 `android_getaddrinfofornet` / `android_getaddrinfofornetcontext`，将查询发往 `netd`（`dnsproxyd`）完成解析并命中系统级缓存。
-3. **排查边界**：由于解析结果受 `netd` 缓存、进程绑定网络和 Private DNS（DoT）影响，调试 Android 原生域名解析异常时应检查 `dumpsys dnsresolver` 与网络绑定，而不是查找 `/etc/resolv.conf`。
+`getaddrinfo` 经 Bionic 的网络选择逻辑，把需要系统解析的请求送到 `dnsproxyd`。DnsResolver 模块处理查询，结合目标网络、调用 UID 和 Private DNS 配置选择解析路径。数字地址可在本地处理，应用自带解析器也可能绕开这条路径。
 
-依据：Android 13 `bionic/libc/bionic/libc_init_dynamic.cpp`、`bionic/libc/dns/net/getaddrinfo.c`。
+复现时记录进程默认网络及显式指定的网络，用 `dumpsys connectivity` 对齐 netId，再看 `dumpsys dnsresolver`。若同一网络解析已成功，连接仍超时，还要核对 socket 实际绑定的网络。
+
+依据为 `bionic/libc/dns/net/getaddrinfo.c`、`packages/modules/DnsResolver/DnsProxyListener.cpp` 和 `res_cache.cpp`。
 
 ## 第三章 系统调用封装与快速路径
 
@@ -142,7 +132,7 @@ Android 应用和 Bionic 都运行在用户态，处理器不允许它们像调�
 
 依据：Android 13 `frameworks/native/libs/binder/ProcessState.cpp`、`bionic/libc/bionic/open.cpp`。
 
-**Q12: [learning] 代码里写的是 open，为什么 Bionic 内部要转调 __openat，extern "C" 起什么作用？**
+**Q12: [learning] Bionic 的 open 为何转到 __openat？**
 
 ARM64 等现代 Linux 通用系统调用表已移除传统 `open` 系统调用，统一由 `openat` 承接。Bionic 在 `open.cpp` 中完成参数规整后转发给 `__openat`，并用 `extern "C"` 禁止 C++ 名称修饰以匹配底层汇编符号（符号修饰原理见 [ELF](01-ELF.md) 第三章）。
 
@@ -170,7 +160,7 @@ int open(const char* pathname, int flags, ...) {
 
 依据：Android 13 `bionic/libc/bionic/open.cpp`。
 
-**Q13: [learning] Bionic 里的 __openat 汇编 stub 是手写的吗，为什么还要加 .hidden？**
+**Q13: [learning] __openat 汇编桩如何生成，为何隐藏？**
 
 不是手写的。Bionic 通过文本描述表 `SYSCALLS.TXT` 声明系统调用签名，在构建期由 `gensyscalls.py` 自动生成各架构汇编 stub，并对双下划线内部符号附加 `.hidden` 限制其符号可见性。
 
@@ -180,7 +170,7 @@ int open(const char* pathname, int flags, ...) {
 
 依据：Android 13 `bionic/libc/SYSCALLS.TXT`、`bionic/libc/tools/gensyscalls.py`。
 
-**Q14: [learning] Bionic 的汇编 stub 拿到内核返回值后，怎样把负错误码转成 -1 和 errno？**
+**Q14: [learning] Bionic 如何把内核错误码转为 errno？**
 
 Linux 内核以非负整数表示成功（如 `fd = 3`）、以 `[-MAX_ERRNO, -1]` 区间的负数表示失败（如 `-13` 对应 `-EACCES`），而 POSIX C 规范要求失败时返回 `-1` 并将正数错误码写入当前线程 TLS 的 `errno`。汇编 stub 在切回 EL0 后立即完成该转换（指令含义见 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 第二章）。
 
@@ -204,32 +194,25 @@ END(__openat)
 
 依据：Android 13 `bionic/libc/tools/gensyscalls.py`、`bionic/libc/bionic/open.cpp`。
 
-**Q15: [learning] 以 Binder open 为例，Bionic 的完整执行流程是什么？**
+**Q15: [learning] libbinder 的 open 如何进入 Binder 驱动？**
 
-当 `ProcessState::open_driver()` 调用 `open("/dev/binder", O_RDWR | O_CLOEXEC)` 时，Bionic 按「动态符号跳转 → `open.cpp` 参数规整 → `.hidden __openat` 汇编陷入 → 内核返回错误码转换 → 返回收尾」五个阶段完成跨特权级调用并将 `fd` 返回给 libbinder。
+`ProcessState.cpp` 属于 libbinder。文件内的静态函数 `open_driver` 调用 Bionic，内核再根据设备节点选择 `binder_open`。用户空间没有直接链接驱动函数。
 
-```text
-1. 动态链接跳转  ProcessState::open_driver() → open@PLT → GOT → libc.so 的 open()
-2. C 层预处理    bionic/libc/bionic/open.cpp
-                   needs_mode=false → mode=0；force_O_LARGEFILE(flags)
-                   经 extern "C" 调用内部隐藏符号 __openat(AT_FDCWD, "/dev/binder", flags, 0)
-3. 汇编陷入内核  构建期生成的 ARM64 stub（.hidden __openat）
-                   x0..x3 装载四参，mov x8, #56，执行 svc #0 从 EL0 切入 EL1
-4. 内核执行      sys_call_table[56] → __arm64_sys_openat → VFS → misc_open/binderfs → binder_open
-                   完成 binder_proc 创建与 fd_install，返回值写入 x0 后经 eret 降回 EL0
-5. 返回与收尾    汇编 stub 判定 x0：负错误码经 cneg + __set_errno_internal 转 TLS errno 返 -1
-                   非负 fd 直接 ret 回 open.cpp，经 FDTRACK_CREATE 包装后返回给 ProcessState
+1. **源码到符号**。AAOS 13 的 `open(driver, O_RDWR | O_CLOEXEC)` 没有创建文件。启用 FORTIFY 的这份 x86_64 产物经 `bits/fortify/fcntl.h` 调用 `__open_2`。其他编译配置可能直接引用 `open`。
+2. **符号到系统调用**。`bionic/libc/bionic/open.cpp` 检查标志后调用 `__openat(AT_FDCWD, path, flags, 0)`。x86_64 用 `syscall`，ARM64 用 `svc #0`。绝对路径不依赖当前目录。
+3. **设备到返回值**。VFS 找到设备对应的文件操作，驱动建立打开实例的状态。成功时进程拿到 fd，失败时上层看到 `-1` 和 `errno`。后续版本查询和 mmap 仍可能失败。
+
+在 `emulator_car_x86_64` 产品输出目录复查，先从本次构建找调用点，再用第二条命令还原内联栈。
+
+```bash
+lib=symbols/system/lib64/libbinder.so
+llvm-objdump -d "$lib" | grep '__open_2@plt'
+llvm-addr2line -f -i -C -e "$lib" 0x92910
 ```
 
-理解整条链路须明确三条边界。
+该样本的 `0x92910` 对应 `fcntl.h:63` 和 `ProcessState.cpp:453`。同库还有其他调用点，例如 `0x9210f` 对应驱动特性查询。换构建后必须重新取地址。
 
-1. **职责隔离**：Bionic 对 `/dev/binder` 与普通文件的打开路径完全一致，设备识别、权限校验与 `binder_proc` 创建均在内核完成。
-2. **ABI 转换**：用户态 C 函数名不进入内核，跨特权级边界时仅传递 `x0`–`x3` 实参、系统调用号 `x8 = 56` 与 `svc #0` 陷入事件。
-3. **后续调用复用**：`ProcessState` 拿到 `fd` 后继续发起的 `ioctl`、`mmap` 与最终 `close`，均沿用同一套「libc 包装 → 汇编 stub → `svc #0` → 返回转换」机制。
-
-依据：Android 13 `frameworks/native/libs/binder/ProcessState.cpp`、`bionic/libc/bionic/open.cpp`、`bionic/libc/SYSCALLS.TXT`。
-
-**Q16: [learning] Bionic 如何通过 vDSO 加速 clock_gettime 等调用，何时回退到真实系统调用？**
+**Q16: [learning] Bionic 何时从 vDSO 回退到系统调用？**
 
 `libc.so` 在启动初始化阶段通过 `__libc_init_vdso` 解析内核映射的 vDSO ELF 符号表并缓存函数指针，后续调用 `clock_gettime` 等高频只读时间接口时直接跳转用户态 vDSO 函数，仅在目标符号缺失时回退到真实系统调用（vDSO 与 `auxv` 原理见 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 第三、四章）。
 
@@ -253,7 +236,7 @@ int clock_gettime(int clock_id, timespec* tp) {
 
 ## 第四章 应用与 NDK 开发规范及避坑
 
-**Q17: [learning] 编写跨平台原生代码时，如何区分使用 __BIONIC__、__ANDROID__、__ANDROID_API__ 和 __ANDROID_NDK__？**
+**Q17: [learning] Bionic、Android 平台和 NDK 宏如何区分？**
 
 这组宏分别标识 C 运行库、目标操作系统、构建目标 API 级别与是否处于 NDK 应用构建环境，混用容易在宿主机 Bionic 或平台源码复用场景下触发条件编译误判。
 
@@ -263,9 +246,11 @@ int clock_gettime(int clock_id, timespec* tp) {
 4. **__ANDROID_NDK__**：区分同一份代码是作为应用 NDK 代码构建，还是作为 AOSP 平台组件构建（平台侧可使用非 NDK 私有接口，应用侧须坚守公开 API）。
 5. **内核与位宽宏**：判断 Linux 内核特性（如 `/proc` 或特定 syscall）应使用 `__linux__`，判断指针位宽使用 `__LP32__`/`__LP64__`，判断架构使用 `__arm__`、`__aarch64__`、`__i386__`、`__x86_64__`。
 
+排查条件编译时，复用该源文件的目标架构、包含路径和宏选项，执行 Clang 预处理并用 -dM 输出宏。不要用宿主编译器的宏推断设备分支。
+
 依据：Android 13 `bionic/docs/defines.md`。
 
-**Q18: [learning] 使用 Bionic 编写系统调用循环时，为什么常用 TEMP_FAILURE_RETRY，却绝不能包裹 close？**
+**Q18: [learning] Linux 的 close 为何不能直接重试？**
 
 Android 进程（尤其是 Zygote 派生的所有应用）天然注册了多个不可忽略的信号处理器（例如 ART 用 `SIGSEGV` 优化空指针检查），阻塞类系统调用随时可能因信号中断返回 `-1` 且 `errno == EINTR`，需按操作语义分别处理。
 
@@ -275,7 +260,7 @@ Android 进程（尤其是 Zygote 派生的所有应用）天然注册了多个�
 
 依据：Android 13 `bionic/docs/EINTR.md`。
 
-**Q19: [learning] 32 位 Bionic 的 off_t、sigset_t、time_t 和 pthread_mutex_t 有哪些 ABI 陷阱，开发时如何规避？**
+**Q19: [learning] 32 位 Bionic 有哪些 ABI 兼容问题？**
 
 64 位 Bionic（LP64）中这四个类型均与标准对齐，但 32 位 Bionic（LP32）受历史 ABI 布局锁定存在字长过窄问题，处理大文件、实时信号、2038 年时间戳或大 PID 场景时需针对性规避。
 
@@ -286,7 +271,7 @@ Android 进程（尤其是 Zygote 派生的所有应用）天然注册了多个�
 
 依据：Android 13 `bionic/docs/32-bit-abi.md`、`bionic/README.md`。
 
-**Q20: [learning] 如何通过 Bionic 的 FORTIFY 机制在编译期和运行期拦截缓冲区与接口误用？**
+**Q20: [learning] FORTIFY 如何发现接口误用？**
 
 Bionic FORTIFY 通过在公开头文件中结合 Clang 编译器内建对象大小推导（`__builtin_object_size`）与运行期检查包装函数，在性能开销极低的前提下提前阻断缓冲区溢出与非法 API 传参。
 
@@ -298,7 +283,7 @@ Bionic FORTIFY 通过在公开头文件中结合 Clang 编译器内建对象大�
 
 ## 第五章 内置安全与诊断工具
 
-**Q21: [learning] Bionic 的 Malloc Debug 如何启用，怎样排查原生内存越界与泄漏？**
+**Q21: [learning] 如何用 Malloc Debug 排查越界与泄漏？**
 
 Malloc Debug 是 Bionic 内置的堆分配垫片层（`libc_malloc_debug`），通过拦截 `malloc`/`free`/`realloc` 等调用插入前后哨兵字节或记录分配栈，无需重编应用即可定位堆越界、释放后使用与内存泄漏。
 
@@ -309,7 +294,7 @@ Malloc Debug 是 Bionic 内置的堆分配垫片层（`libc_malloc_debug`），�
 
 依据：Android 13 `bionic/libc/malloc_debug/README.md`。
 
-**Q22: [learning] Bionic 的 fdsan 如何检测 double-close 和 use-after-close，开发时如何接入？**
+**Q22: [learning] fdsan 如何发现描述符所有权错误？**
 
 POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄常导致另一线程刚复用的句柄报错或数据串写。Android 10（API 29）引入的 `fdsan`（File Descriptor Sanitizer）通过为每个 `fd` 绑定 64 位所有者标签，在关闭时校验归属以精准捕获 `double-close` 与 `use-after-close`。
 
@@ -320,7 +305,15 @@ POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄
 
 依据：Android 13 `bionic/docs/fdsan.md`、`bionic/libc/include/android/fdsan.h`。
 
-**Q23: [learning] Bionic 的 fdtrack 与 libfdtrack.so 如何使用，排查 fd 泄漏有哪些代价与策略？**
+**Q23: [learning] unique_fd 的 get、release 和 reset 有何区别？**
+
+`get()` 借出编号，`release()` 转交关闭责任，`reset()` 关闭旧描述符并接管新值。`unique_fd` 析构时只关闭自己仍持有的 fd。
+
+服务把 `fd.get()` 放进异步队列后立刻返回，原对象析构就可能关掉它。工作线程稍后拿到相同的整数，可能读到完全不同的文件。独占交接用移动语义，双方都要独立关闭时先检查 `dup` 的结果，再分别托管。
+
+复制描述符仍共享打开文件描述中的偏移和状态标志。需要独立读取位置时考虑 `pread`。实现见 `system/libbase/include/android-base/unique_fd.h`。
+
+**Q24: [learning] 如何用 fdtrack 定位描述符泄漏？**
 
 `fdtrack` 是 Android 11（API 30）引入的文件描述符泄漏追踪机制，由 Bionic 内部句柄创建/销毁钩子（如第三章 `open.cpp` 中的 `FDTRACK_CREATE`）与实现栈回溯的 `libfdtrack.so` 两部分组成。
 
@@ -332,16 +325,13 @@ POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄
 
 ## 第六章 系统调用绕过边界与平台开发
 
-**Q24: [learning] Go runtime、musl 等非 Bionic 运行时为什么能不经 Bionic 发起系统调用？**
+**Q25: [learning] 非 Bionic 运行时如何适配 Android？**
 
-Linux 内核对外暴露的是硬件级系统调用 ABI（寄存器约定 + 系统调用号 + 陷入指令），并不绑定特定 C 运行库。只要语言运行时或静态库自带符合该架构 ABI 的 `svc #0` 汇编封装，即可独立与 Linux 内核通信。
+Linux 系统调用约定并不绑定某个 C 运行库。部分 Go 构建或静态链接 musl 的工具自带调用封装，但能执行文件读写不代表完整适配了 Android。
 
-1. **Go runtime 与 musl 的做法**：禁用 cgo 的 Go 程序在 `runtime` 包内自带各架构 `Syscall` 汇编直接发 `svc #0`。使用 `musl` 静态编译的命令行工具则把 musl 自身的系统调用 stub 直接编进可执行文件。
-2. **在 Android 上的功能缺口**：绕过 Bionic 后，这类程序只能使用纯 Linux 内核接口，无法走 `netd` 完成 Android 多网络 DNS 解析，也无法使用前面章节所述的系统属性共享内存、Scudo、`fdsan` 与 `fdtrack`。
+例如车机同时连接蜂窝网络和 Wi-Fi 时，要核对解析器是否遵循进程选网、专网域名和系统解析配置。不同 Go 构建的解析方式还受目标平台和 cgo 等选项影响。分别验证解析结果与实际连接出口，不能只靠一次访问成功判断兼容性。
 
-依据：Linux `syscall(2)` 手册，Android 13 `bionic/README.md`。
-
-**Q25: [learning] 为什么内联汇编直接执行 svc #0 能绕过对 libc.so 的 PLT/GOT 或 Inline Hook？**
+**Q26: [learning] libc 调用记录能覆盖所有系统调用吗？**
 
 用户态 Native Hook 依赖在「调用方进入 `libc.so` 函数」的路径上插桩，而内联汇编把 `svc #0` 指令直接生成在业务函数自身代码段里，执行流根本不经过 GOT 表与 `libc.so` 入口，因此不会被针对 `libc.so` 的用户态 Hook 捕获（PLT/GOT 与内联汇编基础见 [ELF](01-ELF.md) 第三章与 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 第三章）。
 
@@ -356,26 +346,17 @@ Linux 内核对外暴露的是硬件级系统调用 ABI（寄存器约定 + 系�
 
 依据：Android 13 `bionic/libc/bionic/open.cpp`，[Native 稳定性](06-Native稳定性.md)。
 
-**Q26: [learning] Android 中所有用户态到内核态的系统调用都必须经过 Bionic 吗？**
+**Q27: [learning] 系统调用和 Bionic 是一一对应的吗？**
 
-不是。进入 Linux 内核的硬件本质是执行处理器陷入指令（如 ARM64 的 `svc #0`）并满足内核寄存器 ABI，内核只校验权限、SELinux 与 seccomp 策略，不强制调用必须来自 Bionic。但实际工程中绝大多数 Android 进程都经 Bionic 发起系统调用。
+不是。Bionic 是 Android 的 C 运行库，负责把上层 API 适配到平台和架构。内核按架构调用约定接收请求，调用方不必依赖动态 libc.so。
 
-结合前面各章与 [动态链接器与命名空间](03-动态链接器与命名空间.md)，不经过动态 `libc.so` 发起系统调用（或无需陷入内核）的四类典型场景如下。
+1. **启动阶段**：动态链接器需要在普通共享库尚未全部就绪时工作。Android 13 的 `bionic/linker/Android.bp` 可核对自举阶段使用的静态依赖。
+2. **接口语义**：标准库可以处理参数、转换 errno 或利用用户空间快速路径。直接对照函数名和系统调用号，会遗漏这些工作。
+3. **平台约束**：调用来源不改变进程身份，内核仍按实际请求检查权限和参数。普通应用优先使用平台支持的公开接口。
 
-1. **动态链接器自举阶段**：`linker64` 在装载 `libc.so` 之前无法调用动态 `libc`，通过静态链接 `libc_nomalloc` 中的汇编 stub 直接执行 `svc #0`。
-2. **非 Bionic 运行时与静态二进制**：Go runtime、静态链接 musl 的工具或纯汇编程序自带系统调用封装，按架构 ABI 直接发起 `svc #0`。
-3. **安全与反 Hook 场景**：安全检测、加固或隔离崩溃收集代码通过内联汇编直接执行 `svc #0`，绕过针对 `libc.so` 的 PLT/GOT 或 Inline Hook。
-4. **vDSO 快速路径**：对 `clock_gettime`、`gettimeofday` 等高频只读调用，Bionic 优先跳转内核映射的 vDSO 共享页直接读内存返回，全程不执行 `svc #0`。
+继续阅读[系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md)与[动态链接器](03-动态链接器与命名空间.md)。
 
-普通应用与系统服务仍应通过 Bionic 发起系统调用，原因有三点。
-
-1. **绕不过内核安全边界**：Zygote 派生的应用进程默认挂载 seccomp-bpf 白名单（原理与分工见 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 与 [应用沙箱](../../03-系统服务/05-权限与安全/01-应用沙箱.md)），手写 `svc #0` 触发白名单外调用号仍会被内核以 `SIGSYS` 终止。
-2. **保留平台封装与诊断能力**：绕过 Bionic 会跳过线程局部 `errno` 维护、`fdsan` 所有权校验、`fdtrack` 泄漏追踪与 FORTIFY 检查，且无法透明接入 `netd` DNS 与系统属性共享内存。
-3. **屏蔽跨架构 ABI 差异**：ARM、ARM64、x86 与 x86_64 的系统调用号、寄存器与 32/64 位结构体布局各不相同，手写汇编需自行维护全部架构兼容。
-
-依据：Android 13 `bionic/linker/Android.bp`、`bionic/libc/bionic/vdso.cpp`、AOSP `bionic/libc/seccomp/`。
-
-**Q27: [learning] 在 AOSP 平台开发中，何时应给 Bionic 新增系统调用封装，标准流程是什么？**
+**Q28: [learning] 何时需要给 Bionic 新增系统调用封装？**
 
 给 Bionic 增加系统调用封装的默认原则是「非必要不新增」：仅当该系统调用属于 POSIX 标准、已被 glibc/musl 等主流 C 库封装，或平台内存在多处跨项目通用需求时才纳入 Bionic，否则应直接在业务代码中使用通用 `syscall(3)`。
 
@@ -390,7 +371,7 @@ Linux 内核对外暴露的是硬件级系统调用 ABI（寄存器约定 + 系�
 
 依据：Android 13 `bionic/README.md`。
 
-**Q28: [learning] 如何编译并运行 Bionic 单元测试与基准测试验证原生库改动？**
+**Q29: [learning] 如何验证 Bionic 改动的正确性和性能？**
 
 修改 Bionic 头文件或实现后，应先做全树编译影响验证，再结合设备侧 gtest、宿主机对照测试与微基准测试核验正确性和性能。
 

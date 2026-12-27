@@ -119,7 +119,7 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 4. **mDoResume 二次校验**：目标 RootTask 顶部不可聚焦或是 task overlay 时不直接 resume，改做 ensureActivitiesVisible + executeAppTransition 保证先显示和动画；具备前台条件时必要时 moveToFront 修正焦点，再调 resumeFocusedTasksTopActivities。
 5. **分工**：startActivityInner 决定“谁进哪个任务、谁在最前”，resumeFocusedTasksTopActivities 决定“真正让谁进入 resumed、需要时拉起进程”。
 
-**Q13: [learning] 顶部 Activity 的恢复链怎样从 RootWindowContainer 走到进程分叉？**
+**Q13: [learning] 恢复栈顶 Activity 时何时需要启动进程？**
 
 startActivityInner 摆正的只是服务端结构，不等于客户端执行到 onResume()。恢复链由 RootWindowContainer 全局分发，Task 找目标，TaskFragment 做切换决策，最终按进程是否就绪分叉。
 
@@ -139,7 +139,7 @@ ATMS 经 ActivityManagerInternal.startProcess() 本地服务边界把进程启�
 3. **入口类预定**：entryPoint 直接设为 "android.app.ActivityThread"——应用进程的 Java 接管点在 fork 前就已约定，不是起来后再找入口。
 4. **分层意义**：system_server 只描述启动请求（策略），Zygote 才真正 fork（机制），进程管理策略与创建机制干净拆开。
 
-**Q15: [learning] Process.start 怎样桥接 ZygoteProcess 把启动请求发给 Zygote？**
+**Q15: [learning] Process.start 如何向 Zygote 发请求？**
 
 Process.start() 本身不创建进程，只把参数转交给 ZygoteProcess。真正的通信是把参数编码成 Zygote 协议，通过 socket 发送并同步等待结果。
 
@@ -162,7 +162,7 @@ Zygote 父进程返回 PID 只说明子进程已创建。子进程还要完成�
 3. **startSeq 对账**：从启动参数里解析 PROC_START_SEQ_IDENT 前缀的序号，与 system_server 的那次进程启动请求对上。
 4. **主线程 Handler**：sMainThreadHandler 取自 thread.getHandler()。
 
-**Q18: [learning] attach() 怎样把 ApplicationThread 暴露给 system_server？**
+**Q18: [learning] 应用如何向系统注册 ApplicationThread？**
 
 新进程启动后做的第一件系统交互不是启动 Activity，而是经 attach() 把 ApplicationThread 这个 Binder 入口注册给 AMS，system_server 后续才有能力反向回调应用进程。
 
@@ -179,7 +179,7 @@ AMS.attachApplication() 收到注册后先按 pid/uid/startSeq 把新进程与�
 3. **登记激活**：app.makeActive(thread, mProcessStats) 把 thread 记入 ProcessRecord/WindowProcessController。
 4. **阶段定位**：这里做的是“进程接入”和“应用绑定”，还不是 Activity launch。
 
-**Q20: [learning] handleBindApplication 初始化哪些对象，它与 Activity 启动的边界在哪？**
+**Q20: [learning] handleBindApplication 负责哪些初始化？**
 
 客户端 ApplicationThread 收到 bindApplication() 不在 Binder 线程做重活，而是打包 AppBindData 发 H.BIND_APPLICATION 消息，真正初始化在主线程的 handleBindApplication()。
 
@@ -197,7 +197,7 @@ AMS.attachApplication() 收到注册后先按 pid/uid/startSeq 把新进程与�
 3. **真实启动**：命中的记录调 mTaskSupervisor.realStartActivityLocked(r, mApp, andResume, checkConfig)，andResume 取决于它是否是栈顶且任务可恢复。
 4. **起点重定位**：这一阶段的真正起点不是 Launcher 也不是 startActivityAsUser，而是 system_server 确认进程 attach 完成后把等待中的 ActivityRecord 发往客户端。
 
-**Q22: [learning] realStartActivityLocked 怎样把 launch 和 resume 打包成事务？**
+**Q22: [learning] ATMS 如何打包启动与恢复事务？**
 
 realStartActivityLocked() 是 system_server 侧把 Activity 启动事务发给客户端的关键方法：首次启动不是一个单独动作，而是一组事务项——创建实例与推进状态分层。
 
@@ -206,7 +206,7 @@ realStartActivityLocked() 是 system_server 侧把 Activity 启动事务发给�
 3. **调度**：mService.getLifecycleManager().scheduleTransactionAndLifecycleItems(proc.getThread(), launchActivityItem, lifecycleItem)。
 4. **设计**：system_server 做的是生命周期事务编排，不直接执行客户端代码；拆成两个事务项让生命周期顺序更清楚，也利于事务系统复用。
 
-**Q23: [learning] ClientTransaction 怎样把 system_server 的决策送到主线程执行？**
+**Q23: [learning] ClientTransaction 如何到达应用主线程？**
 
 事务经 ClientTransaction.schedule() 跨进程到客户端，ActivityThread 不在 Binder 线程直接执行，而是转主线程消息，由 TransactionExecutor 按“先非生命周期项、后生命周期项”的顺序执行。
 
@@ -215,7 +215,7 @@ realStartActivityLocked() 是 system_server 侧把 Activity 启动事务发给�
 3. **执行顺序**：executeTransactionItems 逐项执行，先 launch 等非生命周期项，再 resume/pause 生命周期项——先有 Activity 实例，再推进状态机。
 4. **职责**：system_server 负责编排，客户端负责执行；ActivityThread 是执行器不是决策者，启动哪个 Activity、以什么状态启动都已在服务端决定。
 
-**Q24: [learning] performLaunchActivity 怎样创建 Activity 实例并走到 onCreate？**
+**Q24: [learning] performLaunchActivity 如何走到 onCreate？**
 
 LaunchActivityItem.execute() 构造 ActivityClientRecord 后调 handleLaunchActivity，真正创建实例和调用 onCreate() 的是 performLaunchActivity()——服务端的 ActivityRecord 在这里变成客户端的 Activity 实例。
 
@@ -250,7 +250,7 @@ LaunchActivityItem.execute() 构造 ActivityClientRecord 后调 handleLaunchActi
 2. **category**：声明 `android.intent.category.LAUNCHER`，让启动器将组件作为应用图标入口展示。
 3. **组件可启动条件**：目标 Activity 必须允许启动器从外部访问。对 targetSdk 31 及以上且声明了 Intent Filter 的组件，必须显式设置 `android:exported`。Launcher 入口通常需设为 `true`，否则其他应用无法启动它。还要满足组件权限等限制。
 
-**Q28: [learning] Intent Filter 中的 action、category 与 data 分别匹配什么？**
+**Q28: [learning] Intent Filter 如何匹配请求？**
 
 Intent Filter 按操作、类别和数据三组条件匹配隐式 Intent。三组约束共同决定候选组件，不能彼此替代。
 
@@ -260,7 +260,7 @@ Intent Filter 按操作、类别和数据三组条件匹配隐式 Intent。三�
 
 通过 `startActivity()` 解析隐式 Intent 时，候选 filter 通常还必须声明 `CATEGORY_DEFAULT`。显式 Intent 或使用其他查询 flags 的场景有不同规则。
 
-**Q29: [learning] 隐式 Intent 如何通过 Intent Filter 找到可启动的 Activity？**
+**Q29: [learning] 隐式 Intent 如何找到目标 Activity？**
 
 系统把隐式 Intent 与已安装组件的 Intent Filter 比较，筛出符合条件的候选，再按解析结果选择启动对象。匹配成功不等于启动必然成功，也不保证只有一个候选。
 
@@ -287,7 +287,7 @@ Intent Filter 按操作、类别和数据三组条件匹配隐式 Intent。三�
 
 Intent flags 也会影响启动结果。若页面需要普通的页面内返回栈，不要只为复用实例而随意设置 `singleTask`。
 
-**Q31: [learning] Activity 复用后收到新 Intent，为什么 getIntent() 仍是旧值？**
+**Q31: [learning] Activity 复用后为何仍拿到旧 Intent？**
 
 当启动规则复用已有 Activity 实例时，系统通过 `onNewIntent()` 交付新 Intent，但不会自动替应用更新 Activity 保存的 Intent 字段，因此 `getIntent()` 仍可能返回最初启动时的 Intent。
 
@@ -304,7 +304,7 @@ Intent flags 也会影响启动结果。若页面需要普通的页面内返回�
 3. **适用模式**：官方清单语义将重新归属限制在 `standard` 与 `singleTop` 模式。`singleTask` 和 `singleInstance` Activity 作为任务根，不按该方式 reparent。
 4. **运行时核对**：检查启动方、`NEW_TASK` 等 flags、目标 launchMode、两侧 affinity 和当前任务栈。记录实际 task 归属，不依赖固定 `taskId` 或唯一返回路径。
 
-**Q33: [learning] AAOS Launcher 设置 FLAG_ACTIVITY_NEW_TASK 后，系统是否一定新建任务？**
+**Q33: [learning] NEW_TASK 一定会新建任务吗？**
 
 不一定。该 flag 要求 Activity 在任务上下文中启动，但系统仍会匹配可复用的任务。只有没有合适的已有任务时，才会创建新任务。
 
@@ -316,7 +316,9 @@ Intent flags 也会影响启动结果。若页面需要普通的页面内返回�
 
 所以 `NEW_TASK` 不能解释为“每次都创建一个全新任务”，也不能单凭它推断应用进程会重启。
 
-**Q34: [learning] 从 Launcher 点击图标时，为什么目标进程已存活仍可能创建新的 Activity？**
+车机桌面连续启动两次同一入口，分别记录 taskId、实例标识、目标屏和 onNewIntent。复用任务和复用 Activity 实例要分开判断。
+
+**Q34: [learning] 进程已存活为何还会新建 Activity？**
 
 冷启动通常需要创建目标进程，热启动通常复用进程和已有 Activity。暖启动覆盖进程仍在但 Activity 需要重建等情况。Activity 是否复用则是另一个由任务栈和启动规则决定的问题。进程热启动不保证复用某个 Activity 实例。
 
@@ -363,10 +365,10 @@ AAOS 13 的 `ActivityTaskSupervisor.startSpecificActivity()` 体现了进程分�
 
 实现时分别处理：
 
-1. **请求入口：**使用业务会话状态或一次性导航事件，在发起请求时原子地标记进行中。请求被拒、成功、取消或宿主退出时都要释放该状态。
-2. **任务语义：**按目标 Activity 的任务与 back stack 要求选择 Intent flags 和 launchMode。它们决定任务复用行为，但不自动阻止同一个业务流程被多个入口重复发起。
-3. **多个宿主：**若设置页和控制中心都能打开同一弹窗，防重状态应放在共同 owner。只检查各自 FragmentManager 看不到另一宿主。
-4. **恢复：**进程重建时恢复流程状态或从权威数据源重建，不能让“进行中”标志永远锁住入口。
+1. **请求入口**：使用业务会话状态或一次性导航事件，在发起请求时原子地标记进行中。请求被拒、成功、取消或宿主退出时都要释放该状态。
+2. **任务语义**：按目标 Activity 的任务与 back stack 要求选择 Intent flags 和 launchMode。它们决定任务复用行为，但不自动阻止同一个业务流程被多个入口重复发起。
+3. **多个宿主**：若设置页和控制中心都能打开同一弹窗，防重状态应放在共同 owner。只检查各自 FragmentManager 看不到另一宿主。
+4. **恢复**：进程重建时恢复流程状态或从权威数据源重建，不能让“进行中”标志永远锁住入口。
 
 固定时间锁可能吞掉合法的再次点击。“跳转锁 + launchMode”也不是所有页面都必须同时采用的规则，选择由业务唯一性与任务栈契约决定。
 

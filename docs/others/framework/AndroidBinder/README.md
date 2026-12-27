@@ -7,6 +7,8 @@
 
 ---
 
+**Native 源码学习笔记** · [01 从 servicemanager 到 binder_open](<学习笔记/01-从servicemanager到binder_open.md>)，从 C++ 头文件、Soong 依赖和 ELF 反汇编入手，跟踪一次打开 Binder 设备的全过程。建议搭配主线第 04 篇阅读。
+
 ## 目录（`00`–`13`）
 
 ### 模块一：地基、全景与核心抽象（`00`–`02`）

@@ -67,7 +67,7 @@ AAOS13 的 HWUI 源码核对：`JankTracker` 使用固定 120 项的环形缓冲
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q19 -->
 
-**Q7: [learning] 如何用 SurfaceFlinger --list 与 --latency 排查图层问题？**
+**Q7: [learning] 如何用 SurfaceFlinger 检查图层时序？**
 
 Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定层的历史帧时间。层名存在不等于该层当前可见或参与了合成。
 
@@ -80,7 +80,7 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 
 <!-- 来源：00-methods-and-tools/02-profiling-tools.md · Q34 -->
 
-**Q8: [learning] ANR 排查中 statsd、Perfetto、logcat 与 dumpsys 各提供什么？**
+**Q8: [learning] ANR 排查如何组合四类诊断证据？**
 
 四类证据回答不同问题：statsd 的 `ANROccurred` 报告回答哪个 UID/进程发生 ANR、reason 字段是什么、处理各阶段耗时是否异常。Perfetto 还原 ANR 前主线程处于 runnable、blocked 还是 Binder 等待、谁持有锁。logcat 还原 ActivityManager 的 ANR 判定路径。
 
@@ -89,6 +89,8 @@ Android 13 的 `--list` 用于查找层名称，`--latency` 用于查看指定�
 工程上的分工原则：线上 APM 负责应用内会话与业务维度，statsd 负责系统侧平台事件维度，后端按时间、版本、设备关联两者。只有系统侧才知道、App 无权限拿到的事件才值得引入 statsd，APM 能稳定采到的不必重复采集。
 
 <!-- 来源：00-methods-and-tools/01-performance-workflow.md · Q34 -->
+
+先按进程启动时间和 PID 排除重启后的快照。再用日志定位超时窗口，用轨迹看线程调度，用服务状态核对当时等待的对象。
 
 **Q9: [learning] am start -W 的输出说明什么？**
 

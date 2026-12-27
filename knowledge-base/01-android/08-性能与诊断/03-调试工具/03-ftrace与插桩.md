@@ -12,14 +12,14 @@
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q2 -->
 
-**Q2: [learning] AGP Instrumentation API 取代 Transform 后怎样选择扩展点？**
+**Q2: [learning] AGP 迁移插桩时如何选择扩展点？**
 
 旧的 `Transform` API 在 AGP 7.2 废弃、AGP 8.0 移除，没有覆盖所有旧用法的单一替代。按任务选择入口：
 
-1. **逐 class 变换：**使用 `variant.instrumentation.transformClassesWith()`。
-2. **读取或变换整组 class：**使用 `variant.artifacts.forScope()` 与 `ScopedArtifact.CLASSES`。
-3. **编译后生成 class 且需要读取已编译 class：**使用 `ScopedArtifact.POST_COMPILATION_CLASSES`；该 API 在 AGP 9.3.1 加入并标 `@Incubating`（构建侧版本按材料核对，本地源码树未包含）。
-4. **全程序调用图：**逐 class 信息不足时使用 Scoped Artifacts 独立 task。
+1. **逐 class 变换**：使用 `variant.instrumentation.transformClassesWith()`。
+2. **读取或变换整组 class**：使用 `variant.artifacts.forScope()` 与 `ScopedArtifact.CLASSES`。
+3. **编译后生成 class 且需要读取已编译 class**：使用 `ScopedArtifact.POST_COMPILATION_CLASSES`；该 API 在 AGP 9.3.1 加入并标 `@Incubating`（构建侧版本按材料核对，本地源码树未包含）。
+4. **全程序调用图**：逐 class 信息不足时使用 Scoped Artifacts 独立 task。
 
 ASM 有两种常用 API：Core API 通过 visitor 流式处理，适合入口、出口和调用点替换等局部操作；Tree API 读入 `ClassNode` 便于多次遍历与控制流分析，但内存成本更高。
 
@@ -45,7 +45,7 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 
 ### 第一章 AndroidX 进程内埋点
 
-**Q5: [learning] AndroidX Tracing 2.0 的进程内 Tracer 与系统 Trace 有何区别？**
+**Q5: [learning] AndroidX Tracing 2.0 和系统 Trace 有何区别？**
 
 经典 `Trace.beginSection()` / `trace {}` 把同步 slice、异步 slice 和 counter 写入系统 trace 缓冲区，随系统 trace 会话进入 Perfetto。2.0 新增的进程内路径把带字段的事件写入应用进程控制的缓冲区，由 `TraceDriver` 持有 `Tracer` 管理一次 tracing 生命周期、`TraceSink` 决定事件如何序列化输出，`tracing-wire:2.0.0` 提供 Perfetto 格式的 `TraceSink` 实现。两者用途不同，官方也没有弃用经典 API——低频、希望始终进入系统 trace 缓冲区的事件仍推荐它。
 
@@ -54,6 +54,8 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 版本坐标：稳定线 `androidx.tracing:tracing:2.0.0` 的 Android 变体 minSdk 23。仍需覆盖 API 21–22 的应用用 1.3.0 兼容线（自 1.3.0 起 `tracing-ktx` 已并入主 artifact）。平台侧的 `android.os.Trace` 机制（同步/异步/counter 语义、127 字符限制、AAOS13 的 libcutils 单路径）已在 01-Perfetto 文档核对，此处不重复。
 
 <!-- 来源：05-observability/03-apm-platforms.md · Q8 -->
+
+同一任务跨 Binder 后，单个进程内事件无法覆盖对端排队。用请求标识关联两端记录，再检查系统调度时间线。
 
 **Q6: [learning] 非 debuggable 进程何时可以写入 Trace？**
 
@@ -73,10 +75,10 @@ AGP Instrumentation 产生的 class 会继续进入 D8/R8，R8 的内联、合�
 
 公共追踪入口按目标选择：
 
-1. **添加业务标记：**Java / Kotlin 使用 `android.os.Trace` 或 AndroidX Tracing（材料口径中的稳定版 1.3.0）；Native 使用 NDK ATrace。它们只发标记，采集端启用对应类别后才出现在 Perfetto system trace 中。
-2. **线上应用内采集：**评估 AndroidX Tracing `2.0.0-beta01`（预发布，可插拔 backend / sink，可写 Perfetto trace packet）或 Perfetto Tracing SDK 的 in-process backend（C++17，不连接系统 `traced`，只含应用注册的数据源）。
-3. **系统级因果分析：**使用 Android 10+ Perfetto system trace，同轴组合应用标记、sched、Binder、频率、内存与 I/O。
-4. **平台托管 profile：**Android 15+ 可用 `ProfilingManager` 请求；它受限流，不保证执行，结果会脱敏。
+1. **添加业务标记**：Java / Kotlin 使用 `android.os.Trace` 或 AndroidX Tracing（材料口径中的稳定版 1.3.0）；Native 使用 NDK ATrace。它们只发标记，采集端启用对应类别后才出现在 Perfetto system trace 中。
+2. **线上应用内采集**：评估 AndroidX Tracing `2.0.0-beta01`（预发布，可插拔 backend / sink，可写 Perfetto trace packet）或 Perfetto Tracing SDK 的 in-process backend（C++17，不连接系统 `traced`，只含应用注册的数据源）。
+3. **系统级因果分析**：使用 Android 10+ Perfetto system trace，同轴组合应用标记、sched、Binder、频率、内存与 I/O。
+4. **平台托管 profile**：Android 15+ 可用 `ProfilingManager` 请求；它受限流，不保证执行，结果会脱敏。
 
 Profilo 仍有架构参考价值：provider 按需启停的组织方式、trigger 决定是否采集的控制流、固定容量 mmap 环形缓冲区（写满循环复用旧槽位，读线程落后时会覆盖未读数据）与待处理文件管理，都是线上短窗口 trace 的成熟设计。
 

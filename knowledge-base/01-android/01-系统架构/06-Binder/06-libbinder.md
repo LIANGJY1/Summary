@@ -262,11 +262,13 @@ Android 13 还要区分兼容层 ServiceManagerShim 和底层 AIDL 管理接口�
 
 ## 第三章 NDK Binder
 
-**Q28: [learning] libbinder_ndk 和 libbinder 如何选？**
+**Q28: [learning] libbinder_ndk 和 libbinder 怎么选？**
 
 平台内部组件可使用平台 C++ 接口。需要稳定原生接口的场景优先评估 NDK 后端，跨 system/vendor 的原生 AIDL HAL 应采用稳定后端。
 
 对照生成代码，平台后端常见 android::sp 和 android::binder::Status，NDK 后端常见 ndk::SpAIBinder 与 ndk::ScopedAStatus。选择后端还要检查目标分区、最低平台版本与依赖。
+
+判断能否独立升级时，同时检查生成接口的稳定性、后端选择与实际链接依赖。仅替换链接库名称不会自动让原有接口兼容旧客户端。
 
 **Q29: [learning] AIBinder 和 SpAIBinder 有何区别？**
 
@@ -297,3 +299,42 @@ Android 13 的 AIBinder_DeathRecipient_setOnUnlinked 可用于安排每次登记
 在 JNI 中可用 AIBinder_fromJavaBinder 和 AIBinder_toJavaBinder 转换引用。转换保留目标身份，不会自动复制业务实现或改变接口协议。
 
 检查空值、原生强引用与 Java 局部引用的释放范围。若需要在原生线程池中长期保存，保留受管理的原生引用，避免跨线程使用局部 Java 引用。
+
+## 第四章 模块结构与构建
+
+**Q34: [learning] libbinder 的结构是什么？**
+
+`libbinder` 按「`Android.bp` 构建定义 + `include/binder/` 公开接口 + 同目录核心 `.cpp` 实现」三层组织，围绕进程通道、线程循环、代理/桩和序列化拆分职责。
+
+```text
+frameworks/native/libs/binder/
+├── Android.bp            // 模块与头文件导出定义
+├── include/binder/       // 对外公开的 *.h 声明
+├── ProcessState.cpp      // 进程级单例与内部辅助函数 open_driver()
+├── IPCThreadState.cpp    // 线程级收发与事件循环
+├── Binder.cpp            // 服务端基类 BBinder
+├── BpBinder.cpp          // 客户端句柄代理 BpBinder
+├── Parcel.cpp            // 跨进程序列化容器
+└── IServiceManager.cpp   // 服务注册与查询封装
+```
+
+1. **声明与实现分离**：类与方法签名集中在 `include/binder/` 并由 `libbinder_headers` 导出，函数体分布在同目录 `.cpp` 中。
+2. **文件内部函数边界**：核心类位于 `namespace android`，而 `open_driver()` 是 `ProcessState.cpp` 内的 `static` 自由函数（`android::open_driver()`），不是 `ProcessState` 成员函数。
+3. **区分同名库**：排查符号时需结合头文件路径与 `shared_libs`，避免与 `frameworks/native/libs/libhwbinder` 混淆。
+
+依据：Android 13 `frameworks/native/libs/binder/` 目录与 `Android.bp`。
+
+**Q35: [learning] libbinder.so 如何构建与运行？**
+
+构建期由 Soong 将源码编成 `.o` 并链接为 `libbinder.so`，运行期由 `linker64` 映射进依赖进程并经 `libc.so` 陷入内核。
+
+```text
+构建期：ProcessState.cpp 等 ──编译──► *.o ──链接──► out/.../system/lib64/libbinder.so
+运行期：依赖进程启动 ──linker64 加载──► /system/lib64/libbinder.so ──open()──► libc.so ──► binder_open()
+```
+
+1. **构建与落盘路径**：构建产物位于 `out/target/product/<target>/system/lib64/libbinder.so`，刷机后对应设备 `/system/lib64/libbinder.so`（32 位在 `/system/lib/`）。
+2. **源文件即库本体**：`ProcessState.cpp` 直接列在 `libbinder` 的 `srcs` 中，本身就是组成 `libbinder.so` 的代码，不存在反向依赖 `libbinder.so`。
+3. **运行期跨库边界**：调用方经动态链接进入 `libbinder.so` 的 `ProcessState::initWithDriver()` 后，其内部的 `open("/dev/binder", ...)` 再经动态链接转入 `libc.so` 触发 `openat` 系统调用。
+
+依据：Android 13 `frameworks/native/libs/binder/Android.bp`、`ProcessState.cpp`。

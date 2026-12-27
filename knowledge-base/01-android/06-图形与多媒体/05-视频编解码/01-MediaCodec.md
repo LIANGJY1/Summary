@@ -33,7 +33,7 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 6. `DEVICE` 仍逐帧提交 buffer 给硬件合成。`SIDEBAND` 把 buffer 更新与内容同步整体交给设备侧机制。tunnel 视频仍经 SurfaceFlinger 的 sideband layer 进入显示链，但 trace 中通常没有密集的 queueBuffer/latch 事件，因此缺少这些事件可能是正常路径。
 7. `PARAMETER_KEY_TUNNEL_PEEK` 未显式设置时的行为由 OEM 决定。Android 13 的 ACodec 保留 legacy unspecified 标记。
 
-**Q4: [learning] Media3 的 ABR 会因为解码掉帧或视频 layer 不是 DEVICE 而降码率吗？**
+**Q4: [learning] Media3 会因解码掉帧自动降码率吗？**
 
 不会。Media3 1.10.1 的选档分两层，且没有把 HWC 合成结果或 decoder 掉帧作为默认 ABR 信号：
 
@@ -42,6 +42,8 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 3. `DefaultBandwidthMeter` 用传输样本的加权中位数更新带宽估计。尚无样本时按网络类型取初始估计。`AdaptiveTrackSelection` 的默认点播升档门槛约为 10 秒 buffer，buffer 达到 25 秒时可推迟降档，带宽估计乘以 `0.7` 安全系数后参与选档。TTFB 只有在 `BandwidthMeter` 提供估计时才计入预算。
 
 这些阈值属于 Media3 库实现，不是 Android 平台常量。该版本源码没有“亚 100 ms 主动预测缓存”的主路径。若讨论实验组件，应注明对应版本和启用条件。Media3 与 Android 版本彼此独立，升级 Media3 不会更换设备 codec 或显示链。分析 rebuffer 时，应将传输完成、带宽估计更新、选档和 buffer 消耗放在同一时间轴。
+
+保持网络吞吐稳定，只增加解码负载。对照轨道选择回调、估算带宽、缓冲时长和掉帧计数，确认实际是否发生轨道切换。
 
 **Q5: [learning] 设备运行 Android 17 就能播放 VVC 吗？**
 

@@ -76,7 +76,7 @@ Linux 的 execve 按文件内容和执行条件选择装载方式。文件名后
 
 ## 第三章 符号表、可见性与 PLT/GOT
 
-**Q8: [learning] C/C++ 源码编译链接生成 ELF 时，符号表、Name Mangling 与 extern "C" 如何工作？**
+**Q8: [learning] ELF 符号如何体现 C 与 C++ 链接差异？**
 
 编译期每个源文件独立生成目标文件（`.o`），其中用符号表记录本文件定义的函数/变量地址（已定义符号）以及引用外部的符号（未定义符号），链接器随后按符号名把引用与定义绑定在一起。
 
@@ -84,9 +84,11 @@ Linux 的 execve 按文件内容和执行条件选择装载方式。文件名后
 2. **extern "C" 的作用**：在 C++ 文件中声明 `extern "C" int __openat(...)` 时，编译器对该符号禁用名称修饰，强制按未修饰的 C 符号名 `__openat` 生成引用或导出，使其能与纯 C 或汇编生成的标号精确匹配。
 3. **验证方式**：使用 `nm -C` 或 `readelf -s` 可分别查看解码前后与原始的 ELF 符号名。
 
+保留两份相同函数签名的目标文件，只改变声明的语言链接。先用 nm 比较原始名字，再用 nm -C 比较可读签名。链接器实际匹配前者。
+
 依据：Itanium C++ ABI、ELF 规范（System V ABI）。
 
-**Q9: [learning] ELF 的符号可见性（default 与 hidden）和动态符号表 .dynsym 有什么关系？**
+**Q9: [learning] 符号可见性如何影响动态导出？**
 
 ELF 动态库对外暴露的接口存放在动态符号表 `.dynsym` 中，符号可见性（Visibility）决定一个符号是否导出到 `.dynsym` 并允许其他共享库在运行期解析。
 
@@ -96,41 +98,43 @@ ELF 动态库对外暴露的接口存放在动态符号表 `.dynsym` 中，符�
 
 依据：ELF gABI（Symbol Visibility）、Android 13 `bionic/libc/tools/gensyscalls.py`。
 
-**Q10: [learning] 什么是 PLT、GOT、重定位与 RELRO，调用共享库函数时如何跳转？**
+**Q10: [learning] PLT 和 GOT 如何配合完成跨库调用？**
 
-共享库在运行期加载的虚拟地址因 ASLR 随机化而变化，代码段（`.text`）本身只读且须在多进程间共享，不能直接修改代码指令填入绝对地址。ELF 通过「重定位 + GOT + PLT」把可变地址集中隔离到独立数据表，实现位置无关代码（PIC）调用外部函数。
+以经 PLT 调用外部函数为例，调用方先进入本模块的跳板，跳板通过 GOT 中的地址跳到目标函数。动态链接器按重定位记录找到应填写的槽位，查出目标符号地址后写入。
 
-```text
-业务代码 bl open@PLT → PLT 跳板段（读取 GOT 槽位地址并跳转）
-                     → GOT 表项（动态链接器重定位后填入 libc.so 中 open 的真实运行地址）
-                     → libc.so 的 open()
-```
+在 AAOS 13 的 x86_64 `libbinder.so` 上，用 `llvm-objdump -d` 找 `__open_2@plt`，再用 `llvm-readelf -rW` 对照对应的 `JUMP_SLOT`。前者说明指令跳到哪里，后者说明哪个地址等待修正。内联和直接绑定的调用可能没有这条路径。
 
-1. **GOT（Global Offset Table，全局偏移表）**：存放外部函数与全局变量真实运行地址的指针数组。动态链接器装载完共享库后执行重定位（Relocation），将目标符号的实际地址写入对应 GOT 槽位。
-2. **PLT（Procedure Linkage Table，过程链接表）**：代码段中的短小跳板指令块，外部函数调用指令先跳到 PLT，再由 PLT 间接读取 GOT 槽位跳转到目标共享库。
-3. **RELRO（Relocation Read-Only）**：安全加固机制。Android 上动态链接器默认在加载期即完成重定位，并将 GOT 等重定位区域经 `mprotect` 设为只读（Full RELRO），防止攻击者运行期篡改 GOT 劫持控制流。
+Bionic 在装载时解析这类强引用。重定位完成后，链接器将 `PT_GNU_RELRO` 指定的范围设为只读。用 `readelf -lW` 核对槽位是否落在保护范围内，仅看到 RELRO 段还不能断定整个 GOT 都受保护。
 
-依据：System V ABI（ELF Relocation / PLT / GOT），Android 13 `bionic/linker/linker.cpp`。
+依据为 Android 13 `bionic/linker/linker_relocate.cpp`、`linker_phdr.cpp`。
 
 ## 第四章 依赖分析与运行排查
 
-**Q11: [learning] ldd 的工作原理是什么，与 readelf -d 有什么区别？**
+**Q11: [learning] readelf 和 ldd 看到的依赖有何区别？**
 
 readelf 静态查看动态段，ldd 展示当前环境中加载器解析的依赖树。分析 Android 产物时要明确运行工具的环境。
 
-1. **查看声明**。`readelf -d` 列出直接 NEEDED 名称，适合跨架构初查，不会执行目标程序。
-2. **解析依赖**。glibc 的 ldd 借助动态链接器解析依赖，结果受当前系统环境影响。对不可信文件应使用静态检查。
-3. **目标设备**。在 Android 上可对可信程序使用 `/system/bin/linker64 --list <程序>` 查看 64 位加载器的解析结果。--list 请求列出依赖，省略后可能启动目标程序。
+1. **查看声明**：`readelf -d` 列出直接 NEEDED 名称，适合跨架构初查，不会执行目标程序。
+2. **解析依赖**：glibc 的 ldd 借助动态链接器解析依赖，结果受当前系统环境影响。对不可信文件应使用静态检查。
+3. **目标设备**：在 Android 上可对可信程序使用 `/system/bin/linker64 --list <程序>` 查看 64 位加载器的解析结果。--list 请求列出依赖，省略后可能启动目标程序。
 
 依据：man-pages ldd(1)、Android 13 的 Bionic linker。
 
-**Q12: [learning] Android ELF 文件存在但启动失败，应检查哪些条件？**
+**Q12: [learning] Android 可执行文件存在，为什么仍启动失败？**
 
 沿着内核 exec 装载和动态链接器解析两阶段检查。先看失败系统调用的 errno 与 linker 日志，再核对对应条件。
 
-1. **文件和执行条件：**检查路径、文件类型、执行权限、所在文件系统的挂载选项及 SELinux 拒绝记录。`chmod +x` 不能绕过 `noexec` 或 SELinux 策略。
-2. **ELF 兼容性：**用 `readelf -h` 检查 ELF 类型、机器架构和位数是否适配设备。格式损坏或架构不匹配会在内核装载阶段失败。
-3. **解释器：**用 `readelf -l` 检查 `PT_INTERP` 路径是否存在于设备。解释器缺失时，文件本身存在仍可能由 `execve` 返回 `ENOENT`。
-4. **共享库：**用 `readelf -d` 检查 `NEEDED`，再用目标设备的 Bionic linker `--list` 和 linker 日志确认依赖是否可解析。分区 linker namespace 会影响共享库可见性。
+1. **文件和执行条件**：检查路径、文件类型、执行权限、所在文件系统的挂载选项及 SELinux 拒绝记录。`chmod +x` 不能绕过 `noexec` 或 SELinux 策略。
+2. **ELF 兼容性**：用 `readelf -h` 检查 ELF 类型、机器架构和位数是否适配设备。格式损坏或架构不匹配会在内核装载阶段失败。
+3. **解释器**：用 `readelf -l` 检查 `PT_INTERP` 路径是否存在于设备。解释器缺失时，文件本身存在仍可能由 `execve` 返回 `ENOENT`。
+4. **共享库**：用 `readelf -d` 检查 `NEEDED`，再用目标设备的 Bionic linker `--list` 和 linker 日志确认依赖是否可解析。分区 linker namespace 会影响共享库可见性。
 
 `PT_INTERP` 不存在/不可访问与共享库 namespace 不可见属于不同阶段，按对应错误分别定位。不要只凭“not found”推断目标 ELF 文件缺失。
+
+**Q13: [learning] 如何确认设备进程加载了哪一版共享库？**
+
+先确认实际映射，再比对 Build ID。同名文件可能分别来自系统分区、APEX、应用包或更新目录。
+
+以 `servicemanager` 为例，`readelf -d system/bin/servicemanager` 中的 `NEEDED` 能证明它声明依赖 `libbinder.so`。在有权限的调试机上读 `/proc/<pid>/maps`，核对路径、设备号和 inode。若显示 `(deleted)`，当前路径可能已经指向新文件。
+
+用 `readelf -n` 比对实际装载版本与 `symbols/system/lib64/libbinder.so` 的 Build ID。无 ID 时回查该构建的制品清单。剥离调试信息会改变文件内容，两份文件的整体哈希可以不同。

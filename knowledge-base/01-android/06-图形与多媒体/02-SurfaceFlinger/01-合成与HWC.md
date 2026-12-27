@@ -6,7 +6,7 @@
 
 普通硬件加速设置窗口的 buffer 保存该窗口一次绘制的图像。桌面像素通常留在桌面图层的 buffer 中，由 SurfaceFlinger 与设置窗口及系统栏内容合成后显示。
 
-**Q2: [done] Android 13 的 WMS 遮挡判断与 SurfaceFlinger 逐帧可见区域为什么可能不同？**
+**Q2: [done] WMS 遮挡判断为何不同于逐帧可见区域？**
 
 WMS 判断 Activity 的目标可见性，SurfaceFlinger 判断当前输出中各图层实际可贡献的区域。前者可在转场动画前决定隐藏下层，后者仍会按每帧图层状态处理。
 
@@ -16,7 +16,7 @@ WMS 判断 Activity 的目标可见性，SurfaceFlinger 判断当前输出中各
 
 窗口声明不透明也不等于合成层一定为 opaque。图层的格式、opaque 标志、alpha、圆角和变换都可能影响合成侧判断。依据：Android 13 的 TaskFragment.getVisibility、WindowState.isOnScreen 和 Output.ensureOutputLayerIfVisible。
 
-**Q3: [learning] Android 13 的窗口 Surface 和 buffer 如何分别到达 SurfaceFlinger？**
+**Q3: [learning] Android 13 的窗口和缓冲如何交给合成器？**
 
 Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer 保存像素。普通硬件加速窗口的 BLAST 路径通过事务传递图层状态、buffer 和同步信息，SurfaceFlinger 接收后再决定何时用于合成。
 
@@ -52,7 +52,7 @@ Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer �
 
 至少五个边界彼此独立：UI 线程结束、RenderThread 提交命令（submit）、GPU completion（GPU 完成本批工作）、buffer queue（`queueBuffer()` 入队）与 present（把显示帧提交给显示设备）。任何一个边界迟到都可能让画面错过目标周期，所以“主线程不忙”不能证明 GPU 没有拖慢出帧。看到 GPU busy 升高，第一步是确认这批 workload 属于谁：普通 View/Compose 走 App 进程的 HWUI RenderThread（SkiaOpenGL 或 SkiaVulkan）。SurfaceView 上的视频或游戏由 codec、Camera 或独立引擎提交。SurfaceFlinger 的 CLIENT composition 由 RenderEngine 在 SF 进程内执行。HWC 的 DEVICE composition 不一定经过通用 GPU。页面里有 `TextureView` 时，内容先被外部 Producer 生产一次、再被宿主 HWUI 采样一次，宿主 RenderThread 不能代表全部内容。验证顺序上应先用 Perfetto 的 FrameTimeline 选中目标 SurfaceFrame 与 DisplayFrame，再回追 producer fence 与 GPU submission。GPU 数据缺失时不要用 RenderThread slice 代替 GPU completion。另需注意：GPU counter 的名称、单位与统计范围由设备 producer 在 descriptor 中声明，trace 中出现空的 GPU 轨道也不等于 GPU 空闲，要先核对数据源是否注册。
 
-**Q7: [learning] “第一次进入某个效果卡顿、第二次就流畅”能直接定性为 shader compilation jank 吗？**
+**Q7: [learning] 首次卡顿就能认定是着色器编译吗？**
 
 不能直接定性，SPIR-V 也不能消除 pipeline compilation jank。从源码到 GPU 可执行状态要经历多个阶段：解析或编译 GLSL、SkSL、AGSL 等着色语言，生成中间表示（Vulkan 用的 SPIR-V 字节码），link program 或组合 pipeline state，驱动针对具体 GPU 生成机器码，创建 pipeline 与 descriptor layout，最后写入进程内或磁盘缓存。Vulkan 的 `vkCreateGraphicsPipelines()` 或首次使用 pipeline 时仍可能完成面向具体硬件的编译。卡顿可能发生在等待编译的 CPU 线程、驱动 worker、RenderThread、游戏引擎的 RHI thread 或 GPU pipeline 切换中，由 backend 和驱动决定，不能简单解释为“GPU 第一次看到 shader 后阻塞”。Android 17 的 HWUI Skia 路径包含 `PersistentGraphicsCache`、`ShaderCache`、`PipelineCache` 与 `CacheManager` 持久缓存，但首次使用新 shader/pipeline 变体、framework/Skia/驱动更新、blend、clip、色彩空间等组合变化、缓存淘汰或损坏都会 miss。确认方法是冷/热两组对比：清理或新安装后首次进入目标效果，再保持同一进程二次进入，比较 compile、link、pipeline creation、cache load/store 与 driver slice。用 AGI 查看受支持帧的 pipeline 与 shader。改变一个 shader/pipeline 维度，看卡顿是否随 cache key 变化复现。首次纹理上传、字形图集、类加载与磁盘 I/O 也会产生“第一次慢、第二次快”的相同形态，不要全部归因 shader。
 
@@ -72,7 +72,7 @@ Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer �
 
 要分三层读：CDD 面向 Android 兼容设备，对包含 Vulkan 实现的设备规定最低 API、WSI 与外部同步等要求（强制项与强烈建议项层级不同，例如 present、swapchain 相关扩展是强制，`VK_EXT_present_timing`、`VK_GOOGLE_display_timing` 属建议项）。AOSP 的 `VP_ANDROID_17_requirements.json` 只约束 Android 17 首发或重新进行 Google Requirements Freeze 的芯片组（Vulkan 1.4.335 及该代芯片组的强制 feature/extension 集合）。Android Vulkan Profile（AVP 2025）用带覆盖率统计的能力描述活跃设备生态，适合制定降级策略。三层都不等于单台设备的运行时能力。loader 侧也有条件：AOSP libvulkan 只有在 SurfaceFlinger present timestamp 属性与平台 flag 开启、且 ICD 支持 calibrated timestamps 时才暴露 `VK_EXT_present_timing`。另外普通不可调试应用不能枚举包外 Vulkan layer，也不能被包外实现跟踪或拦截 Vulkan API，只有应用设置 `com.android.graphics.injectLayers.enable=true` 时才放行，这直接影响抓帧与验证层接入。因此版本号适合筛选大范围设备，feature/extension/format 的运行时枚举负责最终决策。
 
-**Q10: [learning] SystemHealthManager.getGpuHeadroom() 应该怎样正确调用？**
+**Q10: [learning] 怎样查询 GPU 性能余量？**
 
 它返回 `[0, 100]` 的 GPU 容量余量估计（API 36），0 表示系统无法再提供更多 GPU 资源。暂时无数据时返回 `Float.NaN`，设备不支持时抛 `UnsupportedOperationException`。官方文档说明每次有效调用至少包含一次同步 Binder transaction，可能超过 1 ms，首次调用或更换参数还可能因延迟初始化更慢，所以不能在 UI 线程、RenderThread 或关键 render loop 中调用或等待。正确做法是放到后台 executor，并用 `getGpuHeadroomMinIntervalMillis()` 读取设备声明的最小采样间隔，保证相邻查询不短于该值——调用频率高于该间隔时可能返回缓存结果。Headroom 是容量估计，不能区分片元、顶点或带宽瓶颈，也不表示某一帧的 GPU duration，应结合系统 thermal status、帧时间、GPU counter 与业务画质档位使用。
 
@@ -80,7 +80,7 @@ Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer �
 
 三类是按接口角色命名的同步边界：acquire fence 由 Producer 随新 buffer 提交，约束 Consumer/SF/HWC 何时可以读取。release fence 由 Consumer 释放旧 buffer 时返回，约束 Producer 何时可以复用。present fence 由 HWC present 按显示、按帧返回给 SF，是本轮显示提交的完成边界（物理屏是出现在屏幕上的完成点，虚拟显示是 output buffer 可安全读取）。名字随观察方变化：`queueBuffer()` 携带的生产完成 fence 在 `QueueBufferInput` 里叫 acquireFence，Producer 侧常称 GPU completion fence。`dequeueBuffer()` 返回的上一位 Owner fence 在 EGL/Vulkan 代码里叫 dequeue fence，站在 Producer 即将写入的视角就是 consumer release fence——描述语义时要注明观察方。边界方面：present fence 很接近显示完成但不是面板光学测量值，不能代替输入到显示延迟测试。fence signal 是单向状态变化，已 signal 不会回到 pending。`sync_file_info.status` 小于 0 表示 error，等待结束不代表 GPU 输出内容有效。`Fence::merge()`（内部 `sync_merge()`）适合表达“等待所有前置工作”，但不应为省一个 fd 而合并无关 fence，那会扩大等待范围并掩盖最慢依赖。`queueBuffer()` 交还的是 slot、buffer 句柄、元数据与同步 fence，不会复制整帧像素。
 
-**Q12: [learning] BufferQueue 的 slot 状态机里，"FREE"和“可以安全写入”是两个时间点吗？**
+**Q12: [learning] BufferQueue 的空闲槽能立即写入吗？**
 
 是两个时间点。Android 17 的 `BufferState` 用 dequeue/queue/acquire 计数器加 shared 标志表达状态，普通单 Producer、单 Consumer 路径呈 FREE → dequeue → DEQUEUED → queue → QUEUED → acquire → ACQUIRED → release → FREE 循环。`releaseBuffer()` 把 slot 放回 FREE 集合并保存 release fence，无需先等 fence 完成。下一次 Producer 可能马上 dequeue 到该 slot，同时取得尚未 signal 的 fence，写入前必须等待它或把它导入 GPU 依赖。这样设计把所有权与异步访问解耦：slot 状态描述“所有权归谁”，fence 描述“旧读何时结束”。不等 fence 先归还，可以让 Consumer 不被阻塞、buffer 更快回到可选集合。诊断时要用 `isFree()`、`isDequeued()`、`isQueued()`、`isAcquired()`、`isShared()` 判断当前源码，不能套用旧版互斥 enum。shared buffer mode 下 `mShared` 与各计数可并存且可大于 1，状态不再总是四选一。
 
@@ -92,15 +92,17 @@ buffer 数量由运行时协商决定，“三缓冲”只适合描述常见工�
 
 至少区分三种结果：一是历史标志已入队且 dequeued 数达到上限，直接返回 `INVALID_OPERATION`——这是调用状态不合法，不需要等待 Consumer release。二是没有满足条件的 free slot，async/non-blocking 模式下返回 `WOULD_BLOCK`，其余进入等待，配置超时时可能返回 `TIMED_OUT`。三是真正在等 Consumer 释放。把三者都归为“背压”会得出错误结论——背压专指下游消费不及使上游不能继续生产，需要返回码、Surface 模式、slot 数量与 Consumer 进度共同证明。标准 App Window 还要按 BLAST 专属路径分析：Android 17 的 `BBQBufferQueueProducer::waitForBufferRelease()` 释放 core mutex 后，用 epoll 在 `BufferReleaseChannel` 上同时监听 SF 的 buffer release 消息与本地 interrupt，而不是经典 `mDequeueCondition` 条件变量。release callback 携带 `ReleaseCallbackId`、release fence 与当前刷新率的 acquired 数。因此一条较长的 dequeue slice 不能只按 `mCore->mMutex` 被占用来解释，通用 BufferQueue 与 BLAST 的等待方式要分开分析。
 
-**Q15: [learning] Android 17 中 BLAST 如何把窗口缓冲区提交给 SurfaceFlinger？**
+**Q15: [learning] Android 17 中 BLAST 如何提交缓冲区？**
 
 `queueBuffer()` 只完成 Producer 侧提交，其后还可能发生：GPU 继续执行写入命令。App 进程内的 BLAST acquire `BufferItem`，再用 `Transaction::setBuffer()` 把 buffer、acquire fence、frame number 打包进 SurfaceControl transaction。merge 后 `apply()` 到 SurfaceFlinger。此时 SF 可能尚未 latch，HWC 也可能尚未 present。所以“App 是 Producer、SF 直接消费 BufferQueue”只适用于历史或独立 Surface 模型——Android 17 标准 App Window 的 Consumer 在 App 进程内的 BLAST，SF 接收的是带 buffer 与 fence 的图层事务。
 
-**Q16: [learning] 一张 1080×2400 的 RGBA_8888 buffer 能按 1080×2400×4 字节计算占用吗？**
+**Q16: [learning] 如何估算 RGBA_8888 缓冲区占用？**
 
 两者都不能。width × height × 4 只是线性紧密排列的下界：实际 allocation 还受 stride（相邻两行起点之间的字节跨度）、对齐、layer count、格式、压缩 modifier、metadata、保护属性与 allocator 实现影响。16 KB page 设备上内核 dma-heap 会把最终长度按页向上对齐，但这发生在 Gralloc 决定 stride 与布局之后，不能反推所有 GraphicBuffer 的 stride 都是 16 KB 倍数。跨进程时 `GraphicBuffer` 走 flatten/unflatten：Binder 传递尺寸、格式、usage 等基础整数与 fd 引用，像素 payload 不复制。接收端 unflatten 校验后调用 `GraphicBufferMapper::importBuffer()` 得到本进程可用的 imported handle，fd 传递成功不等于 import 一定成功（vendor metadata 不兼容、资源不足都可能失败）。BufferQueue 两端按 slot 缓存 buffer，稳定阶段每帧只传 slot、fence 与帧元数据，不重传 handle。分配请求由 `BufferDescriptorInfo`（宽高、layer count、format、usage）驱动，应用应先用 `AHardwareBuffer_isSupported()` 验证 format 与 usage 组合，不要依赖未公开的物理布局。同一 dma-buf 被多进程导入时按进程相加会重复统计，应按 fdinfo/sysfs 中的 inode 去重。
 
-**Q17: [learning] Android 17 的 SurfaceFlinger 主循环为什么读成 commit/composite？**
+以 1080 × 2400 为例，紧凑像素为 10,368,000 字节。若实际每行按 1088 像素分配，则需按实际行跨度重算，再核对缓冲数量和额外元数据。
+
+**Q17: [learning] Android 17 的合成主循环如何分工？**
 
 Android 14 起 `Scheduler::onFrameSignal()` 统一帧入口：先为 pacesetter display 与 follower display 计算 FrameTarget，再依次调用 compositor 的 `commit()` 与 `composite()`。Android 13 起 MessageQueue 直接进入 commit/composite，而 Android 12 的 `onMessageReceived()` 用 INVALIDATE/REFRESH 消息模型，读旧 Trace 必须按版本切换方法名。`commit()` 准备本帧状态：处理 display mode transition 与 HWC backpressure、为 FrameTimeline 记录 SF wake-up、收集筛选并应用 transaction、更新 FrontEnd 状态与 snapshot、latch 新 buffer、判断 `mustComposite`。`composite()` 才把 snapshot 交给 CompositionEngine 的 Output，走可见层重建、`prepareFrame()` 的 CLIENT/DEVICE 策略选择、必要的 RenderEngine client target，最后 `presentFrameAndReleaseLayers()`。commit 返回 false 可能只是本轮没有需要提交到显示的变化，也可能受 mode set 或 backpressure 分支影响，所以没有 composite slice 不能自动归为丢帧。commit 变长时还要区分 transaction 数量、Layer 创建销毁、层级/几何变化、buffer latch 与锁等待。
 
@@ -108,11 +110,11 @@ Android 14 起 `Scheduler::onFrameSignal()` 统一帧入口：先为 pacesetter 
 
 五个对象分工：`TransactionHandler` 按 applyToken 排队，并用 timeline、buffer、barrier 过滤器决定本轮可应用的事务。`LayerLifecycleManager` 维护 `RequestedLayerState`（客户端请求合并后的服务端状态）与 layer 生命周期。`LayerHierarchyBuilder` 用图表达 parent、relative Z、mirror 关系。`LayerSnapshotBuilder` 把请求状态按 traversal path 计算成 z-order 排列的 `LayerSnapshot`。CompositionEngine 按 snapshot 为每个 Display 合成。三句话对应三个边界：进入 RequestedLayerState 只是请求状态更新。latch 是把就绪 buffer 接入图层状态，内容仍受 acquire fence 保护。present 还要经过 CompositionEngine、HWC 与显示设备。Android 17 的 FrontEnd 与 legacy Layer 共存：buffer latch、release callback 与部分历史行为仍由对应 Layer 执行 `latchBufferImpl()`，不要假设 legacy 路径已删除。snapshot 更新有 fast path——只有 Content 或 Buffer 变化时增量合并对应 snapshot。但 position、crop、alpha、parent 等字段可能影响子节点或可见区域，“只更新 buffer 更便宜”不能扩写成所有属性更新都只改一个对象。
 
-**Q19: [learning] LocklessQueue 的“无锁”覆盖 Android 17 SurfaceFlinger 的哪一段？**
+**Q19: [learning] Android 17 的 LocklessQueue 覆盖哪些操作？**
 
 只覆盖事务入口的 MPSC 交接：Binder 线程把 `QueuedTransactionState` 用 CAS 头插推入 `TransactionHandler` 的 LocklessQueue，SF 主线程用 `exchange` 一次接管整批节点并反转链表恢复入队次序。该入口 Android 14 进入这条路径，Android 16 起元素为 QueuedTransactionState。它不满足 wait-free：CAS 在竞争下会重试，节点每次 push/pop 都有 `new/delete`，高竞争时消耗 CPU 与 cache coherence 带宽。SurfaceFlinger 主流程的 created layers、stalled 信息、display state 与 snapshot 共享状态仍在 `mCreatedLayersLock`、`mStalledMutex`、`mStateLock` 等锁下。它解决的是多 Binder 线程与 SF 主线程争夺入口 queue mutex 的锁竞争，让主线程一次接管一批事务。没有解决 desiredPresentTime 未到、队首等 acquire fence、barrier 未满足、下游合成变慢等任何就绪问题。收益取决于 Binder producer 数量、事务频率、CPU 拓扑与原有锁冲突程度，没有同设备同场景的对照数据不能写“节省若干毫秒”。
 
-**Q20: [learning] SurfaceFlinger 的事务按 applyToken 分桶后，什么会让同一桶的后继事务全部停在队首？**
+**Q20: [learning] 同一 applyToken 的事务为何会排队？**
 
 Android 17 依次注册三组 readiness filter：timeline 过滤器检查 desiredPresentTime 与本轮 expectedPresentTime 的关系、origin UID 的 VSync cadence 及 `FrameTimelineInfo.vsyncId`，超过一秒的过远未来时间会被忽略以免卡住队列。buffer 过滤器处理 buffer frame barrier、backpressure 与 acquire fence。barrier 过滤器处理 KIND_WAIT/KIND_SIGNAL token。同一 applyToken 内是 FIFO，队首返回 NotReady、NotReadyBarrier 或 NotReadyUnsignaled 后整桶停住（队首阻塞），其他 token 的桶继续扫描。跨 token 的顺序依赖要用显式 barrier 表达。超时方面：buffer frame barrier 从提交时间起 4 秒后忽略，显式 transaction barrier 默认 TTL 5 秒——这是 `android-17.0.0_r1` 的内部实现值，不是 App 可依赖的 API 契约，且两种超时属不同机制。NotReadyUnsignaled 不是忽略 fence：它把满足 AutoSingleLayer 条件的事务记为候选，只有本轮没有其他 ready 事务时才单独取出，后续 RenderEngine 或 HWC 读取像素前仍必须遵守 acquire fence。官方文档对 AutoSingleLayer 的描述一致：Android 13 起默认模式，仅当单 layer 更新且不含 sync transaction 或 geometry change 时允许 latch 尚未 signal 的 buffer。`flushTransactions()` 还会反复扫描直到等待 barrier 的事务数不再变化，以解析跨 token 的依赖链。
 
@@ -155,7 +157,7 @@ AAOS13 的 `CompositionEngine/src/Output.cpp` 经 `HWComposer::getDeviceComposit
 
 不能。`Choreographer.postFrameCallback` 或 `AChoreographer` 只把 CPU 工作起点对齐到显示节拍，没有 presentation timestamp、GPU 完成反馈与在途帧控制，官方 Frame Pacing 文档明确指出单独使用仍可能在长帧场景触发 buffer stuffing。frame-rate vote 与 pacing 互补：vote 帮助系统为内容选择合适刷新率，pacing 决定每帧落在哪个显示周期。只投票不控制提交，短帧长帧仍会交替。只控制提交不声明内容率，120 Hz 屏也可能为 60 FPS 内容做不必要的刷新。注意不要在同一个 `ANativeWindow` 上同时让 Swappy 和业务代码持续写 frame-rate vote——它们更新的是同一 Surface 的当前 vote，后续写入覆盖先前设置，容易造成显示模式选择与 pacing 目标来回变化。同理，`Thread.sleep()` 达到目标 FPS 不知道 VSync 相位、队列深度与 GPU 完成状态。Vulkan 的 `VK_PRESENT_MODE_FIFO_KHR` 只保证队列顺序与 VBlank 语义，不提供 Android 的 pacing 反馈。
 
-**Q29: [learning] Android 17 的 VK_EXT_present_timing 能查询哪些显示阶段？**
+**Q29: [learning] Android 17 如何查询 Vulkan 呈现时序？**
 
 该扩展（Android 17/API 37 起支持）允许按 present ID 查询 REQUEST_DEQUEUED、QUEUE_OPERATIONS_END、IMAGE_FIRST_PIXEL_OUT、IMAGE_FIRST_PIXEL_VISIBLE 等阶段的时序反馈，并支持为 present 请求指定目标时间。Android 17 的 AOSP swapchain 实现把前两阶段分别映射到 render-complete 与 composition-latch 时间戳，后两阶段目前都映射到同一个 actual-present 时间戳，不能用两者之差估算 scan-out 时长。使用前提：设备创建时启用 `VK_EXT_present_timing` 与前置 `VK_KHR_present_id2`，并通过 `VkPhysicalDevicePresentTimingFeaturesEXT`、`VkPhysicalDevicePresentId2FeaturesKHR` 查询启用 feature。swapchain 创建加 `VK_SWAPCHAIN_CREATE_PRESENT_TIMING_BIT_EXT`。查询历史前用 `vkSetSwapchainPresentTimingQueueSizeEXT()` 配置反馈队列。feature 或扩展缺失时按官方文档回退 `VK_GOOGLE_display_timing` 或 Swappy。AOSP loader 还有额外条件（SurfaceFlinger present timestamp 属性、平台 flag、ICD 支持 calibrated timestamps）才暴露该扩展，所以“系统是 Android 17”不能代替 `vkEnumerateDeviceExtensionProperties()` 与 feature 查询。另需注意 AGDK games-frame-pacing 的 release 实现按 `VK_GOOGLE_display_timing` 可用性选择内部实现，并未使用 `VK_EXT_present_timing`——设备枚举出新扩展不代表现有 Swappy 会自动切换到新接口。
 

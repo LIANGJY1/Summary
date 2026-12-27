@@ -76,7 +76,7 @@ RootWindowContainer
 
 依据：Android 13 的 DisplayContent（extends RootDisplayArea）、DisplayArea.Type、TaskDisplayArea 与 ImeContainer。
 
-**Q7: [learning] Task、TaskFragment 和 ActivityRecord 如何组织应用窗口？**
+**Q7: [learning] 任务与 Activity 如何组织应用窗口？**
 
 Task 自身就是一种 TaskFragment，可以直接承载 ActivityRecord，也可以通过嵌套容器进一步分组。Android 13 的应用窗口路径不要求额外存在一层 TaskFragment。
 
@@ -106,7 +106,7 @@ Android 13 的 SystemServer 创建窗口管理服务时，先建立窗口树根�
 
 依据：Android 13 的 ActivityManagerService.setWindowManager、ActivityTaskManagerService.setWindowManager 与 RootWindowContainer.setWindowManager。
 
-**Q10: [learning] RootWindowContainer.setWindowManager 怎样为每块 Display 建树？**
+**Q10: [learning] WMS 如何为每块显示建立窗口树？**
 
 setWindowManager 注册 DisplayListener 后遍历 DisplayManager.getDisplays，为每个 Display new 一个 DisplayContent 并 addChild 到树底，记录默认屏，再创建 root home task 并把默认屏的 DisplayContent 置顶。DisplayContent 在树中即代表一块屏幕。
 
@@ -114,6 +114,8 @@ setWindowManager 注册 DisplayListener 后遍历 DisplayManager.getDisplays，�
 2. **逐屏建节点**：遍历 displays，new DisplayContent(display, this) 后 addChild(displayContent, POSITION_BOTTOM)。
 3. **默认屏**：mDisplayId == DEFAULT_DISPLAY 时记为 mDefaultDisplay。
 4. **home 与置顶**：getDefaultTaskDisplayArea().getOrCreateRootHomeTask(ON_TOP) 建桌面根任务。positionChildAt(POSITION_TOP, 默认屏 DisplayContent) 保证默认屏顺序。
+
+热插拔副屏时分别记录逻辑显示出现、DisplayContent 建立和首个窗口加入的时间。显示已枚举不代表窗口已经附着。
 
 依据：Android 13 的 RootWindowContainer.setWindowManager。
 
@@ -272,7 +274,7 @@ Android 11 起可用 WindowInsetsAnimation.Callback 协调输入法动画与布�
 2. **显示与遮挡** → 用 `dumpsys window displays` 检查目标显示、系统栏、父容器和覆盖窗口。窗口不可见本身不能证明焦点异常。
 3. **实际合成** → 用 `dumpsys SurfaceFlinger --list` 找图层，再查图层状态、裁剪、透明度与缓冲区提交。图层存在也可能只提交了黑色内容。
 
-**Q27: [learning] 窗口添加失败与 Surface 丢失都表现为空白，应用侧症状和恢复责任有什么不同？**
+**Q27: [learning] 窗口添加失败与 Surface 丢失都表现为空白，应用侧症状和恢复责任有何不同？**
 
 添加失败表示窗口没有建立。Surface 重建则表示窗口或宿主仍在，但原有绘制目标失效并需要在新 Surface 上恢复内容。两者的修复点不同。
 

@@ -7,7 +7,7 @@ InputDispatcher 选定窗口后，通过输入通道发送事件，按连接和�
 1. **选择目标** → 普通按键查目标屏焦点窗口，触摸按下按坐标和区域命中，后续动作通常沿用触摸状态。
 2. **跟踪结果** → 发送成功后等待 FINISHED，回执中的 handled 区分是否处理。收到回执并不保证业务动作已执行。
 
-**Q2: [learning] 怎样沿 Android 13 源码追踪一次事件投递？**
+**Q2: [learning] Android 13 的 InputDispatcher 如何投递事件？**
 
 以 `frameworks/native/services/inputflinger/dispatcher/InputDispatcher.cpp` 为入口，沿同一事件和目标连接核对三个阶段。
 
@@ -15,7 +15,7 @@ InputDispatcher 选定窗口后，通过输入通道发送事件，按连接和�
 2. **选目标** → 在 dispatchOnceInnerLocked 中区分按键和运动事件，再跟踪焦点或触摸目标查找。
 3. **发送** → 在 startDispatchCycleLocked 核对写入结果与等待队列。若写入成功，再按连接序列号追踪完成回执。
 
-**Q3: [learning] 触摸误触抑制和运动分类有什么区别？**
+**Q3: [learning] 触摸误触抑制和运动分类有何区别？**
 
 Android 13 的 InputManager.cpp 在 InputReader 与 InputDispatcher 之间串联两种处理，前者可改变交付的触点，后者为事件提供解释信息。
 
@@ -33,7 +33,7 @@ Android 13 的 InputManager.cpp 在 InputReader 与 InputDispatcher 之间串联
 
 若只有被其他窗口覆盖的区域失效，还应单独检查遮挡过滤，不能仅凭点击无响应归因于接近传感器。
 
-**Q5: [learning] InputFilter 会怎样改变事件进入 InputDispatcher 队列的路径？**
+**Q5: [learning] InputFilter 如何改变事件入队路径？**
 
 Android 13 启用 InputFilter 时，事件可以先交给过滤路径，再由过滤端决定是否回注。因此最初的通知不一定立刻进入分发队列。
 
@@ -101,11 +101,11 @@ Android 13 的 InputDispatcher 收到需要焦点的事件，且目标屏已有�
 2. **窗口及时出现或焦点应用改变** → 重新判断目标。触摸切换到其他应用也可能取消等待。
 3. **到期仍满足条件** → 报告无焦点窗口 ANR。此时还没有窗口接收该事件，应检查应用启动、窗口添加和焦点请求时序。
 
-**Q13: [learning] Input connection ANR 报告里的“队首事件”能当作触发超时的那条事件吗？**
+**Q13: [learning] 输入 ANR 一定由队首事件触发吗？**
 
 队首事件是诊断线索，但未必是触发超时的事件。InputDispatcher 按每条已发布事件的期限跟踪超时。窗口超时配置变化时，较新的事件也可能更早到期。应结合 `dumpsys input` 中连接的 `WaitQueue` 明细、超时报告和事件时间线判断，不能只凭队首事件或队列长度归因。
 
-**Q14: [learning] 车机按键被捕获和被系统注入，分发记录有什么区别？**
+**Q14: [learning] 车机按键被捕获和被系统注入，分发记录有何区别？**
 
 只有进入系统注入的按键才会沿普通窗口链路投递。车辆硬件抽象层 VHAL（Vehicle Hardware Abstraction Layer）上报成功不能证明 InputDispatcher 已收到事件。
 
@@ -162,7 +162,7 @@ Android 13 的 InputDispatcher.dumpQueue 对已投递项分别给出 age 和 wai
 
 PendingEvent 可能还在等目标，RecentQueue 只保留历史，均不能充当等待回执的证据。
 
-**Q20: [learning] InputDispatcher 的 iq、oq、wq 队列计数器在 trace 里长什么样？**
+**Q20: [learning] 如何读输入分发的三组队列计数？**
 
 AAOS13 的 `InputDispatcher.cpp` 用 ATrace 计数器记录三类队列（本地源码逐字核对）：
 
@@ -187,7 +187,7 @@ WHERE track_id IN (
 
 `LEAD()` 按同一 `track_id` 取下一采样时刻，末条用 `trace_end()` 兜底。解读：瞬间非零是正常流转。持续的 `iq` 表示入站未消费完，持续 `oq` 表示连接上有待写入事件，持续 `wq` 表示还有事件在等确认——队列堆积能缩小范围，但不能单独证明是主线程、socket 写入还是 `system_server` 调度的根因。
 
-**Q21: [learning] 怎样判断 InputDispatcher 的队列变化是否能解释输入延迟？**
+**Q21: [learning] 如何判断 InputDispatcher 的队列变化是否能解释输入延迟？**
 
 先明确要解释的时间区间，再检查该区间内各队列及线程状态。
 
@@ -215,14 +215,16 @@ WHERE track_id IN (
 4. **进程冻结**：应用线程无法读取输入通道时，wq 可能持续堆积而 CPU 和线程栈看起来空闲。对齐目标 PID 的 freeze/unfreeze 记录、输入队列与超时记录。`cgroup.events` 可作旁证，D 状态或 `__refrigerator` 单独不足以证明冻结。受控关闭和重新开启冻结策略复测可增强因果证据。
 5. **完成回报异常或焦点缺失**：应用空闲但完成回执未返回时，检查输入通道与回执链路。出现 `No focused window` 时，检查窗口创建和焦点建立是否过慢。
 
-**Q24: [learning] 分析输入 ANR 时，为什么 android_input_events 里可能没有卡住的那个事件？**
+**Q24: [learning] 输入 ANR 为何在轨迹中找不到卡住的事件？**
 
 `android_input_events` 的一行要求四个消息节点（发出、接收、FINISHED、确认）都匹配成功。触发 ANR 的事件往往停在等待队列里没有 `finish_ack`，因此不会出现在结果里——“表里没有”不等于“输入没发生”。
 
 正确的证据组合有三份：
 
-1. **ANR 时间锚点：**查 `android.anrs` 标准库的 `android_anrs` 表，读取 `system_server` 的 ErrorId、subject、计时器与 `anr_type`（工具侧材料口径），不要在 slice 表里按名称搜 "ANR"。`anr_dur_ms` 优先来自平台计时器。`default_anr_dur_ms` 只是 AOSP/Pixel 的参考默认值，OEM 可以改写，超时窗内用 `COALESCE(anr_dur_ms, default_anr_dur_ms)`。
-2. **输入队列：**查同一窗口内 `wq:`/`oq:`/`iq` 的非零持续区间，确认堆积发生在哪类队列、是否持续到 ANR 附近。
-3. **目标线程：**查目标主线程在超时窗内的运行、可运行、睡眠状态与长 slice。
+1. **ANR 时间锚点**：查 `android.anrs` 标准库的 `android_anrs` 表，读取 `system_server` 的 ErrorId、subject、计时器与 `anr_type`（工具侧材料口径），不要在 slice 表里按名称搜 "ANR"。`anr_dur_ms` 优先来自平台计时器。`default_anr_dur_ms` 只是 AOSP/Pixel 的参考默认值，OEM 可以改写，超时窗内用 `COALESCE(anr_dur_ms, default_anr_dur_ms)`。
+2. **输入队列**：查同一窗口内 `wq:`/`oq:`/`iq` 的非零持续区间，确认堆积发生在哪类队列、是否持续到 ANR 附近。
+3. **目标线程**：查目标主线程在超时窗内的运行、可运行、睡眠状态与长 slice。
 
 已完成的往返延迟只用于观察超时前是否已经退化，不能替代未完成投递的现场（ANR 检测与其他超时契约见 [ANR 与系统故障诊断](../../08-性能与诊断/02-系统性能/04-ANR诊断.md)）。
+
+检查跟踪数据源、记录窗口以及该事件是否已经完成。再用分发器等待队列和目标窗口回执核对，避免把采集缺口当成没有输入。

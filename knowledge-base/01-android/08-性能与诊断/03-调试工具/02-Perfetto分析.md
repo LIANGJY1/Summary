@@ -48,7 +48,7 @@ CREATE VIRTUAL TABLE _running_freq USING SPAN_JOIN(
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q20 -->
 
-**Q4: [learning] Android 应用埋点应选 ATrace、TrackEvent 还是 custom data source？**
+**Q4: [learning] 应用埋点如何选择 Perfetto 数据源？**
 
 选择看两个维度：数据表达能力与谁控制采集，编程语言只是条件（SDK 细节按材料转写，Perfetto 源码不在本地树）：
 
@@ -108,7 +108,7 @@ custom data source 继承 `perfetto::DataSource<T>`，每个活动 trace session
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q24 -->
 
-**Q8: [learning] Perfetto SDK startup tracing 与 trigger 各解决什么问题？**
+**Q8: [learning] 启动跟踪和触发式跟踪怎么选？**
 
 普通 session 只能记录它启动之后的事件。startup tracing 解决“启动最早期也要采到”：先让 data source 写入临时目标缓冲区，等待后续 system session 用匹配的配置接管这些数据（按材料转写的 Android 17 SDK 口径）。边界：默认超时 10 秒，超时、配置不匹配或 service 不接受 producer 提供的共享内存时 startup session 终止。只支持 system backend，in-process 场景应在目标初始化工作前创建普通 session 并等待 `StartBlocking()` 完成。只调用 `SetupStartupTracingBlocking()` 不会生成可读取的系统 trace 文件，还需要外部 consumer 在超时内提交可匹配配置。`on_setup`、`on_adopted`、`on_aborted` 回调用于记录临时数据是否被接管或等待中止。
 
@@ -116,13 +116,15 @@ trigger 解决“条件满足时给已配置 session 发信号”：`ActivateTri
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q25 -->
 
-**Q9: [learning] 应用内 TrackEvent 会自动进入 ProfilingManager 的 system trace 吗？**
+**Q9: [learning] ProfilingManager 会自动采集应用 TrackEvent 吗？**
 
 不会。按材料核对的 Android 17 `Configs.java`：`ProfilingManager` 的 system trace 固定配置包含 `linux.process_stats`、`android.packages_list`、目标 App 的 atrace、`linux.ftrace` 与 `android.surfaceflinger.frametimeline`，不请求 `track_event`，也不请求应用自定义 data source——SDK system backend 的 TrackEvent 不会自动进入其结果。APM 需要 SDK 专属事件时，只能由应用管理短时 in-process session 并上传自己的文件。需要系统调度证据时走公开 profiling API 或受控 consumer，两类文件的访问权限、脱敏状态与查询 schema 分别记录。
 
 版本边界：`ProfilingManager.requestProfiling()` 从 API 35（Android 15）可用，触发式注册 `ProfilingTrigger` 从 API 36 可用。Android 13（API 33）没有这套 API，线上采集依赖 atrace 加具备权限的 consumer。请求受系统 rate limiter 限制且不保证执行，回调成功后用 `ProfilingResult.getResultFilePath()` 取交付文件。结果经过 redaction（按规则删除或模糊敏感字段），不能把未脱敏 trace 中可见的字段当成公开 API 保证。埋点设计按“这份文件可能被上传用于诊断”评审：category 只描述技术模块，事件名固定，动态值写入有类型、有上限的参数。用户标识、订单号、完整 URL、token、地理位置与原始堆栈不得写入。
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q27 -->
+
+在同一段操作插入可识别的短事件，分别检查进程内输出和系统轨迹。先确认生产者、数据源与类别实际启用，再判断埋点是否执行。
 
 ## 第二章 帧流水线与卡顿
 
@@ -173,14 +175,14 @@ native 层按宏的命名规则反查：`ATRACE_CALL()`/`ATRACE_NAME(x)` 的 sli
 
 <!-- 来源：03-resource-domains/05-cpu-scheduling.md · Q1 -->
 
-**Q13: [learning] 分析 CPU 轨道前为何要区分 CPU 拓扑、调度 capacity 与 cpufreq policy？**
+**Q13: [learning] CPU 拓扑、调度容量和调频策略有何区别？**
 
 四个概念回答不同问题，且经常重合却不保证一一对应：
 
-1. **微架构：**描述同频下每周期大约完成多少工作，依据 SoC / Arm 资料。
-2. **Capacity：**内核认为该 CPU 的最大相对算力与当前可用能力；`arch_scale_cpu_capacity()`、调度拓扑、温控或中断压力都会修正它。
-3. **CPUFreq policy：**描述哪些 CPU 共享一套频率控制与可选频点，可从 sysfs 的 `cpufreq/policy*` 查看。
-4. **能量模型性能域：**描述哪组 CPU 共享一张活跃态功耗成本表。两个 CPU 可以共享 policy 但 capacity 不同，宣传中的“中核”也不一定对应独立性能域。
+1. **微架构**：描述同频下每周期大约完成多少工作，依据 SoC / Arm 资料。
+2. **Capacity**：内核认为该 CPU 的最大相对算力与当前可用能力；`arch_scale_cpu_capacity()`、调度拓扑、温控或中断压力都会修正它。
+3. **CPUFreq policy**：描述哪些 CPU 共享一套频率控制与可选频点，可从 sysfs 的 `cpufreq/policy*` 查看。
+4. **能量模型性能域**：描述哪组 CPU 共享一张活跃态功耗成本表。两个 CPU 可以共享 policy 但 capacity 不同，宣传中的“中核”也不一定对应独立性能域。
 
 CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，也可能只是某个同构簇的成员。最高频率高也不代表 capacity 高，因为每赫兹工作量可能不同。可靠的识别路径是先读设备拓扑（各 CPU 的 `cpu_capacity`、`cpuinfo_max_freq`、policy 的 `related_cpus`），再与 Perfetto 的频率与调度轨道对照。量产设备可能隐藏这些节点，读不到时应转向设备内核配置或厂商源码，不能用最高频率替代 capacity。
 
@@ -204,9 +206,9 @@ CPU 编号更没有跨设备语义：CPU 7 可能是最高 capacity 的核心，
 
 系统 CUJ 指标汇合三组独立数据：
 
-1. **CUJ 标记：**`J<CUJ>`、`FT#begin/endVsync` 等定义名称与 vsync 边界。
-2. **聚合计数器：**Java `FrameTracker` 的 `totalFrames`、`missedAppFrames`、`missedSfFrames`、`weightedAppJank`、`weightedSfJank` 等提供事后汇总。
-3. **逐帧时间线：**FrameTimeline 的 expected/actual 给逐帧时序与 App/SF 分类。
+1. **CUJ 标记**：`J<CUJ>`、`FT#begin/endVsync` 等定义名称与 vsync 边界。
+2. **聚合计数器**：Java `FrameTracker` 的 `totalFrames`、`missedAppFrames`、`missedSfFrames`、`weightedAppJank`、`weightedSfJank` 等提供事后汇总。
+3. **逐帧时间线**：FrameTimeline 的 expected/actual 给逐帧时序与 App/SF 分类。
 
 使用时注意：`weighted_missed_app_frames` 等是速率（jank/s），乘 `anim_duration_ms / 1000` 才是窗口内加权总量。expected timeline 缺失时指标用 16.6 ms 回退值，不能反推设备运行在 60 Hz。HWUI 的 C++ `JankTracker`（`kMissedDeadline`、`kSlowUI` 等，经 FrameMetrics 上报）是另一套实现，数据来源不能与 Java FrameTracker 混写。
 
@@ -298,10 +300,10 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 不是。Runnable（`R`/`R+`）只证明线程具备运行条件却未上 CPU，候选原因要按约束来源排查：
 
-1. **竞争：**全机负载与高优先级或实时任务占用。
-2. **任务属性：**调度类、nice、affinity、cpuset、uclamp 与厂商策略。
-3. **可用容量：**CPU 离线、热限制或 cgroup CPU 带宽配额。
-4. **唤醒放置：**调度器可能为缓存亲和暂缓迁移；普通 Linux 调度不保证严格 work-conserving。看到空闲 CPU 也不能判错——目标线程未必允许迁移到那颗核。
+1. **竞争**：全机负载与高优先级或实时任务占用。
+2. **任务属性**：调度类、nice、affinity、cpuset、uclamp 与厂商策略。
+3. **可用容量**：CPU 离线、热限制或 cgroup CPU 带宽配额。
+4. **唤醒放置**：调度器可能为缓存亲和暂缓迁移；普通 Linux 调度不保证严格 work-conserving。看到空闲 CPU 也不能判错——目标线程未必允许迁移到那颗核。
 
 量化入口：由 `sched_waking` 打开的 `R` 区间时长近似“被唤醒到被调度”的延迟，`R+` 从抢占切出持续到下一次运行。工具侧 `sched.latency` 标准库的 `sched_latency_for_running_interval` 把每次 Running 关联到它之前的 Runnable 区间并给出 `waker_utid`、CPU 与优先级（材料口径，本地树无标准库源码）。`waker_process` 为空可能来自 `R+`、trace 开头、数据丢失或缺少 `sched_waking`。`irq_context = 1` 表示唤醒发生在中断环境，被中断线程不是业务唤醒源。`R+` 占比高不等于优先级设置错误——要看切出后同 CPU 上运行了什么、其调度类与优先级，以及这段等待是否越过业务 deadline。
 
@@ -311,15 +313,15 @@ Running 只表示线程占据了某个 CPU 的任务时间线，可能在用户�
 
 `S` 是可中断睡眠，常见于 Looper 的 `epoll_wait()`、futex/条件变量、同步 Binder 等回复和定时器。空闲线程长期 Sleeping 是健康的；需要分析的是业务 slice 或帧窗口内的长 `S`。按因果路径追查：
 
-1. **等待入口：**用 slice 名或采样栈确认线程在哪个 API 进入睡眠。
-2. **唤醒动作：**查 `waker_utid`/`waker_id` 和唤醒时间，再以 Binder 事务、monitor 竞争、Flow 或定时器事件解释关联。
-3. **唤醒后排队：**继续统计 `R → Running`，避免只把 `S` 算成等待成本。
+1. **等待入口**：用 slice 名或采样栈确认线程在哪个 API 进入睡眠。
+2. **唤醒动作**：查 `waker_utid`/`waker_id` 和唤醒时间，再以 Binder 事务、monitor 竞争、Flow 或定时器事件解释关联。
+3. **唤醒后排队**：继续统计 `R → Running`，避免只把 `S` 算成等待成本。
 
 “Woken by”只标执行唤醒动作的线程，不一定是业务源头：
 
-1. **锁路径：**可能是释放锁的线程。
-2. **Binder 回复：**可能落在驱动或服务端执行路径。
-3. **中断路径：**`irq_context` 标记中断环境时，不应把被中断线程当作设备事件源头。
+1. **锁路径**：可能是释放锁的线程。
+2. **Binder 回复**：可能落在驱动或服务端执行路径。
+3. **中断路径**：`irq_context` 标记中断环境时，不应把被中断线程当作设备事件源头。
 
 Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 `spurious_sched_wakeup`，不改写当前状态（材料口径）。Critical path lite 可沿唤醒关系列出相关线程，但调度或唤醒事件缺失会截断链路，结论仍要回到原始状态与 slice。
 
@@ -333,10 +335,10 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 输出按 state、`io_wait`、`blocked_function` 分组，再依主要状态选择证据：
 
-1. **Running：**查调用栈与 IRQ。
-2. **R：**查唤醒与调度约束。
-3. **S：**查 Binder、锁与 waker。
-4. **D：**查 I/O 与内核路径。结论至少包含业务区间、`utid`/`upid`、状态时长与至少一种独立旁证。另注意：D 状态本身不触发 ANR——ANR 由输入分发、广播、Service 等框架监控条件判定，D 只有在阻止受监控工作按时完成时才进入因果链，不存在“D 状态超过 N 秒就 ANR”的通用规则。
+1. **Running**：查调用栈与 IRQ。
+2. **R**：查唤醒与调度约束。
+3. **S**：查 Binder、锁与 waker。
+4. **D**：查 I/O 与内核路径。结论至少包含业务区间、`utid`/`upid`、状态时长与至少一种独立旁证。另注意：D 状态本身不触发 ANR——ANR 由输入分发、广播、Service 等框架监控条件判定，D 只有在阻止受监控工作按时完成时才进入因果链，不存在“D 状态超过 N 秒就 ANR”的通用规则。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q33 -->
 
@@ -346,9 +348,9 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 按事务两端的状态解读：
 
-1. **客户端 S：**符合等待同步回复的预期。
-2. **服务端 R/R+：**较长区间直接支持“服务端线程排队等 CPU”。
-3. **服务端 Running：**回到该事务的 slice 子树确认具体工作。`interface`、`method_name` 依赖 AIDL/HIDL 追踪 slice，为空时事务配对仍有效——报表应保留 `<unresolved>` 行而不是过滤掉，否则最难解释的调用会从结果里消失。所谓“Binder 线程池利用率”必须同时给出容量（最大线程数）与统计窗口：只累加 Binder 线程 CPU 时间得到的是运行时间，线程池可能睡眠等待工作，也可能在处理非 Binder slice。判断是否饱和要结合服务端并发事务数、可用线程数与事务排队。
+1. **客户端 S**：符合等待同步回复的预期。
+2. **服务端 R/R+**：较长区间直接支持“服务端线程排队等 CPU”。
+3. **服务端 Running**：回到该事务的 slice 子树确认具体工作。`interface`、`method_name` 依赖 AIDL/HIDL 追踪 slice，为空时事务配对仍有效——报表应保留 `<unresolved>` 行而不是过滤掉，否则最难解释的调用会从结果里消失。所谓“Binder 线程池利用率”必须同时给出容量（最大线程数）与统计窗口：只累加 Binder 线程 CPU 时间得到的是运行时间，线程池可能睡眠等待工作，也可能在处理非 Binder slice。判断是否饱和要结合服务端并发事务数、可用线程数与事务排队。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q36 -->
 
@@ -360,9 +362,9 @@ Trace Processor 对已在 Running/Runnable 的线程收到重复唤醒时记为 
 
 三个“不能相加”的边界要分别检查：
 
-1. **锁等待与 Running：**同一 `utid` 上两者按定义互斥，`SPAN_JOIN` 得到空集是正确结果。
-2. **Binder、锁与 GC：**三类活动可能彼此重叠，覆盖时间相加不是“总阻塞时间”。
-3. **锁等待与睡眠：**锁时间可能已包含在睡眠状态里，再相加会重复计时。`android_monitor_contention` 的 `waiter_count` 从 0 起编号（0 表示自己是第一个等待者），不能当作等待线程总数。结论写成“FrameTimeline 将某帧标为 App Deadline Missed，UI 线程 6.2 ms 处于 R 状态，同窗口未发现 monitor 锁竞争”这样的具体命题——数字来自具体 trace，时间相关性不写成因果关系。
+1. **锁等待与 Running**：同一 `utid` 上两者按定义互斥，`SPAN_JOIN` 得到空集是正确结果。
+2. **Binder、锁与 GC**：三类活动可能彼此重叠，覆盖时间相加不是“总阻塞时间”。
+3. **锁等待与睡眠**：锁时间可能已包含在睡眠状态里，再相加会重复计时。`android_monitor_contention` 的 `waiter_count` 从 0 起编号（0 表示自己是第一个等待者），不能当作等待线程总数。结论写成“FrameTimeline 将某帧标为 App Deadline Missed，UI 线程 6.2 ms 处于 R 状态，同窗口未发现 monitor 锁竞争”这样的具体命题——数字来自具体 trace，时间相关性不写成因果关系。
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q4 -->
 
@@ -489,7 +491,7 @@ ORDER BY afts.ts;
 
 <!-- 来源：02-tracing/02-perfetto-advanced.md · Q17 -->
 
-**Q33: [learning] QueuedBuffer、BufferTX 与队列长度分别代表什么？**
+**Q33: [learning] QueuedBuffer、BufferTX 与队列长度各指什么？**
 
 三者分属三层，不能当同一个队列长度读：
 
@@ -518,11 +520,11 @@ ORDER BY afts.ts;
 
 因为不同出图路径的 Producer、Consumer 与队列互不相同，跨队列拼接事件会把“同时发生”写成“因果”。按路径区分：
 
-1. **标准 HWUI 窗口：**RenderThread 把宿主 App Window buffer 交给窗口 BLAST 队列。
-2. **SurfaceView：**有独立 Surface、独立 BufferQueue 与 SF child layer，宿主交互与视频内容分开归因。
-3. **TextureView：**外部 Producer 先写 SurfaceTexture，再由宿主 HWUI 采样；至少区分输入队列与宿主窗口队列。
-4. **Camera、视频与游戏：**Producer 可能跨进程，排队策略也不同。
-5. **多窗口或 Dialog：**每个 ViewRoot 有自己的 BLAST；同进程、同 RenderThread 不代表共用 BufferQueue。
+1. **标准 HWUI 窗口**：RenderThread 把宿主 App Window buffer 交给窗口 BLAST 队列。
+2. **SurfaceView**：有独立 Surface、独立 BufferQueue 与 SF child layer，宿主交互与视频内容分开归因。
+3. **TextureView**：外部 Producer 先写 SurfaceTexture，再由宿主 HWUI 采样；至少区分输入队列与宿主窗口队列。
+4. **Camera、视频与游戏**：Producer 可能跨进程，排队策略也不同。
+5. **多窗口或 Dialog**：每个 ViewRoot 有自己的 BLAST；同进程、同 RenderThread 不代表共用 BufferQueue。
 
 SQL 侧的核对方法：把 Producer 等待 slice（`dequeueBuffer`、`waitForBufferRelease`、`waiting for free buffer` 等名称模式。Android 13 实际只有 `dequeueBuffer` 一层）限制在同一 `upid`，并要求与 Stuffing 窗口精确重叠——`producer_wait.ts < stuffing.ts + stuffing.dur` 且 `stuffing.ts < producer_wait.ts + producer_wait.dur`。只比较起点会漏掉从窗口前开始、持续到窗口内的等待。不约束 `upid` 会误关联其他进程的同名 slice。`thread_state` 用区间相交裁切，不用固定线程名或人为时间窗：`Running` 表示正在 CPU 上执行，`R` 与 `R+` 表示可运行（后者被抢占），`S` 表示可中断睡眠（条件变量与 `epoll_wait` 常见），`D` 表示不可中断睡眠（多指向 I/O 或驱动）。`blocked_function` 来自内核 `sched_blocked_reason` 事件，对 `D` 状态更有帮助。字段为 `NULL` 可能是线程处于可中断睡眠、事件未采集或内核符号不可见，不能反向证明没有等待。
 

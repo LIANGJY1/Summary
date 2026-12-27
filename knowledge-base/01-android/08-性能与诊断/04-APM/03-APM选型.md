@@ -64,15 +64,15 @@
 
 各环节的口径：
 
-1. **时效：**SDK `19.0.10+`（BoM `26.1.0+`）约每 30 秒批量发送，控制台通常几分钟内可见——“几分钟”不是严格实时 SLA，离线、初始化失败和服务端处理都会继续推迟。旧 SDK 约 36 小时延迟。
-2. **告警门槛：**App start、custom trace、network 与 screen rendering 告警需要过去一小时至少 100 个样本，低流量版本“没有告警”不等于“没有问题”。
-3. **BigQuery：**导出对象是 captured events（已被采集并接受的事件），首次启用传播最多 48 小时。它补分析能力，不取消端侧采样。
+1. **时效**：SDK `19.0.10+`（BoM `26.1.0+`）约每 30 秒批量发送，控制台通常几分钟内可见——“几分钟”不是严格实时 SLA，离线、初始化失败和服务端处理都会继续推迟。旧 SDK 约 36 小时延迟。
+2. **告警门槛**：App start、custom trace、network 与 screen rendering 告警需要过去一小时至少 100 个样本，低流量版本“没有告警”不等于“没有问题”。
+3. **BigQuery**：导出对象是 captured events（已被采集并接受的事件），首次启用传播最多 48 小时。它补分析能力，不取消端侧采样。
 
 落地判断：高频轮询和图片请求不会保证逐条保留。小流量分阶段发布可能因样本不足看不出变化。看板结论要同时携带采样率与限流规则。排查采集是否生效时，可在测试构建临时设置 `firebase_performance_logcat_enabled=true` 看 Logcat 的 `FirebasePerformance` 日志，验证后移除。
 
 <!-- 来源：04-reliability/02-stability-and-crash.md · Q4 -->
 
-**Q7: [learning] Crashlytics 的 Crash-Free Users 与 Sessions 怎样解释？**
+**Q7: [learning] Crash-Free Users 和 Sessions 如何区分？**
 
 Crashlytics 官方《Understand crash-free metrics》把 user 定义为设备上的单个应用安装，把 session 定义为连续使用时段。两个指标只纳入 fatal 事件。Crash-Free Users 为观察期内未发生 fatal 的安装实例比例，Crash-Free Sessions 为未以 fatal 结束的会话比例。它们分别回答“用户观察期内是否遇到崩溃”与“一次会话能否完成”。
 
@@ -84,6 +84,8 @@ Crashlytics 官方《Understand crash-free metrics》把 user 定义为设备上
 4. **会话边界**：Crashlytics 当前把冷启动视为新会话、应用进入后台至少 30 分钟后回前台也开始新会话。这是产品规则，自建指标可以采用别的边界，但要在名字中标明内部口径。
 5. **公式不能改写**：Crash-Free Sessions 不能写成 `1 - 崩溃事件数 ÷ 会话数`——同一受影响会话内多条 fatal 记录只计一次。
 6. **不能由 Play 阈值反推**：Play 全机型 user-perceived crash rate 阈值为 1.09%，但两边故障范围、用户定义与聚合方式均不同，`100% − 1.09%` 推不出 Crashlytics 的发布线。
+
+假设两名用户各启动五次，仅一名用户的一次会话崩溃。在两人十次会话均纳入同一统计窗口时，无崩溃用户占 50%，无崩溃会话占 90%。
 
 ### 第三章 商业 APM 选型
 
@@ -196,9 +198,9 @@ Service watcher 是重点，因为它依赖 framework 私有实现：反射 `Act
 
 三个模块的判定口径不同：
 
-1. **Java leak：**轮询主进程前台状态，命中 heap 使用率、线程数或 FD 数阈值后用 `fork()` 派生子进程生成 Hprof，再由 Shark 生成引用链 JSON。
-2. **Native leak：**用 PLT hook 记录目标 `.so` 的活跃分配，与 `libmemunreachable` 的不可达内存结果求交集，产出候选。
-3. **Thread leak：**只识别 joinable 线程已退出、但没有被 `pthread_detach` 或 `pthread_join` 回收的情况。运行中的匿名线程、无界线程池 worker 和长期 WAITING 的业务线程不属于它的判定对象，需要另一套观测。
+1. **Java leak**：轮询主进程前台状态，命中 heap 使用率、线程数或 FD 数阈值后用 `fork()` 派生子进程生成 Hprof，再由 Shark 生成引用链 JSON。
+2. **Native leak**：用 PLT hook 记录目标 `.so` 的活跃分配，与 `libmemunreachable` 的不可达内存结果求交集，产出候选。
+3. **Thread leak**：只识别 joinable 线程已退出、但没有被 `pthread_detach` 或 `pthread_join` 回收的情况。运行中的匿名线程、无界线程池 worker 和长期 WAITING 的业务线程不属于它的判定对象，需要另一套观测。
 
 门槛直接写在源码里（KOOM 为第三方 SDK，未本地核对。涉及的平台符号按 AAOS13 核对）：`DefaultInitTask` 与 `ForkJvmHeapDumper` 限 API 21–36，Android 17 / API 37 会被拒绝。native leak 限 API 24+ 且仅 arm64。thread leak 限 API 28–34 且仅 arm64。Maven Central 最新正式版 `2.2.2`（2024-04）不含上游后来合入的 Android 15 fast dump 与 16 KB 修改。因此 Android 17 项目不能把 `2.2.2` 当生产依赖，需要维护 fork 并逐符号验证。
 
@@ -218,7 +220,7 @@ fork dump 的顺序是暂停 ART、调用 `fork()`、恢复父进程、由子进
 
 ### 第一章 DoKit
 
-**Q20: [learning] DoKit 的网络故障与 Mock 模式会不会发送真实请求？**
+**Q20: [learning] DoKit 的网络故障与 Mock 模式是否会发送真实请求？**
 
 因为它们的实现位置在 OkHttp network interceptor：`DokitWeakNetworkInterceptor` 的断网与超时模式都先执行 `chain.proceed(chain.request())` 让真实请求出网，真实请求成功后才丢弃响应内容、构造 HTTP 400 返回给应用（超时模式先 sleep 再发真实请求）。`DokitMockInterceptor` 同样先执行原请求，命中本地规则后再向 Mock 平台发第二个请求、用平台数据替换应用最终收到的响应。Mock 发生在真实请求之后，不是请求发出前的短路。
 

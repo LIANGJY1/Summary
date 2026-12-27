@@ -1,9 +1,17 @@
 # 媒体播放
 
-暂未成册。
+1. [媒体播放](01-媒体播放.md)（6 题）。播放器、会话与跨进程控制。
 
+## 按问题查找
 
-## 后续主题
+**从媒体库到播放**
 
-1. Media3、MediaSession、MediaBrowser、MediaDrm。
-2. MediaRouter、播放队列与后台控制。
+- Player、MediaSession 和 MediaController 如何分工？
+- MediaBrowser 能连接为何列表为空？
+- 切到后台如何保持播放？
+
+**恢复与输出**
+
+- 恢复播放为什么不能只保存队列下标？
+- 普通音频正常，受保护内容为何失败？
+- 切换播放设备后为什么仍从原处出声？

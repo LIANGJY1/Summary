@@ -65,7 +65,7 @@ Android 平台使用 Java、Kotlin、C、C++ 和 Rust 等语言实现不同组�
 
 依据：AOSP《AIDL backends》《AIDL for HALs》《HAL overview》及 Android Kernel 文档。
 
-**Q5: [done] ARM 与 x86 的 ABI 差异如何影响 Android 应用？**
+**Q5: [done] Android 五层架构如何分工？**
 
 指令集决定 CPU 能执行哪些机器指令，ABI 还规定参数传递、寄存器使用和数据布局。Android 根据进程支持的 ABI 加载原生库，同一份 DEX 通常可以跨架构运行。
 

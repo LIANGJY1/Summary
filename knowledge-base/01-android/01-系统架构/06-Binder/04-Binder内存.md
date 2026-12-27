@@ -4,7 +4,7 @@
 
 ## 第一章 映射与一次拷贝
 
-**Q1: [done] copy_from_user 与 copy_to_user 解析？**
+**Q1: [done] copy_from_user 和 copy_to_user 有何区别？**
 
 用户空间与内核空间互相拷数据的一对内核函数：from_user 用户→内核、to_user 内核→用户，返回未拷字节数（0 成功）；因两空间页表隔离、用户指针不可直接解引用而生，坏地址报错不崩内核——传统 IPC 借它进/出内核各一次，Binder 靠接收方 mmap 省掉出内核一次（Q4）。
 
@@ -153,7 +153,7 @@ Binder 复制完成后，发送者可以回收自己的出站 Parcel，接收者
 
 依据：Android 13 的 IPCThreadState::executeCommand、waitForResponse、freeBuffer，Linux 5.15 的 binder_free_buf。
 
-**Q12: [learning] 1 MiB、512 KiB 和 64 KiB 各指什么？**
+**Q12: [learning] Binder 的 1 MiB、512 KiB 和 64 KiB 各指什么？**
 
 1 MiB 是常见接收映射规模的近似值，512 KiB 是对应单向事务预算的近似值，64 KiB 是接口建议值。三者都不能直接当作当前这笔调用能发送的最大数据量。
 
@@ -168,6 +168,8 @@ Binder 复制完成后，发送者可以回收自己的出站 Parcel，接收者
 若两个发往同一进程的 oneway 各需要 260 KiB，第一笔缓冲区尚未归还时，第二笔已经超过初始异步预算。即使它们指向不同 Binder 节点也一样。实际分配还会考虑对象、对齐和驱动记账。
 
 同步请求不受这笔异步专项预算控制，但和异步请求竞争接收窗口。小于 64 KiB 的请求也可能在窗口拥塞时失败。异常名称的判断阈值要另外查看 Java 原生桥。
+
+估算并发压力时要按接收进程分组，分别算在途请求和回复。单条消息小于建议值，仍可能与其他线程共享的缓冲区发生竞争。
 
 依据：Android 13 的 ProcessState.cpp、IBinder.java，Linux 5.15 的 binder_alloc_mmap_handler 和 binder_alloc_new_buf_locked。
 

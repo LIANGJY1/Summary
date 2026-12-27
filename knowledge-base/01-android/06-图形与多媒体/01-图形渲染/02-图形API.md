@@ -15,7 +15,7 @@ EGL 对象分工如下：
 
 GLES 只说明内容如何生产，不说明内容由哪个组件承载。同一 GLES 内容可以写入 `GLSurfaceView` 从 `SurfaceView` 继承的独立 Surface、`TextureView` 的输入 Surface，或 pbuffer/FBO/HardwareBuffer 等离屏目标。这些目标进入不同的显示或消费路径。用 trace 确认拓扑时，要同时确认谁发出 GLES 工作以及 EGLSurface 连接到哪个 consumer。`eglSwapBuffers` 只能证明某个 EGL surface 执行了 swap，不能据此推断 SurfaceFlinger 中存在独立 layer。
 
-**Q2: [learning] AOSP 平台层在 eglSwapBuffers 里做哪些事，swap 耗时长能直接归因 GPU 慢吗？**
+**Q2: [learning] eglSwapBuffers 耗时长能证明 GPU 慢吗？**
 
 不能。Android 13 AOSP libEGL 的平台入口负责参数验证与调用分发：检查 display/surface，处理 surface metadata 和 damage，再把调用交给 native 厂商 EGL 或 ANGLE。dequeue 时机、GPU flush/submit、swap interval 和 fence 生成由下游驱动或 ANGLE 处理。
 
@@ -43,7 +43,7 @@ ANGLE 统一的是 frontend 实现，底层仍依赖厂商 Vulkan 编译器和�
 
 归因时按应用 GLES 调用、ANGLE 状态/翻译、Vulkan 驱动执行和显示后半段分层，并用目标设备 A/B 数据验证。Android 13 的 libEGL 已具备 native/ANGLE 分发。翻译层细节以 Android 17 的 external/angle 为基线。
 
-**Q4: [learning] ANGLE 路径上 swap 阶段做哪些工作，为什么 vkQueuePresentKHR 返回仍不能当作上屏证据？**
+**Q4: [learning] ANGLE 提交成功等于已经上屏吗？**
 
 ANGLE 的 `eglSwapBuffers` 进入 `WindowSurfaceVk::swapImpl` 后可能执行以下工作：
 
@@ -55,6 +55,8 @@ ANGLE 的 `eglSwapBuffers` 进入 `WindowSurfaceVk::swapImpl` 后可能执行以
 `vkQueuePresentKHR` 返回只说明 present 请求到达 Vulkan WSI 规定的边界，不代表屏幕扫描、SurfaceFlinger 采纳 buffer 或 HWC present 已完成。返回 `OUT_OF_DATE` 或 `SUBOPTIMAL` 时还要按状态重建 swapchain。
 
 无论上游使用厂商 GLES、ANGLE Vulkan 还是原生 Vulkan，显示系统收到的仍是 buffer、dataspace、几何和 acquire fence 等信息。确认 backend 时要组合检查 GL/EGL 字符串、进程已加载库和 `gpu.angle` trace event。单独出现 `vkQueueSubmit` 不能证明使用 ANGLE，因为原生 Vulkan 和 HWUI Vulkan 也会产生 Vulkan 工作。应把 ANGLE swap、Vulkan submit、GPU 完成、SurfaceFlinger latch 与 present fence 分段对齐。
+
+分别给交换调用前后和显示反馈打点。若调用很快返回但画面仍晚一帧，查提交后的等待、合成机会与显示节拍。
 
 **Q5: [learning] Vulkan 交换链如何衔接 BufferQueue？**
 
@@ -163,7 +165,7 @@ HardwareBufferRenderer（HBR）把 RenderNode 场景树光栅化到调用方持�
 3. 平台仍负责 Surface、ANativeWindow、BufferQueue、SurfaceFlinger 与 HWC。WebGPU 图形结果经 GPUSurface 进入公共显示路径，不绕过系统合成器。纯计算任务不需要 Surface，执行到 GPU 资源与结果读回即可。
 4. Android 13 AOSP 树中没有 Jetpack WebGPU。Android 17 也不要求它必须使用 Vulkan 1.4。官方文档将 Vulkan 1.1+ 列为首选后端，Compatibility 档可覆盖 OpenGL ES 路径。
 
-**Q15: [learning] WebGPU 的 Core/Compatibility 与 Vulkan/OpenGLES 是同一组分类吗？**
+**Q15: [learning] WebGPU 功能等级和图形后端有何区别？**
 
 不是同一组。`featureLevel`（Core/Compatibility）描述应用可依赖的 WebGPU 能力档。`backendType`（Vulkan/OpenGLES 等）描述 Dawn 选择的原生后端，两者不能一一对应。Core 常配 Vulkan。为扩大设备覆盖也可请求 Compatibility 并由 OpenGLES backend 实现。实际 backend 应读取 `GPUAdapterInfo.backendType` 和 adapter info，不能按 GPU 商品名或 Android 大版本推断。
 

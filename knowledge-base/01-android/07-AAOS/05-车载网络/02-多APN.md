@@ -2,12 +2,14 @@
 
 > 介绍多 APN、虚拟网卡、策略路由与车机网络排查。不同设备可采用不同隔离与绑定方案。具体拓扑应以设备配置和实测为准。蜂窝数据栈见 [蜂窝与无线](../../03-系统服务/09-网络/02-蜂窝与无线.md)，一般网络框架见 [网络框架](../../03-系统服务/09-网络/01-选网与DNS.md)。
 
-**Q1: [learning] Android 中 APN、数据连接、接口和 Network 如何对应？**
+**Q1: [learning] APN、数据连接、网络接口和 Network 如何对应？**
 
 接入点名称 APN（Access Point Name）参与选择蜂窝数据配置。APN 类型、数据连接、内核接口和框架 Network 没有固定的一一对应关系。
 
 1. 按 AAOS 13 Telephony 实现，DataProfileManager 管理候选数据配置，DataNetworkController 根据请求和策略协调 DataNetwork。
 2. 建立连接后，框架可通过 LinkProperties 提供接口、地址和路由。不同业务可能复用连接，不能凭接口名判断是否隔离。
+
+排查专网请求时，把业务进程实际使用的 Network 与该网络的接口、路由和域名解析结果对齐。不能仅看 APN 名称推断某个套接字的出口。
 
 **Q2: [learning] 多 APN 的配置从哪里下发？**
 
@@ -20,10 +22,10 @@ APN 候选配置通常来自运营商数据库与设备配置，最终能否使�
 
 结合 Telephony 数据日志中的 DataFailCause 与发生阶段分类。失败码描述现象，仍需对照配置和网络侧记录。
 
-1. **接入点未知**。MISSING_OR_UNKNOWN_APN → 核对选中的 DataProfile、接入点名称和签约。
-2. **认证失败**。USER_AUTHENTICATION → 核对认证协议与运营商侧配置。
-3. **运营商限制**。OPERATOR_DETERMINED_BARRING → 查询业务开通和网络侧访问限制。
-4. **无线链路异常**。SIGNAL_LOST → 对照同期注册状态、信号和重连记录，避免直接修改接入点参数。
+1. **接入点未知**：MISSING_OR_UNKNOWN_APN → 核对选中的 DataProfile、接入点名称和签约。
+2. **认证失败**：USER_AUTHENTICATION → 核对认证协议与运营商侧配置。
+3. **运营商限制**：OPERATOR_DETERMINED_BARRING → 查询业务开通和网络侧访问限制。
+4. **无线链路异常**：SIGNAL_LOST → 对照同期注册状态、信号和重连记录，避免直接修改接入点参数。
 
 **Q4: [learning] 多 APN 下如何确认目标网卡对应的 Network？**
 

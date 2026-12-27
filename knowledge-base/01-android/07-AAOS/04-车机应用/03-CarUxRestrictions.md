@@ -29,7 +29,7 @@ AAOS 13 的 CarUxRestrictionsManagerService 按物理显示端口查找限制映
 2. 核对该端口对应的驾驶状态、速度区间和运行模式，比较两个屏幕的具体限制位。
 3. 若只有一份未指定端口的映射，检查默认显示的匹配结果，不能据此推定副驾屏也使用同一规则。
 
-**Q4: [learning] 配置设了 no_video 却仍要求分心优化，uxr 与 baseline 的关系是什么？**
+**Q4: [learning] 配置 no_video 为何仍要求分心优化？**
 
 AAOS 13 的限制配置中，只要 `uxr` 不是 `baseline`，系统就要求 `requiresDistractionOptimization` 为 true。设置成 false 也会自动提升。
 
@@ -37,7 +37,7 @@ AAOS 13 的限制配置中，只要 `uxr` 不是 `baseline`，系统就要求 `r
 2. **一致性规则**：`baseline` 表示没有具体限制位。任一非 baseline 限制都要求 Activity 满足分心优化声明。
 3. **配置结果**：需要 false 的状态必须配置 baseline。否则系统自动要求分心优化，避免配置标记与实际限制冲突。
 
-**Q5: [learning] 车型切换后限制配置未生效，restriction mode 为什么需要独立于驾驶状态？**
+**Q5: [learning] 车型切换后限制配置未生效，restriction mode 为何需要独立于驾驶状态？**
 
 Restriction mode 选择同一驾驶状态下要使用的规则集合，DrivingState 则表示车辆的 Parked、Idling 或 Moving 状态。两者是独立维度。
 
@@ -49,9 +49,9 @@ Restriction mode 选择同一驾驶状态下要使用的规则集合，DrivingSt
 
 CarUxRestrictionsManagerService.loadConfig 优先读取正式持久化配置，再尝试 XML。两者均不可用才采用 createDefaultConfig 的硬编码规则。
 
-1. **Parked 和 Idling**。默认使用基线限制，不要求分心优化。
-2. **Moving 和 Unknown**。默认规则要求分心优化并设置全限制。规则定义与启动期间是否已经分发状态需分别检查。
-3. **升级排查**。对照加载日志、车型资源和实际驾驶状态。全限制也可能来自有效配置，不能单凭结果断定配置读取失败。
+1. **Parked 和 Idling**：默认使用基线限制，不要求分心优化。
+2. **Moving 和 Unknown**：默认规则要求分心优化并设置全限制。规则定义与启动期间是否已经分发状态需分别检查。
+3. **升级排查**：对照加载日志、车型资源和实际驾驶状态。全限制也可能来自有效配置，不能单凭结果断定配置读取失败。
 
 **Q7: [learning] 车型覆盖了驾驶限制 XML，为什么运行规则没变？**
 
@@ -65,10 +65,10 @@ CarUxRestrictionsManagerService.loadConfig 优先读取正式持久化配置，�
 
 CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位裁剪内容，仍可保留合规界面。
 
-1. **手动输入**。NO_DIALPAD、NO_FILTERING 和 NO_KEYBOARD 分别限制拨号盘、字符过滤和手动文本输入。
-2. **动态内容与设置**。NO_VIDEO 限制视频及每秒超过一帧的动画，NO_SETUP 限制设置操作。
-3. **消息内容**。NO_TEXT_MESSAGE 禁止显示消息，NO_VOICE_TRANSCRIPTION 禁止显示语音转录。
-4. **数量限制**。LIMIT_STRING_LENGTH 限制字符串长度，LIMIT_CONTENT 限制累计内容数与层级。通过 getMaxRestrictedStringLength、getMaxCumulativeContentItems 和 getMaxContentDepth 读取实际上限。
+1. **手动输入**：NO_DIALPAD、NO_FILTERING 和 NO_KEYBOARD 分别限制拨号盘、字符过滤和手动文本输入。
+2. **动态内容与设置**：NO_VIDEO 限制视频及每秒超过一帧的动画，NO_SETUP 限制设置操作。
+3. **消息内容**：NO_TEXT_MESSAGE 禁止显示消息，NO_VOICE_TRANSCRIPTION 禁止显示语音转录。
+4. **数量限制**：LIMIT_STRING_LENGTH 限制字符串长度，LIMIT_CONTENT 限制累计内容数与层级。通过 getMaxRestrictedStringLength、getMaxCumulativeContentItems 和 getMaxContentDepth 读取实际上限。
 
 **Q9: [learning] 页面只在 onCreate 读取 UX 限制，行驶后仍可操作，应用应监听什么？**
 
@@ -78,13 +78,15 @@ CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位
 2. **解释结果**：检查 `isRequiresDistractionOptimization()` 判断 Activity 是否需要分心优化，再检查 `getActiveRestrictions()` 判断应裁剪哪些具体功能。
 3. **更新时机**：限制变化时立即更新可见界面，不以 Activity 是否刚创建或是否收到窗口可见性回调作为唯一触发条件。
 
-**Q10: [learning] Car App 在行驶中无法启动，清单里的 distractionOptimized 声明有什么作用？**
+**Q10: [learning] distractionOptimized 能保证行驶中启动吗？**
 
 `distractionOptimized` 元数据让平台知道某个 Activity 声明自己可在受限驾驶状态运行。它不是运行时合规证明，也不代表该 Activity 自动获准启动。
 
 1. **声明位置**：将 `<meta-data android:name="distractionOptimized" android:value="true"/>` 放在对应的 `<activity>` 中。省略时平台按未声明处理，该 Activity 在 UX 限制要求分心优化时可能被阻止。
 2. **声明范围**：应用可只将符合要求的 Activity 标为 distraction optimized。其他 Activity 可在驻车等不受限状态提供不同体验。
 3. **阻断排查**：先核对目标 Activity 的包名、清单合并结果和元数据位置，再检查当前 UX 限制及系统阻断策略。平台只检查声明，实际界面是否符合要求由应用审查和发行流程负责。
+
+按目标 Activity、当前显示和实际限制状态分别验证。某个页面获准显示不意味着其跳转目标或输入操作也获准。
 
 **Q11: [learning] 行驶中 Activity 被全屏遮罩挡住，系统如何判定和阻断？**
 
@@ -106,17 +108,17 @@ CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位
 
 按当前限制位和参数缩短注视与操作时间，避免在应用中固定一套通用页数或字数。
 
-1. **视频**。禁止视频时停止视频显示，保留允许的静态信息。音频能否继续需另查播放策略。
-2. **长文本**。按字符串上限提炼关键信息，禁止展示的消息不能只做截断。
-3. **多层列表**。按累计项目数和深度精简任务，无法在限额内完成的设置推迟到允许操作时。
+1. **视频**：禁止视频时停止视频显示，保留允许的静态信息。音频能否继续需另查播放策略。
+2. **长文本**：按字符串上限提炼关键信息，禁止展示的消息不能只做截断。
+3. **多层列表**：按累计项目数和深度精简任务，无法在限额内完成的设置推迟到允许操作时。
 
 **Q14: [learning] 驾驶员需要操作高频功能却不应盯屏，语音和物理控件各解决什么风险？**
 
 语音可以减少手动输入，物理控件能降低视觉定位成本。两者仍可能分散驾驶员注意力。
 
-1. **语音**。适合目的地搜索等文字输入，识别不确定时用简短确认，避免连续多轮纠错。
-2. **按键与旋钮**。音量等高频调整可通过固定位置、触觉反馈和明确档位降低注视需求。
-3. **限制边界**。更换输入方式后仍要检查操作是否允许，例如不能通过语音入口重新展示受限的长文本。
+1. **语音**：适合目的地搜索等文字输入，识别不确定时用简短确认，避免连续多轮纠错。
+2. **按键与旋钮**：音量等高频调整可通过固定位置、触觉反馈和明确档位降低注视需求。
+3. **限制边界**：更换输入方式后仍要检查操作是否允许，例如不能通过语音入口重新展示受限的长文本。
 
 **Q15: [learning] 倒车影像、车速显示和音量限制同时影响页面时，如何纳入 UI 安全设计？**
 

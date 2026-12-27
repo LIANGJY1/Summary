@@ -30,9 +30,9 @@ lmkd 是用户态低内存终止守护进程。按 AAOS13 `system/memory/lmkd/lm
 
 借鉴 AppFlow 的能力取决于权限层级：
 
-1. **普通应用：**优化自身初始化、生成 Baseline Profile、记录 TTID/TTFD、预读自身文件并控制资源读取。可在 `TRIM_MEMORY_UI_HIDDEN` 释放可重建界面缓存，用 `ApplicationExitInfo` 回看退出原因。不能访问 lmkd 控制 socket、修改其他进程的 `oom_score_adj` 或 vmscan，也不能保护 page cache 中的指定文件。跨包使用历史需要 `PACKAGE_USAGE_STATS`，并由用户在设置中授予 usage access。
-2. **特权 framework 原型：**可在 platform service 中采集获授权的应用切换序列、维护带版本的文件访问记录，并在 launch observer 前后调度预读。评估预测准确率、I/O 干扰与预算。kernel 未改时预读页仍可能按常规策略被回收，因此要区分“读取内容最终被使用”和“页面留存到使用时刻”，也不要用随意降低 adj 来模拟后台存活收益。
-3. **产品级 OS：**需同时改 framework 与 kernel，建立启动会话 ID，传递文件或 inode/offset 标识，在 classic LRU 与 MGLRU 路径定义短时保护，并处理文件截断、更新、卸载与 memcg 迁移。进程排序仍限制在 AMS/lmkd 已允许终止的候选内。GKI 下 vendor module 不能替换 core mm 的回收语义。修改 core mm 会带来长期维护内核分叉与合并安全更新的成本。
+1. **普通应用**：优化自身初始化、生成 Baseline Profile、记录 TTID/TTFD、预读自身文件并控制资源读取。可在 `TRIM_MEMORY_UI_HIDDEN` 释放可重建界面缓存，用 `ApplicationExitInfo` 回看退出原因。不能访问 lmkd 控制 socket、修改其他进程的 `oom_score_adj` 或 vmscan，也不能保护 page cache 中的指定文件。跨包使用历史需要 `PACKAGE_USAGE_STATS`，并由用户在设置中授予 usage access。
+2. **特权 framework 原型**：可在 platform service 中采集获授权的应用切换序列、维护带版本的文件访问记录，并在 launch observer 前后调度预读。评估预测准确率、I/O 干扰与预算。kernel 未改时预读页仍可能按常规策略被回收，因此要区分“读取内容最终被使用”和“页面留存到使用时刻”，也不要用随意降低 adj 来模拟后台存活收益。
+3. **产品级 OS**：需同时改 framework 与 kernel，建立启动会话 ID，传递文件或 inode/offset 标识，在 classic LRU 与 MGLRU 路径定义短时保护，并处理文件截断、更新、卸载与 memcg 迁移。进程排序仍限制在 AMS/lmkd 已允许终止的候选内。GKI 下 vendor module 不能替换 core mm 的回收语义。修改 core mm 会带来长期维护内核分叉与合并安全更新的成本。
 
 三类实现都需要退出条件：出现 kernel OOM、SystemUI/Launcher 被杀、导航或音频中断、P99 变差或读放大失控时，停用优化并恢复原生行为。实验固定 cold/hot/warm 口径与分层负载，再用 ablation 分离读取提前、页面保留与进程选择的贡献。
 
@@ -40,14 +40,14 @@ lmkd 是用户态低内存终止守护进程。按 AAOS13 `system/memory/lmkd/lm
 
 lmkd 与 LowMemDetector 的职责不同：
 
-1. **lmkd：**在内存压力下选择并终止进程。选择策略与 oom_score_adj 见 [内存管理](../../03-系统服务/06-内存管理/01-lmkd.md)。
-2. **LowMemDetector：**system_server 内的状态管理路径，不负责杀进程。native 层注册 PSI monitor，Java 线程经 epoll 等等级变化，并把压力等级提供给 ActivityManager，作为 memory factor 与进程统计调整的输入。
+1. **lmkd**：在内存压力下选择并终止进程。选择策略与 oom_score_adj 见 [内存管理](../../03-系统服务/06-内存管理/01-lmkd.md)。
+2. **LowMemDetector**：system_server 内的状态管理路径，不负责杀进程。native 层注册 PSI monitor，Java 线程经 epoll 等等级变化，并把压力等级提供给 ActivityManager，作为 memory factor 与进程统计调整的输入。
 
 AAOS13 `LowMemDetector.cpp` 的三个 monitor 阈值如下，这些数值与材料按 Android 17 核对的值一致：
 
-1. **LOW：**PSI_SOME，1 秒窗口内 15 ms。
-2. **MEDIUM：**PSI_FULL，30 ms。
-3. **HIGH：**PSI_FULL，50 ms。
+1. **LOW**：PSI_SOME，1 秒窗口内 15 ms。
+2. **MEDIUM**：PSI_FULL，30 ms。
+3. **HIGH**：PSI_FULL，50 ms。
 
 两个消费者各持一个监听 fd 不表示 PSI 被重复计算。这些阈值是 framework 常量，OEM 分支可能不同，不能直接当作所有设备的性能阈值。
 
@@ -55,9 +55,9 @@ AAOS13 `LowMemDetector.cpp` 的三个 monitor 阈值如下，这些数值与材�
 
 公开机制上不会：ART GC 的频率由应用自身的分配速率、live set、堆目标、收集器与进程状态决定，没有“PSI 升高后前台切换到更重 GC”的规则。可能同时出现的信号按以下分支归因：
 
-1. **GC slice 变密，PSI、vmscan、kswapd 平稳：**更可能是应用 churn。
-2. **PSI 与 direct reclaim 上升，GC 不变：**瓶颈更可能在系统回收或 I/O。
-3. **两组信号重叠：**继续检查 CPU 竞争与分配线程调用栈。
+1. **GC slice 变密，PSI、vmscan、kswapd 平稳**：更可能是应用 churn。
+2. **PSI 与 direct reclaim 上升，GC 不变**：瓶颈更可能在系统回收或 I/O。
+3. **两组信号重叠**：继续检查 CPU 竞争与分配线程调用栈。
 
 kswapd、ZRAM、compaction 消耗 CPU 可能挤压 GC 并发线程，但不等于改变了前台应用的 GC 策略。cached process 被 framework compact（压减驻留）或 freeze（暂停调度）也不是 Java heap GC。即使同时看到 kswapd 活跃、App GC 变密和 lmkd kill，也不能据此推出因果：kswapd 不证明目标 App 在换页，lmkd 也不一定杀最大 RSS 进程。应在同一时间窗对齐 GC 与分配速率、PSI、direct reclaim、major fault、zRAM、进程 RSS/swap、lmkd 事件和 `oom_score_adj`，再判断是 App 内存增长、系统回收/I/O，还是 CPU 竞争。GC 与掉帧的重叠判定（暂停、等待、CPU 竞争四类时间）见 [内存管理](../../03-系统服务/06-内存管理/01-lmkd.md)。
 
@@ -65,10 +65,10 @@ kswapd、ZRAM、compaction 消耗 CPU 可能挤压 GC 并发线程，但不等�
 
 在同一脚本下观察曲线形态与释放动作后的回落：
 
-1. **抖动：**分配速率高、GC 后大幅回落且基线稳定。查分配调用栈与 GC/慢帧重叠。
-2. **泄漏：**多轮 GC 后存活基线持续上升。查 heap dump、Retained Size 与 GC Root。
-3. **缓存或对象池：**曲线上升到容量上限后封顶。核对容量、命中率与逐出记录。
-4. **大对象突发：**单次或少数分配拉高曲线。查分配大小、调用栈与业务事件。
+1. **抖动**：分配速率高、GC 后大幅回落且基线稳定。查分配调用栈与 GC/慢帧重叠。
+2. **泄漏**：多轮 GC 后存活基线持续上升。查 heap dump、Retained Size 与 GC Root。
+3. **缓存或对象池**：曲线上升到容量上限后封顶。核对容量、命中率与逐出记录。
+4. **大对象突发**：单次或少数分配拉高曲线。查分配大小、调用栈与业务事件。
 
 判断时遵守两条边界：
 
@@ -95,15 +95,15 @@ val tail = line.substring(line.lastIndexOf(')') + 1).trim().split(Regex("\\s+"))
 
 自建采样应只读自身公开可用的 CPU 时间，负增量、读取失败或 PID `starttime` 改变时丢弃样本；明确记录核等价百分比或整机容量占比公式及其分母。不要复制 `ProcessCpuTracker` 的全 PID 扫描：AAOS13 中存在累计回退检查的特殊实现，且扫描 `/proc` 耗时；也不要在主线程读取。该类内部 `getTotalCpuPercent()` 与 proto 输出对 iowait/softirq 的口径并不相同，不能笼统引用一个“CPU 百分比”。
 
-**Q9: [learning] JVMTI/ART TI 在 Android 上从哪个版本可用、谁能 attach agent？**
+**Q9: [learning] Android 上哪些进程允许附加 JVMTI 代理？**
 
 ART TI（ART 对 JVMTI 的部分实现）从 Android 8.0/API 26 开始提供，公共的 `Debug.attachJvmtiAgent()` 从 Android 9/API 28 开始。运行中附加只允许 `android:debuggable="true"` 的应用——`profileable` 只向受支持的分析工具开放有限能力，不能让发布构建获得 JVMTI attach 权限，不可调试进程会收到 `SecurityException`。AAOS13 源码核对：`art/openjdkjvmti` 存在、`Debug.attachJvmtiAgent()` 已有。attach 由 ActivityManager 与 ART 权限检查把关，agent 经按需加载的 `libopenjdkjvmti` plugin 以 `jvmtiEnv` 调用、以回调接收事件。CTS 会检查可调试与不可调试应用的 attach 边界及 agent 二进制接口稳定性。
 
 ART TI 的三个生命周期入口（AAOS13 `agent.cc` 已核对符号名）对应不同阶段：
 
-1. **随运行时启动加载：**`Agent_OnLoad` 由独立 ART 进程通过 `-Xplugin` + `-agentpath` 启动参数加载，用于 ART 自测。应用进程由 Zygote 派生，不走这条路径。
-2. **运行中附加：**`Agent_OnAttach` 在运行中的 debuggable 进程接受附加时调用，应用调试常用 `adb shell cmd activity attach-agent ...` 或调用 `attachJvmtiAgent()`。
-3. **随运行时关闭卸载：**`Agent_OnUnload` 只在 ART 运行时关闭时调用。没有与 attach 对称的运行中 detach，源码明确不执行 `dlclose()`。需要无 agent 的干净基线时重启进程。agent 与应用共享同一地址空间、没有进程隔离：越界访问、死锁、ABI 不匹配或回调阻塞都会直接影响目标进程。“标准接口”只约束 JVMTI 调用语义，隔离不了 agent 自身的 native 缺陷。
+1. **随运行时启动加载**：`Agent_OnLoad` 由独立 ART 进程通过 `-Xplugin` + `-agentpath` 启动参数加载，用于 ART 自测。应用进程由 Zygote 派生，不走这条路径。
+2. **运行中附加**：`Agent_OnAttach` 在运行中的 debuggable 进程接受附加时调用，应用调试常用 `adb shell cmd activity attach-agent ...` 或调用 `attachJvmtiAgent()`。
+3. **随运行时关闭卸载**：`Agent_OnUnload` 只在 ART 运行时关闭时调用。没有与 attach 对称的运行中 detach，源码明确不执行 `dlclose()`。需要无 agent 的干净基线时重启进程。agent 与应用共享同一地址空间、没有进程隔离：越界访问、死锁、ABI 不匹配或回调阻塞都会直接影响目标进程。“标准接口”只约束 JVMTI 调用语义，隔离不了 agent 自身的 native 缺陷。
 
 **Q10: [learning] 在 ART 上启用 JVMTI 事件和类重定义会改变什么？**
 
@@ -111,7 +111,7 @@ AAOS13 源码核对（`openjdkjvmti/events.cc`）：事件启用所需去优化�
 
 类重定义是另一个边界：标准 `RedefineClasses()` 只能替换方法体、拒绝改变 schema（增删方法/字段、改修饰符或继承关系会报错），正在栈上执行的旧方法成为 obsolete method、后续调用才用新定义。ART 扩展 `com.android.art.class.structurally_redefine_classes`（AAOS13 的 `ti_extension.cc` 已核对存在）只支持增量添加方法或字段、不允许删除成员，实现会暂停类加载与分配并使 JIT 代码失效——适合 IDE 受控操作，不能当线上热修复协议。method tracing 的路径还有版本差异：AAOS13 的 `Trace::Start()` 传 `needs_interpreter=!runtime->IsJavaDebuggable()`（非调试运行时走 stub 而非解释执行），Android 17 改为显式传 `false` 且枚举 `kInstrumentWithInstrumentationStubs` 更名 `kInstrumentWithEntryExitHooks`。AAOS13 的 arm64 汇编同时保留 `art_quick_instrumentation_entry` 与 `art_quick_method_entry_hook`，Android 17 已移除前者——按旧版本符号表适配新版本不可行，每个版本都要重核入口协议。
 
-**Q11: [learning] Java 未捕获异常、系统 ANR、Native 致命信号、进程已退出四类现场，为什么不能共用一套采集代码？**
+**Q11: [learning] 不同进程故障为何需要不同采集路径？**
 
 四类现场的运行时状态、权限和安全边界不同，统一塞进一个处理器会把可诊断的故障演变成死锁、二次崩溃或残缺报告。选路依据是现场边界，而不是某个函数平时能否调用。
 
@@ -121,6 +121,8 @@ AAOS13 源码核对（`openjdkjvmti/events.cc`）：事件启用所需去优化�
 2. **系统 ANR 与调试 SIGQUIT**：进程仍存在，由 ART 的 SignalCatcher 在普通线程上下文执行诊断。应用侧用系统 ANR trace 与事前采样的主线程栈互补，不应把自定义 `sigaction(SIGQUIT)` 当稳定公开接口。
 3. **Native 致命信号**：Java 堆、线程栈与运行时锁都可能不一致。处理器内不能调 JNI/Java、不能遍历 ART 私有结构、不能用 `malloc/new`、STL 容器、普通 mutex 和数据库网络，把 Java 版“临时文件 + rename”搬进信号处理器是典型错误。
 4. **进程已退出**：进程内 Java 状态已不存在，只能合并 `ApplicationExitInfo`、tombstone/ANR trace 与退出前写好的预存记录，并区分“系统证据”“端侧预判”“服务端推断”三种来源。
+
+对每类故障记录采集代码是否还有执行机会。例如进程已经退出时，依赖该进程即时上传的方案不会执行，应在下次启动核对保留证据。
 
 **Q12: [learning] ART 收到 SIGQUIT 后怎样生成全线程 dump？**
 
@@ -155,7 +157,7 @@ App 侧可用 ApplicationExitInfo 识别低内存退出（REASON_LOW_MEMORY）�
 
 只有同一时间窗内出现低内存水位、文件页回收活跃、启动缺页等待存储等证据，才支持该因果链。单次 trace 的同核现象不足以证明调度缺陷。原文调高 extra_free_kbytes 的历史建议不能直接迁移到新产品。修复验收以同场景 A/B 的 PSI、direct reclaim、kswapd CPU 与启动耗时为准，没有量化结果的案例不要补写修复收益。
 
-**Q15: [learning] ActivityManagerService 怎样巡检并终止 CPU 使用过量的缓存进程？**
+**Q15: [learning] AMS 如何处理占用过多 CPU 的缓存进程？**
 
 机制在 ActivityManagerService 的过量 CPU 巡检：对进程状态达到 Home（`PROCESS_STATE_HOME`）或更低重要级的进程，用检查窗口内的进程累计 CPU 时间除以窗口墙钟时间换算成百分比，与按“沦为不重要时长”分四档放宽的上限比较，超限先上报统计再终止。按 AAOS13 源码核对：检查间隔默认 5 分钟（`power_check_interval`），四档上限默认 25/25/10/2（`power_check_max_cpu_1..4`），终止时记录 `ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE` 与 `SUBREASON_EXCESSIVE_CPU`。多线程累计 CPU 可以超过单核墙钟时间，所以这个百分比不等同于性能面板里的整机 CPU 占比，检查间隔与档位是可配置常量、厂商可修改。
 

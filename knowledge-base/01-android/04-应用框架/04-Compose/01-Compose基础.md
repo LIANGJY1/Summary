@@ -22,7 +22,7 @@
 2. **由当前状态计算的值**：改为纯派生计算或 derivedStateOf，不要在组合体里同步写回另一个状态。
 3. **确需副作用的工作**：移至合适的 Effect，并让 Effect 键表达其输入和生命周期，避免重组时重复执行。
 
-**Q3: [learning] 旋转屏幕后输入内容消失，remember 与 rememberSaveable 分别能保留什么？**
+**Q3: [learning] rememberSaveable 能跨重建保留什么？**
 
 remember 把值保存在当前 Composition，只跨重组有效。配置变更或进程重建后旧 Composition 消失。rememberSaveable 将可保存值放入 saved instance state，因此在宿主正确保存状态、且状态可写入 Bundle 或提供 Saver 时可跨 Activity 重建与系统进程死亡恢复。
 
@@ -98,7 +98,7 @@ Modifier
 2. **每帧变化的 Effect 键**：会反复取消并重启协程。键应表达协程需要跟随的输入。
 3. **需要长期保留的资源**：不要绑定到会频繁离开组合的 DisposableEffect，应选择与资源真实生命周期一致的 owner。
 
-**Q9: [learning] 如何选择 remember、derivedStateOf 和 snapshotFlow？**
+**Q9: [learning] Compose 状态缓存、派生和观察怎么选？**
 
 `remember(keys)` 按显式 key 缓存一次计算，`derivedStateOf` 把高频输入收敛为低频 State，`produceState` 把外部数据转成 State（key 变化取消旧 producer、启动新 producer），`snapshotFlow` 把 Snapshot 状态读取转成冷流驱动副作用。各自边界（Compose 1.12.0 材料口径）：
 
@@ -121,7 +121,7 @@ Strong Skipping 不管理 producer 协程，协程的启动、取消与异常处
 4. **快照时点**：快照创建后才产生的记录不会进入其视图。创建快照时尚未 apply 的其他 Snapshot 会进入 `invalid` 集合。
 5. **并发边界**：读取通常无锁遍历记录链，但全局 Snapshot 刚推进时快路径可能失败，Runtime 会在 `sync` 临界区按新的 `Snapshot.current` 重试。因此“State 读取永远无锁”不成立。可见性只决定读哪个版本，不会让 `state.value++` 这类复合操作原子化。
 
-**Q11: [learning] takeSnapshot() 创建的只读视图为什么必须显式 dispose，不 dispose 会怎样？**
+**Q11: [learning] Compose 只读快照为什么要释放？**
 
 `takeSnapshot()` 创建的只读视图必须由调用方 `dispose()`。否则它会继续固定仍可能读取的旧记录，增加记录链长度、遍历和内存成本。GC 不能替代显式结束。
 
@@ -130,6 +130,8 @@ Strong Skipping 不管理 producer 协程，协程的启动、取消与异常处
 3. **嵌套快照**：每层快照分别结束和释放，不能只处理最外层。
 4. **协程上下文**：`asContextElement()` 只在协程恢复时进入或离开 Snapshot，不负责 dispose。
 5. **只读边界**：在只读 Snapshot 中写 State 会抛 `IllegalStateException`。`dispose()` 不修改全局状态，只解除该视图对旧记录的保留。Compose Runtime 1.12.0 实现中不存在应用可依赖的 `AbandonedSnapshot` 类型。
+
+固定更新频率，对照保留旧快照和及时释放两次运行的存活对象。若释放后仍增长，再查业务集合与长生命周期观察者的引用链。
 
 **Q12: [learning] MutableSnapshot 如何合并同一对象的写入冲突？**
 
@@ -161,7 +163,7 @@ Snapshot apply 只检查写入记录冲突，不提供可串行化保证。两�
 4. **UI 线程边界**：State 可跨线程不代表 View、ComposeView、Canvas 或依赖 Looper 的回调能跨线程操作。`SnapshotStateObserver` 对同一 Owner 的测量、布局、绘制观察也要求在同一线程。
 5. **发布时机**：未 apply Snapshot 中创建的 State 若提前泄露，较早 Snapshot 可能读不到合法记录并报错。长期状态容器应在全局上下文创建，事务内初始化的引用要等 apply 成功后再发布。
 
-**Q15: [learning] 一次 state.value = x 写入后重组是如何被安排的，为什么多次写入可能合并成一次重组？**
+**Q15: [learning] Compose 多次写状态为何可能合并重组？**
 
 一次 State 写入不会对应一次重组。Snapshot 先记录有效变化，再由观察关系标记受影响的 Composition，重组循环按帧时钟调度并可合并失效。
 
@@ -221,11 +223,11 @@ Node 的附着生命周期管理 owner 访问和协程，复用回调则负责�
 
 运行时会抛异常——单遍测量协议要求每个 `Measurable` 在一次布局过程中只被 `measure()` 一次：父节点传一组 `Constraints`，保存返回的 `Placeable`，再在 `layout(width, height) { }` 块中放置。机制（Compose 1.12.0 材料口径）：`Placeable` 保存测得宽高供放置阶段使用，为它建列表是实现的明确成本，不必为“零对象”删掉必要状态。宿主层面 `AndroidComposeView.onMeasure()` 把 View 的 `MeasureSpec` 转成 Compose `Constraints` 并触发根测量，`onLayout()` 与 `dispatchDraw()` 前完成待处理的测量放置，Compose 三阶段嵌在宿主 ViewRootImpl 遍历中，与平台各用一套 API 名称。做法与边界：需要两遍协商（先测主体再决定覆盖层、按内容定父尺寸）时用 `SubcomposeLayout` 或固有尺寸查询表达，不要绕过协议。测量 lambda 内不做业务取数、排序、字符串解析、图片解码与日志格式化。父节点读取子节点的 `AlignmentLine` 对齐线时会建立依赖，子节点对齐线变化会触发父级重新测量或放置，排查父布局频繁重测时要检查是否读取了对齐线，不能只看传入约束。
 
-**Q23: [learning] Compose 节点上一帧测过的尺寸什么时候会被复用，@Stable 注解会影响布局缓存吗？**
+**Q23: [learning] Compose 何时复用测量结果？**
 
 `MeasurePassDelegate` 在节点没有 `measurePending` 标记、且本次 `Constraints` 与上次相同时直接复用已有结果，否则执行 `performMeasure()` 并通过 Snapshot 观察器记录测量代码读取的状态。这套机制跨帧生效，不是“同一帧缓存一个结果”。`@Stable` 属编译器稳定性契约，不参与约束比较、也不清除 `measurePending`，只可能通过减少重组间接减少布局失效。错误标注反而会让 UI 漏更新。机制与边界（Compose UI 1.12.0 材料口径）：标记分两组——`measurePending`（尺寸需重算）与 `layoutPending`（位置需重算），由 `MeasureAndLayoutDelegate` 按树深维护，父节点已处于待测状态时子节点通常不再重复登记。约束相同也不保证子树无工作，子节点因自身状态读取失效时由 `forceMeasureTheSubtree()` 处理。失效传播没有固定的逐级父链，取决于节点是否放置过、尺寸是否变化与对齐线、前瞻布局依赖。排查顺序：先确认状态读取阶段，再检查约束是否稳定（窗口、Insets、字体缩放），最后才考虑稳定性注解。
 
-**Q24: [learning] LazyColumn 和 BoxWithConstraints 为何不支持固有尺寸查询？**
+**Q24: [learning] 子组合布局为何不支持固有尺寸查询？**
 
 `SubcomposeLayout` 使用 `NoIntrinsicsMeasurePolicy`，父级经 `IntrinsicSize.Min/Max` 查询会直接失败——这类组件在测量时才决定组合哪些内容，组合之前不存在可靠的固有尺寸。普通自定义 Layout 未覆写固有尺寸方法时得到的是近似默认实现。机制：固有尺寸查询发生在正式测量之前，官方保证它不会把同一子节点正式测量两次，但查询本身要递归询问相关子树，文本固有尺寸会运行段落宽高计算，成本取决于布局实现、查询方向与节点数量，不能统一写成 O(depth) 或“一次完整子树测量”。做法与边界：需要“与父尺寸匹配”时改外层布局的测量顺序或给组件明确约束，对 `LazyColumn` 调 `height(IntrinsicSize.Min)` 得不到低成本的列表总高度。覆写固有尺寸方法要与正式测量语义一致、同输入同结果、不含 I/O 或可变集合访问，并注意字体缩放与布局方向造成的失效。把固有尺寸结果缓存在业务层要考虑 `Density`、`fontScale`、文本内容等失效输入。结构只在少数尺寸断点变化时，先归纳为紧凑/展开模式统一处理，避免每个列表项各自套一层 `BoxWithConstraints`。
 
@@ -291,7 +293,7 @@ RecyclerView 中的 `ComposeView` 应依赖池化容器感知的默认策略，F
 3. **预组合**：可从已附着 View 构造上下文，并为未附着 ComposeView 调 `createComposition(context)` 做预组合。预热后始终未附着的实例要由调用方 `disposeComposition()`。
 4. **成本评估**：记录 Compose 根数量、堆内存和销毁时机。十个小根与一个十节点根没有跨项目通用的字节数结论，应在目标版本实测。
 
-**Q31: [learning] 自定义 Compose 宿主中的动画与界面更新不同步，Recomposer 为什么需要帧时钟？**
+**Q31: [learning] Recomposer 为何需要帧时钟？**
 
 自定义宿主必须让 Recomposer 的帧等待与平台帧时钟相连，并为 Composition 设定明确的销毁生命周期。否则状态变化可能无法按帧调度，或 Composition 在宿主销毁后仍存活。
 
@@ -308,7 +310,7 @@ Compose 有独立 UI runtime 与节点系统，但常规 Android 硬件加速窗
 3. **图形提交**：ThreadedRenderer/RenderThread、BLAST BufferQueue、SurfaceFlinger 与 HWC 负责后续绘制提交和合成，Compose runtime 不独立替代这条 Android 图形链路。
 4. **空闲调度**：Compose 1.11.4 的 AndroidUiFrameClock 回调不会在 doFrame 内永久自我重挂。是否继续申请帧取决于新的 withFrameNanos 等待者。因此不能把它当作持续空转的帧循环估算功耗。
 
-**Q33: [learning] 把旧页面从 View 迁到 Compose 后出现主题、状态或返回键问题，迁移时要检查哪些边界？**
+**Q33: [learning] View 迁移到 Compose 要检查哪些边界？**
 
 1. **主题映射**：View 主题属性与 Material 主题并非一一对应。逐屏核对颜色、字号和组件默认值。
 2. **状态寿命**：remember 只跨重组。需要跨 Activity 重建恢复的少量 UI 状态用 rememberSaveable，业务状态由合适的状态持有层恢复。

@@ -1,9 +1,18 @@
 # 电源管理
 
-暂未成册。
+1. [系统电源](01-系统电源.md)（7 题）。灭屏、系统挂起和后台执行。
 
+## 按问题查找
 
-## 后续主题
+**从灭屏到挂起**
 
-1. PowerManagerService、Suspend、Doze、BatteryService。
-2. ThermalService、AlarmManager、JobScheduler、WakeLock。
+- 灭屏后 CPU 为什么还在运行？
+- PowerManagerService 如何决定能否挂起？
+- WakeLock 应该由谁释放？
+- Doze 和系统挂起有什么区别？
+
+**任务与电源事件**
+
+- 定时任务为什么没有准点执行？
+- BatteryService 能判断车辆点火状态吗？
+- 温控降频如何影响唤醒性能？

@@ -145,6 +145,8 @@ Stub 把收到的事务分派给服务实现，AIDL 生成的 Proxy 把业务方
 
 例如两次从同一个远端 IBinder 构造 ICounter，业务代理可以是两个对象。要注销监听器，应保留注册时那一个回调 Stub 或它对应的 Binder 身份，重新创建一个实现相同的 Stub 并不会指向原来的节点。
 
+观察一次跨进程调用，接口 Proxy 负责按接口契约编码，BinderProxy 承接通用事务。改为同进程本地接口后，再看这两个对象是否仍参与。
+
 依据：Android 13 的 IBinder.java、IInterface.java、Binder.java、BinderProxy.java 和 AIDL Java 生成器 generate_java_binder.cpp。
 
 ## 第二章 调用链路

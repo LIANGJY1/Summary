@@ -18,21 +18,21 @@ Perfetto 是 Google 开源的 tracing 基础设施，包含采集端（data sour
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q2 -->
 
-**Q2: [learning] tracepoint 和 tracer 有什么区别？**
+**Q2: [learning] tracepoint 和 tracer 有何区别？**
 
 tracer 是写入 `current_tracer` 的记录算法，tracepoint 是内核源码预先声明的静态事件点，由 `events/<group>/<name>/enable` 独立开关——启用调度事件时 `current_tracer` 通常仍是 `nop`。“三种模式”是便于入门的说法，不代表 tracepoint 是第三个 `current_tracer` 取值。成本上，未启用的 tracepoint 走静态分支快速路径，开销很小但不是绝对零。启用后要计算字段、复制并写入当前 CPU 的环形缓冲区，实际成本由事件频率与读取速度决定。`function`/`function_graph` 记录函数入口与返回关系，过滤范围过宽时事件量与扰动都会失控，适合缩小到明确函数集合后的内核调试。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q3 -->
 
-**Q3: [learning] traced 与 traced_probes 各自负责什么？**
+**Q3: [learning] traced 与 traced_probes 如何分工？**
 
 `traced` 是 Perfetto 的 tracing service，管理采集会话、central buffer（会话级中央缓冲区）与结果交付。`traced_probes` 是系统 probe Producer，代替 service 读取 ftrace、`/proc`、`/sys`、log 与功耗等受权限保护的数据。二者职责不同，权限差异来自进程所属 group、Linux capability 与 SELinux domain 策略，而不是 root 身份。
 
 采集数据按顺序经过以下路径：
 
-1. **Producer 到 service：**Producer 把序列化的 trace packet 写进与 service 共享的 shared memory。
-2. **service 到会话：**service 将 packet 提交进会话的 central buffer。
-3. **ftrace 输入：**ftrace 事件还经过内核 per-CPU buffer，由 `traced_probes` 周期读取。
+1. **Producer 到 service**：Producer 把序列化的 trace packet 写进与 service 共享的 shared memory。
+2. **service 到会话**：service 将 packet 提交进会话的 central buffer。
+3. **ftrace 输入**：ftrace 事件还经过内核 per-CPU buffer，由 `traced_probes` 周期读取。
 
 本地 AAOS13 树的 `system/sepolicy/private/` 下存在 `traced.te`、`traced_probes.te`、`traced_perf.te`、`perfetto.te`，其中 `traced_probes` 对 `debugfs_tracing` 目录有读写权限——证明这两个进程是独立 SELinux 域而非 root 兜底。
 
@@ -104,9 +104,9 @@ userdebug/eng 调试镜像可以把 profiling 扩大到更多系统进程。遇�
 
 公开 API 只有 6 个方法，AAOS13 的 `frameworks/base/core/api/current.txt` 核对了这一公开面：
 
-1. **同步区间：**`beginSection(String)` / `endSection()`，API 18 引入。
-2. **异步区间：**`beginAsyncSection(String, int)` / `endAsyncSection(String, int)`，API 29 引入。
-3. **数值与状态：**`setCounter(String, long)` 和 `isEnabled()`，API 29 引入。
+1. **同步区间**：`beginSection(String)` / `endSection()`，API 18 引入。
+2. **异步区间**：`beginAsyncSection(String, int)` / `endAsyncSection(String, int)`，API 29 引入。
+3. **数值与状态**：`setCounter(String, long)` 和 `isEnabled()`，API 29 引入。
 
 把异步与 Counter 写成 API 18 能力会让低版本应用在验证或运行时失败。
 
@@ -145,8 +145,8 @@ ORDER BY severity, name, idx;
 
 `idx` 是 buffer 或 CPU 下标，`source` 区分问题来自 trace 自带统计（`trace`）还是导入分析阶段（`analysis`）。还要检查两个容易漏掉的现象：
 
-1. **统计级别不一致：**`traced_buf_chunks_overwritten`、`traced_buf_chunks_discarded` 与 `ftrace_cpu_overrun_delta` 在 v54 时代标为 `info`，只筛 `data_loss` 会漏掉 central buffer 覆盖与 ftrace overrun，应按名称单查。
-2. **解释数据丢失：**环形覆盖可能让 interned string 或进程映射丢失，后续 sequence 因缺少解释条件而无法进入分析表，对应 `traced_buf_incremental_sequences_dropped`。缓解方式是对声明支持的数据源配置 `incremental_state_config.clear_period_ms`，或把低频解释性数据源放进独立 `target_buffer`。
+1. **统计级别不一致**：`traced_buf_chunks_overwritten`、`traced_buf_chunks_discarded` 与 `ftrace_cpu_overrun_delta` 在 v54 时代标为 `info`，只筛 `data_loss` 会漏掉 central buffer 覆盖与 ftrace overrun，应按名称单查。
+2. **解释数据丢失**：环形覆盖可能让 interned string 或进程映射丢失，后续 sequence 因缺少解释条件而无法进入分析表，对应 `traced_buf_incremental_sequences_dropped`。缓解方式是对声明支持的数据源配置 `incremental_state_config.clear_period_ms`，或把低频解释性数据源放进独立 `target_buffer`。
 
 有丢失后能否继续分析取决于损失所在的 CPU、buffer、时段是否在结论路径上。重采成本低时先修配置重采。
 
@@ -160,9 +160,9 @@ ORDER BY severity, name, idx;
 
 其他手段按需求选择：
 
-1. **不需要通用 ftrace 原始表：**用 `--no-ftrace-raw` 降低内存。
-2. **需要其他输出格式：**`traceconv` 可转文本或 JSON，但结果通常更大，也不是无损往返。
-3. **需要批量查询：**`BatchTraceProcessor` 为每份 trace 启动独立实例；官方粗算内存约 `2 × 平均文件大小 × Trace 数量`，批大小按主机内存实测。版本固定是复现的硬前提：Trace Processor 的表、标准库模块和查询行为随版本演进，`pip install perfetto` 的包会绑定对应二进制版本，生产流水线应在依赖锁文件固定包版本或用 `bin_path` 指向受审核的二进制并记录校验和。`fetch_latest_trace_processor` 会让同一脚本在不同日期下载不同二进制，产生版本漂移。trace 含进程名、线程名与业务标识，`server http` 只应监听回环地址，公开 URL/外发前先脱敏。
+1. **不需要通用 ftrace 原始表**：用 `--no-ftrace-raw` 降低内存。
+2. **需要其他输出格式**：`traceconv` 可转文本或 JSON，但结果通常更大，也不是无损往返。
+3. **需要批量查询**：`BatchTraceProcessor` 为每份 trace 启动独立实例；官方粗算内存约 `2 × 平均文件大小 × Trace 数量`，批大小按主机内存实测。版本固定是复现的硬前提：Trace Processor 的表、标准库模块和查询行为随版本演进，`pip install perfetto` 的包会绑定对应二进制版本，生产流水线应在依赖锁文件固定包版本或用 `bin_path` 指向受审核的二进制并记录校验和。`fetch_latest_trace_processor` 会让同一脚本在不同日期下载不同二进制，产生版本漂移。trace 含进程名、线程名与业务标识，`server http` 只应监听回环地址，公开 URL/外发前先脱敏。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q12 -->
 
@@ -185,7 +185,7 @@ ORDER BY severity, name, idx;
 
 1. `slice.dur`：slice 起点到终点的墙上时长，线程在这段时间可能运行、等待 CPU、休眠或阻塞。
 2. `thread_dur`：slice 消耗的线程时间。只有 Track Event 开启线程时间采集时才填充，Android ATrace 产生的普通 slice 往往没有这个字段。
-3. **Self Duration：**`slices.self_dur` 标准库计算父 slice 墙上区间扣除同栈子 slice 覆盖后的自身墙上时长，不等于函数自身的 CPU 时间，也不扣除另一条线程上的异步工作。
+3. **Self Duration**：`slices.self_dur` 标准库计算父 slice 墙上区间扣除同栈子 slice 覆盖后的自身墙上时长，不等于函数自身的 CPU 时间，也不扣除另一条线程上的异步工作。
 
 需要某个 slice 内的 on-CPU 时间时，把它的半开区间 `[ts, ts + dur)` 与 `thread_state.state = 'Running'` 求交。NULL 与 0 含义不同：缺失值表示没有这份数据，零表示测量结果为零——把 `thread_dur` 的 NULL 当 0 会把“无线程数据”误读成“没有消耗 CPU”。长 slice 只证明命名区间长，判定 CPU 重的依据是状态分解或线程时间，不是 slice 宽度。
 
@@ -197,9 +197,9 @@ state track 是 Perfetto v57.1 引入的单值状态轨道：一条轨道任一�
 
 能否使用取决于两端版本：producer 与 Trace Processor 都具备 v57 能力才会产生和识别原生 state track。Android 17 平台内置的 Perfetto 是 v54 时代快照、枚举止于 `TYPE_COUNTER = 4`，AAOS13 平台更不可能提供（工具侧结论按材料口径，本地树无 `external/perfetto`）。等价替代按数据含义选择：
 
-1. **有明确起止的状态：**用 slice。
-2. **某时刻的状态值：**用 counter。
-3. **状态转换提示：**用 instant，生产端自行保证状态合法。这些替代缺少单值约束与专用展示，SQL 与指标名应标明所用口径。若指标需要 idle 时间，注意 state 表只为有值的区间生成行，idle 要么并入观测窗口分母、要么按相邻状态行构造，报告中说明口径。
+1. **有明确起止的状态**：用 slice。
+2. **某时刻的状态值**：用 counter。
+3. **状态转换提示**：用 instant，生产端自行保证状态合法。这些替代缺少单值约束与专用展示，SQL 与指标名应标明所用口径。若指标需要 idle 时间，注意 state 表只为有值的区间生成行，idle 要么并入观测窗口分母、要么按相邻状态行构造，报告中说明口径。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q21 -->
 
@@ -242,25 +242,27 @@ AAOS13 的 `system/memory/lmkd/lmkd.cpp` 在杀进程路径上使用 `ATRACE_INT
 
 按输入区间与输出要求选算子：
 
-1. **两侧同分区内互不重叠，只需交集：**用 `SPAN_JOIN`。
-2. **需保留未匹配时间：**用 `SPAN_LEFT_JOIN` 保留一侧，或用 `SPAN_OUTER_JOIN` 保留两侧；它们用影子时间段补空档。
-3. **输入有父子嵌套或必须保留事件身份：**改用普通区间条件或 `intervals.intersect`，不要让互相重叠的原始 slice 直接进入 `SPAN_JOIN`。
+1. **两侧同分区内互不重叠，只需交集**：用 `SPAN_JOIN`。
+2. **需保留未匹配时间**：用 `SPAN_LEFT_JOIN` 保留一侧，或用 `SPAN_OUTER_JOIN` 保留两侧；它们用影子时间段补空档。
+3. **输入有父子嵌套或必须保留事件身份**：改用普通区间条件或 `intervals.intersect`，不要让互相重叠的原始 slice 直接进入 `SPAN_JOIN`。
 
 空分区表参与 `SPAN_OUTER_JOIN` 或作为 `SPAN_LEFT_JOIN` 右表时，即使另一侧非空也可能不输出行，自动化查询要覆盖空表测试。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q25 -->
 
-**Q18: [learning] 自定义 Perfetto 指标应选标准库、Trace Summarization 还是 v1？**
+**Q18: [learning] Perfetto 自定义指标如何选实现方式？**
 
 按依赖与复用成本选择：
 
-1. **已有标准库模块：**先用 `INCLUDE PERFETTO MODULE`，确认模块语义与版本边界。
-2. **新的长期指标：**用 Trace Summarization，在规格里声明维度、数值列、单位与极性，输出统一的 `TraceSummary` protobuf；标准库缺口可通过自定义 SQL 包和 `--add-sql-package` 注册。
-3. **存量 v1 指标：**只有读取服务仍依赖 `TraceMetrics` 时继续维护；Android 17 标签与 v57.2 帮助已将其标为软弃用，接口继续工作但不新增功能。
+1. **已有标准库模块**：先用 `INCLUDE PERFETTO MODULE`，确认模块语义与版本边界。
+2. **新的长期指标**：用 Trace Summarization，在规格里声明维度、数值列、单位与极性，输出统一的 `TraceSummary` protobuf；标准库缺口可通过自定义 SQL 包和 `--add-sql-package` 注册。
+3. **存量 v1 指标**：只有读取服务仍依赖 `TraceMetrics` 时继续维护；Android 17 标签与 v57.2 帮助已将其标为软弃用，接口继续工作但不新增功能。
 
 v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 与 `.proto` 文件，proto 用 `extend TraceMetrics` 挂自定义消息，字段号使用本地保留的 450–500 区间且团队内登记。输出视图必须命名为 `{扩展字段名}_output`。计数器还原出的区间数据求平均时用 `DURATION_WEIGHTED_MEAN`（按样本覆盖时长加权），普通算术平均会让只持续 1 秒的样本与持续 9 秒的样本同权重。另注意两套“宏”不是一回事：SQL 侧的 `CREATE PERFETTO MACRO` 在查询执行前展开表/表达式片段（调用以 `!` 结尾），UI 侧的命令宏是 `Settings > Macros` 里的 JSON 命令序列。指标规格应同时记录依赖的数据源、适用版本、单位、方向与空值含义。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q26 -->
+
+先用一份含已知事件数和边界时刻的短轨迹验算。迁移统计方式后，比较缺失值处理、时间单位和样本分母，避免指标同名但含义改变。
 
 **Q19: [learning] Perfetto CI 指标如何区分缺失值、零值与不可比样本？**
 
@@ -273,8 +275,8 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 进 CI 后增加两层约束：
 
-1. **可比性：**固定平台版本、设备与刷新率、场景脚本、采集配置和 Trace Processor 版本，再把 P50/P95/P99 与样本量一起解读；最大值对单次抖动敏感，不宜单独做门禁。
-2. **阈值：**用固定设备、固定构建下未改码重复运行的噪声分布定门禁；“变慢 10%”或固定毫秒数没有跨场景通用性。凡是缺少 FrameTimeline、Binder、sched 等关键数据的结论都应降级为“不完整”并给出补采配置，而不是挑一个能算的数替代。
+1. **可比性**：固定平台版本、设备与刷新率、场景脚本、采集配置和 Trace Processor 版本，再把 P50/P95/P99 与样本量一起解读；最大值对单次抖动敏感，不宜单独做门禁。
+2. **阈值**：用固定设备、固定构建下未改码重复运行的噪声分布定门禁；“变慢 10%”或固定毫秒数没有跨场景通用性。凡是缺少 FrameTimeline、Binder、sched 等关键数据的结论都应降级为“不完整”并给出补采配置，而不是挑一个能算的数替代。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q27 -->
 
@@ -286,9 +288,9 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 埋点治理按记录内容和开销分开：
 
-1. **名称：**用稳定、低基数的操作名，动态标识放 cookie、counter 或受控字段。
-2. **敏感数据：**账号、URL、文件路径、token 不进 trace。
-3. **事件量：**高频循环先估算事件速率，再决定采样或缩小范围。开销没有跨设备固定值，应在目标设备上测量；关闭 trace 时也有状态检查等成本，不能视为零开销。发布包不要用 `-assumenosideeffects class android.os.Trace` 全局清除——该 R8 规则假定方法无副作用，会删除应用与依赖库的所有调用点并让诊断能力随构建配置漂移。更可控的做法是包装自己的可选埋点，用构建期常量（如 `BuildConfig.ENABLE_APP_TRACE`）让 R8 只移除不可达分支。
+1. **名称**：用稳定、低基数的操作名，动态标识放 cookie、counter 或受控字段。
+2. **敏感数据**：账号、URL、文件路径、token 不进 trace。
+3. **事件量**：高频循环先估算事件速率，再决定采样或缩小范围。开销没有跨设备固定值，应在目标设备上测量；关闭 trace 时也有状态检查等成本，不能视为零开销。发布包不要用 `-assumenosideeffects class android.os.Trace` 全局清除——该 R8 规则假定方法无副作用，会删除应用与依赖库的所有调用点并让诊断能力随构建配置漂移。更可控的做法是包装自己的可选埋点，用构建期常量（如 `BuildConfig.ENABLE_APP_TRACE`）让 R8 只移除不可达分支。
 
 <!-- 来源：02-tracing/01-perfetto-fundamentals.md · Q34 -->
 
@@ -296,8 +298,8 @@ v1 指标的约定（维护存量时需要）：同目录同名的一对 `.sql` 
 
 手工拼接会漏掉 `system_server` 发起阶段、RenderThread 渲染、可见帧判定与温/热启动分支，而且起止 slice 名称随版本漂移。标准库提供两层可复核结果：
 
-1. **启动实例：**`android.startup.startups` 输出 `android_startups` 与 `android_startup_processes`，保留平台识别的 `cold`/`warm`/`hot` 分类；分类取决于进程与 Activity 状态，不能按耗时长短命名。
-2. **显示阶段：**`android.startup.time_to_display` 关联首帧与 `reportFullyDrawn()`，给出 TTID（首次显示耗时）与 TTFD（完全显示耗时）。TTFD 依赖应用调用 `reportFullyDrawn()`，空值不能当零毫秒。
+1. **启动实例**：`android.startup.startups` 输出 `android_startups` 与 `android_startup_processes`，保留平台识别的 `cold`/`warm`/`hot` 分类；分类取决于进程与 Activity 状态，不能按耗时长短命名。
+2. **显示阶段**：`android.startup.time_to_display` 关联首帧与 `reportFullyDrawn()`，给出 TTID（首次显示耗时）与 TTFD（完全显示耗时）。TTFD 依赖应用调用 `reportFullyDrawn()`，空值不能当零毫秒。
 
 两个使用边界：进程在启动期间死亡重建时，一个 `startup_id` 可能关联多个 `upid`，TTID/TTFD 仍是该启动实例的一组时间。`android.startup.startup_breakdowns` 会把主线程 slice 与 `thread_state` 裁成互斥区间并生成 `reason`，但 reason 是标准库的派生分类、不是设备直接记录的原始事件，适合筛选候选原因，仍要用原始时间线与源码确认。模块源码建议采集 Binder、ART、`am`、`view` 事件，缺少时分类变粗。统计启动区间内的 Binder 事务时，要同时满足 `upid` 匹配与时间相交，且各事务可能互相重叠——`SUM(client_dur)` 是时长之和，不是启动区间中的独占时间。
 

@@ -169,11 +169,13 @@ JNI 取得代理持有的原生 IBinder，再从 Java Parcel 取出对应原生 
 
 比较同一对象传入正确和错误描述符的查询结果。未命中会影响接口转换路径，不能仅据此证明目标位于其他进程。描述符也不能代替权限校验。
 
-**Q20: [learning] Binder.getCallingUidOrThrow 何时抛异常？**
+**Q20: [learning] getCallingUidOrThrow 何时抛异常？**
 
 Android 13 在当前线程没有直接处理入站 Binder 事务时抛出 IllegalStateException。它能暴露误在普通工作线程上读取请求身份的问题。
 
 如果入口把任务交给线程池，先在入口确认身份，传递任务实际需要的上下文。纯本地调用未必有入站事务，需要单独定义可信入口。
+
+把鉴权从 Binder 入口移到普通工作线程会丢失当前事务上下文。应在入口完成身份校验，向异步任务传递已验证的操作范围。
 
 **Q21: [learning] Java Binder 如何处理系统保留事务？**
 
