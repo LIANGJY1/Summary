@@ -1,8 +1,10 @@
-# Binder对象
+# 第 29 章　Binder对象
+
+[上一章](02-Binder驱动.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-Binder内存.md)
 
 先按进程、线程、节点和引用画出对象关系。锁顺序及临时引用以 Android Common Kernel 5.15 的 binder.c 和 binder_internal.h 为准。
 
-## 第一章 内核对象
+## 第1节　内核对象与寻址
 
 **Q1: [done] Binder 内核中的核心结构有哪些？**
 
@@ -146,7 +148,7 @@ handle 0 → 当前域的管理节点 → ServiceManager
 
 依据：Linux 5.15 的 binder.c 中 binder_translate_binder、binder_translate_handle 和 Android 13 的 Parcel.cpp。
 
-## 第二章 身份与生命周期
+## 第2节　引用复用与死亡通知
 
 **Q10: [learning] 重复查服务会复用代理吗？**
 
@@ -157,7 +159,7 @@ handle 0 → 当前域的管理节点 → ServiceManager
 3. javaObjectForIBinder 把原生对象交给 BinderProxy.getInstance。它按本进程中的原生对象标识查弱引用，仍存活的包装可以复用。
 4. 普通 Java 生成接口的 Stub.asInterface 在本地接口不匹配时会构造业务 Proxy。对同一个远端 IBinder 连续包装两次，业务对象可能不相等，但 asBinder 返回相同的引用。
 
-排查代理增长时，先区分高频临时包装与不断导出新 Stub。若每次注册都 new 一个回调 Stub，服务端看到的是不同节点，无法靠相同业务参数自动合并。进一步排查见[内存故障](../../03-系统服务/06-内存管理/03-内存故障.md)。
+排查代理增长时，先区分高频临时包装与不断导出新 Stub。若每次注册都 new 一个回调 Stub，服务端看到的是不同节点，无法靠相同业务参数自动合并。进一步排查见[内存故障](../../03-系统服务/06-内存管理/04-内存故障.md)。
 
 依据：Linux 5.15 的 binder_get_ref_for_node_olocked、Android 13 的 ProcessState.cpp、android_util_Binder.cpp 和 BinderProxy.java。
 
@@ -230,6 +232,8 @@ binder_flush 通知相关等待线程返回，binder_release 在打开文件的�
 
 依据：Android 13 的 IPCThreadState::threadDestructor 与 Linux 5.15 的 binder_thread_release、binder_send_failed_reply、binder_deferred_release。
 
+## 第3节　注册身份与退出清理
+
 **Q17: [learning] 同一对象注册两个名称会创建几个节点？**
 
 在同一打开实例内重复传递同一个仍存活的本地对象，驱动通常复用其节点。服务名由管理者维护，不参与节点查找。
@@ -269,6 +273,8 @@ servicemanager 首次查询协议版本时，Linux 5.15 的 binder_ioctl 在区�
 
 依据：Linux 5.15 `drivers/android/binder.c` 的 binder_ioctl、binder_poll、binder_new_node、binder_transaction 和 binder_mmap。
 
+## 第4节　引用计数与节点生命周期
+
 **Q22: [learning] 驱动如何同步强弱引用？**
 
 驱动汇总各进程对节点的引用需求，在节点需要取得或释放相应引用时通知所有者。一个进程内复制多个指向同一代理的智能指针，无须逐次通知远端。
@@ -297,7 +303,7 @@ servicemanager 首次查询协议版本时，Linux 5.15 的 binder_ioctl 在区�
 
 观察 binder_inc_ref_for_node 和 binder_get_ref_for_node_olocked。引用释放后编号可能重新使用，因此相隔很久的两条日志即便 PID 和句柄都相同，也应核对节点编号和进程代次。
 
-## 第三章 索引与锁
+## 第5节　等待队列与锁
 
 **Q26: [learning] 驱动如何管理等待线程？**
 

@@ -1,6 +1,10 @@
-# 车机交互安全与驾驶分心
+# 第 18 章　CarUxRestrictions
+
+[上一章](02-车机UI.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-Kanzi.md)
 
 > 以 AAOS 13 的 CarDrivingStateService、CarUxRestrictionsManagerService 和 car-lib 为依据。
+
+## 第1节　驾驶状态与分区限制
 
 **Q1: [learning] 车速刚超过零就锁死所有界面，为什么应用不能自行硬编码驾驶限制？**
 
@@ -28,6 +32,8 @@ AAOS 13 的 CarUxRestrictionsManagerService 按物理显示端口查找限制映
 1. 先从实际显示标识追到物理端口，避免用显示编号代替端口号。
 2. 核对该端口对应的驾驶状态、速度区间和运行模式，比较两个屏幕的具体限制位。
 3. 若只有一份未指定端口的映射，检查默认显示的匹配结果，不能据此推定副驾屏也使用同一规则。
+
+## 第2节　规则解释与配置加载
 
 **Q4: [learning] 配置 no_video 为何仍要求分心优化？**
 
@@ -70,6 +76,8 @@ CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位
 3. **消息内容**：NO_TEXT_MESSAGE 禁止显示消息，NO_VOICE_TRANSCRIPTION 禁止显示语音转录。
 4. **数量限制**：LIMIT_STRING_LENGTH 限制字符串长度，LIMIT_CONTENT 限制累计内容数与层级。通过 getMaxRestrictedStringLength、getMaxCumulativeContentItems 和 getMaxContentDepth 读取实际上限。
 
+## 第3节　页面响应与活动拦截
+
 **Q9: [learning] 页面只在 onCreate 读取 UX 限制，行驶后仍可操作，应用应监听什么？**
 
 应用只在 `onCreate()` 读取一次限制会漏掉之后的驾驶状态变化。应注册 `OnUxRestrictionsChangedListener` 并在界面相关事件中更新内容。
@@ -104,6 +112,8 @@ CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位
 2. 保留与限制无关的选择和浏览位置。解除限制时按最新业务状态恢复，避免直接回放旧界面。
 3. 后台期间若暂停监听，再次可见时先同步当前限制，防止短暂展示旧操作。
 
+## 第4节　内容限制与交互设计
+
 **Q13: [learning] 视频、长文本和多层列表分别怎样降级？**
 
 按当前限制位和参数缩短注视与操作时间，避免在应用中固定一套通用页数或字数。
@@ -127,6 +137,8 @@ CarUxRestrictions 将九项限制组合成 FULLY_RESTRICTED。应用按限制位
 1. 倒车影像按产品策略抢占显示时，暂停被覆盖页面的交互。
 2. 覆盖结束后，按最新驾驶限制决定还能展示哪些控件，避免恢复旧的可操作状态。
 3. 提示音按音频焦点、静音和音量策略处理，不能用页面是否可见推断声音是否可播。
+
+## 第5节　异常复现与验收
 
 **Q16: [learning] 调试车机上的驾驶限制异常放宽，如何核对测试环境？**
 

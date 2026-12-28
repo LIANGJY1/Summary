@@ -1,8 +1,10 @@
-# AIDL
+# 第 35 章　AIDL
+
+[上一章](08-Parcel.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](10-ServiceManager.md)
 
 从生成代码核对方法码、参数和异常头。版本管理可对照 AOSP 的 Stable AIDL 说明及 Android 13 的 hardware/interfaces/automotive/vehicle/aidl/Android.bp。
 
-## 第一章 接口与参数
+## 第1节　生成代码与调用方式
 
 **Q1: [learning] asInterface 如何选择本地或远端实现？**
 
@@ -221,6 +223,8 @@ void 只表示业务方法没有返回值，普通远程 void 仍等待同步回
 
 依据：Android 13 的 Binder.java、BinderProxy.java 和 IPCThreadState.cpp。
 
+## 第2节　参数方向与集合
+
 **Q8: [learning] in、out 和 inout 有何区别？**
 
 in 把输入传给服务，out 把服务写入的结果带回客户端，inout 两个方向都传。方向描述编组契约，不等于 Java 的只读限制，也不表示两端共享同一对象。
@@ -338,7 +342,7 @@ public final class ManualCounter extends Binder {
 
 依据：Android 13 的 IBinder.transact、Binder.onTransact、Parcel.enforceInterface、enforceNoDataAvail 和 readException。
 
-## 第二章 Java 与 C++ 互调
+## 第3节　原生接口生成
 
 **Q16: [learning] AIDL 会生成哪些 C++ 文件？**
 
@@ -406,6 +410,8 @@ aidl --lang=java --min_sdk_version=33 -I. -ogen/java lab/ICalculator.aidl
 
 假设年龄为 20，C++ 的字符串读取就可能把 20 当作码元数。应统一字段顺序、空值和外层标记，再用空姓名、中文姓名和非零年龄做双向测试。两个示例各自在本语言运行成功无法证明互通。
 
+## 第4节　参数与错误传播
+
 **Q21: [learning] C++ 参数为何用引用或指针？**
 
 生成的本地函数签名用只读引用表达输入，用可写地址交付输出。跨进程传递时仍会把数据编码进 Parcel。
@@ -443,6 +449,8 @@ Build Tools 33.0.1 的平台 C++ 后端为示例的可空返回值生成 `std::o
 *阿豪《学穿 Binder》027 图 1。Native 客户端打印从 Java 服务回复中读取的整数。*
 
 示例中 readInt32 读取的是 Parcel 数据，不能用它代替 transact 自身的返回值。若 Java 服务拒绝访问，通信可能成功而回复携带 SecurityException。若方法声明为 void，解析成功后已经没有业务字段可读。
+
+## 第5节　方法标识与互操作
 
 **Q26: [learning] 如何确定首个方法的事务码？**
 
@@ -511,7 +519,7 @@ aidl --lang=cpp --min_sdk_version=33 -I. -hh -ocpp lab/IProbe.aidl
 
 逐步加入非零求和、含中文的可空字符串、空数组和带引用的对象，每次比较发送值与接收值。若只有自定义对象失败，优先比较两端手写序列化及外层存在标记。
 
-## 第三章 稳定接口与版本
+## 第6节　接口演进与版本兼容
 
 **Q32: [learning] 调整方法顺序为何会调错接口？**
 

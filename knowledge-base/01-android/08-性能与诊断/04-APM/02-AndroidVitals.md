@@ -1,9 +1,8 @@
-# Android Vitals
+# 第 30 章　AndroidVitals
 
-本组收录该工具或 API 的采集、使用与结果解释题。
+[上一章](01-StrictMode与遥测.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-APM选型.md)
 
-<!-- 来源：04-reliability/02-stability-and-crash.md · Q5；05-observability/02-online-diagnostics.md · Q1、Q3 -->
-<!-- 官方核验：https://developer.android.com/google/play/vitals · https://support.google.com/googleplay/android-developer/answer/17492799 -->
+## 第1节　平台指标与统计范围
 
 **Q1: [learning] Google Play 核心稳定性与电量指标的口径和阈值是什么？**
 
@@ -18,8 +17,8 @@ Play 以最近 28 天数据评估。Excessive partial wake locks 的 Android Dev
 
 Play Console Help 页面仍标为 beta，并说明 beta 期间不影响发现性。Play 技术质量要求页另列 5% 总体阈值。指标定义与政策页面口径未完全同步，发布决策应核对当前 Play 技术质量要求，不能引用旧资料里的 2 小时或自行推断生效日期。Wear OS 表盘按每小时耗电超过 4.44% 判定过量耗电，整体不良行为阈值为 1%。
 
-
-<!-- 来源：05-observability/02-online-diagnostics.md · Q2 -->
+<!-- 来源：04-reliability/02-stability-and-crash.md · Q5；05-observability/02-online-diagnostics.md · Q1、Q3 -->
+<!-- 官方核验：https://developer.android.com/google/play/vitals · https://support.google.com/googleplay/android-developer/answer/17492799 -->
 
 **Q2: [learning] Android Vitals 与内部 APM 的数据为何不能直接比较？**
 
@@ -28,9 +27,7 @@ Play Console Help 页面仍标为 beta，并说明 beta 期间不影响发现性
 1. 先对齐版本、时间、设备和事件定义，再看同一错误聚类的趋势。Vitals 有展示门槛与更新延迟，APM 受采样和上传成功率影响。
 2. 两者缺少共用的事件 ID。定位单个问题需回到退出记录、系统 trace 和业务路径，不能用相近的曲线认定是同一批事件。
 
-<!-- 来源：05-observability/02-online-diagnostics.md · Q4 -->
-
-<!-- 官方核验：https://developer.android.com/google/play/vitals/launch-time · https://developer.android.com/google/play/vitals/render -->
+<!-- 来源：05-observability/02-online-diagnostics.md · Q2 -->
 
 **Q3: [learning] Play 的启动、卡帧与低内存指标怎样解释？**
 
@@ -38,12 +35,15 @@ Slow startup 按 TTID（首帧显示耗时）统计：冷启动 ≥ 5 秒、温�
 
 user-perceived LMK 统计用户活跃期间的低内存终止，可作为设备内存压力线索；它不是对象泄漏的直接证据。应结合 `ApplicationExitInfo`、进程内存、系统压力与 Perfetto 等证据判断，不把内部警戒比例写成 Play 的通用发版门槛。游戏的 Slow Sessions 是另一套帧节奏指标，不等同于单个 CPU 阶段耗时。
 
-<!-- 来源：05-observability/02-online-diagnostics.md · Q5 -->
-<!-- 官方核验：https://developers.google.com/play/developer/reporting/reference/rest -->
+<!-- 来源：05-observability/02-online-diagnostics.md · Q4 -->
+
+<!-- 官方核验：https://developer.android.com/google/play/vitals/launch-time · https://developer.android.com/google/play/vitals/render -->
+
+## 第2节　数据查询与发布观察
 
 **Q4: [learning] 用 Developer Reporting API 入仓时哪些聚合口径会失真？**
 
-查询与汇总时重点检查：
+入仓前要固定数据的新鲜度、统计时区、分母和滚动窗口，保留指标版本。重叠窗口不能作为独立样本直接相加。
 
 1. **数据新鲜度**：先读 metric set 的 `freshnessInfo`，只拉取已推进的数据区间，并同时保存服务端更新时间与抓取时间。
 2. **时区**：DAILY 按 `America/Los_Angeles` 聚合，HOURLY 按 UTC 聚合；换算时要保留原始时间窗。
@@ -53,7 +53,8 @@ user-perceived LMK 统计用户活跃期间的低内存终止，可作为设备�
 
 API 的 metric set 在 `v1alpha1` 与 `v1beta1` 下都有资源；按当前官方 schema 选择版本、字段与聚合粒度，不把某个版本号写成不变承诺。`stuckBackgroundWakelockRate` 与 excessive partial wake locks 是不同指标，按各自 metric set 定义保存，不能把一方的时长阈值套给另一方。发布决策需同时看 Play 与内部采集覆盖：前者异常而后者无变化时，先查渠道、分母与上传成功率。
 
-<!-- 来源：05-observability/01-observability-governance.md · Q16 -->
+<!-- 来源：05-observability/02-online-diagnostics.md · Q5 -->
+<!-- 官方核验：https://developers.google.com/play/developer/reporting/reference/rest -->
 
 **Q5: [learning] Play 分阶段发布如何暂停和回退？**
 
@@ -67,6 +68,8 @@ API 的 metric set 在 `v1alpha1` 与 `v1beta1` 下都有资源；按当前官�
 <!-- 官方核验：https://developer.android.com/topic/performance/app-score -->
 
 暂停扩量后分别统计仍在旧版和已经升级的用户。已安装新版本的设备不会因暂停自动回到旧版本，修复还要覆盖其数据迁移状态。
+
+<!-- 来源：05-observability/01-observability-governance.md · Q16 -->
 
 **Q6: [learning] App Performance Score 的静态分与动态分怎样使用？**
 

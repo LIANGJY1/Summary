@@ -1,6 +1,10 @@
-# 相机管线：缓冲、栅栏与时间戳
+# 第 13 章　Camera2
 
-> 边界：本文回答"Camera 输出流的 BufferQueue、fence 交接、ZSL 与时间戳基准"；应用侧 CameraX 与媒体实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)，性能归因归 [性能优化](../../08-性能与诊断/01-应用性能/README.md)。证据：AAOS13 源码核对，逐题标注。
+[上一章](../03-显示/03-花屏排查.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-YUV.md)
+
+> 边界：本文回答"Camera 输出流的 BufferQueue、fence 交接、ZSL 与时间戳基准"；应用侧 CameraX 与媒体实战见 [应用媒体与混合渲染](../01-图形渲染/06-混合渲染.md)，性能归因归 [性能优化](../../08-性能与诊断/02-应用性能/README.md)。证据：AAOS13 源码核对，逐题标注。
+
+## 第1节　请求、输出与缓冲
 
 **Q1: [learning] Camera2 同一次请求的多路输出会共用缓冲区吗？**
 
@@ -34,9 +38,11 @@ fence 随 buffer 所有权交接，用来表达“前一方何时停止访问”
 
 判断 fence 方向时，应同时说明当前谁准备读写 buffer、前一方是否已结束访问。
 
+## 第2节　缓冲管理与设备差异
+
 **Q4: [learning] Camera3BufferManager 和 HAL 缓冲管理有何区别？**
 
-两者属于不同层次的 buffer 管理：
+Camera3BufferManager 处理框架内部的跨流缓冲复用，HAL 缓冲管理接口则允许硬件抽象层按需向相机服务请求输出缓冲。
 
 1. `Camera3BufferManager` 是 CameraService 内部组件，让兼容 stream 复用 framework 管理的 `GraphicBuffer`，再通过 `attachBuffer()` 接入 BufferQueue。
 2. HAL buffer management 是 Android 10 引入的 HAL3 接口。HAL 通过 `requestStreamBuffers()` 向 CameraService 取 buffer，将 capture request 提交与输出 buffer 获取分开。启用该机制的 request 只列出 stream，buffer 为空，HAL 后续按需取用。

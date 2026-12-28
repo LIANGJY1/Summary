@@ -1,8 +1,10 @@
-# RecyclerView 列表组件
+# 第 25 章　RecyclerView
 
-> 本册覆盖 Adapter、ViewHolder 和 LayoutManager 的协作，以及回收、查找、预取、数据更新、动画与嵌套容器。实现以题内 AndroidX RecyclerView 1.4 版本材料为依据。滚动慢帧的 trace 归因见 [界面渲染与交互响应](../../08-性能与诊断/01-应用性能/03-界面响应.md)。
+[上一章](02-Glide.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-Retrofit.md)
 
-## 第一章 列表装配与 ViewHolder 复用
+> 本册覆盖 Adapter、ViewHolder 和 LayoutManager 的协作，以及回收、查找、预取、数据更新、动画与嵌套容器。实现以题内 AndroidX RecyclerView 1.4 版本材料为依据。滚动慢帧的 trace 归因见 [界面渲染与交互响应](../../08-性能与诊断/02-应用性能/03-界面响应.md)。
+
+## 第1节　绑定与标识
 
 **Q1: [learning] RecyclerView 为什么能多次绑定同一个 ViewHolder？**
 
@@ -83,7 +85,7 @@ override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemHolder {
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 Recycler.markKnownViewsInvalid、Recycler.tryGetViewHolderForPositionByDeadline 与 RecyclerView.handleMissingPreInfoForChangeError。
 
-## 第二章 更新、装饰与动画
+## 第2节　差量更新与动画
 
 **Q6: [learning] DiffUtil 如何计算最小变更集并识别移动？**
 
@@ -143,7 +145,7 @@ ItemDecoration 通过三个回调介入布局与绘制：getItemOffsets 在测�
 
 依据：本地 androidx recyclerview 源码快照（1.4 主线）的 RecyclerView.dispatchLayoutStep3、ItemAnimator 与 SimpleItemAnimator 的 canReuseUpdatedViewHolder、DefaultItemAnimator.animateChange。
 
-## 第三章 布局、共享池与预取
+## 第3节　布局、复用与预取
 
 **Q9: [learning] 自定义 LayoutManager 的最小契约是什么？**
 

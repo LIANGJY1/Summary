@@ -1,6 +1,10 @@
-# Android VPN
+# 第 31 章　VPN
+
+[上一章](02-蜂窝与无线.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-应用网络约束.md)
 
 > 介绍 Android VPN 的数据路径、路由、应用范围、生命周期与诊断。车机多 APN 场景见 [多APN与虚拟网卡](../../07-AAOS/05-车载网络/02-多APN.md)。版本和用户范围差异在相关题中说明。
+
+## 第1节　隧道与路由
 
 **Q1: [learning] VpnService 如何转发 IP 包？**
 
@@ -18,6 +22,8 @@ Builder 方法语义（VpnService.java 564–795 行核对）：`addAddress()` �
 
 `addAllowedApplication()` 与 `addDisallowedApplication()` 不能同时使用。设置白名单后，仅列出的应用通过 VPN；设置黑名单后，列出的应用绕过 VPN；不设置则默认所有应用通过 VPN。白名单模式下，未列入的应用会像 VPN 未运行一样使用系统网络，因此系统下载服务的流量可能与应用内请求不同。包安装状态变化后应重新生成配置，不应把 UID 或包清单当作永久不变。依据：Android SDK `VpnService.Builder`。
 
+## 第2节　策略与多网络
+
 **Q5: [learning] always-on 与 lockdown 是什么？**
 
 always-on：用户在设置里指定开机自动拉起的 VPN 应用，系统在启动时直接启动其 VpnService（无需用户点开应用）。VPN 服务默认支持 always-on，也可通过 `SERVICE_META_DATA_SUPPORTS_ALWAYS_ON` 显式声明不支持。lockdown（锁定模式）在 always-on 基础上加“VPN 不通就断网”：未建隧道期间禁止流量走底层网络，白名单经 `ALWAYS_ON_VPN_LOCKDOWN_WHITELIST`（Vpn.java:207 核对）管理豁免应用。对应用的要求：服务需支持系统后台启动并正确管理凭据。`onRevoke()` 表示 VPN 授权已撤销，服务应关闭隧道和文件描述符，后续启动遵循系统及用户授权状态。
@@ -33,6 +39,8 @@ Android 11（API 30）起，平台提供 `VpnManager` 和 `Ikev2VpnProfile`，�
 VPN 本身被系统包装成一张“有 VPN transport 的网络”参与统一评分与策略路由（框架机制），与蜂窝/Wi-Fi/多 APN 的 veth 各占独立路由表，靠 mark+rule 分流：进 VPN 路由的流量从 tun 走，未接管的（如私网 APN 网段没进 VPN 路由）继续走原链路。
 
 车机典型组合：TSP 私网业务走专网 APN 不进 VPN，公网业务进 VPN 隧道——配置时根据目标版本能力与所需网段设计拆分路由，再验证系统选网与专网策略。是否能直达专网还取决于用户、应用及 lockdown 配置。风险点：VPN 的 addRoute 若含 0.0.0.0/0 会连私网一起接管，车机上表现为私网业务断连。排查时在 分段排查前面加一段——“包是否被 tun 截走”。
+
+## 第3节　诊断与配置
 
 **Q8: [learning] VPN 应用的常见故障怎么按生命周期归位？**
 

@@ -1,6 +1,10 @@
-# 集合与注解的框架契约
+# 第 23 章　SparseArray与注解
+
+[上一章](../06-Bitmap/04-图片渲染.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-Glide.md)
 
 > 应用框架 API 契约。边界：本文回答 `SparseArray` 的结构、读写删除原理与适用取舍，以及 Android 资源和值域注解能提供的静态检查保证。SparseArray 源码按本地 AAOS13（Android 13）frameworks/base/core/java/android/util/SparseArray.java 核对。Q 序列即结构，供 Atlas 同源直读。
+
+## 第1节　稀疏数组与查找
 
 **Q1: [learning] SparseArray 为何比整数键 HashMap 省空间？**
 
@@ -40,6 +44,8 @@ size()、keyAt()、valueAt() 要给出“逻辑干净视图”，可能先触发
 4. **indexOfValue**：线性扫描——键数组有序而值数组无序，值查找不可能二分；且用 == 比较引用相等，不是 equals() 语义相等。
 5. **indexOfValueByValue**：隐藏 API，走 equals() 比较，补足 indexOfValue 的语义不足。
 
+## 第2节　删除与空间复用
+
 **Q5: [learning] SparseArray 的延迟删除怎样工作，gc() 何时触发、做什么？**
 
 delete() 只做两件事：把对应 value 标成 DELETED、把 mGarbage 置 true，不立即搬移数组。真正的物理清理在 gc() 的双指针压缩里统一完成。
@@ -72,6 +78,8 @@ put() 先二分判断键是否存在：存在直接覆盖。不存在按 ~i 算�
 6. **使用建议与误区**：已知规模传 initialCapacity；删除密集阶段避免频繁 size()/keyAt()/valueAt()；“一定比 HashMap 快”“delete 就是真删”“size 永远 O(1)”“indexOfValue 用 equals”“clone 是深拷贝”“clear 会缩容”都是误读。
 
 先看键和值能否用原始整数表示，再用实际元素数量测查找与插删。小型稀疏映射节省装箱开销，不代表频繁中间插入也便宜。
+
+## 第3节　注解与静态检查
 
 **Q8: [learning] IDE 语法检查是什么，@DrawableRes 等资源注解会在运行时验证资源类型吗？**
 

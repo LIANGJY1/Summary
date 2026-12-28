@@ -1,6 +1,10 @@
-# GPU 合成与显示管线
+# 第 8 章　合成与HWC
 
-> 机制按 AAOS13（Android 13）本地源码核对并逐题标注，不在本地树的组件按源材料（Android 17 锚点）转写并标注版本差异。主线：以 Android 17（API 37）为语境，把"GPU 生产 buffer → BufferQueue/Gralloc/fence 交接 → SurfaceFlinger FrontEnd 与事务队列合成 → HDR 与色彩输出 → 帧节奏控制与 FrameTimeline 归因"串成一条可逐段定位的显示管线。Android 13 语境的全链路基础与 VSync 调度见 docs/others/framework/Android显示系统/渲染架构解析.md 与 docs/others/framework/Android显示系统/Vsync流程.md，本篇不与其重复出题。
+[上一章](../01-图形渲染/07-视频与预览.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-帧呈现与追踪.md)
+
+合成与缓冲区沿用各题注明的平台版本。帧调度见 [VSync](../01-图形渲染/01-VSync.md)。
+
+## 第1节　可见性与遮挡
 
 **Q1: [done] 设置窗口顶部透明时，为什么看到桌面不代表设置窗口的 buffer 包含桌面像素？**
 
@@ -48,6 +52,8 @@ Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer �
 
 判断页面是否正在绘制、当前帧是否参与合成及是否使用 GPU，应分别查看应用帧、图层 trace 和合成方式。屏幕截图或图层名称列表不能单独证明上述过程。依据：Android 13 的 Output.beginFrame 与 composeSurfaces。
 
+## 第2节　帧提交与图形负载
+
 **Q6: [learning] 一帧从 UI 线程结束到屏幕显示要经过哪些彼此独立的完成边界？**
 
 至少五个边界彼此独立：UI 线程结束、RenderThread 提交命令（submit）、GPU completion（GPU 完成本批工作）、buffer queue（`queueBuffer()` 入队）与 present（把显示帧提交给显示设备）。任何一个边界迟到都可能让画面错过目标周期，所以“主线程不忙”不能证明 GPU 没有拖慢出帧。看到 GPU busy 升高，第一步是确认这批 workload 属于谁：普通 View/Compose 走 App 进程的 HWUI RenderThread（SkiaOpenGL 或 SkiaVulkan）。SurfaceView 上的视频或游戏由 codec、Camera 或独立引擎提交。SurfaceFlinger 的 CLIENT composition 由 RenderEngine 在 SF 进程内执行。HWC 的 DEVICE composition 不一定经过通用 GPU。页面里有 `TextureView` 时，内容先被外部 Producer 生产一次、再被宿主 HWUI 采样一次，宿主 RenderThread 不能代表全部内容。验证顺序上应先用 Perfetto 的 FrameTimeline 选中目标 SurfaceFrame 与 DisplayFrame，再回追 producer fence 与 GPU submission。GPU 数据缺失时不要用 RenderThread slice 代替 GPU completion。另需注意：GPU counter 的名称、单位与统计范围由设备 producer 在 descriptor 中声明，trace 中出现空的 GPU 轨道也不等于 GPU 空闲，要先核对数据源是否注册。
@@ -76,6 +82,8 @@ Surface 是应用的绘制入口，SurfaceControl 用于控制图层，buffer �
 
 它返回 `[0, 100]` 的 GPU 容量余量估计（API 36），0 表示系统无法再提供更多 GPU 资源。暂时无数据时返回 `Float.NaN`，设备不支持时抛 `UnsupportedOperationException`。官方文档说明每次有效调用至少包含一次同步 Binder transaction，可能超过 1 ms，首次调用或更换参数还可能因延迟初始化更慢，所以不能在 UI 线程、RenderThread 或关键 render loop 中调用或等待。正确做法是放到后台 executor，并用 `getGpuHeadroomMinIntervalMillis()` 读取设备声明的最小采样间隔，保证相邻查询不短于该值——调用频率高于该间隔时可能返回缓存结果。Headroom 是容量估计，不能区分片元、顶点或带宽瓶颈，也不表示某一帧的 GPU duration，应结合系统 thermal status、帧时间、GPU counter 与业务画质档位使用。
 
+## 第3节　栅栏与缓冲队列
+
 **Q11: [learning] acquire、release、present 三类 fence 分别约束什么？**
 
 三类是按接口角色命名的同步边界：acquire fence 由 Producer 随新 buffer 提交，约束 Consumer/SF/HWC 何时可以读取。release fence 由 Consumer 释放旧 buffer 时返回，约束 Producer 何时可以复用。present fence 由 HWC present 按显示、按帧返回给 SF，是本轮显示提交的完成边界（物理屏是出现在屏幕上的完成点，虚拟显示是 output buffer 可安全读取）。名字随观察方变化：`queueBuffer()` 携带的生产完成 fence 在 `QueueBufferInput` 里叫 acquireFence，Producer 侧常称 GPU completion fence。`dequeueBuffer()` 返回的上一位 Owner fence 在 EGL/Vulkan 代码里叫 dequeue fence，站在 Producer 即将写入的视角就是 consumer release fence——描述语义时要注明观察方。边界方面：present fence 很接近显示完成但不是面板光学测量值，不能代替输入到显示延迟测试。fence signal 是单向状态变化，已 signal 不会回到 pending。`sync_file_info.status` 小于 0 表示 error，等待结束不代表 GPU 输出内容有效。`Fence::merge()`（内部 `sync_merge()`）适合表达“等待所有前置工作”，但不应为省一个 fd 而合并无关 fence，那会扩大等待范围并掩盖最慢依赖。`queueBuffer()` 交还的是 slot、buffer 句柄、元数据与同步 fence，不会复制整帧像素。
@@ -101,6 +109,8 @@ buffer 数量由运行时协商决定，“三缓冲”只适合描述常见工�
 两者都不能。width × height × 4 只是线性紧密排列的下界：实际 allocation 还受 stride（相邻两行起点之间的字节跨度）、对齐、layer count、格式、压缩 modifier、metadata、保护属性与 allocator 实现影响。16 KB page 设备上内核 dma-heap 会把最终长度按页向上对齐，但这发生在 Gralloc 决定 stride 与布局之后，不能反推所有 GraphicBuffer 的 stride 都是 16 KB 倍数。跨进程时 `GraphicBuffer` 走 flatten/unflatten：Binder 传递尺寸、格式、usage 等基础整数与 fd 引用，像素 payload 不复制。接收端 unflatten 校验后调用 `GraphicBufferMapper::importBuffer()` 得到本进程可用的 imported handle，fd 传递成功不等于 import 一定成功（vendor metadata 不兼容、资源不足都可能失败）。BufferQueue 两端按 slot 缓存 buffer，稳定阶段每帧只传 slot、fence 与帧元数据，不重传 handle。分配请求由 `BufferDescriptorInfo`（宽高、layer count、format、usage）驱动，应用应先用 `AHardwareBuffer_isSupported()` 验证 format 与 usage 组合，不要依赖未公开的物理布局。同一 dma-buf 被多进程导入时按进程相加会重复统计，应按 fdinfo/sysfs 中的 inode 去重。
 
 以 1080 × 2400 为例，紧凑像素为 10,368,000 字节。若实际每行按 1088 像素分配，则需按实际行跨度重算，再核对缓冲数量和额外元数据。
+
+## 第4节　图层事务与合成决策
 
 **Q17: [learning] Android 17 的合成主循环如何分工？**
 
@@ -129,6 +139,8 @@ AAOS13 的 `CompositionEngine/src/Output.cpp` 经 `HWComposer::getDeviceComposit
 
 快路径省的是单独 validate 与 present 的往返，不是省去逐帧协商。要证明某帧由 DEVICE 转 CLIENT，应对齐该帧 HWC 最终类型的 Layer trace（含 `TRACE_FLAG_COMPOSITION`）或 HWC 日志。`dumpsys` 是状态快照。
 
+## 第5节　图层格式与色彩
+
 **Q22: [learning] 一个 RGBA_1010102 的 buffer 被误标成 sRGB 会怎样？**
 
 像素格式与色彩空间是两个独立属性，误标会产生色偏或策略回退。`Dataspace` 由 Standard、Transfer、Range 三个字段组合（例如 BT2020_PQ 是 BT.2020 原色加 ST 2084 传递函数），描述消费者应如何解释像素。`PixelFormat`/gralloc format 只描述通道布局、位宽与数值类型。一个 RGBA_1010102 buffer 可以被错误标成 sRGB，一个标为 Display P3 的 buffer 也未必是 FP16——格式与 dataspace 必须同时正确，消费者才有机会还原颜色。未标记与误标的后果不同：未标记时系统按兼容规则解释，结果取决于入口与版本。误标为 sRGB 时 P3 数值按较小色域解释，误标为 P3 时 sRGB 数值按较大色域解释。只改 metadata 不转换像素通常直接产生色偏。缺少或错误 dataspace 还可能让 HDR 传递函数按 SDR 处理压坏高光、HWC 匹配不到能力而改变合成策略、截图与外接屏结果不同。排查色偏时，第一项证据应是 buffer 与 layer 的实际 dataspace，而不是图片文件名或应用声明的 colorMode。
@@ -144,47 +156,3 @@ AAOS13 的 `CompositionEngine/src/Output.cpp` 经 `HWComposer::getDeviceComposit
 **Q25: [learning] 应用想让一段 Ultra HDR 图片获得更多高光余量，正确做法是什么？**
 
 先确认内容确有 gain map（`Bitmap.hasGainmap()`），再把 Window 动态切到 `COLOR_MODE_HDR`，离开该内容后恢复默认模式——不要因少量缩略图让整个页面长期处于 HDR，那会改变 SDR UI 与高光的亮度关系、可能选择更高精度 buffer 并增加功耗。API 35 起用 `Window.setDesiredHdrHeadroom()` 表达期望：0 表示交给系统自动选择，其他有效值表达期望的 targetHdrPeakBrightness 与 targetSdrWhitePoint 之比。官方文档明确它只在窗口使用 `COLOR_MODE_HDR` 时生效，且不影响 SurfaceView 与 SurfaceControl——它们有各自独立的 headroom 与 HDR 能力，API 35 起需单独调用 `SurfaceView.setDesiredHdrHeadroom()`。实际提供的 headroom 受环境光、热状态、面板能力影响，应用应查询 `Display.getHdrSdrRatio()`（API 34）并监听显示变化，不要写死尼特值。`getHighestHdrSdrRatio()`（API 36）返回设备可报告的最高比值。HDR 视频优先用 SurfaceView：它提供独立 Surface，MediaCodec 输出有机会进入 video plane 并直接携带 dataspace 与 HDR metadata。TextureView 会把视频采样进宿主窗口且官方文档说明 HDR 支持受限。但“优先 SurfaceView”不是 overlay 承诺——plane 能力、缩放旋转、HDR/SDR 混合、protected 约束都会让 HWC 逐帧改判。SDR UI 忽明忽暗要查 HDR/SDR ratio 变化、`LayerBrightness` 与 dimming stage，不能只看 sRGB 颜色值。
-
-**Q26: [learning] 平均帧率达标为何仍会出现画面抖动？**
-
-平均 FPS 只统计一段时间产出多少帧，不描述每帧停留多久。90 Hz 屏幕（周期约 11.11 ms）跑 60 FPS 内容（16.67 ms）时两者没有整数倍关系，若每次 GPU 完成就立即 present，相邻内容帧可能分别停留一个和两个刷新周期，计数接近 60 但运动发颤。queue-stuffing 是另一类问题：应用持续以最快速度提交，BufferQueue 积满后 render thread 周期性阻塞在 swap 或 acquire，帧率看似稳定，但输入采样落在更早的逻辑帧，触控到显示延迟增加。完整的 frame pacing 要同时约束三件事：从哪个节拍开始生产（render-loop tick）、何时提交（pacing 等待与在途帧上限）、buffer 期望出现在哪个显示周期（presentation target）。frame-rate vote（`ANativeWindow_setFrameRate()` / `Surface.setFrameRate()`）只声明内容帧率供系统选显示模式，不能替代提交时刻控制。Android 17 新增 `Surface.setProducerThrottlingEnabled()`（对应 `ANativeWindow_setProducerThrottlingEnabled()`）：设为 false 会关闭 `queueBuffer()` 处的 CPU 限速，适合已用 semaphore、fence 与有限在途帧做好显式同步的 Vulkan renderer。旧应用若把 present 中的 stall 当作隐式同步，直接关闭可能暴露资源复用错误，且该开关不取消 BufferQueue 容量、fence 语义与应用自身的在途帧上限，异步模式下 throttling 始终启用。
-
-**Q27: [learning] Swappy 的 Auto 模式是“90/45/30 FPS 三档阈值表”吗？**
-
-不是固定档位表。`SwappyCommon::calculateSwapInterval(frameTime, refreshPeriod)` 在运行时计算：frameTime 小于 refreshPeriod 取 1，否则整数除法，余数超过 `REFRESH_RATE_MARGIN`（500 ns）再向上补 1。以 90 Hz 设备 22 ms 的 frame time 为例会算出 interval 2（约 22.22 ms 的展示节奏），来自运行时计算而非“45 FPS 档”。源码常量另有含义：`mAutoSwapIntervalThreshold` 默认 50 ms（观测帧时超过后 auto mode 不再主动 sleep 以便追赶，不是建议帧预算），FrameDurations 的采样窗口是 2 s。提交链上，`SwappyGL::swapInternal()` 在 swap 前插入 `EGL_SYNC_FENCE_KHR` 并由内部 waiter thread 异步观察完成状态，把上一帧 GPU 进度反馈给 SwappyCommon。onPreSwap 按 Choreographer 时序、上一帧完成情况、pipeline mode 与目标 swap duration 决定是否等待。需要时设置 presentation timestamp，且目标时刻离下一次 VSync 太近时会跳过设置，避免一个已失去意义的目标。onPostSwap 记录本次提交并推进下一次目标时刻。Vulkan 侧必须在 `vkCreateDevice()` 前用 `SwappyVk_determineDeviceExtensions()` 合并所需扩展，swapchain 重建前调 `SwappyVk_destroySwapchain()`、device 结束时调 `SwappyVk_destroyDevice()`。Swappy 是随 APK 分发的 AGDK 库而非平台 API，排查线上问题要记录实际打包版本。
-
-**Q28: [learning] 只用 Choreographer 对齐节拍能提供完整 frame pacing 吗？**
-
-不能。`Choreographer.postFrameCallback` 或 `AChoreographer` 只把 CPU 工作起点对齐到显示节拍，没有 presentation timestamp、GPU 完成反馈与在途帧控制，官方 Frame Pacing 文档明确指出单独使用仍可能在长帧场景触发 buffer stuffing。frame-rate vote 与 pacing 互补：vote 帮助系统为内容选择合适刷新率，pacing 决定每帧落在哪个显示周期。只投票不控制提交，短帧长帧仍会交替。只控制提交不声明内容率，120 Hz 屏也可能为 60 FPS 内容做不必要的刷新。注意不要在同一个 `ANativeWindow` 上同时让 Swappy 和业务代码持续写 frame-rate vote——它们更新的是同一 Surface 的当前 vote，后续写入覆盖先前设置，容易造成显示模式选择与 pacing 目标来回变化。同理，`Thread.sleep()` 达到目标 FPS 不知道 VSync 相位、队列深度与 GPU 完成状态。Vulkan 的 `VK_PRESENT_MODE_FIFO_KHR` 只保证队列顺序与 VBlank 语义，不提供 Android 的 pacing 反馈。
-
-**Q29: [learning] Android 17 如何查询 Vulkan 呈现时序？**
-
-该扩展（Android 17/API 37 起支持）允许按 present ID 查询 REQUEST_DEQUEUED、QUEUE_OPERATIONS_END、IMAGE_FIRST_PIXEL_OUT、IMAGE_FIRST_PIXEL_VISIBLE 等阶段的时序反馈，并支持为 present 请求指定目标时间。Android 17 的 AOSP swapchain 实现把前两阶段分别映射到 render-complete 与 composition-latch 时间戳，后两阶段目前都映射到同一个 actual-present 时间戳，不能用两者之差估算 scan-out 时长。使用前提：设备创建时启用 `VK_EXT_present_timing` 与前置 `VK_KHR_present_id2`，并通过 `VkPhysicalDevicePresentTimingFeaturesEXT`、`VkPhysicalDevicePresentId2FeaturesKHR` 查询启用 feature。swapchain 创建加 `VK_SWAPCHAIN_CREATE_PRESENT_TIMING_BIT_EXT`。查询历史前用 `vkSetSwapchainPresentTimingQueueSizeEXT()` 配置反馈队列。feature 或扩展缺失时按官方文档回退 `VK_GOOGLE_display_timing` 或 Swappy。AOSP loader 还有额外条件（SurfaceFlinger present timestamp 属性、平台 flag、ICD 支持 calibrated timestamps）才暴露该扩展，所以“系统是 Android 17”不能代替 `vkEnumerateDeviceExtensionProperties()` 与 feature 查询。另需注意 AGDK games-frame-pacing 的 release 实现按 `VK_GOOGLE_display_timing` 可用性选择内部实现，并未使用 `VK_EXT_present_timing`——设备枚举出新扩展不代表现有 Swappy 会自动切换到新接口。
-
-**Q30: [learning] FrameTimeline 没有记录能否证明应用未提交缓冲区？**
-
-不能，且要按出图类型区分覆盖能力。FrameTimeline 对标准 View/Compose App Window 最有解释力，可看到宿主应用的 Expected、Actual SurfaceFrame 及关联 DisplayFrame。TextureView 能看到采样后形成的宿主窗口帧，但上游 `SurfaceTexture` BufferQueue、`updateTexImage()` 与外部 Producer 需补证据。SurfaceView 与自管 SurfaceControl 只能看到部分 transaction 或 display 结果，Perfetto 官方文档仍声明 SurfaceView 主体不受完整支持。Camera、MediaCodec、视频 overlay、sideband 通常只有宿主控制层或最终 DisplayFrame 可见。native game 只有在使用 Choreographer token 并随 buffer transaction 传递时才获得部分关联。混合页面中一个 DisplayFrame 可关联多个进程多个 SurfaceFrame。两个工程含义：FrameTimeline 没有 App slice 不等于应用没有提交 buffer。FrameTimeline 标记 App 正常也不能排除未纳入该 SurfaceFrame 的 Camera、视频或游戏 Producer 迟到。分析前先画出 layer 与 BufferQueue 拓扑，再决定 FrameTimeline 能证明哪一段。
-
-**Q31: [learning] FrameTimeline 如何关联应用帧和显示帧？**
-
-数据模型是多对一：SurfaceFrame 表示某个应用或 layer 的一次帧更新，DisplayFrame 表示 SurfaceFlinger 的一次显示更新，SurfaceFrame 通过 `display_frame_token` 指向所属 DisplayFrame。token 传递路径：Choreographer 或 AChoreographer 从当前 VSync timeline 取得 vsyncId → HWUI 或原生 Producer 把 vsyncId、帧开始时间、dequeue 信息写入 `FrameTimelineInfo`（还包含 startTimeNanos、dequeueBufferDurationNanos 等）→ BLAST 按帧号保存并在 `Transaction::setFrameTimelineInfo()` 中随 buffer transaction 发给 SF → `FrameTimeline::createSurfaceFrameForToken()` 用 vsyncId 查询预测并创建 SurfaceFrame → SF 完成本轮分类后把 DisplayFrame token 回填到 trace。同一个应用 token 可能对应多个 layer（一个进程同时更新多个 Surface），查询必须保留 upid 与 layer_name，不能只按 token 去重。预测过期时（`prediction_type = Expired Prediction`）expected 已不能用于正常比较：TokenManager 用固定容量环形缓冲区保存预测（源码注释称约保留 120 ms，但不是按 token 计时的精确闹钟），应先检查 token 传递与调度延迟，不能继续机械计算 Expected 与 Actual 之差。
-
-**Q32: [learning] SurfaceFrame 和 DisplayFrame 的实际结束时间有何区别？**
-
-SurfaceFrame 的 Actual end = max(actual queue time, acquire fence signal time)：acquire fence 仍 pending 时暂用 queue time，应用很早 `queueBuffer()` 但 fence 很晚 signal 时，Actual 仍延长到 GPU 可供 Consumer 读取的时刻。因此 SurfaceFrame 的 Actual slice 结束于 ready 边界，不延伸到最终上屏。present_type 与 jank_type 是 DisplayFrame 获得 present 反馈后回填的分类。DisplayFrame 的 Actual slice 从 SF 为该帧醒来开始，SF CPU end 在调用 `setSfPresent()` 时记录，actual present 来自 pacesetter display 的 present fence signal。它包含 Composer、Display HAL 与 present 反馈，不等于 SF 主线程纯 CPU 时间。三个字段分工：on_time_finish 回答“是否在预测 end 前 ready”，true 不保证按时 present。present_type 回答 actual present 相对预测是 on-time、late、early、dropped 还是 unknown，early 不自动等于 pacing bug。prediction_type 回答用于比较的预测是否仍有效，expired 时不能直接比较两个 slice。jank 分类（App Deadline Missed、Buffer Stuffing、SurfaceFlinger CPU/GPU Deadline Missed、Display HAL、SurfaceFlinger Scheduling、Prediction Error 等）由时间关系推导，适合选择下一组证据，不提供业务代码或 vendor driver 的根因。
-
-**Q33: [learning] 如何解读两类帧的 gpu_composition 标志？**
-
-SurfaceFrame 的标志是 layer 粒度：`Layer::onCompositionPresented()` 只在对应 output layer `requiresClientComposition()` 时调用 `setGpuComposition()`，true 表示该 layer 本轮进入 SF 的 client composition。DisplayFrame 的标志是 pacesetter display 粒度：只有该 display 的 `usesClientComposition` 为真并取得 client target acquire fence 时，fence 才交给 FrameTimeline，`traceActuals()` 按是否存在 `mGpuFence` 写入标志。因此 DisplayFrame gpu_composition=false 只表示本轮没有记录 SF client composition 的 GPU fence，不能排除 HWUI、游戏或视频 Producer 在用自己的 GPU。true 也不能单独证明 GPU 是瓶颈，还要看 client target GPU fence、RenderEngine 与 GPU track 是否与该 DisplayFrame 时间重叠并越过 deadline。`FALLBACK_COMPOSITION` 是 proto 的历史事件名，不能扩写成“原本能由 HWC 合成、因异常退回 GPU”。
-
-**Q34: [learning] FrameTracer 和 FrameTimeline 是同一个数据源吗？**
-
-是两个独立数据源。FrameTracer 用 `android.surfaceflinger.frame`，核心标识是 buffer ID、frame number 与 layer name，回答 buffer 在 dequeue、queue、fence、latch、present 哪段停留。FrameTimeline 用 `android.surfaceflinger.frametimeline`，核心标识是 surface token、display token、PID 与 layer name，回答 Expected 与 Actual 是否偏离及 jank 归属。两套 proto 没有声明 frame_number 等于 surface_frame_token，仅按整数相等 join 会把无关帧拼在一起，可靠关联需要同一 layer、同一 Producer、相邻时间窗与 buffer/transaction 事件共同收窄。另外 GraphicsFrameEvent 的枚举存在只表示协议允许表达该事件：Android 17 的 SurfaceFlinger 生产调用点可确认 DEQUEUE、QUEUE（`Layer::setBuffer()` 收到有效 dequeueTime 时）、ACQUIRE_FENCE、LATCH、FALLBACK_COMPOSITION、PRESENT_FENCE 有发射条件，而 POST、HWC_COMPOSITION_QUEUED、RELEASE_FENCE 在这组调用点没有活跃发射点——分析脚本不应要求每帧出现完整枚举序列，也不应因缺少 RELEASE_FENCE 事件就断言 buffer 已经或尚未可复用。带 fence 的事件由 pending tracker 在 fence signal 后闭合 span，立即完成的事件可能表现为 instant，不能假设每个枚举都对应固定 duration slice。
-
-**Q35: [learning] 怎样用同一帧的提交、锁存和呈现信号定位显示延迟？**
-
-queueBuffer 证明 Producer 把 slot、元数据和 production fence 交回了队列。BufferTX 证明 SurfaceFlinger 侧记录了一笔待处理的 buffer 更新。latch 证明 SF 本轮采纳了该 layer 的新 buffer。present fence 才是显示管线完成本轮 present 的同步反馈。四者依次覆盖「提交、到达 SF、被采纳、到达显示边界」，每一步之后都还可能失败或延迟。
-
-机制上每个信号只回答一个阶段：queueBuffer 返回时 GPU 可能仍在写入。BufferTX 增加只说明 SF 记了账，事务还可能因 acquire fence、期望呈现时间或 readiness 检查被推迟，AAOS13 中 `BufferTX - <layerName>` 的计数在 buffer 被 latch 或 drop 后都会下降，仅凭下降不能区分两种结果。latch 之后合成还可能退到 CLIENT 或错过 present。做法：按同一帧（frame number、SurfaceFrame token 或明确的相邻时序）对齐四类证据，才能区分帧开始晚、Producer 完成晚、Consumer 等待、退回 GPU 合成与显示后段延迟。
-
-确认目标图层被采纳后，将关联的 DisplayFrame、present fence 和 FrameTimeline 的 actual present 对齐。

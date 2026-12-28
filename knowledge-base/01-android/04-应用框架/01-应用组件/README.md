@@ -1,14 +1,133 @@
-# 应用组件
+# 第 1 篇　应用组件
 
-四大组件、Context、Activity 生命周期、Fragment 与 ViewModel、ContentProvider。
+6 章、56 题。[逐题目录](#逐题目录) · [本卷目录](../README.md) · [全书目录](../../README.md)
 
-1. [四大组件](01-四大组件.md)（11 题）。Android 四大组件：职责、启动方式与生命周期。
-2. [Context](02-Context.md)（5 题）。Android Context 机制与内存泄漏。
-3. [Activity 生命周期](03-Activity生命周期.md)（23 题）。Activity 生命周期与 Lifecycle。
-4. [Fragment 与 ViewModel](04-Fragment与ViewModel.md)（12 题）。Fragment、ViewModel 与页面架构。
-5. [ContentProvider](05-ContentProvider.md)（6 题）。ContentProvider 机制与实践。
+## 本篇章节
 
-## 后续主题
+- [第 1 章　四大组件](01-四大组件.md)（11 题）　组件与启动入口、服务启动与绑定、广播与数据共享
+- [第 2 章　Context](02-Context.md)（5 题）　运行环境与职责、上下文类型与作用域
+- [第 3 章　Activity生命周期](03-Activity生命周期.md)（23 题）　可见性与页面切换、窗口挂接与首帧、配置变化与重建、状态保存与恢复、系统栏与返回、生命周期观察
+- [第 4 章　Fragment与ViewModel](04-Fragment与ViewModel.md)（6 题）　页面与视图的生命周期、事务与状态共享
+- [第 5 章　ContentProvider](05-ContentProvider.md)（6 题）　组件发现与访问、跨进程读取与批处理
+- [第 6 章　PendingIntent](06-PendingIntent.md)（5 题）　创建者与操作身份、参数更新与过期操作
 
-1. Application、Service、BroadcastReceiver、Intent 与 PendingIntent。
-2. DeepLink、ActivityResult。
+## 逐题目录
+
+### [第 1 章　四大组件](01-四大组件.md)
+
+#### 1.1　组件与启动入口
+
+- [Q1　应用组件是什么？](01-四大组件.md#第1节　组件与启动入口)
+- [Q2　Android 四大组件分别承担什么职责？](01-四大组件.md#第1节　组件与启动入口)
+- [Q3　首次启动 Activity 时，系统调度和应用回调怎样衔接？](01-四大组件.md#第1节　组件与启动入口)
+
+#### 1.2　服务启动与绑定
+
+- [Q4　Service 的 started 和 bound 状态如何共同决定存活？](01-四大组件.md#第2节　服务启动与绑定)
+- [Q5　bindService 成功后何时能调用服务？](01-四大组件.md#第2节　服务启动与绑定)
+- [Q6　两个应用之间启动或绑定指定的 Service 时，组件名、包可见性和权限分别检查什么？](01-四大组件.md#第2节　服务启动与绑定)
+- [Q7　前台服务如何按时完成晋升？](01-四大组件.md#第2节　服务启动与绑定)
+- [Q8　Service 添加悬浮窗时如何选择窗口类型？](01-四大组件.md#第2节　服务启动与绑定)
+
+#### 1.3　广播与数据共享
+
+- [Q9　BroadcastReceiver 的注册方式怎样影响接收与处理？](01-四大组件.md#第3节　广播与数据共享)
+- [Q10　自定义跨应用广播中，指定目标包和在收发两端要求权限分别限制谁？](01-四大组件.md#第3节　广播与数据共享)
+- [Q11　ContentProvider 如何完成跨进程数据访问？](01-四大组件.md#第3节　广播与数据共享)
+
+### [第 2 章　Context](02-Context.md)
+
+#### 2.1　运行环境与职责
+
+- [Q1　Context 是什么？](02-Context.md#第1节　运行环境与职责)
+- [Q2　应用的运行时环境怎么理解？](02-Context.md#第1节　运行环境与职责)
+- [Q3　Context 解决什么问题？](02-Context.md#第1节　运行环境与职责)
+
+#### 2.2　上下文类型与作用域
+
+- [Q4　Context 体系架构是什么？](02-Context.md#第2节　上下文类型与作用域)
+- [Q5　Application 构造时为何还没有基础 Context？](02-Context.md#第2节　上下文类型与作用域)
+
+### [第 3 章　Activity生命周期](03-Activity生命周期.md)
+
+#### 3.1　可见性与页面切换
+
+- [Q1　Activity 从创建到前后台切换时，常见生命周期回调顺序是什么？](03-Activity生命周期.md#第1节　可见性与页面切换)
+- [Q2　可见性、恢复状态与窗口焦点分别适合管理什么？](03-Activity生命周期.md#第1节　可见性与页面切换)
+- [Q3　从 A 启动 B 时，A 的 onPause 为什么可能拖慢 B？](03-Activity生命周期.md#第1节　可见性与页面切换)
+
+#### 3.2　窗口挂接与首帧
+
+- [Q4　setContentView 后应用内容为什么不直接成为窗口根 View？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+- [Q5　在 onCreate 里读取根 View 宽高得到 0，应该等到哪个时机？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+- [Q6　为什么 onResume 返回时首帧还可能没出现？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+- [Q7　Android 的 StartingWindow 是什么，什么时候显示与移除？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+- [Q8　启动遮罩能否在窗口获焦时移除？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+- [Q9　首帧很快但页面仍是骨架，reportFullyDrawn 能说明什么？](03-Activity生命周期.md#第2节　窗口挂接与首帧)
+
+#### 3.3　配置变化与重建
+
+- [Q10　Activity 切换时短暂看到前后两个页面，窗口动画期间发生了什么？](03-Activity生命周期.md#第3节　配置变化与重建)
+- [Q11　Activity 生命周期回调里哪些时序操作容易造成白屏、旧界面更新或闪烁？](03-Activity生命周期.md#第3节　配置变化与重建)
+- [Q12　旋转屏幕或切换深色模式后，Activity 为什么有时回调、有时重建？](03-Activity生命周期.md#第3节　配置变化与重建)
+- [Q13　进程重建后哪些页面状态要手动保存？](03-Activity生命周期.md#第3节　配置变化与重建)
+
+#### 3.4　状态保存与恢复
+
+- [Q14　Activity 的实例状态保存与恢复分别发生在什么时候？](03-Activity生命周期.md#第4节　状态保存与恢复)
+- [Q15　系统如何保存和恢复 View 层次状态？](03-Activity生命周期.md#第4节　状态保存与恢复)
+- [Q16　ComponentActivity 怎样向子组件提供生命周期和状态管理能力？](03-Activity生命周期.md#第4节　状态保存与恢复)
+
+#### 3.5　系统栏与返回
+
+- [Q17　enableEdgeToEdge 怎样兼容不同 Android 版本的系统栏？](03-Activity生命周期.md#第5节　系统栏与返回)
+- [Q18　OnBackPressedDispatcher 怎样决定谁处理返回？](03-Activity生命周期.md#第5节　系统栏与返回)
+
+#### 3.6　生命周期观察
+
+- [Q19　Activity Result 在页面重建后怎样找到对应回调？](03-Activity生命周期.md#第6节　生命周期观察)
+- [Q20　Activity 的生命周期怎样转换成 Lifecycle 事件？](03-Activity生命周期.md#第6节　生命周期观察)
+- [Q21　LifecycleRegistry 怎样让多个观察者的状态一致？](03-Activity生命周期.md#第6节　生命周期观察)
+- [Q22　中途添加的生命周期观察者为什么能立即收到事件？](03-Activity生命周期.md#第6节　生命周期观察)
+- [Q23　removeObserver 为什么不派发 ON_DESTROY？](03-Activity生命周期.md#第6节　生命周期观察)
+
+### [第 4 章　Fragment与ViewModel](04-Fragment与ViewModel.md)
+
+#### 4.1　页面与视图的生命周期
+
+- [Q1　Fragment 怎样通过布局或事务加入 Activity？](04-Fragment与ViewModel.md#第1节　页面与视图的生命周期)
+- [Q2　Activity 与 Fragment 怎样传递参数、结果和共享状态？](04-Fragment与ViewModel.md#第1节　页面与视图的生命周期)
+- [Q3　Fragment 的视图观察者为什么应绑定 viewLifecycleOwner？](04-Fragment与ViewModel.md#第1节　页面与视图的生命周期)
+
+#### 4.2　事务与状态共享
+
+- [Q4　切换 Fragment 的方式如何影响状态与内存？](04-Fragment与ViewModel.md#第2节　事务与状态共享)
+- [Q5　保存状态后提交 Fragment 事务为何会失败？](04-Fragment与ViewModel.md#第2节　事务与状态共享)
+- [Q6　共享 ViewModel 时谁负责观察视图状态？](04-Fragment与ViewModel.md#第2节　事务与状态共享)
+
+### [第 5 章　ContentProvider](05-ContentProvider.md)
+
+#### 5.1　组件发现与访问
+
+- [Q1　应用启动时系统如何安装 Provider？](05-ContentProvider.md#第1节　组件发现与访问)
+- [Q2　包可见性怎样影响跨应用 ContentProvider 查找？](05-ContentProvider.md#第1节　组件发现与访问)
+
+#### 5.2　跨进程读取与批处理
+
+- [Q3　怎样选择稳定与非稳定的 ContentProviderClient？](05-ContentProvider.md#第2节　跨进程读取与批处理)
+- [Q4　跨进程 Cursor 移动时为什么仍可能调用 Binder？](05-ContentProvider.md#第2节　跨进程读取与批处理)
+- [Q5　applyBatch 能保证失败时整批回滚吗？](05-ContentProvider.md#第2节　跨进程读取与批处理)
+- [Q6　ContentProvider 的 10 秒、20 秒和 3 秒分别计什么？](05-ContentProvider.md#第2节　跨进程读取与批处理)
+
+### [第 6 章　PendingIntent](06-PendingIntent.md)
+
+#### 6.1　创建者与操作身份
+
+- [Q1　通知按钮为什么能在原页面销毁后执行操作？](06-PendingIntent.md#第1节　创建者与操作身份)
+- [Q2　两个通知编号不同，点击后为何打开同一条详情？](06-PendingIntent.md#第1节　创建者与操作身份)
+- [Q3　怎样让两条通知分别打开各自的详情？](06-PendingIntent.md#第1节　创建者与操作身份)
+
+#### 6.2　参数更新与过期操作
+
+- [Q4　设置 FLAG_IMMUTABLE 后，为什么旧按钮的参数仍能变化？](06-PendingIntent.md#第2节　参数更新与过期操作)
+- [Q5　撤销通知后，如何避免迟到的挂断操作命中新通话？](06-PendingIntent.md#第2节　参数更新与过期操作)

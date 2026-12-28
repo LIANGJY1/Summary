@@ -1,8 +1,8 @@
-# 显示服务、折叠屏与 XR
+# 第 10 章　DMS与多屏
 
-> 合并显示服务与折叠屏、Android XR。
+[上一章](../02-SurfaceFlinger/02-帧呈现与追踪.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-GPU调试.md)
 
-## 第一章 显示服务与折叠屏
+## 第1节　物理设备与逻辑显示
 
 **Q1: [learning] DisplayManagerService 在显示系统中管什么、不管什么？**
 
@@ -61,7 +61,7 @@ A13 已把这些慢操作移出锁（源码核对）：
 
 **Q4: [learning] DisplayListener 与 Choreographer 回调有何区别？**
 
-两条通道的对象和用途不同：
+DisplayListener 通知显示设备或配置变化，Choreographer 负责按帧调度应用工作。刷新率改变通知不能用作逐帧回调。
 
 1. `DisplayListener` 接收 DMS 的 added、removed、changed 管理事件，用于刷新 Display 列表、能力与 mode。`onDisplayChanged()` 不是逐帧信号，也不代表新模式画面已 present。
 2. 逐帧 VSync 由 SurfaceFlinger 的 EventThread 经 `DisplayEventReceiver` 投递到应用进程，最终触发 `Choreographer.doFrame()`。DMS 不在这条投递链上。
@@ -71,9 +71,11 @@ per-display VSYNC 在 A13 的源码结构里就不存在：SurfaceFlinger 只调
 
 边界：不同 Display 可以有不同 active mode 与独立 present 结果，但不能据此推出两路独立时钟。分析双屏或外接屏时按对象分层取证：每块屏的 mode 与渲染帧率、每个 SF Output 与 HWC Display 的 validate/present、每块屏自己的 present fence。
 
+## 第2节　刷新率与折叠状态
+
 **Q5: [learning] 刷新率切换时 DMS、SurfaceFlinger 和应用各做什么？**
 
-刷新率切换由三个相接但不同的阶段完成：
+显示管理服务汇总模式约束，SurfaceFlinger 协调实际模式切换，应用按收到的帧时序调整绘制。三者的变化不一定同时发生。
 
 1. `DisplayModeDirector` 汇总应用 frame-rate vote、系统策略与功耗约束，生成 `DesiredDisplayModeSpecs`。
 2. DMS traversal 把 specs 交给 DisplayDevice。`LocalDisplayDevice` 经 `setDesiredDisplayModeSpecsAsync()` 在 DisplayThread 异步调用 `SurfaceControl.setDesiredDisplayModeSpecs()` 提交给 SurfaceFlinger，避免持 `mSyncRoot` 调同步 SurfaceFlinger 接口（AAOS13 源码核对）。
@@ -117,7 +119,7 @@ layout 配置（`DeviceStateToLayoutMap`）按 device state 描述每个内屏�
 4. A13 中 `config_unfoldTransitionEnabled` 默认是 `false`，`config_unfoldTransitionHingeAngle` 提供动画角度配置。配置是否启用取决于设备 overlay。
 5. `DeviceStateChanged` trace 表示系统状态提交，不是传感器采样时刻。动画 leash 每帧变化也不证明 App 每帧提交了新 buffer。应用内容仍由自己的 Choreographer 与 BufferQueue 路径生产。
 
-## 第二章 Android XR
+## 第3节　空间显示
 
 **Q9: [learning] XR 应用的画面分别由谁提交？**
 

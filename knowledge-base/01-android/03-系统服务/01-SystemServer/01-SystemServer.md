@@ -1,6 +1,8 @@
-# SystemServer
+# 第 1 章　SystemServer
 
-## 第一章 服务与进程边界
+[本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-通知服务.md)
+
+## 第1节　进程边界与服务定位
 
 **Q1: [learning] 哪些系统服务运行在 system_server 中？**
 
@@ -63,7 +65,7 @@ adb shell 'pid=$(pidof system_server) && cat /proc/$pid/maps' \
 3. **筛选去重**：`grep` 只保留路径文本包含 `.so` 的映射，`sort -u` 去重。该筛选是便于阅读的近似清单，不包含所有匿名映射或无 `.so` 路径的 Native 映射。
 4. **解释来源**：把现场路径与该设备版本的 `SystemServer` 显式加载点、`libandroid_servers` 等构建依赖及动态链接关系对照。按需加载库可能尚未出现，库也可能随后卸载。
 
-## 第二章 线程与锁
+## 第2节　职责划分与变更验证
 
 **Q6: [learning] 如何判断 system_server 中一段代码运行在哪个线程？**
 
@@ -93,7 +95,7 @@ AAOS 13 中 AMS 的全局锁 mGlobalLock 就是 AMS 实例。启用独立进程�
 2. **优先级提升**：AAOS 13 的 `ThreadPriorityBooster` 在锁保护区内把持锁线程的 nice 提升到 `THREAD_PRIORITY_FOREGROUND`，并在退出最外层临界区时恢复原优先级。这不是把线程切换到 `SCHED_FIFO` 实时调度，也不会解除锁等待。
 3. **锁竞争观测**：Android 17 在 `big_locks` 类别定义 `ams_lock_acquire/held` 与 `proc_lock_acquire/held` 事件。是否可用取决于 `perfettoSdkTracingV3()` 特性。通用锁竞争可从 Perfetto 的 `android.monitor_contention` 轨道检查，具体事件名与采集配置要按目标分支核对。
 
-## 第三章 Watchdog 与框架恢复
+## 第3节　看门狗与故障归因
 
 **Q9: [learning] system_server 卡死后 Watchdog 和 init 分别做什么？**
 

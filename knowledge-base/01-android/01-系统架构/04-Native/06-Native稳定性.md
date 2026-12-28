@@ -1,8 +1,10 @@
-# 稳定性治理：Native 检测、Hook、动态库与 SDK
+# 第 14 章　Native稳定性
 
-> 机制按 AAOS13（Android 13）本地源码核对并逐题标注，不在本地树的组件按源材料（Android 17 锚点）转写并标注版本差异。主线：MTE 与 GWP-ASan 的检测实战边界（请求不等于生效、抽样决定覆盖、可恢复不等于安全），Native Hook 从命中路径出发的选型与实现风险，Native 动态库的可信发布、只读装载与回滚事务，第三方 SDK 的测量归因与退出治理。MTE 标签机制、SYNC/ASYNC 报告差异与 memtagMode 决策链的机制层见 [回收与压缩](../../03-系统服务/06-内存管理/02-回收与压缩.md)。
+[上一章](05-Rust.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](07-共享内存.md)
 
-## 第一章 内存错误检测与崩溃定位
+> 机制按 AAOS13（Android 13）本地源码核对并逐题标注，不在本地树的组件按源材料（Android 17 锚点）转写并标注版本差异。主线：MTE 与 GWP-ASan 的检测实战边界（请求不等于生效、抽样决定覆盖、可恢复不等于安全），Native Hook 从命中路径出发的选型与实现风险，Native 动态库的可信发布、只读装载与回滚事务，第三方 SDK 的测量归因与退出治理。MTE 标签机制、SYNC/ASYNC 报告差异与 memtagMode 决策链的机制层见 [回收与压缩](../../03-系统服务/06-内存管理/03-回收与压缩.md)。
+
+## 第1节　内存错误检测与报告
 
 **Q1: [learning] ARM MTE 检测内存错误的原理是什么？**
 
@@ -51,6 +53,8 @@ Manifest 表达检查请求，最终行为还受硬件、系统策略和进程�
 生效是三件独立的事叠加：内核 CONFIG_ARM64_MTE 与硬件支持（HWCAP2_MTE 告知用户态）。映射带 PROT_MTE（匿名映射或 tmpfs/memfd 等 RAM-backed 文件映射）。线程经 PR_SET_TAGGED_ADDR_CTRL 设置 tagged-address ABI 与 fault mode。Android 应用通常由 android:memtagMode、runtime 与 Scudo 分配器完成进程级原生堆配置，不要求业务代码逐个调用 mmap。
 
 评估时至少分别记录：进程 PSS/RSS、匿名页与 swap。分配与释放速率及 Scudo 路径。同步 fault 的定位收益与用户可见延迟。异步 fault 的发现延迟与崩溃归因。同一业务脚本下的 CPU time、帧时间与功耗。同步模式适合需要精确故障地址的验证阶段，生产策略要结合崩溃治理、性能与设备覆盖率，不能为了安全标签无差别开启同步模式。
+
+## 第2节　灰度启用与工具选择
 
 **Q7: [learning] 应用如何分批启用 MTE 并控制回退风险？**
 
@@ -106,7 +110,7 @@ Android 13 上行为完全不同：按 AAOS13 源码核对，`SetDefaultGwpAsanO
 
 栈顶在 `memcpy` 时，回查调用者给出的指针、长度和对象寿命。异步 MTE 报告的位置可能晚于坏访问，优先在同步检查环境复现。还原出行号只证明执行位置。
 
-## 第二章 Native Hook 的边界
+## 第3节　原生调用观测边界
 
 **Q14: [learning] 三种 Native Hook 分别改动哪里？**
 
@@ -143,7 +147,7 @@ Android 13 上行为完全不同：按 AAOS13 源码核对，`SetDefaultGwpAsanO
 
 生命周期上，每个 Hook 应有明确状态机（`DECLARED → RESOLVING → INSTALLING → ACTIVE`，失败进入 `FAILED` 并保留错误阶段证据，停用走 `DISABLING → DISABLED`）。关闭时优先逻辑停用：保留稳定入口，用原子开关让 proxy 直接调用原函数——恢复 GOT 指针不等于旧 proxy 已无人执行，恢复函数入口也不等于 trampoline 可以立刻释放，线程可能仍在其间。物理 unhook 需要活动调用计数、宽限期或暂停线程协议，并确认目标 ELF 尚未卸载、槽或指令仍属于本框架。兼容判断上，API level 只能作第一层筛选：对 `libart.so` 等私有函数 Hook 在某台 Android 13/17 设备成功，不能推导到同 API level 的其他设备——ART 等 Mainline 模块可独立升级，厂商构建会改变符号与函数序言。私有符号必须按设备 API、ABI、Build ID、符号名和入口指令摘要建允许列表，任一不匹配就停用，研究用偏移与线上允许列表分开维护。安装记录（目标 ELF 路径、Build ID、load bias、符号、原地址与 proxy 地址、relocation type 或原指令、页大小与权限变更）随崩溃事件上传，否则无法判断崩溃在业务代码、proxy、trampoline 还是多框架冲突。
 
-## 第三章 动态库发布与回退
+## 第4节　动态库交付与回退
 
 **Q19: [learning] Android 17 对 System.load() 加了什么约束？**
 
@@ -181,7 +185,7 @@ Android 17 上、以 API 37 及更高版本为目标的应用调用 `System.load
 
 热切换做不到的原因是 Android 没有面向应用的可靠原生库卸载协议：库被某个 `ClassLoader` 加载后，JNI 注册、静态对象、线程、TLS 和函数指针都可能仍被引用。稳妥的启用时机是下次进程启动。需要即时切换时，把插件放入能够单独重启的隔离进程。不要在已执行过新版 JNI 代码的进程中强行换库。
 
-## 第四章 第三方 SDK 接入与归因
+## 第5节　第三方组件接入与归因
 
 **Q25: [learning] 接入第三方 SDK 前如何核对实际引入的依赖和行为？**
 

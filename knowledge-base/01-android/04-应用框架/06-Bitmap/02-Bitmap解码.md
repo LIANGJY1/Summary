@@ -1,4 +1,8 @@
-# 图片解码与内存
+# 第 20 章　Bitmap解码
+
+[上一章](01-图片格式.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-图片加载.md)
+
+## 第1节　内存开销与复用
 
 **Q1: [done] 压缩文件很小，为什么解码后仍可能占大量内存？**
 
@@ -29,6 +33,8 @@ Android 11 的 BitmapFactory.decodeStream 默认使用约 16 KiB 临时缓冲。
 
 依据为 Android《Bitmap API reference》《BitmapFactory.Options》和 Android Developers《Managing Bitmap Memory》。
 
+## 第2节　分析与缓存
+
 **Q4: [done] 如何用内存分析器追踪 Bitmap 持有者？**
 
 堆转储能显示 Bitmap 的 Java 包装对象及其引用链。沿引用链可判断它由界面、缓存还是对象池持有。
@@ -58,6 +64,8 @@ Android 8.0（API 26）起，普通软件 Bitmap 的 Java 包装对象在 Java �
 3. **收益与代价：**Java 堆压力降低，但 Native Heap 和进程总内存仍增加，仍可能 OOM。HARDWARE Bitmap 使用图形缓冲区，不属于普通软件 Bitmap 的 Native Heap 像素分配。
 
 依据为 Android Developers《Bitmaps and memory》及 Android 8 Bitmap 实现。将其概括为减轻 Java 堆压力、便于原生图形代码处理，是根据实现结构作出的归纳。
+
+## 第3节　解码尺寸与方向
 
 **Q7: [learning] BitmapFactory 怎样在分配像素前完成尺寸采样？**
 
@@ -97,7 +105,21 @@ Exif（Exchangeable Image File Format）的方向信息描述编码像素到显�
 
 依据为 AndroidX《ExifInterface》、Android《ImageDecoder》及 Android 13 开源实现 `libs/hwui/hwui/ImageDecoder.cpp` 的方向处理及 BitmapFactory 解码契约。
 
-**Q10: [learning] 怎样选择 Bitmap 像素配置，而不是盲目使用 RGB_565？**
+**Q10: [learning] 资源密度缩放为什么会放大 Bitmap 内存占用？**
+
+先对照资源所在目录与解码后的宽、高。BitmapFactory 以默认方式解码资源时，可按资源密度与设备目标密度的比例缩放。
+
+1. **核对倍率。** 若选择的是 160 dpi 的 mdpi 资源，目标为 480 dpi，宽、高各放大 3 倍。同一像素配置下，理论像素内存变为 9 倍。
+2. **按实际尺寸对账。** 2560 × 1440 的 ARGB_8888 位图在没有密度放大时约占 14.1 MiB。若发生放大，重新按解码输出尺寸计算，并与分配容量核对。
+3. **选择资源策略。** 对应用自行调整尺寸、无需系统密度缩放的图，可使用 drawable-nodpi。普通 UI 图仍按密度和显示需求提供相应资源。
+
+依据为 Android Developers 的 BitmapFactory.Options 与 Support different pixel densities 文档。
+
+排查时记录资源目录、原始尺寸、inSampleSize、inDensity、inTargetDensity 和输出尺寸。BitmapFactory.Options 默认启用 inScaled。nodpi 只跳过密度缩放，4000 × 3000 的原图仍可能按全尺寸解码。
+
+## 第4节　像素格式与硬件位图
+
+**Q11: [learning] 怎样选择 Bitmap 像素配置，而不是盲目使用 RGB_565？**
 
 先确定透明度、颜色精度与消费方要求，再选像素配置。inPreferredConfig 是偏好，不是输出保证，应验收真实 config 和容量。
 
@@ -112,7 +134,7 @@ Exif（Exchangeable Image File Format）的方向信息描述编码像素到显�
 
 五张 1280 × 720 位图若成功从 ARGB_8888 换成 RGB_565，理论预算少约 8.8 MiB。Glide 的格式偏好只影响后续请求，还应验证实际位图格式和渐变画质。
 
-**Q11: [learning] 预乘 alpha 为什么会影响透明边缘与像素处理？**
+**Q12: [learning] 预乘 alpha 为什么会影响透明边缘与像素处理？**
 
 预乘 alpha 是把颜色分量预先乘以透明度的像素表示，Android View 绘制期望相应的混合语义。直接处理内存时混用预乘与非预乘数据，可能产生暗边或亮边。
 
@@ -124,7 +146,7 @@ Exif（Exchangeable Image File Format）的方向信息描述编码像素到显�
 
 依据为 Android《Bitmap.isPremultiplied》《Bitmap.getPixels》《BitmapFactory.Options》《ImageDecoder》。
 
-**Q12: [learning] ImageDecoder 怎样一次确定尺寸、可变性与分配方式？**
+**Q13: [learning] ImageDecoder 怎样一次确定尺寸、可变性与分配方式？**
 
 Android 9 起的 ImageDecoder 应在头信息回调中设置输出契约，避免先完整解码再复制。默认输出尺寸接近编码图像的显示尺寸，默认分配器由平台选择，不保证始终返回硬件 Bitmap。
 
@@ -137,7 +159,7 @@ Android 9 起的 ImageDecoder 应在头信息回调中设置输出契约，避�
 
 依据为 Android《ImageDecoder》公开接口契约。
 
-**Q13: [learning] Hardware Bitmap 何时能降低成本，何时必须禁用？**
+**Q14: [learning] Hardware Bitmap 何时能降低成本，何时必须禁用？**
 
 Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可变图片。它描述像素存储方式，不表示 GPU（Graphics Processing Unit）直接解压 JPEG，也不保证整条链路没有复制。
 
@@ -149,7 +171,9 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android《Bitmap.Config》与 Glide 4《Hardware Bitmaps》。
 
-**Q14: [learning] inBitmap 和 BitmapPool 怎样减少分配，又避免复用错误？**
+## 第5节　复用与特殊图片
+
+**Q15: [learning] inBitmap 和 BitmapPool 怎样减少分配，又避免复用错误？**
 
 复用让新图片覆盖空闲可变 Bitmap 的存储，主要减少频繁分配与释放，不减少目标像素数。可复用对象必须已无消费者，否则覆盖会直接破坏仍显示的图像。
 
@@ -161,7 +185,7 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android《BitmapFactory.Options》、Glide 4《Resource Reuse》《Transformations》。
 
-**Q15: [learning] 超大图怎样通过区域解码和瓦片控制内存？**
+**Q16: [learning] 超大图怎样通过区域解码和瓦片控制内存？**
 
 当用户只查看原图局部，却要求放大后保留细节时，用低清概览加可见区域瓦片，比保留完整高分辨率 Bitmap 更合适。普通缩略图无需引入这套复杂度。
 
@@ -174,7 +198,7 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android《BitmapRegionDecoder》及 Android 13 开源实现 `graphics/java/android/graphics/BitmapRegionDecoder.java`。
 
-**Q16: [learning] 动图解码为什么要按播放工作集计算内存？**
+**Q17: [learning] 动图解码为什么要按播放工作集计算内存？**
 
 动图通常保留编码数据、当前合成画布和若干处理缓冲，既不能只算首帧，也不能一概乘总帧数。峰值由具体解码器、帧间依赖和同时播放数量决定。
 
@@ -186,7 +210,9 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android《AnimatedImageDrawable》《ImageDecoder》及 GIF89a 帧处置定义。
 
-**Q17: [learning] 同页多图怎样建立峰值内存预算？**
+## 第6节　分配统计与内存预算
+
+**Q18: [learning] 同页多图怎样建立峰值内存预算？**
 
 按同一时刻实际存活的分配求和，不能把“最后显示的图片大小”当成加载过程上限，也不能把同一对象的多个引用重复计费。
 
@@ -209,7 +235,7 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android《Bitmap API reference》、Glide 4《Resource Reuse》。图与数值是按同时存活对象推导的模型，不是设备测量结果。
 
-**Q18: [learning] 图片内存怎样区分泄漏、缓存驻留和分配抖动？**
+**Q19: [learning] 图片内存怎样区分泄漏、缓存驻留和分配抖动？**
 
 先看对象为何仍被持有，再看它是否持续增长。内存未立即下降不等于泄漏，反复回收又重新分配也不等于优化。
 
@@ -221,7 +247,7 @@ Android 8.0 起的 Config.HARDWARE 适合只在硬件加速画布显示的不可
 
 依据为 Android Studio《Capture a heap dump》、Android Developers《Bitmaps and memory》与 Glide 4《Caching》。
 
-**Q19: [learning] byteCount、allocationByteCount 与进程内存有何区别？**
+**Q20: [learning] byteCount、allocationByteCount 与进程内存有何区别？**
 
 byteCount 表示当前像素布局需要的字节，allocationByteCount 表示 Bitmap 已分配的容量，两者都不能直接代表整个进程为显示该图片付出的内存。
 
@@ -232,7 +258,7 @@ byteCount 表示当前像素布局需要的字节，allocationByteCount 表示 B
 
 依据为 Android《Bitmap.getByteCount》《Bitmap.getAllocationByteCount》《Bitmap.getRowBytes》。
 
-**Q20: [learning] 现代 Android 怎样回收闲置图片而不依赖低内存通知？**
+**Q21: [learning] 现代 Android 怎样回收闲置图片而不依赖低内存通知？**
 
 常态预算与页面生命周期应主动约束图片占用，系统通知只提供额外释放机会，不能作为唯一保护线。
 
@@ -244,7 +270,9 @@ byteCount 表示当前像素布局需要的字节，allocationByteCount 表示 B
 
 依据为 Android《ComponentCallbacks2》《ComponentCallbacks》与 Glide 4《Resource Reuse》。
 
-**Q21: [learning] 图片 OOM 怎样定位并验证修复？**
+## 第7节　内存溢出与页面退出
+
+**Q22: [learning] 图片 OOM 怎样定位并验证修复？**
 
 OOM（Out Of Memory）发生在一次分配时，但根因可能是此前积累的工作集。先还原“正在分配什么、同时还活着什么”，再选对应措施。
 
@@ -256,7 +284,7 @@ OOM（Out Of Memory）发生在一次分配时，但根因可能是此前积累�
 
 依据为 Android Developers《Manage your app's memory》《Loading Large Bitmaps Efficiently》及 Android Studio《Capture a heap dump》。
 
-**Q22: [learning] ViewPager2 为什么会保留三张整屏位图？**
+**Q23: [learning] ViewPager2 为什么会保留三张整屏位图？**
 
 ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当前页两侧各一页。若三页都显示整屏位图，堆转储中就可能同时看到三张体积相近的位图。
 
@@ -267,7 +295,7 @@ ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当�
 
 依据为 AndroidX ViewPager2 的 setOffscreenPageLimit 文档及 Android 13 车机样本。
 
-**Q23: [learning] 页面只是退到后台（Home）而未销毁，位图为什么不释放？**
+**Q24: [learning] 页面只是退到后台（Home）而未销毁，位图为什么不释放？**
 
 退到后台后，停止状态的 Activity 仍可能保留 View 树。ImageView 或活跃的图片请求持有位图时，系统的内存裁剪通知不会替应用解除这些引用。
 
@@ -276,15 +304,3 @@ ViewPager2 显式设置 offscreenPageLimit 为 1 时，空闲状态下保留当�
 3. **按需释放。** 离开详情页时可清理非当前页的大图请求。把恢复时的重新解码耗时与内存改善一起测量。
 
 某 Android 13 车机样本手动触发裁剪后指标未变。应先核对库是否处理回调，再查位图是否仍由活跃 View 持有。
-
-**Q24: [learning] 资源密度缩放为什么会放大 Bitmap 内存占用？**
-
-先对照资源所在目录与解码后的宽、高。BitmapFactory 以默认方式解码资源时，可按资源密度与设备目标密度的比例缩放。
-
-1. **核对倍率。** 若选择的是 160 dpi 的 mdpi 资源，目标为 480 dpi，宽、高各放大 3 倍。同一像素配置下，理论像素内存变为 9 倍。
-2. **按实际尺寸对账。** 2560 × 1440 的 ARGB_8888 位图在没有密度放大时约占 14.1 MiB。若发生放大，重新按解码输出尺寸计算，并与分配容量核对。
-3. **选择资源策略。** 对应用自行调整尺寸、无需系统密度缩放的图，可使用 drawable-nodpi。普通 UI 图仍按密度和显示需求提供相应资源。
-
-依据为 Android Developers 的 BitmapFactory.Options 与 Support different pixel densities 文档。
-
-排查时记录资源目录、原始尺寸、inSampleSize、inDensity、inTargetDensity 和输出尺寸。BitmapFactory.Options 默认启用 inScaled。nodpi 只跳过密度缩放，4000 × 3000 的原图仍可能按全尺寸解码。

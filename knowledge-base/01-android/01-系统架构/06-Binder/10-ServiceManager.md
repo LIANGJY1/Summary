@@ -1,8 +1,10 @@
-# ServiceManager
+# 第 36 章　ServiceManager
+
+[上一章](09-AIDL.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](11-线程调度.md)
 
 当前实现以 Android 13 的 frameworks/native/cmds/servicemanager 为主。第二章回看 Android 10 的 C 示例和 Goldfish 4.14 图解，旧管理协议仅用于对照。
 
-## 第一章 服务发现
+## 第1节　管理者入口与服务类型
 
 **Q1: [learning] servicemanager 如何取得管理权？**
 
@@ -71,6 +73,8 @@ getSystemService 通常直接返回框架提供的管理类对象。bindService 
 
 依据：Android 13 的 ContextImpl、SystemServiceRegistry、LoadedApk.ServiceDispatcher 与 BinderProxy.queryLocalInterface。
 
+## 第2节　查询与按需启动
+
 **Q7: [learning] getSystemService 每次都会跨进程吗？**
 
 不一定。框架可能复用管理类对象或已查到的 IBinder。即使取对象时没有跨进程，调用这个对象的业务方法仍可能每次都发起 Binder 事务。
@@ -130,6 +134,8 @@ checkService 探测当前是否可见，waitForService 适合允许阻塞且必�
 
 对照 `frameworks/native/cmds/servicemanager/main.cpp` 和同目录 ServiceManager.cpp。旧代码里手写的命令解析今天仍能在 libbinder 找到相应职责。
 
+## 第3节　注册、通知与实例
+
 **Q12: [learning] servicemanager 为何登记自己？**
 
 句柄 0 解决如何先找到管理者，按名称登记则让管理者也能被常规目录操作识别。两者的入口不同。
@@ -178,7 +184,7 @@ Android 13 的 registerForNotifications 在登记回调后还会检查现有服�
 
 例如某平台为同一接口发布两个实例，调用端要与服务端和清单共同约定名称。不能靠修改事务码选择另一实例，也不能把 default 理解成自动探测任意实例。
 
-## 第二章 C 版服务目录
+## 第4节　旧版服务管理器
 
 **Q20: [learning] C 示例为何启动三个进程？**
 
@@ -250,6 +256,8 @@ Android 13 改由原生 servicemanager 的 ProcessState 和 Looper 完成对应�
 
 观察 binder_call 的通信结果与回复内的登记结果。通信成功且服务表中没有名称时，要继续看管理者的返回状态和访问控制日志。
 
+## 第5节　引用、句柄与寻址
+
 **Q26: [learning] 注册服务为何既持有引用又监听死亡？**
 
 前者维持服务引用，后者在服务进程消失时通知管理者清理登记。引用的存在无法阻止远端进程退出。
@@ -296,7 +304,7 @@ Android 13 改由原生 servicemanager 的 ProcessState 和 Looper 完成对应�
 
 最后检查协议层次。旧 C 示例的业务处理函数可以先写异常状态、再写业务结果。客户端只读取第一个整数得到 0 时，要对照写入顺序判断它是状态还是结果。
 
-## 第三章 系统服务开发
+## 第6节　原生服务接入与验证
 
 **Q30: [learning] 服务已注册为何取不到 Manager？**
 
@@ -364,6 +372,8 @@ init 根据服务声明和启动触发条件拉起进程。进程执行 addServi
 进程创建后还要初始化依赖、连接驱动并完成发布。init 看到运行中的进程时，服务目录可能尚未更新。
 
 比较进程启动时间、addService 返回时间和查询时间。需要等待的系统客户端可以在合适的工作线程使用注册通知或等待接口，并处理永久失败，避免在主线程循环查询。
+
+## 第7节　框架服务接入与发布
 
 **Q37: [learning] Java 服务已启动为何不在服务列表？**
 

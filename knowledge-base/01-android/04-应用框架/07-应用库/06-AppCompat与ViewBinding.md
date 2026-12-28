@@ -1,8 +1,8 @@
-# AppCompat 与 ViewBinding
+# 第 28 章　AppCompat与ViewBinding
 
-> 合并 AppCompat 装配与 ViewBinding 视图绑定。
+[上一章](05-Room.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](../08-应用架构/00-应用分层.md)
 
-## 第一章 AppCompat 装配
+## 第1节　控件替换与主题
 
 **Q1: [learning] AppCompatActivity 如何接管 setContentView？**
 
@@ -74,7 +74,7 @@ menu 体系三层与决策点：
 
 依据：AndroidLibs/androidx 的 Toolbar、MenuBuilder、ActionMenuPresenter 与沉淀文档 §3、§4。
 
-## 第二章 ViewBinding
+## 第2节　视图绑定与释放
 
 **Q6: [learning] ViewBinding 是什么，怎样启用并生成绑定类？**
 

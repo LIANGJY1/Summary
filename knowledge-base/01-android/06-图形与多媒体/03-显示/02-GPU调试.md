@@ -1,8 +1,10 @@
-# GPU、相机与窗口图层诊断
+# 第 11 章　GPU调试
 
-> 本册覆盖 GPU 执行与帧捕获、图形内存的统计口径、Camera trace 和 Winscope 窗口图层取证。平台机制以 AAOS 13（Android 13）源码为基准，其他版本差异与独立工具版本见各题。通用追踪配置见 [Perfetto 采集与 Trace Processor 分析](../../08-性能与诊断/03-调试工具/01-Perfetto采集.md)，View/Compose 组件树检查见 [Layout Inspector](../../08-性能与诊断/03-调试工具/09-ADB.md)。
+[上一章](01-DMS与多屏.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-花屏排查.md)
 
-## 第一章 GPU 时序、帧捕获与数据可用性
+> 本册覆盖 GPU 执行与帧捕获、图形内存的统计口径、Camera trace 和 Winscope 窗口图层取证。平台机制以 AAOS 13（Android 13）源码为基准，其他版本差异与独立工具版本见各题。通用追踪配置见 [Perfetto 采集与 Trace Processor 分析](../../08-性能与诊断/01-调试工具/02-Perfetto采集.md)，View/Compose 组件树检查见 [Layout Inspector](../../08-性能与诊断/01-调试工具/01-ADB.md)。
+
+## 第1节　接口调用与捕获
 
 **Q1: [learning] 一次 draw API 调用返回后，这一帧还要经过哪些时间节点？**
 
@@ -62,7 +64,7 @@ Xclipse 960 的 RDNA 代际官方未在产品页给出，要读实机 Vulkan/Ope
 
 内存：“支持 LPDDR5X”只是控制器能力范围，5300 与 10667 未注明单位时不能直接比较，应用拿到的是受内存控制器、缓存与互连调度的有效带宽。Perfetto 没有所有设备通用的 DRAM bandwidth 轨道，没有计数器时用受控扰动实验（保持 GPU 场景不变、逐档增加 CPU 内存流量并观察帧时间与功耗）才能接近因果判断，时间相关性只能提出假设。
 
-## 第二章 图形内存统计与资源寿命
+## 第2节　图形内存统计
 
 **Q6: [learning] 为什么图形内存没有一个统一数字？**
 
@@ -125,6 +127,8 @@ AAOS13 实现核对（本地源码）：每个应用的 GL/Vulkan/ANGLE 加载�
 1. 材料按 Android 17 核对的同名常量是 16，即每驱动每应用的加载耗时样本从 50 收窄到 16，跨版本比较加载耗时分布时样本量不同。
 2. AAOS13 判定应用是否使用 ANGLE 只看 `driverPackageName == "angle"`，材料口径的 Android 17 增加了按 driver 枚举判定的分支。另外 `dumpsys gpu --gpustats` 追加 `--clear` 会清空所选统计并改变后续 dumpsys 与 statsd pull 的结果，采集证据前不要使用。
 
+## 第3节　内存增长与归属
+
 **Q11: [learning] GPU 内存持续增长如何定位？**
 
 下一步是按“进程总量 → buffer 身份 → layer 关联”逐层收窄：先用 `dmabuf_dump` 拿到该进程引用的 DMA-BUF inode 与 exporter，再用 `dumpsys SurfaceFlinger` 关联当前 layer。但 GpuMem、memtrack 与 DMA-BUF 统计的数字不能互相换算，它们覆盖的对象和共享内存分摊规则不同，只能要求“多口径同时增长/同步回落”这类定性一致。
@@ -172,7 +176,7 @@ BufferQueue 也没有通用“三缓冲”结论：可用 slot 与同时分配�
 
 这些都是特定设备、驱动与复现工程的数据，不能外推。错误 hook 私有函数可能破坏正在使用的 GPU 资源。推进 64 位可缓解地址空间耗尽但不减少物理内存成本。材料按 Android 17 核对的 HWUI 规则（alpha 位于 (0,1) 且节点报告重叠绘制时提升为独立 layer）能解释 alpha 触发路径，但不能证明该 pool 行为延续到新版本。
 
-## 第三章 Camera 帧、时钟与缓冲区诊断
+## 第4节　相机预览追踪
 
 **Q15: [learning] Camera 的预览卡顿、拍照慢、录像丢帧、内存上涨四类问题分别要观测什么？**
 
@@ -230,7 +234,7 @@ buffer 数量没有固定值，三个概念要分开：HAL 对某流“同时持
 
 AAOS13 的 `CameraMetadataNative` 持有 native 指针 `mMetadataPtr`，构造与拷贝时经 `updateNativeAllocation()` 向运行时登记这块 native allocation（本地源码核对），Java 对象的可达性决定 native metadata 何时具备清理条件，而 `finalize()` 的执行时机不确定，不能当及时释放保证。大量长期保留的 `TotalCaptureResult`/`CaptureResult` 或带着 result 的业务消息，会让对应 native metadata 一起存活。处理时把需要的字段提取到轻量对象。内存结论还要结合 Java heap、native heap、dma-buf 与 vendor pool，不能把 RSS 增长全部归给 metadata。
 
-## 第四章 Winscope 窗口与图层取证
+## 第5节　窗口与图层对照
 
 **Q21: [learning] 如何用 Winscope 采集窗口与图层状态？**
 

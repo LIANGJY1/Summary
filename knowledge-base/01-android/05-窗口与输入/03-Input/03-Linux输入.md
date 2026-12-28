@@ -1,4 +1,8 @@
-# Linux 输入与虚拟设备
+# 第 9 章　Linux输入
+
+[上一章](02-输入设备.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-InputReader.md)
+
+## 第1节　输入子系统与设备节点
 
 **Q1: [done] Linux 输入子系统的事件从设备到用户态经过哪些环节？**
 
@@ -91,6 +95,8 @@ getevent 是 Android 的输入设备调试工具。它读取 Linux 输入设备�
 
 以上命令行为依据 Android 13 `system/core/toolbox/getevent.c`。
 
+## 第2节　事件读取与时间戳
+
 **Q7: [learning] 怎样解读 getevent 输出中的十六进制事件值？**
 
 先用 type 确定类别，再用 code 确定项目，最后解释 value。未加 `-l` 时，`0003 0035 000003d4` 对应 EV_ABS、ABS_MT_POSITION_X 和十进制 980。
@@ -152,6 +158,8 @@ evdev 为每次独立打开设备节点的读取者维护独立缓冲。getevent
 
 依据：Linux 5.15 evdev、Android 13 EventHub 和《全链路解剖》03 篇。
 
+## 第3节　多点协议与设备模拟
+
 **Q12: [learning] 多点触控协议 Type A 与 Type B 如何维护触点？**
 
 Type A 每组重报全部触点，Type B 用槽位保留状态并只报告变化。两者都以 SYN_REPORT 结束一组更新。
@@ -191,6 +199,8 @@ Android 仍会按设备身份和能力选择映射文件，虚拟设备与真实
 1. **身份** → I 行给出总线、厂商、产品和版本，N 行给出名称，P 和 U 行可辅助区分位置与设备标识。
 2. **节点** → H 行列出处理器，找到 eventX 后即可定位对应的 `/dev/input/eventX`。inputN 和 eventX 的编号不必相同。
 3. **能力** → B 行给出能力位图，S 行给出 sysfs 路径。也可读 `/sys/class/input/inputN/capabilities/` 对照各类能力。
+
+## 第4节　设备识别与采样
 
 **Q16: [learning] 内核已有输入节点，为什么 Android 设备列表里找不到它？**
 
@@ -239,6 +249,8 @@ Android 可根据驱动报告的能力自动识别，也可通过设备匹配的
 2. **显示** → 120 Hz 约每 8.33 ms 刷新一次。应用错过提交时限时，画面仍可能沿用上一帧。
 
 采样频率、驱动上报频率和画面更新频率应分别测量，不能由频率比推算端到端延迟。
+
+## 第5节　触控联调与误触
 
 **Q21: [learning] 触控控制器与驱动联调应先查哪些信息？**
 

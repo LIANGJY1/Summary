@@ -1,4 +1,8 @@
-# Handler 消息机制与 MessageQueue 实现
+# 第 7 章　Handler与Looper
+
+[上一章](../01-应用组件/06-PendingIntent.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-异步任务.md)
+
+## 第1节　消息循环与派发
 
 **Q1: [learning] Handler 机制的四大组件是什么，它们怎样配合把工作交给目标线程？**
 
@@ -37,6 +41,8 @@ Android 13 的 Looper.loop 循环调用 loopOnce，有合适消息就分发，�
 
 发送成功只表示队列接受请求，不能证明回调已经执行。
 
+## 第2节　入队与唤醒
+
 **Q5: [learning] 消息怎样添加到 MessageQueue，延迟消息和唤醒怎样安排？**
 
 Handler.enqueueMessage() 设置 target 后调 MessageQueue.enqueueMessage()，在 Android 13 的经典实现中按计划执行时间 when 插入有序链表。没有到期消息时 Looper 经原生轮询休眠，直到消息到期或收到唤醒。回调占用同一线程时，到期消息仍要等线程空出来。
@@ -54,6 +60,8 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 1. **Message 带有 Runnable**：post() 送进的 Runnable 优先执行，分发在此结束。
 2. **Handler 提供了 Callback**：调用 Callback.handleMessage()。返回 true 表示已处理，分发结束。返回 false 继续向下。
 3. **前两步均未消费**：调用 Handler 自身的 handleMessage()，继承 Handler 时重写此方法处理业务消息。
+
+## 第3节　工作线程与引用释放
 
 **Q7: [learning] 子线程如何正确创建 Handler？**
 
@@ -103,6 +111,8 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 2. **清空消息队列**：页面销毁时 removeCallbacksAndMessages(null) 移除该 Handler 的待处理工作。Android 13 的队列按目标 Handler 过滤，先摘队首连续匹配项再摘后续匹配项，其他 Handler 的消息保留。共享 Handler 时用同一 token 标记和取消归属页面的任务。移除无法中断已开始运行的回调，也要停止销毁后仍会投递的生产者。
 3. **解耦长任务**：可独立存活的工作与页面实例解耦，不让长生命周期任务持有页面。
 
+## 第4节　队列版本与启用条件
+
 **Q11: [learning] Android Messenger 与 AIDL Binder 适合什么通信需求？**
 
 `Messenger` 把 `Message` 封装为 Binder 消息，并交给服务端关联的 Handler/Looper 处理。AIDL 则生成有类型的方法接口。选择取决于是否需要消息队列语义、接口类型约束和并发控制。
@@ -130,6 +140,8 @@ Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调�
 3. **测量** → 每次切换后重启目标进程，比较锁等待、消息排队时长和帧表现。若仅新实现崩溃，优先排查对旧私有链表的依赖。
 
 兼容开关用于测试，不能当作产品的长期配置。依据为 Android Developers《MessageQueue behavior change guidance》。
+
+## 第5节　并发队列实现
 
 **Q14: [learning] DeliQueue 的无锁入队是否意味着整个 MessageQueue 都没有锁？**
 

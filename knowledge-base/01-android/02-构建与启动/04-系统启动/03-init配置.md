@@ -1,6 +1,6 @@
 # 第 23 章　init 配置
 
-[上一章](02-init启动.md) · [本篇目录](README.md) · [下一章](04-Zygote.md)
+[上一章](02-init启动.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-Zygote.md)
 
 ## 第1节　动作与服务
 

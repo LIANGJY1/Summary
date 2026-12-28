@@ -1,8 +1,10 @@
-# Binder内存
+# 第 30 章　Binder内存
+
+[上一章](03-Binder对象.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](05-Binder事务.md)
 
 以 Android Common Kernel 5.15 的 binder_alloc.c 为主，区分映射、缓冲区分配与物理页回收。
 
-## 第一章 映射与一次拷贝
+## 第1节　接收映射与数据复制
 
 **Q1: [done] copy_from_user 和 copy_to_user 有何区别？**
 
@@ -69,6 +71,8 @@ B 的入站 Parcel ── 引用 B 的映射地址 ─┘
 服务返回的整数走反方向的另一笔载荷复制。Java 端若要创建 byte 数组，还要从 Parcel 读出字节。用内核函数调用次数或应用堆分配次数验证“一次”都会混淆计量对象。
 
 依据：Linux 5.15 的 binder_ioctl_write_read、binder_thread_write、binder_thread_read 与 binder_alloc_copy_user_to_buffer。
+
+## 第2节　地址空间与映射成本
 
 **Q6: [learning] 为何不直接共享发送方的 Parcel？**
 
@@ -138,7 +142,7 @@ Binder 复制完成后，发送者可以回收自己的出站 Parcel，接收者
 
 客户端查到业务服务以后直接调用该服务。业务的大请求使用业务服务进程的接收区，不能拿管理者的映射大小推算全系统单笔业务上限。
 
-## 第二章 缓冲分配
+## 第3节　缓冲区分配与归还
 
 **Q11: [learning] 请求和回复缓冲区由谁释放？**
 
@@ -224,6 +228,8 @@ BC_FREE_BUFFER 归还的是可复用的事务空间。物理页可能仍被同�
 
 依据：Linux 5.15 `drivers/android/binder.c` 的 binder_mmap、`drivers/android/binder_alloc.c` 的 binder_alloc_mmap_handler。
 
+## 第4节　内存复用与空闲区间
+
 **Q17: [learning] 分配缓冲后为何不能立即交付？**
 
 驱动还要复制数据、验证对象偏移并把内部对象改写为目标进程能解释的形式。只有准备完成的事务才适合交给接收线程。
@@ -259,6 +265,8 @@ binder_alloc 在按大小组织的空闲区间中找能容纳请求的较小候�
 不再被有效缓冲使用的整页可进入最近最少使用（LRU）回收列表。内存紧张时内核通过收缩器尝试解除映射并回收这些页。
 
 沿 binder_alloc.c 中 binder_update_page_range 和 binder_alloc_free_page 检查。重新分配若先命中待回收页，可将它移出列表。缓冲可复用的时间通常早于物理页真正归还的时间。
+
+## 第5节　小事务的固定成本
 
 **Q23: [learning] 小事务为何也会消耗异步额度？**
 

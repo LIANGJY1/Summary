@@ -1,6 +1,10 @@
-# JNI 与原生交互
+# 第 26 章　JNI
+
+[上一章](09-反射与审计.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](../06-Binder/01-Binder架构.md)
 
 > 从原生库和调用约定到 JNI 注册、跨线程引用及资源释放。以 Android Developers《JNI tips》《Android ABIs》为基础。
+
+## 第1节　接口边界与方法注册
 
 **Q1: [done] Android 中 Native 代码、库与服务如何区分？**
 
@@ -37,6 +41,8 @@ JNI（Java Native Interface）是 Java/Kotlin 托管代码与 C/C++ 原生实现
 2. **显式注册**：在 JNI_OnLoad 中集中注册并检查结果，可提前暴露名称或签名错误，原生实现函数也无需逐个导出。
 3. **混淆边界**：显式注册仍可能依赖字符串形式的类名和方法名，需确保构建后名称与注册表一致。
 
+## 第2节　线程与数据访问
+
 **Q5: [learning] Native 自建线程调用 FindClass 为何找不到应用类？**
 
 原生自建线程附着后通常没有应用 Java 调用栈，FindClass 无法据此选择应用类加载器。退回系统类加载器后，系统类可见，应用类却可能不可见。
@@ -67,6 +73,8 @@ GetStringCritical 可能返回直接指向托管存储的指针，也可能返�
 1. `0`：提交修改并释放资源，适用于常规读写完成后的结束释放。
 2. `JNI_ABORT`：不回写副本修改并直接释放资源，适用于只读访问（注意：若 VM 返回的是直接数组指针，原地修改已生效，不能靠它回滚数据）。
 3. `JNI_COMMIT`：将副本修改写回 Java 数组但不释放资源，后续仍须再调用一次 `0` 或 `JNI_ABORT` 结束访问。
+
+## 第3节　调用优化与崩溃定位
 
 **Q9: [learning] FastNative 和 CriticalNative 省了什么？**
 

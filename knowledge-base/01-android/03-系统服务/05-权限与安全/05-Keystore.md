@@ -1,20 +1,18 @@
-# Keystore 与完整性校验
+# 第 17 章　Keystore
 
-> 合并 Keystore 操作与 Play Integrity。
+[上一章](04-生物识别.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](../06-内存管理/01-内存与进程.md)
 
-## 第一章 Keystore 操作
+## 第1节　硬件能力与认证条件
 
-**Q1: [learning] 如何分段测量 Keystore 运算耗时？**
+**Q1: [learning] StrongBox 和 TEE 怎么选？**
 
-签名或加解密的端到端耗时还包括密钥读取、operation 建立和可选认证。一次操作按时间分段记录：
+StrongBox（Android 9+，`FEATURE_STRONGBOX_KEYSTORE`）提供更强物理隔离，通常更慢、slot 更少，应根据实际物理防护需求选择。`setIsStrongBoxBacked(true)` 失败会抛 `StrongBoxUnavailableException`，平台不自动降到 TEE；按安全要求预设三种策略：
 
-1. **密钥查找**：`KeyStore.getKey()` 可能涉及 Provider、Binder 和 key blob 读取。
-2. **密钥生成或导入**：仅首次创建或轮换时发生，不能混入每次签名耗时。
-3. **operation 初始化**：`Cipher.init()`/`Signature.initSign()` 可触发 KeyMint `begin()`、分配 slot 与生成 challenge。
-4. **数据处理与结束**：`update()`、`doFinal()` 或 `sign()` 包含传输和硬件计算。
-5. **用户认证**：认证密钥按 per-use 或 time-based 策略另有等待，需单独计时。
+1. **required**：StrongBox 不可用则终止受保护流程。
+2. **preferred**：记录失败，经安全策略允许后重新生成非 StrongBox 密钥，并通知服务端。
+3. **不要求**：使用平台默认安全级别。API 31+ 可用 `KeyInfo.getSecurityLevel()` 记录实际级别。
 
-按 Android 17 固定源码语境转写，`AndroidKeyStoreCipherSpiBase.engineInit()` 经 `ensureKeystoreOperationInitialized()` 进入 `KeyStoreSecurityLevel.createOperation()`，因此 init 时已占用 operation slot。AAOS13 本地树不含 keystore2 与该 Provider 源码。`finish()`、错误、显式 `abort()`、Binder 对象释放或 slot 紧张时的 prune 均可结束 operation。同一代理并发使用可报 `OPERATION_BUSY`。不要提前数分钟创建并闲置 Cipher/Signature/Mac。AndroidKeyStore 操作放在少量有界工作线程，`engineGenerateKey()` 与若干 init 也被 StrictMode 标为潜在慢调用。
+slot 资源也需单独治理。Android 12 起 KeyMint AIDL 合同要求支持 32 个并发 operation（材料按 Android 17 AIDL 转写），旧的 16 或“15+1 给 vold”不是当前合同。超过时 `begin()` 可返回 `TOO_MANY_OPERATIONS`，keystore2 可按 owner 兄弟数量与年龄等因素 prune 旧操作，无候选时可能报 `BACKEND_BUSY`。被回收的旧对象再用会报 invalid handle，没有稳定 FIFO 等待队列。提前为列表项建 Cipher、认证前久置 per-use operation、批量无界并发和超时后保留旧对象再重试都会耗尽 slot。按 TEE/StrongBox 分别压测少量有界线程，记录 busy、pruned 与 invalid-handle。调用方停止等待不保证底层操作立刻取消。
 
 **Q2: [learning] Keystore 逐次认证与限时认证的授权流程有何不同？**
 
@@ -25,17 +23,7 @@
 
 API 30 起 `setUserAuthenticationParameters()` 明确有效期和认证类型。Android 11+ 的 per-use key 可按策略允许 device credential。Android 10 及以下的 crypto 与 device credential 组合受限，不能把旧限制推广到全部版本。关闭安全锁屏、重置凭据或 biometric enrollment 变化可能令密钥永久失效并抛 `KeyPermanentlyInvalidatedException`。恢复前区分可重建密钥与须服务端解绑的密钥，否则旧数据可能再也无法解密。
 
-**Q3: [learning] StrongBox 和 TEE 怎么选？**
-
-StrongBox（Android 9+，`FEATURE_STRONGBOX_KEYSTORE`）提供更强物理隔离，通常更慢、slot 更少，应根据实际物理防护需求选择。`setIsStrongBoxBacked(true)` 失败会抛 `StrongBoxUnavailableException`，平台不自动降到 TEE；按安全要求预设三种策略：
-
-1. **required**：StrongBox 不可用则终止受保护流程。
-2. **preferred**：记录失败，经安全策略允许后重新生成非 StrongBox 密钥，并通知服务端。
-3. **不要求**：使用平台默认安全级别。API 31+ 可用 `KeyInfo.getSecurityLevel()` 记录实际级别。
-
-slot 资源也需单独治理。Android 12 起 KeyMint AIDL 合同要求支持 32 个并发 operation（材料按 Android 17 AIDL 转写），旧的 16 或“15+1 给 vold”不是当前合同。超过时 `begin()` 可返回 `TOO_MANY_OPERATIONS`，keystore2 可按 owner 兄弟数量与年龄等因素 prune 旧操作，无候选时可能报 `BACKEND_BUSY`。被回收的旧对象再用会报 invalid handle，没有稳定 FIFO 等待队列。提前为列表项建 Cipher、认证前久置 per-use operation、批量无界并发和超时后保留旧对象再重试都会耗尽 slot。按 TEE/StrongBox 分别压测少量有界线程，记录 busy、pruned 与 invalid-handle。调用方停止等待不保证底层操作立刻取消。
-
-**Q4: [learning] Android 17 的 Keystore 密钥配额规则是什么？**
+**Q3: [learning] Android 17 的 Keystore 密钥配额规则是什么？**
 
 Android 17 起按应用 UID 限制 Keystore 密钥条目数。达到限制后新的密钥生成和导入会失败，但已存在的密钥仍可使用，系统也不会主动删除旧密钥。配额只在密钥创建路径检查。
 
@@ -49,6 +37,20 @@ Android 17 起按应用 UID 限制 Keystore 密钥条目数。达到限制后新
 6. **旧密钥使用**：升级 target SDK 不会仅因配额使旧密钥失效。不过，同名 alias 的 rebind 也要先创建新密钥，满额时会在替换前被拒绝。
 7. **UID 范围**：配额属于 UID，不属于进程或业务模块。同一安装包在不同 Android 用户或工作资料下的 UID 分别计数，TEE 和 StrongBox 密钥计入同一 UID 总数。
 8. **Android 13**：Android 16 及更早版本不执行这条配额，因此 Android 13 设备没有此限制。AAOS 13 本地树未包含 `system/security`（keystore2）目录，机制细节按 Android 17 材料及官方文档核对。
+
+## 第2节　调用开销与异常
+
+**Q4: [learning] 如何分段测量 Keystore 运算耗时？**
+
+签名或加解密的端到端耗时还包括密钥读取、operation 建立和可选认证。一次操作按时间分段记录：
+
+1. **密钥查找**：`KeyStore.getKey()` 可能涉及 Provider、Binder 和 key blob 读取。
+2. **密钥生成或导入**：仅首次创建或轮换时发生，不能混入每次签名耗时。
+3. **operation 初始化**：`Cipher.init()`/`Signature.initSign()` 可触发 KeyMint `begin()`、分配 slot 与生成 challenge。
+4. **数据处理与结束**：`update()`、`doFinal()` 或 `sign()` 包含传输和硬件计算。
+5. **用户认证**：认证密钥按 per-use 或 time-based 策略另有等待，需单独计时。
+
+按 Android 17 固定源码语境转写，`AndroidKeyStoreCipherSpiBase.engineInit()` 经 `ensureKeystoreOperationInitialized()` 进入 `KeyStoreSecurityLevel.createOperation()`，因此 init 时已占用 operation slot。AAOS13 本地树不含 keystore2 与该 Provider 源码。`finish()`、错误、显式 `abort()`、Binder 对象释放或 slot 紧张时的 prune 均可结束 operation。同一代理并发使用可报 `OPERATION_BUSY`。不要提前数分钟创建并闲置 Cipher/Signature/Mac。AndroidKeyStore 操作放在少量有界工作线程，`engineGenerateKey()` 与若干 init 也被 StrictMode 标为潜在慢调用。
 
 **Q5: [learning] 哪些设计会让 Keystore alias 数量持续增长？**
 
@@ -102,6 +104,8 @@ passkey 是否计入本应用配额，取决于私钥由谁管理：
 
 同名 alias 的 rebind 不能靠原样重试解决，因为配额检查发生在创建替换密钥之前。满额时必须先删除可回收 alias 释放额度。不能临时退回明文 token、共享外部存储或缺少认证约束的软件密钥。是否从 StrongBox 改用 TEE 必须由预先审查的安全策略决定。卸载应用通常会清理对应 UID 的 Keystore 数据，但重装同时会清除业务数据和认证状态，也不会修复 alias 持续增长的代码，不能作为线上恢复方案。
 
+## 第3节　多进程与密钥管理
+
 **Q8: [learning] 多进程如何避免同名 Keystore 密钥被覆盖？**
 
 不能把 `containsAlias()` 的检查与 `generateKey()` 当成一个原子操作。两个进程可能同时读到不存在，再分别创建密钥。同名 alias 可能被后一次创建替换，导致先拿到的密钥句柄与之后按 alias 取得的密钥不同，已加密的数据或服务端公钥绑定可能失效。创建、轮换和删除应由单一 owner 在持久状态机中串行管理。
@@ -142,7 +146,7 @@ alias 生命周期可用以下状态迁移表示：
 3. 50,000 和 200,000 是拒绝新密钥的硬上限，不适合作为业务预警阈值。预警线应根据每日增长速度、清理能力和一次轮换的最大增量设得更低。
 4. 容量测试使用独立设备或可重置测试用户，固定测试前缀并限制生成数量。任务正常结束或中断恢复时都要清理测试密钥。
 
-## 第二章 Play Integrity
+## 第4节　完整性结果与业务绑定
 
 **Q10: [learning] Play Integrity 两种请求如何选，何时预热？**
 

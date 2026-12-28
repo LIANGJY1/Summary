@@ -1,6 +1,10 @@
-# 启动与孵化
+# 第 19 章　ART启动
+
+[上一章](02-DEX.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-类加载.md)
 
 > 以 Android 13 的常规应用派生路径为例。系统启动编排见 [Zygote 与进程](../../02-构建与启动/04-系统启动/04-Zygote.md)。
+
+## 第1节　预加载与启动镜像
 
 **Q1: [learning] Zygote 怎样减少应用进程初始化成本？**
 
@@ -22,6 +26,8 @@ Zygote 提前初始化 ART（Android Runtime），应用通过 fork 继承已有
 
 依据：Android 13 的 ZygoteInit.java 中 preloadClasses、preload、gcAndFinalize。
 
+## 第2节　进程派生与写时复制
+
 **Q3: [learning] Zygote 调用 fork 后，父子进程怎样分流？**
 
 一次成功的 fork 在父子进程各返回一次。调用点后的代码依据返回值分流，父子进程谁先继续由调度器决定。
@@ -42,6 +48,8 @@ Zygote 提前初始化 ART（Android Runtime），应用通过 fork 继承已有
 3. **ART 的配合**：共享对象的部分标记信息可放在独立位图中，减少因标记而改写对象页的机会。对象字段或对象头仍可能被其他操作写入。
 
 依据：Android 13 的 art/runtime/gc/accounting/heap_bitmap-inl.h、concurrent_copying.cc。
+
+## 第3节　启动请求与应用入口
 
 **Q5: [learning] Zygote 为什么用 Unix 域套接字接收孵化请求？**
 

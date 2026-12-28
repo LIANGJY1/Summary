@@ -1,4 +1,8 @@
-# 窗口对象与层级
+# 第 1 章　Window层级
+
+[本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-WMS布局.md)
+
+## 第1节　窗口、视图与显示
 
 **Q1: [learning] Activity、Window 与 View 各负责什么，三者怎样协同？**
 
@@ -44,6 +48,8 @@ Activity 管理页面生命周期与业务状态，Window 定义窗口级行为�
 2. **系统栏占用区域** → 查 DisplayPolicy、Insets 状态及窗口布局。
 3. **系统栏内容与动画** → 查 SystemUI 与对应的窗口动画目标。
 
+## 第2节　窗口创建与内容安装
+
 **Q6: [learning] Activity 窗口从创建到首帧显示经历哪些阶段？**
 
 首次显示要经过客户端准备、系统注册和首帧呈现。Android 13 的常规 Activity 启动路径如下。
@@ -85,6 +91,8 @@ setContentView 做的是内容填充而非显示：内容容器未准备好时�
 4. **不挂接系统**：整个过程停留在客户端本地对象准备，没有 WindowManager.addView 注册。
 
 依据：Android 13 的 PhoneWindow.setContentView 与 installDecor。
+
+## 第3节　会话与窗口添加
 
 **Q10: [learning] 窗口何时挂接 WMS，handleResumeActivity 的可见性判断是什么？**
 
@@ -139,6 +147,8 @@ Android 13 的 ViewRootImpl.setView 先安排异步遍历，再同步注册窗�
 
 依据：Android 13 的 WindowManagerService.addWindow 与 Session.addToDisplayAsUser。
 
+## 第4节　添加失败与重新布局
+
 **Q15: [learning] addView 抛出 BadTokenException 时怎样检查窗口归属？**
 
 先确认窗口类型和 token 来源。异常可能表示令牌缺失、失效或类型不匹配，也可能对应其他窗口准入错误。
@@ -179,6 +189,8 @@ Android 13 的 ViewRootImpl 可在正在执行的 performTraversals 中发起 re
 1. **更新状态** → 根据窗口边界、配置、Insets 和 Surface 变化更新本地信息，必要时重新测量。
 2. **继续当前遍历** → 若窗口可绘制且没有取消条件，可在同一轮继续布局和绘制。
 3. **推迟绘制** → 若本次绘制被取消或 Surface 尚不可用，需要等条件满足后再遍历。即使已提交缓冲区，也要等合成与呈现。
+
+## 第5节　主题属性与窗口模式
 
 **Q19: [learning] 窗口主题属性如何影响底层内容的可见性？**
 
@@ -238,6 +250,8 @@ windowIsFloating 是主题中的窗口布局属性，WINDOWING_MODE_FULLSCREEN �
 3. **验证方式**：在原启动路径记录启动来源、冷暖启动状态和窗口或图层 trace，将 TYPE_APPLICATION_STARTING 的出现及移除时刻与异常帧对齐。换成 shell 启动对照时，应记录启动路径也发生了变化。
 
 依据：Android 13 的 ActivityRecord.launchedFromSystemSurface 和 validateStartingWindowTheme。
+
+## 第6节　转场与系统栏
 
 **Q25: [learning] 如何区分传统窗口转场与 Shell 转场？**
 

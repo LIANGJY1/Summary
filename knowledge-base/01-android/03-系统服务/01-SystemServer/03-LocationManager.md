@@ -1,6 +1,10 @@
-# LocationManager
+# 第 3 章　LocationManager
+
+[上一章](02-通知服务.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-系统服务设计.md)
 
 以下请求合并与回调机制以 Android 17 的 LocationProviderManager 和 LocationListenerTransport 为准。
+
+## 第1节　定位来源与请求方式
 
 **Q1: [learning] network provider 会因高精度请求切到 GPS 吗？**
 
@@ -28,6 +32,8 @@
 1. `getLastKnownLocation(provider)`：读取缓存，不主动启动定位。缓存缺失时返回 null。判断新鲜度用 `Location.getElapsedRealtimeAgeMillis()`（单调时钟，不受修改系统时间影响），不要用 `System.currentTimeMillis() - location.getTime()` 做唯一依据，并结合 accuracy 判断能否使用。
 2. `getCurrentLocation()`：Android 17 AOSP 把不超过 10 秒的缓存视为“current”，否则可启动 provider 获取一次新位置。请求 duration 超过 30 秒时会被 `LocationProviderManager` 截到 30 秒。请求超时或系统无法取得有效位置时回调可收到 `null`，缺少位置权限则可能直接抛 `SecurityException`。保留 `CancellationSignal` 并在业务结束时取消，不要让单次等待成为无期限状态。
 3. `requestLocationUpdates()`：Listener 适合进程存活且生命周期清晰的页面或服务。保存同一实例并在 `onStop()` 用 `removeUpdates(listener)` 取消，避免页面不可见后仍收到更新。`PendingIntent` 适合跨组件交付，但仍受后台位置权限与系统节流约束。取消某个注册会把它从服务端合并请求中移除，是否降低 provider 工作量取决于其他调用者的请求。
+
+## 第2节　权限、请求合并与回调
 
 **Q4: [learning] 只授予大致位置权限时，系统如何限制定位精度和频率？**
 

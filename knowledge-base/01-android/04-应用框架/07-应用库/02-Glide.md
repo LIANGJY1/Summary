@@ -1,4 +1,8 @@
-# Glide 图片加载库
+# 第 24 章　Glide
+
+[上一章](01-SparseArray与注解.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-RecyclerView.md)
+
+## 第1节　请求与生命周期
 
 **Q1: [learning] Glide 图片请求从创建到显示经过哪些阶段？**
 
@@ -30,6 +34,8 @@ Glide 4 的请求从目标尺寸和缓存查找开始，到资源交付才完成
 3. **老代码升级后仍用 with(Activity)**：静默失去暂停与清理能力。排查内存泄漏或后台流量时，先查入口选择。
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 RequestManagerRetriever 各 get 重载与 LifecycleRequestManagerRetriever。
+
+## 第2节　缓存、复用与转码
 
 **Q3: [learning] Glide 的活跃资源、内存缓存与进行中任务三级查找如何协同？**
 
@@ -110,6 +116,8 @@ transcodeClass 影响三处分发：
 2. 默认 load().into(imageView) 的 TranscodeType 是 Drawable，GIF 资源以 GifDrawable 交付并可播放。asBitmap() 会把动图解码为单帧静态图。
 
 依据：本地 Glide 源码快照（Glide 4 主线）的 RequestManager.as、ImageViewTargetFactory.buildTarget 与 DecodePath。
+
+## 第3节　请求协调与网络恢复
 
 **Q7: [learning] thumbnail() 与 error() 如何与主请求组成请求树？**
 

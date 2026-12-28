@@ -1,6 +1,10 @@
-# Retrofit
+# 第 26 章　Retrofit
+
+[上一章](03-RecyclerView.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](05-Room.md)
 
 > Retrofit（3.0 系源码锚点，AndroidLibs/retrofit 工作区 HEAD f38a5e5）机制学习资料。主线：动态代理主链与解析期/运行期分离、注解到 Request 的构造、suspend 复用 CallAdapter 体系、回调线程装配、OkHttpCall 状态机与工厂链注册顺序。依赖它发请求的 OkHttp 细节与网络策略归 [Android 网络与连接](../../03-系统服务/09-网络/README.md)。
+
+## 第1节　接口与请求生成
 
 **Q1: [learning] Retrofit 是什么，与 OkHttp 怎样分工，基本使用流程是什么？**
 
@@ -50,6 +54,8 @@ create() 用 JDK 动态代理生成接口实现：代理拦截方法调用后，
 安全上，@Path 值先按白名单百分号编码，替换后再用正则拒绝 "." 与 ".."（含 %2e）路径穿越：编码解决合法性，正则解决语义性，即便 encoded=true 也不放行穿越。运行期还会把 Invocation 挂到请求 tag 上，拦截器可反查“哪个方法、什么参数”。
 
 依据：AndroidLibs/retrofit 的 RequestFactory、ParameterHandler、RequestBuilder 与沉淀文档 §2、§5。
+
+## 第2节　协程、回调与转换
 
 **Q4: [learning] suspend 函数没有独立的请求体系吗？**
 

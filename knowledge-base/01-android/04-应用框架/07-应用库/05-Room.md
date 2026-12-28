@@ -1,6 +1,10 @@
-# Room
+# 第 27 章　Room
 
-> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移设计策略与离线优先事务的实战归 [应用存储实践](../../03-系统服务/07-存储管理/02-应用存储.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。
+[上一章](04-Retrofit.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](06-AppCompat与ViewBinding.md)
+
+> Room 机制学习资料。边界：本文回答“编译期生成与 SQL 校验、InvalidationTracker 的表级失效通知、suspend DAO 与事务的执行线程、迁移的机制层校验”；迁移策略见[应用数据库](../../03-系统服务/07-存储管理/03-应用数据库.md)，离线写入见[应用存储](../../03-系统服务/07-存储管理/02-应用存储.md)。依据以 Android Developers 官方文档与 androidx.room 源码为准。
+
+## 第1节　数据库与变更通知
 
 **Q1: [learning] @Database 与 @Dao 的实现代码从哪里来？**
 
@@ -34,6 +38,8 @@ Room 的编译期处理器读取 @Entity、@Dao、@Database 等声明，生成�
 
 依据：androidx.room 源码（InvalidationTracker）与 Jetpack 发布说明（多实例失效 API）。
 
+## 第2节　异步访问与迁移
+
 **Q3: [learning] suspend DAO 方法在哪个线程执行？**
 
 suspend DAO 方法由 Room 内部的查询执行器调度，不在调用方线程、也不在主线程。事务用 `withTransaction { }` 挂起块或 @Transaction 注解表达，块内可以安全调用其他 suspend DAO 方法而共享同一个事务。
@@ -58,6 +64,6 @@ suspend DAO 方法由 Room 内部的查询执行器调度，不在调用方线�
 3. **autoMigration**：编译期使用迁移起点与终点的 schema 推导支持的结构变化。有歧义或无法自动处理的变更需要迁移规范或手写 Migration；自动迁移依赖导出的 schema。
 4. **测试锚点**：MigrationTestHelper 可依据历史 schema 创建旧版本库、执行迁移并校验新结构。应保存历史 schema，覆盖用户可能升级的版本路径。
 
-与实战册的分工：迁移设计策略（大表回填、破坏性重建的取舍）见 [应用存储实践](../../03-系统服务/07-存储管理/02-应用存储.md) 的迁移题；本题只回答机制上的校验与执行路径。
+大表回填和破坏性重建的取舍见[应用数据库](../../03-系统服务/07-存储管理/03-应用数据库.md)。
 
 依据：Android Developers《Migrate your Room database》与 autoMigration 文档。

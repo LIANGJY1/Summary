@@ -1,8 +1,10 @@
-# Binder驱动
+# 第 28 章　Binder驱动
+
+[上一章](01-Binder架构.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-Binder对象.md)
 
 对照 Android 13 ProcessState.cpp 与 Android Common Kernel 5.15 的 drivers/android/binder.c、binderfs.c，沿设备创建、打开和关闭追踪进程接入。
 
-## 第一章 设备与初始化
+## 第1节　驱动入口与设备节点
 
 **Q1: [done] Binder 驱动是什么？**
 
@@ -121,6 +123,8 @@ adb shell grep binder /proc/self/mountinfo
 
 先区分内建驱动与可加载模块，再对照运行内核标识、模块版本和改动分支的可观察行为。能运行新框架代码只证明用户空间产物已更新。
 
+## 第2节　设备隔离与调试接口
+
 **Q8: [learning] Binder 为什么用 ioctl 收发数据？**
 
 字符驱动通过文件操作表提供接口，各个设备实现的操作可以不同。Binder 把事务、回复、引用管理和死亡通知组织成命令流，用户态借助 ioctl 一次提交或领取多条命令。
@@ -159,7 +163,7 @@ Kconfig 定义可选配置及依赖，Makefile 根据配置选择参与构建的
 
 对照 binderfs.c 的 binder_ctl_ioctl 和 binderfs_binder_device_create。挂载成功只表示文件系统可用，还要分别核实业务设备、访问权限和管理者注册。
 
-## 第二章 open 与进程接入
+## 第3节　进程初始化与设备打开
 
 **Q12: [done] Android 进程打开 Binder 驱动的完整流程是什么？**
 
@@ -280,6 +284,8 @@ binder_open 为这次设备打开创建一个 binder_proc，记录打开者、�
 
 依据：Linux 5.15 `drivers/android/binder.c` 的 binder_open 和 `drivers/android/binder_alloc.c` 的 binder_alloc_init。
 
+## 第4节　文件描述符与进程对象
+
 **Q20: [learning] 驱动如何从 fd 找到 binder_proc？**
 
 内核先根据调用进程的 fd 表找到 struct file，Binder 驱动再从该文件的 private_data 取出 binder_proc。关联在 binder_open 中建立，后续操作可以反复使用。
@@ -359,7 +365,7 @@ fd 8 ─── file B → binder_proc B ─┘
 
 映射失败时应清理已经打开的描述符，正常关闭时要处理映射和描述符。关闭描述符不能替代显式解除仍存活的用户映射。
 
-## 第三章 驱动配置与退出
+## 第5节　驱动命令与线程状态
 
 **Q26: [learning] 打开设备后的三条配置命令有何用？**
 

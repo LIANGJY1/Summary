@@ -1,4 +1,8 @@
-# ContentProvider 机制与实践
+# 第 5 章　ContentProvider
+
+[上一章](04-Fragment与ViewModel.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](06-PendingIntent.md)
+
+## 第1节　组件发现与访问
 
 **Q1: [learning] 应用启动时系统如何安装 Provider？**
 
@@ -31,6 +35,8 @@ Provider 发布和应用初始化也不是一个原子阶段：
 3. **确认授权** → 组件可见后仍要满足导出、读写权限或临时 URI 授权，查询声明不授予数据访问权。
 
 依据为 Android 13 的 ContentProviderHelper.getContentProviderImpl 与 ComputerEngine.resolveContentProvider。
+
+## 第2节　跨进程读取与批处理
 
 **Q3: [learning] 怎样选择稳定与非稳定的 ContentProviderClient？**
 

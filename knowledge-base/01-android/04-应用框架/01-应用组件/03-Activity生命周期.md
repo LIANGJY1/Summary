@@ -1,4 +1,8 @@
-# Activity 生命周期与 Lifecycle
+# 第 3 章　Activity生命周期
+
+[上一章](02-Context.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-Fragment与ViewModel.md)
+
+## 第1节　可见性与页面切换
 
 **Q1: [learning] Activity 从创建到前后台切换时，常见生命周期回调顺序是什么？**
 
@@ -26,6 +30,8 @@
 1. **典型顺序** → A 暂停，B 创建、启动并恢复。A 若完全不可见，再进入停止状态。
 2. **适用边界** → 多窗口、已有实例复用和允许并行恢复的启动路径可能改变顺序，不能把全部创建工作都视为必须等 A 暂停结束。
 3. **处理原则** → 暂停时只做必要的轻量收尾。耗时工作按资源归属移到后台，简单挪到 onStop 仍可能阻塞同一主线程。
+
+## 第2节　窗口挂接与首帧
 
 **Q4: [learning] setContentView 后应用内容为什么不直接成为窗口根 View？**
 
@@ -75,6 +81,8 @@ StartingWindow 是系统在 Activity 启动过程中可能显示的临时窗口�
 
 例如列表页可等首屏数据绑定且关键控件可操作后再报告。多个模块分别加载时，AndroidX 的 FullyDrawnReporter 可汇总就绪信号，避免只因骨架绘制就过早报告。
 
+## 第3节　配置变化与重建
+
 **Q10: [learning] Activity 切换时短暂看到前后两个页面，窗口动画期间发生了什么？**
 
 某些窗口转场会让旧 Activity 的窗口内容与新 Activity 的首帧在一段时间内都参与显示合成，因此画面可能短暂重叠。它不是两个 Activity 同时处于 resumed 状态的证明。
@@ -119,6 +127,8 @@ StartingWindow 是系统在 Activity 启动过程中可能显示的临时窗口�
 
 分别测试旋转、进程被回收后从任务恢复和用户明确结束任务。只验证旋转会遗漏依赖进程内单例的恢复问题。
 
+## 第4节　状态保存与恢复
+
 **Q14: [learning] Activity 的实例状态保存与恢复分别发生在什么时候？**
 
 系统决定保存实例状态时，保存与停止的相对顺序取决于运行平台和目标版本。恢复新实例时可在两个回调中读取。
@@ -148,6 +158,8 @@ ComponentActivity 实现多种宿主接口，使 Fragment、View 和 Compose 能
 
 依据为 AndroidX Activity 的 ComponentActivity.kt。
 
+## 第5节　系统栏与返回
+
 **Q17: [learning] enableEdgeToEdge 怎样兼容不同 Android 版本的系统栏？**
 
 `enableEdgeToEdge()` 让应用内容延伸到系统栏区域，再按 Android 版本配置系统栏外观和 inset 行为。AndroidX Activity 将版本差异拆到不同实现中，减少调用方直接维护窗口标志的分支。
@@ -167,6 +179,8 @@ ComponentActivity 实现多种宿主接口，使 Fragment、View 和 Compose 能
 3. **预测性返回** → 支持的 AndroidX 版本可对接平台提交与进度回调，手势取消时恢复预览状态。
 
 依据为 AndroidX 的 OnBackPressedDispatcher.kt。
+
+## 第6节　生命周期观察
 
 **Q19: [learning] Activity Result 在页面重建后怎样找到对应回调？**
 

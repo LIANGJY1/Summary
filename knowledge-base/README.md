@@ -2,11 +2,11 @@
 
 我的目标是成为 **Android 整车资深系统专家（AAOS System Expert）**，能够独立设计整车系统架构，跨应用、Framework、HAL 和内核定位故障，主导量产车型的性能优化与稳定性治理。
 
-共 10 个知识域，308 册已有问答，共 4782 题。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
+共 10 个知识域，392 册已有问答，共 5044 题。学习 Android 从平台主线进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
 
 ## 平台主线
 
-[Android 与 AAOS](01-android/README.md)（209 册有题，3400 题）。按 8 个目录和 62 个专题查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。
+[Android 与 AAOS](01-android/README.md)（293 册有题，3662 题）。按 9 卷、70 篇查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。跨域方案评审与面试案例见[整车系统设计](01-android/09-整车系统设计/README.md)。
 
 ## 基础知识
 

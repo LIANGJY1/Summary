@@ -1,4 +1,8 @@
-# 倒车影像
+# 第 32 章　EVS
+
+[上一章](../07-车载音频/02-音频联调.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-影像切换.md)
+
+## 第1节　倒车触发与首帧
 
 **Q1: [learning] AAOS 13 如何选择倒车影像触发源？**
 
@@ -21,7 +25,7 @@ CarEvsService 优先监听 EVS_SERVICE_REQUEST。属性不支持或监听注册�
 
 依据为 AAOS 13 CarEvsService 的 STREAM_START_REQUEST_TIMEOUT_MS 和 handleActivityRequestTimeout()。3 秒是等待开流响应的时间，不能用作倒车首帧延迟指标。
 
-## 帧归还与环视同步
+## 第2节　缓冲、切换与拼接
 
 **Q3: [learning] EVS 为什么显示几帧后冻结？**
 

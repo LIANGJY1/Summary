@@ -1,10 +1,23 @@
-# AudioFocus
+# 第 17 章　AudioFocus
+
+[上一章](01-音频策略.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-播放延迟.md)
 
 应用焦点申请、回调与系统调用链。车机焦点矩阵见 [CarAudioService](../../07-AAOS/07-车载音频/01-CarAudioService.md)。
 
-## 第一章 焦点申请与回调
+## 第1节　焦点请求与播放状态
 
-**Q1: [learning] 调用 requestAudioFocus() 之后，系统里发生了什么？**
+**Q1: [learning] 播放前如何构建 AudioFocusRequest？**
+
+AudioManager 是应用申请/放弃焦点的公开入口，AudioAttributes 表明声音用途，AudioFocusRequest 把用途、预期时长/让位方式和回调绑定成一次请求。焦点请求的 AudioAttributes 要与实际播放器使用的一致，否则车机焦点按一个 context 裁决，路由/音量却按另一个 context 执行。
+
+1. **AudioAttributes.usage**：决定 AAOS 中的 CarAudioContext、路由及音量组候选。点击音用 `USAGE_ASSISTANCE_SONIFICATION`，媒体用 `USAGE_MEDIA`，导航用 `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`。
+2. **gain hint**：持续媒体用 `AUDIOFOCUS_GAIN`。短声希望旧声音暂停用 `AUDIOFOCUS_GAIN_TRANSIENT`。允许旧声音继续但可 duck 用 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`。短时排他可用 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`，不可拿来给普通点击声抬优先级。
+3. **请求结果**：`GRANTED` 后才按协议播放。`FAILED` 时不播。`DELAYED` 时等回调授予再播。一次很短的点击通常没有等数秒再播的价值，所以通常不启用延迟焦点。
+4. **放弃时机**：逻辑声音结束或用户取消时调用 `abandonAudioFocusRequest()`。暂停期间是否保留取决于会话意图。永久 loss 后不能继续当自己持焦。
+
+来源：[管理音频焦点](https://developer.android.com/media/optimize/audio-focus)、[AudioFocusRequest API](https://developer.android.com/reference/android/media/AudioFocusRequest)、[AAOS 焦点文档](https://source.android.com/docs/automotive/audio/audio-focus)。
+
+**Q2: [learning] 调用 requestAudioFocus() 之后，系统里发生了什么？**
 
 焦点裁决发生在 system_server，而不是应用之间。`AudioManager.requestAudioFocus()` 经过 Binder 到 AudioService，再由 MediaFocusControl 根据 gain 类型与当前 `mFocusStack` 逐项仲裁。
 
@@ -14,7 +27,7 @@
 
 即时返回值描述本次申请结果，后续焦点变化则通过监听器回调报告。不能用音量变化或播放器状态代替这两类信号。
 
-**Q2: [learning] 音频焦点暂失且允许降音量时怎么办？**
+**Q3: [learning] 音频焦点暂失且允许降音量时怎么办？**
 
 收到 loss 后按持续时间和是否允许 ducking 处理：
 
@@ -25,17 +38,6 @@
 对暂时失焦的会话，只有收到 `AUDIOFOCUS_GAIN` 才考虑恢复。还要检查用户是否已主动暂停。延迟请求也必须等授予通知，不能轮询音量或定时重播。多线程应用应同步回调与 UI 播放状态，避免界面和播放器状态分叉。
 
 用音乐和有声书分别测试导航插播，核对回调、实际音量与焦点恢复。若系统已自动压低音量，应避免客户端再次衰减。
-
-**Q3: [learning] 播放前如何构建 AudioFocusRequest？**
-
-AudioManager 是应用申请/放弃焦点的公开入口，AudioAttributes 表明声音用途，AudioFocusRequest 把用途、预期时长/让位方式和回调绑定成一次请求。焦点请求的 AudioAttributes 要与实际播放器使用的一致，否则车机焦点按一个 context 裁决，路由/音量却按另一个 context 执行。
-
-1. **AudioAttributes.usage**：决定 AAOS 中的 CarAudioContext、路由及音量组候选。点击音用 `USAGE_ASSISTANCE_SONIFICATION`，媒体用 `USAGE_MEDIA`，导航用 `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`。
-2. **gain hint**：持续媒体用 `AUDIOFOCUS_GAIN`。短声希望旧声音暂停用 `AUDIOFOCUS_GAIN_TRANSIENT`。允许旧声音继续但可 duck 用 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`。短时排他可用 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`，不可拿来给普通点击声抬优先级。
-3. **请求结果**：`GRANTED` 后才按协议播放。`FAILED` 时不播。`DELAYED` 时等回调授予再播。一次很短的点击通常没有等数秒再播的价值，所以通常不启用延迟焦点。
-4. **放弃时机**：逻辑声音结束或用户取消时调用 `abandonAudioFocusRequest()`。暂停期间是否保留取决于会话意图。永久 loss 后不能继续当自己持焦。
-
-来源：[管理音频焦点](https://developer.android.com/media/optimize/audio-focus)、[AudioFocusRequest API](https://developer.android.com/reference/android/media/AudioFocusRequest)、[AAOS 焦点文档](https://source.android.com/docs/automotive/audio/audio-focus)。
 
 **Q4: [learning] 如何写一个与播放器解耦、能用于短时音效的焦点控制器？**
 
@@ -118,21 +120,9 @@ public final class ShortSoundFocus implements AutoCloseable {
 
 本类要求宿主在主线程串行调用 `play()`/`finish()`。若跨线程使用，要通过 Handler 串行派发或同步状态。`stopPlayback` 应允许重复调用，因为失焦回调和宿主结束动作可能先后到达。它不支持多个音效实例重叠持焦。`startPlayback` 应异步或快速返回。实际播放器的 AudioAttributes 也必须设为相同 usage。来源：[AudioFocusRequest API 与默认值](https://developer.android.com/reference/android/media/AudioFocusRequest)、[AudioAttributes.Builder](https://developer.android.com/reference/android/media/AudioAttributes.Builder)、[AAOS 13 CarAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)。
 
-**Q5: [learning] 车机焦点被拒或延迟时，应用界面应如何呈现？**
+## 第2节　系统仲裁与车载差异
 
-把焦点结果当状态转换，而非一次“播放命令”的附属返回值。拒绝表示当前不可播，延迟表示未来可能可播，两者都不能立即向音频输出写数据。
-
-1. **拒绝**：保持停止状态，可在界面说明“通话或系统声音正在使用音频”。是否提示由产品体验决定。普通点击音可直接省略，不应把一次点击排队到通话后。
-2. **延迟**：只用于确有等待价值的长内容。`setAcceptsDelayedFocusGain(true)` 配监听器，收到 `AUDIOFOCUS_GAIN` 后再次检查用户意图和界面/生命周期，再开始播放。等待中的请求可能被另一请求替换。
-3. **用户取消**：在等待中也要调用 `abandonAudioFocusRequest()`。否则稍后回调到达可能突然播放。
-
-AAOS 13 的 CarAudioFocus 只允许 `AUDIOFOCUS_GAIN` 且带延迟标志的请求被延迟。同一 client/listener 的不同 usage 并发请求会被拒绝，且实现仅保存一个延迟请求。来源：[AAOS 13 CarAudioFocus 源码](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)、[AudioFocusRequest 延迟焦点说明](https://developer.android.com/reference/android/media/AudioFocusRequest)。
-
-AAOS 13 另有通知的特殊拒绝规则：请求 NOTIFICATION 时，若已有持焦者使用 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`，CarAudioFocus 会直接拒绝，不依赖矩阵单元格。
-
-## 第二章 焦点调用链
-
-**Q6: [learning] 应用调用 requestAudioFocus 后，谁真正管理焦点？**
+**Q5: [learning] 应用调用 requestAudioFocus 后，谁真正管理焦点？**
 
 AudioManager 是应用侧代理。system_server 的 AudioService/MediaFocusControl 是通用焦点入口与回调枢纽。启用 AAOS 动态音频策略后，CarAudioService 注册外部 AudioPolicy 焦点监听器，由 CarZonesAudioFocus 和各区 CarAudioFocus 执行车机矩阵裁决。AudioFlinger 不裁决焦点，它负责拿到可播流后的音频处理。
 
@@ -143,6 +133,17 @@ AudioManager 是应用侧代理。system_server 的 AudioService/MediaFocusContr
 5. 应用收到结果后决定是否启动播放器。之后的路由、混音和 bus 增益另由音频策略、AudioFlinger 与 HAL 执行。
 
 若 AAOS 动态路由/焦点策略未启用或注册失败，不能套用上述车机矩阵结论，应先确认实际加载的是哪种策略。来源：[AAOS 13 CarAudioService 注册策略](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioService.java)、[AAOS 13 MediaFocusControl 外部策略分支](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android13-release/services/core/java/com/android/server/audio/MediaFocusControl.java)、[AAOS 13 CarZonesAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarZonesAudioFocus.java)。
+
+**Q6: [learning] 系统如何识别跨进程音频焦点请求？**
+
+它们服务于不同判断：clientId 标识一项焦点请求，监听器接收变化，UID/user 决定应用身份及默认音区，package 用于归因，AudioAttributes 决定音频语义。不能用“应用包名相同”推断两次请求能共享一个监听器。
+
+1. **clientId/监听器**：CarAudioFocus 用 clientId 识别同一请求。相同 clientId 与相同 context 的新请求可替换旧请求。换成不同 context 通常被拒，因为后续回调无法说明对应哪段声音。
+2. **UID 与 user**：CarZonesAudioFocus 用身份信息确定目标 zone。共享 UID、多用户和乘员区绑定会改变落区，不能只看 Activity 所在显示屏。
+3. **package**：用于日志、归因和焦点观察。不等同于唯一的音源识别键，尤其在共享 UID 的车机环境中。
+4. **AudioAttributes**：CarAudioContext 从 usage 得到 context。焦点请求与实际播放不一致时，系统可出现“焦点显示系统音、流却走媒体 bus”的错位。
+
+来源：[AAOS 13 CarAudioFocus 请求替换逻辑](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)、[AAOS 13 CarZonesAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarZonesAudioFocus.java)、[AAOS 多音区焦点](https://source.android.com/docs/automotive/audio/audio-focus)。
 
 **Q7: [learning] 为什么不能把手机焦点栈与 AAOS 焦点矩阵混为一谈？**
 
@@ -156,16 +157,17 @@ AudioManager 是应用侧代理。system_server 的 AudioService/MediaFocusContr
 
 来源：[AAOS 音频焦点](https://source.android.com/docs/automotive/audio/audio-focus)、[AAOS 13 CarAudioService](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioService.java)、[Android 13 MediaFocusControl](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android13-release/services/core/java/com/android/server/audio/MediaFocusControl.java)。
 
-**Q8: [learning] 系统如何识别跨进程音频焦点请求？**
+**Q8: [learning] 车机焦点被拒或延迟时，应用界面应如何呈现？**
 
-它们服务于不同判断：clientId 标识一项焦点请求，监听器接收变化，UID/user 决定应用身份及默认音区，package 用于归因，AudioAttributes 决定音频语义。不能用“应用包名相同”推断两次请求能共享一个监听器。
+把焦点结果当状态转换，而非一次“播放命令”的附属返回值。拒绝表示当前不可播，延迟表示未来可能可播，两者都不能立即向音频输出写数据。
 
-1. **clientId/监听器**：CarAudioFocus 用 clientId 识别同一请求。相同 clientId 与相同 context 的新请求可替换旧请求。换成不同 context 通常被拒，因为后续回调无法说明对应哪段声音。
-2. **UID 与 user**：CarZonesAudioFocus 用身份信息确定目标 zone。共享 UID、多用户和乘员区绑定会改变落区，不能只看 Activity 所在显示屏。
-3. **package**：用于日志、归因和焦点观察。不等同于唯一的音源识别键，尤其在共享 UID 的车机环境中。
-4. **AudioAttributes**：CarAudioContext 从 usage 得到 context。焦点请求与实际播放不一致时，系统可出现“焦点显示系统音、流却走媒体 bus”的错位。
+1. **拒绝**：保持停止状态，可在界面说明“通话或系统声音正在使用音频”。是否提示由产品体验决定。普通点击音可直接省略，不应把一次点击排队到通话后。
+2. **延迟**：只用于确有等待价值的长内容。`setAcceptsDelayedFocusGain(true)` 配监听器，收到 `AUDIOFOCUS_GAIN` 后再次检查用户意图和界面/生命周期，再开始播放。等待中的请求可能被另一请求替换。
+3. **用户取消**：在等待中也要调用 `abandonAudioFocusRequest()`。否则稍后回调到达可能突然播放。
 
-来源：[AAOS 13 CarAudioFocus 请求替换逻辑](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)、[AAOS 13 CarZonesAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarZonesAudioFocus.java)、[AAOS 多音区焦点](https://source.android.com/docs/automotive/audio/audio-focus)。
+AAOS 13 的 CarAudioFocus 只允许 `AUDIOFOCUS_GAIN` 且带延迟标志的请求被延迟。同一 client/listener 的不同 usage 并发请求会被拒绝，且实现仅保存一个延迟请求。来源：[AAOS 13 CarAudioFocus 源码](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)、[AudioFocusRequest 延迟焦点说明](https://developer.android.com/reference/android/media/AudioFocusRequest)。
+
+AAOS 13 另有通知的特殊拒绝规则：请求 NOTIFICATION 时，若已有持焦者使用 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`，CarAudioFocus 会直接拒绝，不依赖矩阵单元格。
 
 **Q9: [learning] 一次短音效先返回 GRANTED，随后媒体没有停，是谁“没处理焦点”？**
 

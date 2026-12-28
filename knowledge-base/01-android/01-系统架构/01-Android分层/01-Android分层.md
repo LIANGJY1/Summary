@@ -1,6 +1,8 @@
-# Android 与 AAOS 架构
+# 第 1 章　Android分层
 
-## 第一章 分层与调用路径
+[本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-AVF.md)
+
+## 第1节　分层与车载扩展
 
 **Q1: [done] Android 五层架构各负责什么？**
 
@@ -51,7 +53,7 @@ JNI 仅适用于同一进程内的 Java/Native 互调，跨进程须经 Binder �
 
 依据：AOSP《Graphics architecture》《AIDL for HALs》。
 
-## 第二章 接口与二进制兼容
+## 第2节　接口边界与独立升级
 
 **Q4: [done] AIDL、HIDL 与 Android 组件实现语言有何区别？**
 
@@ -76,8 +78,6 @@ Android 平台使用 Java、Kotlin、C、C++ 和 Rust 等语言实现不同组�
 例如 arm64-v8a 进程加载原生库失败时，除主库外还要检查每个依赖库是否有兼容版本。即便设备支持 32 位应用，64 位进程也不能直接加载 32 位依赖。
 
 依据为 Android NDK《Android ABIs》。
-
-## 第三章 系统与厂商接口
 
 **Q6: [done] Android Treble 是什么？**
 

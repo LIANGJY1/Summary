@@ -1,4 +1,8 @@
-# WMS 架构与布局
+# 第 2 章　WMS布局
+
+[上一章](01-Window层级.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-多窗口与快照.md)
+
+## 第1节　窗口类型与容器层级
 
 **Q1: [learning] WMS 语境的窗口是什么，常见窗口有哪些？**
 
@@ -85,6 +89,8 @@ Task 自身就是一种 TaskFragment，可以直接承载 ActivityRecord，也�
 3. **TaskFragment** → 可用于 Activity 嵌入等场景，把同一任务的 Activity 划分到不同区域。
 4. **ActivityRecord** → 继承 WindowToken，组织主窗口等 WindowState。附属子窗口还可挂在父 WindowState 下。
 
+## 第2节　服务与显示初始化
+
 **Q8: [learning] WMS 启动时怎样确定显示区域的分区策略？**
 
 Android 13 的 SystemServer 创建窗口管理服务时，先建立窗口树根并选定分区策略提供者，实际分区等各逻辑显示初始化时构建。
@@ -131,6 +137,8 @@ DisplayContent 构造调 configureSurfaces：先建表示整屏的容器 Surface
 
 依据：Android 13 的 DisplayContent 构造与 configureSurfaces。
 
+## 第3节　显示区域与线程
+
 **Q12: [learning] DefaultProvider 如何用 Feature 配置显示区域？**
 
 Android 13 的 DisplayAreaPolicy.DefaultProvider 先指定必须存在的容器，再用 Feature 描述一组策略层要共同接受的变换。定义顺序影响嵌套层次。
@@ -174,6 +182,8 @@ AAOS 13 中三条线程分担显示消息、窗口布局/Surface placement 和 S
 3. **android.anim.lf**：SurfaceAnimationThread 执行 SurfaceAnimationRunner 的逐帧计算，设计目标是不持有 WMS 全局锁。AAOS 13 中三条线程均以 THREAD_PRIORITY_DISPLAY 档位创建。
 4. **共享瓶颈**：WMS/ATMS 的窗口树修改仍受 WindowManagerGlobalLock 保护。addWindow、relayoutWindow、容器 reparent、焦点变化等会修改锁内状态，surface placement 也需要访问该窗口树，长时间持锁会令其他线程等待。
 5. **排查方向**：用 Perfetto 区分等锁、持锁过久、动画排队、应用绘制和 SurfaceFlinger 合成，单说“WMS 很忙”不能确定根因。
+
+## 第4节　窗口布局与可用区域
 
 **Q16: [learning] WMS.addWindow 返回成功后窗口就可见了吗？**
 
@@ -222,6 +232,8 @@ hide 提交隐藏请求，系统栏的可见性变化、Insets 分发与应用�
 2. **确认内容约束** → 检查父布局、系统栏适配和自定义 padding 是否重复留空。按初始边距和最新 Insets 计算，避免多次回调累加。
 3. **确认动画阶段** → 若需要最终几何，等相关动画结束和布局更新后再读取。单次 post 不保证动画已完成。
 
+## 第5节　键盘动画与尺寸变化
+
 **Q21: [learning] 软键盘弹出时如何选择窗口调整模式？**
 
 windowSoftInputMode 的 adjustResize、adjustPan 与 adjustNothing 分别控制 IME 出现时窗口可用区域、窗口平移与应用布局责任。省略 adjust 部分时使用 adjustUnspecified，由系统根据窗口内容和主题等条件选择调整方式。
@@ -265,6 +277,8 @@ Android 11 起可用 WindowInsetsAnimation.Callback 协调输入法动画与布�
 1. **窗口边界**：应用实际绘制区域由 WMS 按 Display、窗口模式、应用尺寸约束和系统策略计算。
 2. **多窗口边界**：自由窗口和分屏改变任务及 Activity 可用区域，应用应检查实际 WindowMetrics 和 Insets。
 3. **Letterbox**：系统可为不适配当前屏幕比例或尺寸约束的应用留边。应用的 minAspectRatio、maxAspectRatio 等声明和系统大屏兼容策略可能影响窗口形态。是否出现取决于目标版本，不能仅凭黑边断定布局代码出错或窗口低于某个固定最小值。
+
+## 第6节　添加与合成故障
 
 **Q26: [learning] 怎样从 WMS 到 SurfaceFlinger 排查窗口黑屏？**
 

@@ -1,8 +1,10 @@
-# JavaBinder
+# 第 33 章　JavaBinder
+
+[上一章](06-libbinder.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](08-Parcel.md)
 
 对照 Android 13 的 Binder.java、BinderProxy.java 与 frameworks/base/core/jni/android_util_Binder.cpp，分别追踪对象转换和事务分派。
 
-## 第一章 运行时与 JNI
+## 第1节　虚拟机与原生入口
 
 **Q1: [learning] 没有 Activity 能调用 Binder 吗？**
 
@@ -38,7 +40,7 @@ Java 调原生代码需要已注册的入口，原生代码回调 Java 或访问
 
 查看 android_util_Binder.cpp 中类引用的初始化及 JavaBBinder::onTransact 获取线程环境的位置。跨线程保存业务对象也要有对应的引用释放策略。
 
-## 第二章 对象映射与调用
+## 第2节　本地对象与远程代理
 
 **Q6: [learning] Binder 和 BinderProxy 对应哪些原生对象？**
 
@@ -103,6 +105,8 @@ getService 返回的 IBinder 可能来自缓存，也可能来自远端查找。
 
 Android 13 的 sProxyMap 使用弱引用，已有包装仍存活时可以复用。若旧 Java 包装已被回收，重新创建包装不表示远端服务已重启。
 
+## 第3节　服务查询与分派
+
 **Q12: [learning] Java 如何取得首个远程对象？**
 
 JNI 经 ProcessState 的上下文对象入口取到句柄 0 的原生代理，再经 javaObjectForIBinder 转回 Java 可用的 IBinder。
@@ -133,6 +137,8 @@ JNI 取得代理持有的原生 IBinder，再从 Java Parcel 取出对应原生 
 
 若只命中 JavaBBinder 断点，继续检查事务码、Java 侧入口及接口校验。若只命中业务实现而没有跨层调用栈，先确认调用是否在同一进程内完成。
 
+## 第4节　组件调用与线程身份
+
 **Q17: [learning] 启动 Activity 经过哪些 Binder 调用？**
 
 启动方先同步请求系统的 ActivityTaskManagerService，系统再通过目标进程的 IApplicationThread 下发生命周期事务。是否需要新建进程、获取服务和创建 Activity 实例，决定了实际的 Binder 往返次数。
@@ -161,8 +167,6 @@ JNI 取得代理持有的原生 IBinder，再从 Java Parcel 取出对应原生 
 
 依据：Android 13 的 ActiveServices.bindServiceLocked、publishServiceLocked、IntentBindRecord、Intent.filterEquals、ActivityThread 与 LoadedApk.ServiceDispatcher。
 
-## 第三章 本地接口与框架事务
-
 **Q19: [learning] attachInterface 为什么要传描述符？**
 
 本地 Binder 保存接口实现及其描述符。queryLocalInterface 根据描述符决定是否返回已挂接的本地实现。
@@ -176,6 +180,8 @@ Android 13 在当前线程没有直接处理入站 Binder 事务时抛出 Illega
 如果入口把任务交给线程池，先在入口确认身份，传递任务实际需要的上下文。纯本地调用未必有入站事务，需要单独定义可信入口。
 
 把鉴权从 Binder 入口移到普通工作线程会丢失当前事务上下文。应在入口完成身份校验，向异步任务传递已验证的操作范围。
+
+## 第5节　生命周期与异步任务
 
 **Q21: [learning] Java Binder 如何处理系统保留事务？**
 

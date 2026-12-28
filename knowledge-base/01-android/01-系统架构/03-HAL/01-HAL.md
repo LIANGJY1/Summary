@@ -1,6 +1,10 @@
-# HAL
+# 第 7 章　HAL
+
+[上一章](../02-内核与驱动/03-板级联调.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-HAL交付.md)
 
 > 主线：HAL 的运行形态、system/vendor 兼容边界、服务启动与注册链路、稳定 AIDL 接口版本冻结、设备排查入口与服务崩溃处理。车机 VHAL 的接口与实现细节另见 AAOS 对应主题册。本文件描述通用 Android 机制，具体行为以目标设备的平台版本、VINTF 声明和产品实现为准。
+
+## 第1节　接口边界与运行方式
 
 **Q1: [learning] Android HAL 有哪些运行形态？**
 
@@ -24,18 +28,9 @@ JNI（Java Native Interface）连接同一进程内的托管代码和原生实�
 
 依据：AOSP《AIDL for HALs》《AIDL backends》《HAL overview》。
 
-**Q3: [learning] 稳定 AIDL HAL 接口如何冻结版本？**
+## 第2节　服务启动与实例查询
 
-稳定 AIDL 通过版本化的接口快照检查兼容性。以名为 foo 的 aidl_interface 模块为例，开发中的变更和对外发布的版本分开管理。
-
-1. **更新开发快照**：修改接口后执行 `m foo-update-api`，更新 `aidl_api/foo/current/`，检查它与已冻结版本是否兼容。
-2. **冻结版本**：执行 `m foo-freeze-api` 生成新的编号目录、哈希和版本信息。已发布的版本目录不应手改。
-3. **兼容演进**：可在结构化 parcelable 末尾追加带默认值的字段。新端读取旧数据时保留默认值，旧端读取新数据时跳过超出已知结构的尾部。
-4. **设备声明**：核对 VINTF 清单中的版本与实例名，以及框架矩阵的要求。源码冻结不会自动证明设备已部署对应服务。
-
-依据：AOSP《Stable AIDL》《AIDL for HALs》，AAOS 13 的 hardware/interfaces/automotive/vehicle/aidl/aidl_api。
-
-**Q4: [learning] 独立 HAL 服务从 init 启动到可被调用要经过哪些步骤？**
+**Q3: [learning] 独立 HAL 服务从 init 启动到可被调用要经过哪些步骤？**
 
 独立服务需要进程启动、实例注册和线程处理请求三个条件。直通实现由调用方加载，不走这条路径。
 
@@ -45,13 +40,26 @@ JNI（Java Native Interface）连接同一进程内的托管代码和原生实�
 
 依据：AAOS 13 的 hardware/interfaces/automotive/vehicle/aidl/impl/vhal/src/VehicleService.cpp、vhal-default-service.rc。
 
-**Q5: [learning] 如何确认设备上的 HIDL 或 AIDL HAL 是否运行并注册？**
+**Q4: [learning] 如何确认设备上的 HIDL 或 AIDL HAL 是否运行并注册？**
 
 对照设备合并后的 VINTF 清单和运行时服务列表。清单描述预期提供的版本与实例，运行时查询反映当前调用者能看到的注册状态。
 
 1. **HIDL**：运行 `adb shell lshal`，按完整接口和实例名查询。区分已注册服务与扫描到的直通实现库。
 2. **AIDL**：运行 `adb shell service list`，核对普通 Binder 服务名。服务实现了 dump 且权限允许时，可用 `adb shell dumpsys <服务名>` 查看内部状态。
 3. **声明存在却查不到**：先检查访问权限和按需启动策略，再核对 init 日志、进程状态、实例名与注册失败信息。
+
+## 第3节　兼容与故障恢复
+
+**Q5: [learning] 稳定 AIDL HAL 接口如何冻结版本？**
+
+稳定 AIDL 通过版本化的接口快照检查兼容性。以名为 foo 的 aidl_interface 模块为例，开发中的变更和对外发布的版本分开管理。
+
+1. **更新开发快照**：修改接口后执行 `m foo-update-api`，更新 `aidl_api/foo/current/`，检查它与已冻结版本是否兼容。
+2. **冻结版本**：执行 `m foo-freeze-api` 生成新的编号目录、哈希和版本信息。已发布的版本目录不应手改。
+3. **兼容演进**：可在结构化 parcelable 末尾追加带默认值的字段。新端读取旧数据时保留默认值，旧端读取新数据时跳过超出已知结构的尾部。
+4. **设备声明**：核对 VINTF 清单中的版本与实例名，以及框架矩阵的要求。源码冻结不会自动证明设备已部署对应服务。
+
+依据：AOSP《Stable AIDL》《AIDL for HALs》，AAOS 13 的 hardware/interfaces/automotive/vehicle/aidl/aidl_api。
 
 **Q6: [learning] HAL 服务反复崩溃时如何定位？**
 

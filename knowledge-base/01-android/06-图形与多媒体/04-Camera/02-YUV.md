@@ -1,4 +1,8 @@
-# YUV 图像处理与性能
+# 第 14 章　YUV
+
+[上一章](01-Camera2.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](../05-视频编解码/01-MediaCodec.md)
+
+## 第1节　采样与平面布局
 
 **Q1: [learning] YUV 是图片格式吗，为什么适合相机与视频？**
 
@@ -59,6 +63,8 @@ YUV_420_888 是 Android 对 8 位 4:2:0 数据的灵活描述，通过三个 Pla
 
 依据为 Android《ImageFormat.YUV_420_888》《Image.Plane》。
 
+## 第2节　步长、转换与裁剪
+
 **Q5: [learning] 如何按步长和裁剪区读取 YUV？**
 
 rowStride 是相邻行起点间的字节距离，pixelStride 是同一行相邻分量样本的字节距离。读取必须从该平面的有效起点出发，加上行列偏移，并受 ByteBuffer.limit 限制。
@@ -112,6 +118,8 @@ rowStride 是相邻行起点间的字节距离，pixelStride 是同一行相邻�
 
 依据为 Android Developers《Transform output》《Image analysis》及 Android《Image.getCropRect》。
 
+## 第3节　图像释放与背压
+
 **Q9: [learning] Image 和 ImageProxy 为什么必须及时关闭？**
 
 它们持有生产者交付的图像缓冲，close 表示归还缓冲供后续帧复用。只丢掉 Java 引用或等待垃圾回收，无法可靠维持实时流水线。
@@ -148,6 +156,8 @@ rowStride 是相邻行起点间的字节距离，pixelStride 是同一行相邻�
 5. **版本边界**：旧 CameraX 不能假定有 NV21 输出能力。升级或手工重排前，比较组件兼容性、额外复制及下游输入要求，避免为了少写转换代码增加整条链路开销。
 
 依据为 CameraX《ImageAnalysis》《ImageAnalysis.Builder》及 CameraX 1.5 发布说明。
+
+## 第4节　预览异常与高位深
 
 **Q12: [learning] YUV 预览为什么优先走 Surface，“零拷贝”有什么边界？**
 

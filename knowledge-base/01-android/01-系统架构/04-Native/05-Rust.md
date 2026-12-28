@@ -1,6 +1,10 @@
-# 平台 Rust 与 FFI
+# 第 13 章　Rust
+
+[上一章](04-日志服务.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](06-Native稳定性.md)
 
 > 边界：本文回答 Android 平台引入 Rust 的安全动机、Rust Binder 服务调用链、设备端编译配置、分配器与 panic 边界，以及系统服务性能测量方法。平台语言全景归 [分层与演进](../01-Android分层/01-Android分层.md)。源码版本分别注明。Q 序列供 atlas 同源直读。
+
+## 第1节　平台选型与构建
 
 **Q1: [learning] Android 平台为什么引入 Rust？**
 
@@ -10,17 +14,7 @@ Android 引入 Rust 主要为了降低新增原生代码的内存安全风险。
 2. **边界**：unsafe 代码、外部函数接口（Foreign Function Interface，FFI）和第三方依赖仍需审查。语言机制也不能自动消除业务逻辑错误。
 3. **落地**：先覆盖新增代码和可独立替换的组件，保留明确的跨语言所有权契约，避免一次性重写成熟系统。
 
-**Q2: [learning] Rust Binder 服务必须经过 JNI 吗？**
-
-Rust 服务可以直接使用 Rust AIDL 后端处理 Binder 请求，无需先实现一套 C++ 服务。客户端自己的 Java 到原生桥接则是另一层。
-
-1. **客户端**：Java 代理封送请求，经 BinderProxy 的 Java 原生接口（Java Native Interface，JNI）进入原生 Binder 栈。
-2. **跨进程**：Binder 传递事务码和按契约编码的数据，双方无需使用同一种语言。
-3. **服务端**：Keystore2 的 Rust 入口注册服务，Rust 生成代码分派给实现。判断其他组件时应核对目标版本的入口和生成后端。
-
-依据：AOSP android-17.0.0_r1 的 system/security/keystore2 服务入口。
-
-**Q3: [learning] AAOS 13 如何配置设备端 Rust 编译参数？**
+**Q2: [learning] AAOS 13 如何配置设备端 Rust 编译参数？**
 
 AAOS 13 的 Soong 显式配置了优化、整数溢出检查、栈展开表和 panic 策略。最终链接还须看产物类型及模块配置。
 
@@ -31,6 +25,18 @@ AAOS 13 的 Soong 显式配置了优化、整数溢出检查、栈展开表和 p
 5. `lto.thin` 默认开启，适用的最终链接会加入 `-C lto=thin` 做跨 crate 优化。显式关闭会跳过该分支，rlib 等中间产物不按最终链接处理。
 
 依据：AAOS 13 的 build/soong/rust/config/global.go、builder.go、compiler.go 和 rustc 的 Codegen Options。
+
+**Q3: [learning] Rust Binder 服务必须经过 JNI 吗？**
+
+Rust 服务可以直接使用 Rust AIDL 后端处理 Binder 请求，无需先实现一套 C++ 服务。客户端自己的 Java 到原生桥接则是另一层。
+
+1. **客户端**：Java 代理封送请求，经 BinderProxy 的 Java 原生接口（Java Native Interface，JNI）进入原生 Binder 栈。
+2. **跨进程**：Binder 传递事务码和按契约编码的数据，双方无需使用同一种语言。
+3. **服务端**：Keystore2 的 Rust 入口注册服务，Rust 生成代码分派给实现。判断其他组件时应核对目标版本的入口和生成后端。
+
+依据：AOSP android-17.0.0_r1 的 system/security/keystore2 服务入口。
+
+## 第2节　内存与语言边界
 
 **Q4: [learning] Rust 堆分配如何接入 Android 分配器？**
 
@@ -51,7 +57,17 @@ Rust 的 String、Vec 等通过当前程序选定的分配器取得堆存储。�
 
 把可预期的输入错误显式转换为错误码，并为跨语言接口测试非法参数。若进程已终止，只能由进程外的监督机制恢复服务。
 
-**Q6: [learning] 如何拆分 Rust 服务的调用开销？**
+**Q6: [learning] Rust 与 C++ 交换缓冲区时谁负责释放？**
+
+分配方提供配套释放接口，借用方只在约定时间内访问。跨语言接口要写清指针、长度、可写性、所有权和失效时刻。
+
+例如车况订阅回调的字节数组只在回调期间有效，Rust 若要交给异步任务，应在回调返回前复制，或取得带释放函数的所有权句柄。仅把裸指针包装成切片不会延长底层内存寿命。
+
+`Vec::from_raw_parts` 要求分配布局、容量和分配器等满足契约。仅有 C++ 的地址与长度不足以重建 Vec。回归覆盖零长度、取消与回调并发、重复释放。
+
+## 第3节　服务性能与故障
+
+**Q7: [learning] 如何拆分 Rust 服务的调用开销？**
 
 按调用边界测量，不用语言标签或空函数微基准推断服务性能。Perfetto 用于观察端到端时间线，simpleperf 用于采样 CPU 热点。先定位排队、复制、锁、分配或硬件调用，再决定优化位置。
 
@@ -61,14 +77,6 @@ Rust 的 String、Vec 等通过当前程序选定的分配器取得堆存储。�
 4. **产物与内存**：用 ELF/size 工具查看二进制构成，用堆采样和进程内存指标检查分配与驻留内存。确保符号和 build ID 匹配后再解读采样。
 
 比较前固定设备、构建、负载和采样条件，并用同一指标重复测量。只有剖析数据指出 bridge 或 linkage 是主要成本时，才优先改这些边界。
-
-**Q7: [learning] Rust 与 C++ 交换缓冲区时谁负责释放？**
-
-分配方提供配套释放接口，借用方只在约定时间内访问。跨语言接口要写清指针、长度、可写性、所有权和失效时刻。
-
-例如车况订阅回调的字节数组只在回调期间有效，Rust 若要交给异步任务，应在回调返回前复制，或取得带释放函数的所有权句柄。仅把裸指针包装成切片不会延长底层内存寿命。
-
-`Vec::from_raw_parts` 要求分配布局、容量和分配器等满足契约。仅有 C++ 的地址与长度不足以重建 Vec。回归覆盖零长度、取消与回调并发、重复释放。
 
 **Q8: [learning] Rust Binder 服务为何还要防范死锁？**
 

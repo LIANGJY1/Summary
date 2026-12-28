@@ -1,6 +1,10 @@
-# 编译与执行
+# 第 23 章　JIT与AOT
+
+[上一章](06-GC.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](08-并发与锁.md)
 
 > 应用编译策略、预编译产物的使用条件和运行期反优化。格式见 [DEX](02-DEX.md)，安装调度见 [PMS](../../03-系统服务/04-PMS/01-PMS.md)。
+
+## 第1节　编译策略与配置文件
 
 **Q1: [learning] speed-profile 没有可用 Profile 时会怎样？**
 
@@ -33,6 +37,8 @@ Android 14 起 ART Service 根据编译原因选择默认过滤器。下列是 A
 2. **Baseline Profile** 由开发者预先描述关键路径，安装渠道和设备支持时可提前用于优化。
 3. **本地 Profile** 在设备运行应用后逐渐形成，可指导后续后台优化，无法追溯改善已经发生的首次启动。
 
+## 第2节　预编译产物与失效
+
 **Q4: [learning] 预装应用目录中 oat/arm64 下的 odex 与 vdex 有何作用？**
 
 预装应用的 oat/arm64 目录通常存放系统制作镜像时经 dexpreopt 生成的 64 位 ARM 产物，目的是减少设备上的重复验证与编译。
@@ -63,6 +69,8 @@ Profile 描述应优化哪些代码，另外三类产物分别承担元数据传
 4. **SDC** 是设备生成的匹配缓存，可记录 SDM 时间戳等上下文，不能代替安装期的签名验证。
 
 依据：AOSP ART 主干 runtime/dex2oat_environment_test.h、oat_file_assistant.cc。Android 13 本地分支不含这条 SDM 路径。
+
+## 第3节　执行验证与反优化
 
 **Q7: [learning] 如何判断 ART 是否真的采用了 SDM 预编译代码？**
 

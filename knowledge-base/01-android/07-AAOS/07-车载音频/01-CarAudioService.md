@@ -1,6 +1,8 @@
-# CarAudioService
+# 第 30 章　CarAudioService
 
-## 第一章 音频架构与配置
+[上一章](../06-座舱多屏/03-导航焦点.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-音频联调.md)
+
+## 第1节　音区、上下文与设备
 
 **Q1: [learning] CarAudioService 在 Android 音频链路中负责什么？**
 
@@ -47,6 +49,8 @@ AAOS 13 的 CarAudioContext.getContextForUsage() 把播放器声明的用途归�
 
 来源：[AAOS 13 CarAudioContext](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioContext.java)、[车机音频配置](https://source.android.com/docs/automotive/audio/audio-policy-configuration)。
 
+## 第2节　配置校验与版本迁移
+
 **Q5: [learning] 哪些配置错误会导致 AAOS 13 音区校验失败？**
 
 CarAudioZonesValidator 先检查音区与组内用途，再检查跨区设备地址和主音区输入。任一检查失败都可能阻止车载音频服务完成初始化。
@@ -68,7 +72,7 @@ CarAudioZonesValidator 先检查音区与组内用途，再检查跨区设备地
 
 升级前后应对比实际加载的车载音频配置与焦点记录，并验证 HAL 是否支持目标路由。依据为 AOSP《Car audio configuration》《Audio focus》和《Multi-zone audio routing》。
 
-## 第二章 路由与音量组
+## 第3节　路由与乘员映射
 
 **Q7: [learning] CarAudioService 怎样把 context 路由到 bus？**
 
@@ -105,6 +109,8 @@ CarAudioZonesValidator 先检查音区与组内用途，再检查跨区设备地
 
 来源：[AAOS 多音区路由](https://source.android.com/docs/automotive/audio/audio-multizone-routing)、[车机音频配置](https://source.android.com/docs/automotive/audio/audio-policy-configuration)。
 
+## 第4节　音量组与按键
+
 **Q10: [learning] 音量组索引如何换算成设备增益？**
 
 AAOS 13 先用音量组的最小增益和步长计算目标增益，再由组内每台设备按自身范围限幅。索引 0 对应组的最小增益，不等于 0 毫贝。
@@ -135,7 +141,7 @@ AOSP 参考实现的 CarAudioPolicyVolumeCallback 处理主音区的调节请求
 
 AAOS 13 默认关闭 audioUseCarVolumeGroupMuting，使用全局静音。启用组静音需支持设备静音通知的 AIDL HAL，且 audioVolumeAdjustmentContextsVersion 必须为 2。AOSP 默认值为 2，若改为 1 并开启组静音，CarAudioService 会拒绝该配置。
 
-## 第三章 焦点与设备衰减
+## 第5节　焦点并发与压低
 
 **Q13: [learning] CONCURRENT 为何仍可能让原持焦者失焦？**
 
@@ -191,7 +197,7 @@ AAOS 13 的 CarDucking 在焦点变化后按音区计算需要临时衰减和恢
 
 来源：[AAOS 音量组与 duck](https://source.android.com/docs/automotive/audio/volume-management)、[AAOS 13 CarDuckingUtils](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarDuckingUtils.java)、[车机音频配置](https://source.android.com/docs/automotive/audio/audio-policy-configuration)。
 
-## 第四章 音效与音源决策
+## 第6节　短音效与混音
 
 **Q18: [learning] 车机短音效如何选择 AudioAttributes 用途？**
 
@@ -238,6 +244,8 @@ AAOS 13 的 AudioManager.playSoundEffect() 经 AudioService 交给 SoundEffectsH
 5. **声学结果**：在最终扬声器侧测量输出，确认故障是否发生在软件路径之后。
 
 来源：[AAOS 音频焦点文档的非强制边界](https://source.android.com/docs/automotive/audio/audio-focus)、[AAOS 音频概览](https://source.android.com/docs/automotive/audio)。
+
+## 第7节　音源识别与收音机
 
 **Q22: [learning] 当前音源为何不等于焦点持有者？**
 

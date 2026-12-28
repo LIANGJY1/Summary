@@ -1,8 +1,10 @@
-# 视频播放与合成路径
+# 第 15 章　MediaCodec
 
-> 边界：本文回答"视频帧如何经 SurfaceView/MediaCodec/tunneled 路径上屏、编解码能力与容器格式支持的版本边界"；渲染机制归 01–02 册，应用侧 Media3 与混合渲染实战见 [应用媒体与混合渲染](../01-图形渲染/04-混合渲染.md)。证据：AAOS13 源码核对，逐题标注。
+[上一章](../04-Camera/02-YUV.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](../06-Audio/01-音频策略.md)
 
-## 第一章 解码与显示
+> 边界：本文回答"视频帧如何经 SurfaceView/MediaCodec/tunneled 路径上屏、编解码能力与容器格式支持的版本边界"；渲染机制归 01–02 册，应用侧 Media3 与混合渲染实战见 [应用媒体与混合渲染](../01-图形渲染/06-混合渲染.md)。证据：AAOS13 源码核对，逐题标注。
+
+## 第1节　解码输出与播放路径
 
 **Q1: [learning] 用了 SurfaceView 的视频就一定走硬件 overlay 吗？**
 
@@ -45,6 +47,8 @@ Tunneled playback 需要解码器、音频时钟、音视频同步和输出目�
 
 保持网络吞吐稳定，只增加解码负载。对照轨道选择回调、估算带宽、缓冲时长和掉帧计数，确认实际是否发生轨道切换。
 
+## 第2节　能力判断与内存预算
+
 **Q5: [learning] 设备运行 Android 17 就能播放 VVC 吗？**
 
 不一定。判断“平台支持”时要分别核对公开 API、AOSP 参考组件和设备实际 codec 能力：
@@ -64,8 +68,6 @@ APV（Advanced Professional Video）面向专业录制、剪辑和素材交换�
 3. **设备产品能力**：vendor 硬件 codec、Camera 组合、持续码率和温控能力仍需按设备查询和实测。
 
 APV 422-10 描述码流 profile，不保证输出 buffer 一定是 P210。AOSP 软件 decoder 会按配置的 output format 转换输出，支持路径包括 YV12/YUV420、P010 和受平台 pixel format 能力影响的 P210。剪辑链路应检查 `configure()` 后的 output format 和实际输出 buffer，确认色度采样与位深没有损失。
-
-## 第二章 片源与播放器内存
 
 **Q7: [learning] 视频播放的内存大头在哪，怎么用 LoadControl 给缓冲设预算？**
 

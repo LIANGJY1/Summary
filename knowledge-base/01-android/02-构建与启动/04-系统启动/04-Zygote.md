@@ -1,6 +1,6 @@
 # 第 24 章　Zygote
 
-[上一章](03-init配置.md) · [本篇目录](README.md) · [下一章](05-系统服务启动.md)
+[上一章](03-init配置.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](05-系统服务启动.md)
 
 > Zygote 创建、预加载、进程派生、USAP 与特殊进程。boot image 产物格式与编译管线见 [DEX与产物](../../01-系统架构/05-ART/02-DEX.md)。
 

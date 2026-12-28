@@ -1,4 +1,8 @@
-# 事件读取与转换
+# 第 10 章　InputReader
+
+[上一章](03-Linux输入.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](05-InputDispatcher.md)
+
+## 第1节　设备发现与热插拔
 
 **Q1: [done] Android 的 EventHub 是什么，在输入链中负责什么？**
 
@@ -40,6 +44,8 @@ Android 13 中，EventHub 将节点变化转换成管理事件，InputReader 据
 3. **排查** → 对照 `getevent -il` 与 `dumpsys input` 的 EventHub 段。若内核有设备但 Android 没有，检查节点打开和分类日志。
 
 这些通知由 EventHub 生成，无法在驱动上报的 input_event 流中找到。
+
+## 第2节　能力识别与原始事件
 
 **Q5: [learning] 设备声明了某个轴，为什么应用未必收到相应事件？**
 
@@ -89,6 +95,8 @@ InputReader 让触摸映射器先积累一组设备状态，再根据前后触�
 
 一组内核记录不等于一条固定的 Android 事件，具体结果取决于触点变化、设备模式和过滤条件。依据：Android 13 MultiTouchInputMapper 与 TouchInputMapper。
 
+## 第3节　显示绑定与坐标映射
+
 **Q10: [learning] 触摸设备怎样绑定到具体屏幕？**
 
 Android 13 的 TouchInputMapper.findViewport 为需要显示关联的设备选择视口。视口决定坐标映射范围以及事件携带的 displayId。
@@ -114,9 +122,11 @@ Android 13 的 TouchInputMapper 先对原始坐标做仿射校准，再按视口
 
 Android 13 的 InputReader.loopOnce 在锁外调用 flush。这里仍可由同一线程执行下游回调，不能据队列名称推断发生了线程切换或多个移动样本合批。
 
+## 第4节　事件通知
+
 **Q13: [learning] InputReader 中的事件 ID 能否与触点 ID 或通道序号混用？**
 
-不能。这些标识处于不同层次，用途不同。
+不能。事件标识区分输入事件，触点标识跟踪同一次手势中的手指，通道序号用于关联投递与回执。
 
 1. **事件 ID**：用于标识输入事件并辅助跨处理阶段关联。
 2. **触点 ID**：用于区分一次触摸手势中的多个触点。

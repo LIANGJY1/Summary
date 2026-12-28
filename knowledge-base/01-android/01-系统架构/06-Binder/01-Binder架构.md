@@ -1,8 +1,10 @@
-# Binder架构
+# 第 27 章　Binder架构
+
+[上一章](../05-ART/10-JNI.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-Binder驱动.md)
 
 从一次调用判断进程边界，再区分车控受理、执行和状态反馈。整车业务见[车控](../../07-AAOS/01-车控/README.md)。
 
-## 第一章 通信角色
+## 第1节　通信角色与进程边界
 
 **Q1: [done] Binder 是什么？**
 
@@ -67,6 +69,8 @@ Treble 将 Android 框架与厂商实现分开升级。为划清各方的服务�
 这是 Treble 引入的传统划分。Android 11 起 vndservicemanager 已弃用，新出厂设备需要显式选用。Stable AIDL HAL 使用 /dev/binder，因此实际设备不一定同时运行三套服务。
 
 依据：AOSP《Use Binder IPC》。
+
+## 第2节　服务发现与代理
 
 **Q5: [done] Binder 通信模型是什么？**
 
@@ -149,7 +153,7 @@ Stub 把收到的事务分派给服务实现，AIDL 生成的 Proxy 把业务方
 
 依据：Android 13 的 IBinder.java、IInterface.java、Binder.java、BinderProxy.java 和 AIDL Java 生成器 generate_java_binder.cpp。
 
-## 第二章 调用链路
+## 第3节　同步调用与接口选择
 
 **Q9: [learning] 同步 AIDL 调用经过哪些步骤？**
 
@@ -212,6 +216,8 @@ ServiceManager 参与服务注册和按名查找。客户端取得引用后，�
 
 依据：Android 13 的 ServiceManager.java、ActivityManager.java、原生 ServiceManager.cpp，Linux 5.15 的 binder_transaction。
 
+## 第4节　调用栈与远程语义
+
 **Q13: [learning] 如何沿调用栈读 Binder 源码？**
 
 先确定目标是本地实现还是远端代理。跨进程时，沿业务代理、原生收发、驱动投递、服务分派四处分别找证据，比从驱动入口猜业务方法更直接。
@@ -252,7 +258,7 @@ ServiceManager 参与服务注册和按名查找。客户端取得引用后，�
 
 应用向系统注册监听时是调用方，系统随后调用该监听时应用变成接收方。分析线程和内存时要跟着每一跳的方向重新确定接收端。
 
-## 第三章 整车通信
+## 第5节　车载通信设计
 
 **Q18: [learning] 车控链路哪些步骤经过 Binder？**
 

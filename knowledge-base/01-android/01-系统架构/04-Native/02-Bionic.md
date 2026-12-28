@@ -1,8 +1,10 @@
-# Bionic 运行库
+# 第 10 章　Bionic
+
+[上一章](01-ELF.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](03-动态链接器与命名空间.md)
 
 > 以 Android 13 的 Bionic 为主，按程序真实生命周期与严格单向依赖组织：「定位与交付 → 进程启动与运行时底座 → 系统调用封装与快速路径 → NDK 规范与避坑 → 内置诊断工具 → 绕过边界与平台开发」。建议先阅读 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 与 [ELF](01-ELF.md)，动态链接器与命名空间见 [动态链接器与命名空间](03-动态链接器与命名空间.md)。
 
-## 第一章 定位、差异与交付
+## 第1节　运行库与兼容性
 
 **Q1: [done] Bionic 是什么，由哪些核心模块组成，Android 为什么选择自研它？**
 
@@ -55,7 +57,7 @@ Android 10 起将 Bionic 核心运行库与动态链接器封装进 Runtime APEX
 
 构建里看到 `c++_static` 仅表示选择静态 C++ 运行库，不能据此断定 libc 也被静态链接。查看最终 so 的 `DT_NEEDED`，分别核对 `libc.so` 与 `libc++_shared.so`。
 
-## 第二章 进程启动与运行时底座
+## 第2节　进程入口与线程存储
 
 **Q5: [learning] Bionic 在 main 之前做了什么？**
 
@@ -74,6 +76,8 @@ Bionic 直接基于 Linux `clone` 与 `futex` 在 `libc.so` 内部实现 `pthrea
 3. **访问模型权衡**：编译器按模块边界选用 General Dynamic（经 `__tls_get_addr` 或 TLSDESC）或 Local/Initial Exec 等访问序列，在共享库通用性与访问开销之间折中。
 
 依据：Android 13 `bionic/docs/elf-tls.md`、`bionic/libc/bionic/libc_init_dynamic.cpp`。
+
+## 第3节　堆与系统接口
 
 **Q7: [learning] Bionic 的 malloc 最终走到哪个分配器？**
 
@@ -116,7 +120,7 @@ Android 系统属性由 `init` 维护在只读共享内存区（`prop_area`）�
 
 依据为 `bionic/libc/dns/net/getaddrinfo.c`、`packages/modules/DnsResolver/DnsProxyListener.cpp` 和 `res_cache.cpp`。
 
-## 第三章 系统调用封装与快速路径
+## 第4节　系统调用与错误返回
 
 **Q11: [done] 为什么用户态不能直接调用内核函数，Bionic 在其中起什么作用？**
 
@@ -234,7 +238,7 @@ int clock_gettime(int clock_id, timespec* tp) {
 
 依据：Android 13 `bionic/libc/bionic/vdso.cpp`。
 
-## 第四章 应用与 NDK 开发规范及避坑
+## 第5节　接口契约与版本差异
 
 **Q17: [learning] Bionic、Android 平台和 NDK 宏如何区分？**
 
@@ -281,7 +285,7 @@ Bionic FORTIFY 通过在公开头文件中结合 Clang 编译器内建对象大�
 
 依据：Android 13 `bionic/docs/status.md`、`bionic/libc/bionic/fortify.cpp`。
 
-## 第五章 内置安全与诊断工具
+## 第6节　堆与描述符诊断
 
 **Q21: [learning] 如何用 Malloc Debug 排查越界与泄漏？**
 
@@ -294,7 +298,15 @@ Malloc Debug 是 Bionic 内置的堆分配垫片层（`libc_malloc_debug`），�
 
 依据：Android 13 `bionic/libc/malloc_debug/README.md`。
 
-**Q22: [learning] fdsan 如何发现描述符所有权错误？**
+**Q22: [learning] unique_fd 的 get、release 和 reset 有何区别？**
+
+`get()` 借出编号，`release()` 转交关闭责任，`reset()` 关闭旧描述符并接管新值。`unique_fd` 析构时只关闭自己仍持有的 fd。
+
+服务把 `fd.get()` 放进异步队列后立刻返回，原对象析构就可能关掉它。工作线程稍后拿到相同的整数，可能读到完全不同的文件。独占交接用移动语义，双方都要独立关闭时先检查 `dup` 的结果，再分别托管。
+
+复制描述符仍共享打开文件描述中的偏移和状态标志。需要独立读取位置时考虑 `pread`。实现见 `system/libbase/include/android-base/unique_fd.h`。
+
+**Q23: [learning] fdsan 如何发现描述符所有权错误？**
 
 POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄常导致另一线程刚复用的句柄报错或数据串写。Android 10（API 29）引入的 `fdsan`（File Descriptor Sanitizer）通过为每个 `fd` 绑定 64 位所有者标签，在关闭时校验归属以精准捕获 `double-close` 与 `use-after-close`。
 
@@ -304,14 +316,6 @@ POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄
 4. **稀疏覆盖排查陷阱**：若进程中只有部分句柄接入 `fdsan`，报错栈可能落在使用了 `unique_fd` 的无辜旁观线程（因肇事线程提前关掉了它的 `fd` 导致编号复用）。扩大同进程内 `unique_fd` 覆盖率即可锁定真正的重复关闭点。
 
 依据：Android 13 `bionic/docs/fdsan.md`、`bionic/libc/include/android/fdsan.h`。
-
-**Q23: [learning] unique_fd 的 get、release 和 reset 有何区别？**
-
-`get()` 借出编号，`release()` 转交关闭责任，`reset()` 关闭旧描述符并接管新值。`unique_fd` 析构时只关闭自己仍持有的 fd。
-
-服务把 `fd.get()` 放进异步队列后立刻返回，原对象析构就可能关掉它。工作线程稍后拿到相同的整数，可能读到完全不同的文件。独占交接用移动语义，双方都要独立关闭时先检查 `dup` 的结果，再分别托管。
-
-复制描述符仍共享打开文件描述中的偏移和状态标志。需要独立读取位置时考虑 `pread`。实现见 `system/libbase/include/android-base/unique_fd.h`。
 
 **Q24: [learning] 如何用 fdtrack 定位描述符泄漏？**
 
@@ -323,7 +327,7 @@ POSIX 强制每次打开返回最小可用整数 `fd`，多线程下误关句柄
 
 依据：Android 13 `bionic/docs/fdtrack.md`。
 
-## 第六章 系统调用绕过边界与平台开发
+## 第7节　平台适配与验证
 
 **Q25: [learning] 非 Bionic 运行时如何适配 Android？**
 
@@ -331,7 +335,17 @@ Linux 系统调用约定并不绑定某个 C 运行库。部分 Go 构建或静�
 
 例如车机同时连接蜂窝网络和 Wi-Fi 时，要核对解析器是否遵循进程选网、专网域名和系统解析配置。不同 Go 构建的解析方式还受目标平台和 cgo 等选项影响。分别验证解析结果与实际连接出口，不能只靠一次访问成功判断兼容性。
 
-**Q26: [learning] libc 调用记录能覆盖所有系统调用吗？**
+**Q26: [learning] 系统调用和 Bionic 是一一对应的吗？**
+
+不是。Bionic 是 Android 的 C 运行库，负责把上层 API 适配到平台和架构。内核按架构调用约定接收请求，调用方不必依赖动态 libc.so。
+
+1. **启动阶段**：动态链接器需要在普通共享库尚未全部就绪时工作。Android 13 的 `bionic/linker/Android.bp` 可核对自举阶段使用的静态依赖。
+2. **接口语义**：标准库可以处理参数、转换 errno 或利用用户空间快速路径。直接对照函数名和系统调用号，会遗漏这些工作。
+3. **平台约束**：调用来源不改变进程身份，内核仍按实际请求检查权限和参数。普通应用优先使用平台支持的公开接口。
+
+继续阅读[系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md)与[动态链接器](03-动态链接器与命名空间.md)。
+
+**Q27: [learning] libc 调用记录能覆盖所有系统调用吗？**
 
 用户态 Native Hook 依赖在「调用方进入 `libc.so` 函数」的路径上插桩，而内联汇编把 `svc #0` 指令直接生成在业务函数自身代码段里，执行流根本不经过 GOT 表与 `libc.so` 入口，因此不会被针对 `libc.so` 的用户态 Hook 捕获（PLT/GOT 与内联汇编基础见 [ELF](01-ELF.md) 第三章与 [ARM64 与系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md) 第三章）。
 
@@ -345,16 +359,6 @@ Linux 系统调用约定并不绑定某个 C 运行库。部分 Go 构建或静�
 3. **仍受内核层约束**：内联 `svc #0` 只能绕过用户态 Hook，陷入 EL1 后仍受内核 `seccomp-bpf` 白名单、DAC 与 SELinux 校验，无法越权。
 
 依据：Android 13 `bionic/libc/bionic/open.cpp`，[Native 稳定性](06-Native稳定性.md)。
-
-**Q27: [learning] 系统调用和 Bionic 是一一对应的吗？**
-
-不是。Bionic 是 Android 的 C 运行库，负责把上层 API 适配到平台和架构。内核按架构调用约定接收请求，调用方不必依赖动态 libc.so。
-
-1. **启动阶段**：动态链接器需要在普通共享库尚未全部就绪时工作。Android 13 的 `bionic/linker/Android.bp` 可核对自举阶段使用的静态依赖。
-2. **接口语义**：标准库可以处理参数、转换 errno 或利用用户空间快速路径。直接对照函数名和系统调用号，会遗漏这些工作。
-3. **平台约束**：调用来源不改变进程身份，内核仍按实际请求检查权限和参数。普通应用优先使用平台支持的公开接口。
-
-继续阅读[系统调用基础](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md)与[动态链接器](03-动态链接器与命名空间.md)。
 
 **Q28: [learning] 何时需要给 Bionic 新增系统调用封装？**
 

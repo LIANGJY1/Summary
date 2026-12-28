@@ -1,8 +1,10 @@
-# libbinder
+# 第 32 章　libbinder
+
+[上一章](05-Binder事务.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](07-JavaBinder.md)
 
 平台实现见 Android 13 的 frameworks/native/libs/binder。原生开发套件（NDK）接口按 ndk/include_ndk 和 ndk/include_platform 区分，平台专用入口不等于普通应用公开 API。
 
-## 第一章 进程与线程
+## 第1节　进程与线程对象
 
 **Q1: [done] ProcessState 是什么？**
 
@@ -90,6 +92,8 @@ startThreadPool 新建后台线程接收事务，joinThreadPool 让当前线程�
 
 依据：Android 13 `frameworks/native/libs/binder/ProcessState.cpp`、`IPCThreadState.cpp`。
 
+## 第2节　引用管理与代理缓存
+
 **Q7: [learning] sp 和 wp 如何管理 Binder 生命周期？**
 
 `sp<T>` 持有强引用，`wp<T>` 保存可尝试提升的弱引用。RefBase 在本进程管理对象生命期，跨进程的引用变化还要经 BpBinder、IPCThreadState 和驱动传递，两个进程不会直接共享同一个计数器。
@@ -122,8 +126,6 @@ libbinder 是 Android 原生框架层的 C++ 通信库，源码位于 `framework
 
 依据：Android 13 的 `frameworks/native/libs/binder/Android.bp`、`frameworks/base/core/jni/Android.bp`、`frameworks/native/cmds/servicemanager/Android.bp`。
 
-## 第二章 代理与分派
-
 **Q10: [learning] ProcessState 如何复用 BpBinder？**
 
 它按句柄查找代理表，在锁保护下尝试保活已有代理。若旧代理已不能取得有效引用，再为当前句柄创建代理。
@@ -135,6 +137,8 @@ libbinder 是 Android 原生框架层的 C++ 通信库，源码位于 `framework
 上下文管理者没有通过普通回复交付给调用进程。Android 13 的 ProcessState 在首次建立这一路径的代理时探测目标，避免为已知死亡的管理者构造代理。
 
 检查 getStrongProxyForHandle 中 handle 为 0 且没有可复用代理的分支。探测只说明当时可达，无法保证下一次服务查找一定成功。
+
+## 第3节　命令缓冲与回复
 
 **Q12: [learning] mOut、mIn 与业务 Parcel 有何区别？**
 
@@ -171,6 +175,8 @@ mOut 中可以同时有引用操作和描述业务数据位置的事务命令。
 等待循环会处理需要当前线程分派的其他命令。同步嵌套回调到来时，原调用线程可以先执行回调，随后继续等外层回复。
 
 例如 A 调 B，B 再同步调 A。A 的等待栈里可能出现 executeCommand 和自身服务入口。检查锁时必须把这段嵌套执行也画进调用链。
+
+## 第4节　原生接口分派
 
 **Q18: [learning] BBinder 分派前后为何重置游标？**
 
@@ -236,6 +242,8 @@ interface_cast 构造成功不能证明对端实现了预期版本。协议错�
 
 阅读旧例时可以先找 IHelloService，再找 BpHelloService 和描述符。新平台对手写接口可能有构建限制，新增接口优先查看同版本 AIDL 生成结果。
 
+## 第5节　代理、回退与本地调用
+
 **Q24: [learning] 业务代理的 remote() 来自哪里？**
 
 业务代理通过 BpInterface 继承 BpRefBase 的远端引用管理能力。remote() 返回其包装的 IBinder，真正的传输由该对象执行。
@@ -260,7 +268,7 @@ interface_cast 构造成功不能证明对端实现了预期版本。协议错�
 
 Android 13 还要区分兼容层 ServiceManagerShim 和底层 AIDL 管理接口。追踪 getService 时先找到查找结果的 IBinder，再沿 interface_cast 进入业务侧。
 
-## 第三章 NDK Binder
+## 第6节　原生开发套件接口
 
 **Q28: [learning] libbinder_ndk 和 libbinder 怎么选？**
 
@@ -300,7 +308,7 @@ Android 13 的 AIBinder_DeathRecipient_setOnUnlinked 可用于安排每次登记
 
 检查空值、原生强引用与 Java 局部引用的释放范围。若需要在原生线程池中长期保存，保留受管理的原生引用，避免跨线程使用局部 Java 引用。
 
-## 第四章 模块结构与构建
+## 第7节　版本与运行边界
 
 **Q34: [learning] libbinder 的结构是什么？**
 
