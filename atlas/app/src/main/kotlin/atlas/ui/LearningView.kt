@@ -42,7 +42,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
@@ -442,7 +444,7 @@ internal fun latestQuestionEntryAfterConflict(
     ?: entries.firstOrNull { it.sourcePath == stale.sourcePath && it.number == stale.number }
 
 @Composable
-fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
+fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boolean = true) {
     val ui = atlasUiTokens()
     val cardHorizontal = questionCardHorizontalMetrics()
     val compact = Platform.windowWidthDp() < 600.dp
@@ -641,6 +643,8 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
         statusFilter == QuestionStatusFilter.ALL &&
         SourceQuestions.isSupportedPath(store.selectedSourcePath, store.settings.sourceQuestionPaths)
     val selectedReadmeDocument = store.selectedSourcePath.takeIf { it in mappedReadmeDocuments }
+    var readmeEditing by remember(selectedReadmeDocument) { mutableStateOf(false) }
+    var readmeSaveStatus by remember(selectedReadmeDocument) { mutableStateOf<Pair<String, Boolean>?>(null) }
     LaunchedEffect(selectedReadmeDocument) {
         if (selectedReadmeDocument != null) store.questionSearchVisible.value = false
     }
@@ -714,6 +718,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
     // 页面留白改由内容区自担，避免「圆角浮岛」四周割离的观感（2026-09-29 用户反馈）。
     Row(
         Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .onGloballyPositioned { pageOriginInWindow = it.positionInWindow() }
             // 搜索栏可见时，点击搜索区之外（树、题卡、空白处）即收起；不消费事件，点击照常生效
             .pointerInput(Unit) {
@@ -745,29 +750,84 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
         if (!compact) {
         Column(
             Modifier.width(treeWidth).clipToBounds().fillMaxHeight()
-                .background(Theme.Panel)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .background(Theme.Chrome),
         ) {
             if (sidebarExpanded) {
-                Text("知识库文档", fontWeight = FontWeight.Bold, color = Theme.MdH1)
-                Text("${treeDocuments.size} 个题目文档 · ${directorySnapshot.size} 个子目录", fontSize = 12.sp, color = Theme.Muted)
+                // 38dp 侧栏顶条：与右侧文档粘性工具条严格等高，形成贯通整窗的水平建筑网格线
+                Row(
+                    Modifier.fillMaxWidth()
+                        .height(38.dp)
+                        .padding(start = 14.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "知识库",
+                        style = AtlasOpticalTextStyle.copy(
+                            fontSize = 12.5.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                        ),
+                    )
+                    Text(
+                        "${treeDocuments.size}",
+                        style = AtlasOpticalTextStyle.copy(
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            color = Theme.Muted.copy(alpha = 0.72f),
+                        ),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    AtlasIconButton(
+                        icon = AtlasSidebarToggleIcon,
+                        contentDescription = "收起目录",
+                        onClick = { sidebarExpanded = false },
+                        size = 24.dp,
+                        iconSize = 14.dp,
+                    )
+                }
+                VDivider()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                ) {
                 if (treeDocuments.isEmpty()) {
-                    Text("当前配置没有匹配的 Markdown 文档，请到设置中添加文件或目录。", fontSize = 11.sp, color = Theme.WarnOrange)
+                    Text("当前配置没有匹配的 Markdown 文档，请到设置中添加文件或目录。", fontSize = 11.sp, color = Theme.WarnOrange, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
                 } else {
-                    Spacer(Modifier.height(10.dp))
                     KnowledgeTreeSearchField(treeQuery, { treeQuery = it })
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 if (treeQuery.isNotBlank() && filteredKnowledgeTree.children.isEmpty()) {
-                    Text("没有找到匹配的目录或文档", fontSize = 12.sp, color = Theme.Muted, modifier = Modifier.padding(vertical = 8.dp))
+                    Text("没有找到匹配的目录或文档", fontSize = 12.sp, color = Theme.Muted, modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp))
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        item(key = knowledgeTree.path) {
-                            KnowledgeTreeNodeView(
-                                node = filteredKnowledgeTree,
-                                depth = 0,
-                                expandedDirs = treeVisibleExpandedDirs,
-                                selectedPath = store.selectedSourcePath,
+                    // 扁平化可见树节点进 LazyColumn items：仅组合视口内 ~25 行，彻底消除 500+ 节点全量递归重组造成的点击卡顿。
+                    val visibleTreeRows = remember(filteredKnowledgeTree, treeVisibleExpandedDirs) {
+                        flattenKnowledgeTree(filteredKnowledgeTree, 0, treeVisibleExpandedDirs)
+                    }
+                    val treeListState = rememberLazyListState()
+                    LaunchedEffect(store.selectedSourcePath, visibleTreeRows.size) {
+                        val idx = visibleTreeRows.indexOfFirst { !it.node.isDirectory && it.node.path == store.selectedSourcePath }
+                        if (idx >= 0) {
+                            val visibleIndices = treeListState.layoutInfo.visibleItemsInfo.map { it.index }
+                            if (visibleIndices.isNotEmpty() && idx !in visibleIndices) {
+                                treeListState.scrollToItem((idx - 3).coerceAtLeast(0))
+                            }
+                        }
+                    }
+                    LazyColumn(
+                        state = treeListState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        items(visibleTreeRows, key = { it.node.path }) { row ->
+                            KnowledgeTreeRowView(
+                                node = row.node,
+                                depth = row.depth,
+                                expanded = row.node.path in treeVisibleExpandedDirs,
+                                selected = !row.node.isDirectory && row.node.path == store.selectedSourcePath,
+                                compact = false,
                                 onToggleDirectory = { path ->
                                     if (treeQuery.isBlank()) {
                                         expandedDirs = if (path in expandedDirs) expandedDirs - path else expandedDirs + path
@@ -786,70 +846,389 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                         }
                     }
                 }
+                }
             }
         }
-        // 拖拽手柄：贴着目录右缘，中间画 1dp 分隔线，热区加宽到 9dp；悬停/拖拽时高亮
+        // 1px 发丝分隔线 + 拖拽调宽热区：常驻极细建筑竖线，悬停/拖拽时柔和点亮为强调线
         val resizeCursor = remember { Platform.resizePointerIcon() }
         val handleInteraction = remember { MutableInteractionSource() }
         val handleHovered by handleInteraction.collectIsHoveredAsState()
         val sidebarDensity = LocalDensity.current
-        Box(
-            Modifier.width(9.dp).fillMaxHeight()
-                .hoverable(handleInteraction)
-                .pointerHoverIcon(if (sidebarExpanded) resizeCursor else PointerIcon.Default)
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { sidebarDragging = true },
-                        onDragEnd = { sidebarDragging = false },
-                        onDragCancel = { sidebarDragging = false },
-                    ) { change, dragAmount ->
-                        change.consume()
-                        sidebarWidth = with(sidebarDensity) { sidebarWidth + dragAmount.toDp() }
-                            .coerceIn(220.dp, 520.dp)
-                    }
-                },
-        ) {
+        if (sidebarExpanded) {
             Box(
-                Modifier.width(1.dp).fillMaxHeight().align(Alignment.Center)
-                    .background(
-                        if (sidebarDragging || handleHovered) Theme.Accent
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
-                    ),
-            )
-        }
-        Box(Modifier.fillMaxHeight().width(28.dp), contentAlignment = Alignment.TopCenter) {
-            val toggleInteraction = remember { MutableInteractionSource() }
-            val toggleHovered by toggleInteraction.collectIsHoveredAsState()
-            Box(
-                Modifier.padding(top = 10.dp)
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (toggleHovered) Theme.Hover else Color.Transparent)
-                    .hoverable(toggleInteraction)
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .clickable(interactionSource = toggleInteraction, indication = null) { sidebarExpanded = !sidebarExpanded },
-                contentAlignment = Alignment.Center,
+                Modifier.width(5.dp).fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.background)
+                    .hoverable(handleInteraction)
+                    .pointerHoverIcon(resizeCursor)
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { sidebarDragging = true },
+                            onDragEnd = { sidebarDragging = false },
+                            onDragCancel = { sidebarDragging = false },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            sidebarWidth = with(sidebarDensity) { sidebarWidth + dragAmount.toDp() }
+                                .coerceIn(220.dp, 520.dp)
+                        }
+                    },
             ) {
-                Icon(
-                    TreeChevronIcon,
-                    contentDescription = if (sidebarExpanded) "收起目录" else "展开目录",
-                    modifier = Modifier.size(14.dp).rotate(sidebarChevronRotation),
-                    tint = if (toggleHovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
+                Box(
+                    Modifier
+                        .width(if (sidebarDragging || handleHovered) 2.dp else 1.dp)
+                        .fillMaxHeight()
+                        .align(Alignment.CenterStart)
+                        .background(
+                            if (sidebarDragging || handleHovered) Theme.Accent.copy(alpha = 0.78f)
+                            else Theme.BorderHairline,
+                        ),
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
         }
+        val docDisplayTitle = if (directorySearchActive) {
+            "目录树搜索结果"
+        } else {
+            store.selectedSourcePath.substringAfterLast('/').removeSuffix(".md").ifBlank { "同源题库" }
+        }
+        val docCount = if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL) {
+            store.sourceQuestions.size
+        } else {
+            visible.size
+        }
+        val prettyDirSegments = remember(directorySearchActive, store.selectedSourcePath) {
+            if (directorySearchActive) listOf("整个目录树")
+            else store.selectedSourcePath
+                .removePrefix("knowledge-base/")
+                .substringBeforeLast('/', missingDelimiterValue = "")
+                .split('/')
+                .filter { it.isNotBlank() }
+        }
+        val currentFileName = remember(directorySearchActive, store.selectedSourcePath) {
+            if (directorySearchActive) "" else store.selectedSourcePath.substringAfterLast('/')
+        }
+        // 全幅通透主工作区：顶部 38dp 粘性面包屑与操作条 + 下方无灰盒束缚的深邃阅读画布
+        Column(
+            Modifier.weight(1f).fillMaxHeight()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            if (!compact) {
+                // 38dp 粘性文档工具条（与左侧栏 38dp 顶条严格齐平）
+                Row(
+                    Modifier.fillMaxWidth()
+                        .height(38.dp)
+                        .padding(start = 18.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (!sidebarExpanded) {
+                            AtlasIconButton(
+                                icon = AtlasSidebarToggleIcon,
+                                contentDescription = "展开目录",
+                                onClick = { sidebarExpanded = true },
+                                size = 24.dp,
+                                iconSize = 14.dp,
+                            )
+                        }
+                        SelectionContainer(Modifier.weight(1f, fill = false)) {
+                            Text(
+                                buildAnnotatedString {
+                                    prettyDirSegments.forEachIndexed { i, seg ->
+                                        if (i > 0) {
+                                            pushStyle(SpanStyle(color = Theme.Muted.copy(alpha = 0.48f)))
+                                            append("  ›  ")
+                                            pop()
+                                        }
+                                        pushStyle(SpanStyle(color = Theme.Muted.copy(alpha = 0.85f)))
+                                        append(seg)
+                                        pop()
+                                    }
+                                    if (currentFileName.isNotBlank()) {
+                                        if (prettyDirSegments.isNotEmpty()) {
+                                            pushStyle(SpanStyle(color = Theme.Muted.copy(alpha = 0.48f)))
+                                            append("  ›  ")
+                                            pop()
+                                        }
+                                        pushStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f), fontWeight = FontWeight.Medium))
+                                        append(currentFileName)
+                                        pop()
+                                    }
+                                },
+                                style = AtlasOpticalTextStyle.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!directorySearchActive) {
+                            PlatformTooltip(
+                                tooltip = {
+                                    Surface(
+                                        color = Theme.Elevated,
+                                        shape = RoundedCornerShape(6.dp),
+                                        border = BorderStroke(1.dp, Theme.BorderDefault),
+                                        shadowElevation = 6.dp,
+                                    ) {
+                                        Text("复制文档绝对路径", Modifier.padding(horizontal = 8.dp, vertical = 5.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                },
+                                delayMillis = 350,
+                            ) {
+                                AtlasIconButton(
+                                    icon = AtlasCopyIcon,
+                                    contentDescription = "复制路径",
+                                    size = 24.dp,
+                                    iconSize = 13.dp,
+                                    onClick = {
+                                        val absolute = store.sourceQuestionFile().absolutePath
+                                        Platform.setClipboardText(absolute)
+                                        Log.i("题库源文档绝对路径已复制 $absolute")
+                                        store.showToast("已复制绝对路径")
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    if (selectedReadmeDocument == null || directorySearchActive) {
+                        val filterActive = store.questionSearchVisible.value || query.isNotBlank() || statusFilter != QuestionStatusFilter.ALL
+                        val filterInteraction = remember { MutableInteractionSource() }
+                        val filterHovered by filterInteraction.collectIsHoveredAsState()
+                        val filterShape = RoundedCornerShape(6.dp)
+                        Row(
+                            Modifier
+                                .height(28.dp)
+                                .clip(filterShape)
+                                .background(
+                                    when {
+                                        filterActive -> Theme.Selected
+                                        filterHovered -> Theme.Hover
+                                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (Theme.IsDark) 0.045f else 0.04f)
+                                    },
+                                )
+                                .border(
+                                    1.dp,
+                                    if (filterActive) Theme.Accent.copy(alpha = 0.45f) else Theme.BorderHairline,
+                                    filterShape,
+                                )
+                                .hoverable(filterInteraction)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .clickable(interactionSource = filterInteraction, indication = null) {
+                                    store.questionSearchVisible.value = !store.questionSearchVisible.value
+                                }
+                                .padding(start = 8.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                AtlasSearchIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = if (filterActive) Theme.Accent else Theme.Muted,
+                            )
+                            Text(
+                                if (store.questionSearchVisible.value) "收起" else "筛选",
+                                style = AtlasOpticalTextStyle.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = if (filterActive) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (filterActive) Theme.Accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
+                                ),
+                            )
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(3.5.dp))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (Theme.IsDark) 0.06f else 0.055f))
+                                    .padding(horizontal = 4.dp, vertical = 1.5.dp),
+                            ) {
+                                Text(
+                                    "Ctrl F",
+                                    style = AtlasOpticalTextStyle.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        fontSize = 9.5.sp,
+                                        lineHeight = 11.sp,
+                                        color = Theme.Muted.copy(alpha = 0.78f),
+                                    ),
+                                )
+                            }
+                        }
+
+                        if (!directorySearchActive) {
+                            Box(Modifier.padding(horizontal = 2.dp).width(1.dp).height(14.dp).background(Theme.BorderHairline))
+                        }
+
+                        if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL && !batchTagMode) {
+                            AtlasButton(
+                                text = if (reorderMode) "完成排序" else "调整顺序",
+                                variant = if (reorderMode) AtlasButtonVariant.Primary else AtlasButtonVariant.Ghost,
+                                size = AtlasButtonSize.Compact,
+                                onClick = {
+                                    reorderMode = !reorderMode
+                                    reorderMultiSelect = false
+                                    if (reorderMode) expanded = emptySet() // 收起展开的答案，拖拽行高一致
+                                    selectedQuestionKeys = emptySet()
+                                    draggingGroupIndices = emptyList()
+                                    draggingKey = null
+                                    dragTargetIndex = null
+                                    dragPointerY = 0f
+                                    dragGrabOffset = 0f
+                                },
+                            )
+                            if (reorderMode) {
+                                AtlasButton(
+                                    text = if (reorderMultiSelect) "取消多选" else "多选",
+                                    variant = if (reorderMultiSelect) AtlasButtonVariant.Primary else AtlasButtonVariant.Ghost,
+                                    size = AtlasButtonSize.Compact,
+                                    onClick = { reorderMultiSelect = !reorderMultiSelect; selectedQuestionKeys = emptySet() },
+                                )
+                            }
+                            if (reorderMode && reorderMultiSelect) {
+                                Text(
+                                    when {
+                                        selectedQuestionKeys.isEmpty() -> "勾选相邻题目整组拖动"
+                                        reorderSelectionIsContiguous -> "已选 ${reorderSelectionIndices.size} 道"
+                                        else -> "请选择连续题目"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = if (selectedQuestionKeys.isNotEmpty() && !reorderSelectionIsContiguous) Theme.WarnOrange else Theme.Muted,
+                                )
+                            }
+                        }
+                        if (!directorySearchActive && batchTagMode) {
+                            Text("已选 ${selectedQuestionKeys.size} 道", fontSize = 11.5.sp, color = Theme.Muted)
+                            AtlasButton(
+                                text = if (allVisibleQuestionsSelected) "取消全选" else "全选",
+                                variant = AtlasButtonVariant.Ghost,
+                                size = AtlasButtonSize.Compact,
+                                enabled = visible.isNotEmpty(),
+                                onClick = {
+                                    selectedQuestionKeys = if (allVisibleQuestionsSelected) {
+                                        emptySet()
+                                    } else {
+                                        visible.mapTo(mutableSetOf(), ::sourceQuestionKey)
+                                    }
+                                },
+                            )
+                            AtlasButton(
+                                text = "添加标签",
+                                variant = AtlasButtonVariant.Primary,
+                                size = AtlasButtonSize.Compact,
+                                enabled = selectedQuestionKeys.isNotEmpty(),
+                                onClick = { batchTagText = ""; showBatchTagDialog = true },
+                            )
+                            AtlasButton(
+                                text = "取消",
+                                variant = AtlasButtonVariant.Ghost,
+                                size = AtlasButtonSize.Compact,
+                                onClick = {
+                                    batchTagMode = false
+                                    selectedQuestionKeys = emptySet()
+                                },
+                            )
+                        } else if (canBatchTag) {
+                            AtlasButton(
+                                text = "批量标签",
+                                variant = AtlasButtonVariant.Ghost,
+                                size = AtlasButtonSize.Compact,
+                                onClick = {
+                                    batchTagMode = true
+                                    selectedQuestionKeys = emptySet()
+                                    expanded = emptySet()
+                                },
+                            )
+                        }
+                        if (!directorySearchActive) PlatformTooltip(
+                            tooltip = {
+                                Surface(
+                                    color = Theme.Elevated,
+                                    shape = RoundedCornerShape(7.dp),
+                                    border = BorderStroke(1.dp, Theme.BorderDefault),
+                                    shadowElevation = 6.dp,
+                                ) {
+                                    Text(
+                                        "仅提交当前选中的文档；已有提交时会并入最近一次提交，其他暂存改动会保留",
+                                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            },
+                            delayMillis = 450,
+                        ) {
+                            AtlasButton(
+                                text = if (store.libraryUpdateRunning) "更新中…" else "Update",
+                                variant = AtlasButtonVariant.Secondary,
+                                size = AtlasButtonSize.Compact,
+                                enabled = !store.libraryUpdateRunning,
+                                loading = store.libraryUpdateRunning,
+                                onClick = { store.updateLibraryRepository() },
+                            )
+                        }
+                        if (!directorySearchActive) Box {
+                            AtlasButton(
+                                text = "更多",
+                                variant = AtlasButtonVariant.Ghost,
+                                size = AtlasButtonSize.Compact,
+                                onClick = { showMoreActions = true },
+                            )
+                            DropdownMenu(
+                                expanded = showMoreActions,
+                                onDismissRequest = { showMoreActions = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("新建单个题目", fontSize = 13.sp) },
+                                    onClick = { showMoreActions = false; showCreateSingle = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("批量新建题目", fontSize = 13.sp) },
+                                    onClick = { showMoreActions = false; showCreateBatch = true },
+                                )
+                            }
+                        }
+                    } else {
+                        // README 文档操作直接并入 38dp 粘性顶栏，消除正文上方重复的 README.md 标题与重复路径
+                        if (readmeEditing) {
+                            readmeSaveStatus?.let { (label, isWarn) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Box(
+                                        Modifier.size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isWarn) Theme.WarnOrange else Theme.OkGreen.copy(alpha = 0.85f)),
+                                    )
+                                    Text(
+                                        label,
+                                        style = AtlasOpticalTextStyle.copy(
+                                            fontSize = 11.5.sp,
+                                            color = if (isWarn) Theme.WarnOrange else Theme.Muted,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        AtlasButton(
+                            text = if (readmeEditing) "预览" else "编辑",
+                            variant = if (readmeEditing) AtlasButtonVariant.Primary else AtlasButtonVariant.Secondary,
+                            size = AtlasButtonSize.Compact,
+                            onClick = { readmeEditing = !readmeEditing },
+                        )
+                    }
+                }
+                VDivider()
+            }
         Box(
-            // 侧栏改通栏后页面留白由内容区自担（左侧间距已由手柄+间隔提供）
-            // 底部只留 4dp：滚到底的余量由列表 contentPadding（12dp）一层提供，
-            // 两层叠加会让最后一张卡片与底边之间出现大段空白（2026-09-29 用户反馈）
-                Modifier.weight(1f).fillMaxHeight()
-                .padding(
-                    top = if (compact) 0.dp else ui.spacing.page,
-                    start = if (compact) 12.dp else 0.dp,
-                    end = ui.spacing.page,
-                    bottom = 4.dp,
+            Modifier.weight(1f).fillMaxWidth()
+                .then(
+                    if (compact) {
+                        Modifier.padding(start = 12.dp, end = ui.spacing.page, bottom = 4.dp)
+                    } else {
+                        Modifier.padding(start = 28.dp, end = 28.dp, bottom = 4.dp)
+                    },
                 ),
         ) {
             Column(
@@ -866,41 +1245,37 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
             )
         }
         if (store.questionSearchVisible.value) {
+            Spacer(Modifier.height(12.dp))
             AtlasPanel(
                 Modifier.fillMaxWidth().onGloballyPositioned { searchRectInWindow = it.boundsInWindow() },
                 color = Theme.Elevated,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    AtlasTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
-                        placeholder = { Text("搜索题目关键词或标签…") },
-                        singleLine = true,
-                        trailingIcon = if (query.isNotEmpty()) {
-                            {
-                                TextButton(onClick = { query = "" }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                    Text("清除", style = ui.typography.caption, color = Theme.Muted)
-                                }
-                            }
-                        } else null,
-                        colors = atlasOutlinedTextFieldColors(),
+                        placeholder = "搜索题目关键词或标签…",
+                        leadingIcon = AtlasSearchIcon,
+                        focusRequester = searchFocusRequester,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("搜索范围", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(54.dp))
-                        QuestionSearchScope.entries.forEach { scope ->
-                            AtlasSelectChip(scope.label, selected = searchScope == scope) { searchScope = scope }
-                        }
+                        Text("搜索范围", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(52.dp))
+                        AtlasSegmentedControl(
+                            options = QuestionSearchScope.entries.map { it to it.label },
+                            selected = searchScope,
+                            onSelect = { searchScope = it },
+                        )
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("题目状态", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(54.dp))
+                        Text("题目状态", style = ui.typography.caption, color = Theme.Muted, modifier = Modifier.width(52.dp))
                         QuestionStatusFilter.entries.forEach { filter ->
                             AtlasSelectChip(filter.label, selected = statusFilter == filter) {
                                 if (statusFilter != filter) {
@@ -919,7 +1294,6 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
         }
         if (compact && query.isBlank() && sourceQuestionsSnapshot.isEmpty() && selectedReadmeDocument == null) {
             if (store.selectedDocumentContent.isBlank()) {
@@ -939,195 +1313,129 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                     path = selectedReadmeDocument,
                     content = store.sourceReadmeContent.orEmpty(),
                     modifier = if (compact) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxSize(),
+                    showEmbeddedHeader = compact,
+                    externalEditing = if (compact) null else readmeEditing,
+                    onExternalEditingChange = if (compact) null else { next -> readmeEditing = next },
+                    onStatusChange = if (compact) null else { status -> readmeSaveStatus = status },
+                    isActiveTab = isActiveTab,
                 )
             }
         } else {
-        // 搜索栏可由页面按钮或键盘快捷键打开；点击其外任意区域自动收起。
-        Spacer(Modifier.height(6.dp))
         if (compact) {
+            Spacer(Modifier.height(6.dp))
             if (batchTagMode) {
                 Text("已选 ${selectedQuestionKeys.size} 道", fontSize = 12.sp, color = Theme.Muted)
             }
         } else {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val docDisplayTitle = if (directorySearchActive) {
-            "目录树搜索结果"
-        } else {
-            store.selectedSourcePath.substringAfterLast('/').removeSuffix(".md").ifBlank { "同源题库" }
-        }
-        val docCount = if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL) {
-            store.sourceQuestions.size
-        } else {
-            visible.size
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                docDisplayTitle,
-                Modifier.weight(1f, fill = false),
-                style = ui.typography.pageTitle,
-                color = Theme.MdH1,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            StatusChip("$docCount 题", Theme.Accent)
-            Spacer(Modifier.weight(1f))
-            if (!directorySearchActive && query.isBlank() && statusFilter == QuestionStatusFilter.ALL && !batchTagMode) {
-                OutlinedButton(
-                    onClick = {
-                        reorderMode = !reorderMode
-                        reorderMultiSelect = false
-                        if (reorderMode) expanded = emptySet() // 收起展开的答案，拖拽行高一致
-                        selectedQuestionKeys = emptySet()
-                        draggingGroupIndices = emptyList()
-                        draggingKey = null
-                        dragTargetIndex = null
-                        dragPointerY = 0f
-                        dragGrabOffset = 0f
-                    },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+            // 极简编辑式文档标题区 + 语义掌握度细进度条（为整屏注入有意义的语义色彩与阅读仪式感）
+            val totalForProgress = sourceQuestionsSnapshot.size
+            val doneCount = remember(sourceQuestionsSnapshot) { sourceQuestionsSnapshot.count { it.status == QuestionStatus.DONE } }
+            val learningCount = remember(sourceQuestionsSnapshot) { sourceQuestionsSnapshot.count { it.status == QuestionStatus.LEARNING } }
+            val todoCount = (totalForProgress - doneCount - learningCount).coerceAtLeast(0)
+            val masteryPct = if (totalForProgress > 0) (doneCount * 100) / totalForProgress else 0
+            Column(
+                Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(if (reorderMode) "完成排序" else "调整顺序", fontSize = 12.sp)
-                }
-                if (reorderMode) {
-                    OutlinedButton(onClick = { reorderMultiSelect = !reorderMultiSelect; selectedQuestionKeys = emptySet() }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
-                        Text(if (reorderMultiSelect) "取消多选" else "多选", fontSize = 12.sp)
-                    }
-                }
-                if (reorderMode && reorderMultiSelect) {
-                    Text(
-                        when {
-                            selectedQuestionKeys.isEmpty() -> "可单题拖动；勾选相邻题目后整组拖动"
-                            reorderSelectionIsContiguous -> "已选 ${reorderSelectionIndices.size} 道"
-                            else -> "已选 ${selectedQuestionKeys.size} 道，请选择连续题目"
-                        },
-                        fontSize = 11.sp,
-                        color = if (selectedQuestionKeys.isNotEmpty() && !reorderSelectionIsContiguous) Theme.WarnOrange else Theme.Muted,
-                    )
-                }
-            }
-            if (!directorySearchActive && batchTagMode) {
-                Text("已选 ${selectedQuestionKeys.size} 道", fontSize = 12.sp, color = Theme.Muted)
-                TextButton(
-                    onClick = {
-                        selectedQuestionKeys = if (allVisibleQuestionsSelected) {
-                            emptySet()
-                        } else {
-                            visible.mapTo(mutableSetOf(), ::sourceQuestionKey)
-                        }
-                    },
-                    enabled = visible.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                ) {
-                    Text(if (allVisibleQuestionsSelected) "取消全选" else "全选", fontSize = 12.sp)
-                }
-                OutlinedButton(
-                    onClick = { batchTagText = ""; showBatchTagDialog = true },
-                    enabled = selectedQuestionKeys.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                ) {
-                    Text("添加标签", fontSize = 12.sp)
-                }
-                TextButton(
-                    onClick = {
-                        batchTagMode = false
-                        selectedQuestionKeys = emptySet()
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                ) {
-                    Text("取消", fontSize = 12.sp, color = Theme.Muted)
-                }
-            } else if (canBatchTag) {
-                OutlinedButton(
-                    onClick = {
-                        batchTagMode = true
-                        selectedQuestionKeys = emptySet()
-                        expanded = emptySet()
-                    },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                ) {
-                    Text("批量标签", fontSize = 12.sp)
-                }
-            }
-            if (!directorySearchActive) PlatformTooltip(
-                tooltip = {
-                    Surface(color = Theme.Elevated, shape = MaterialTheme.shapes.small) {
+                    Row(
+                        Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
                         Text(
-                            "仅提交当前选中的文档；已有提交时会并入最近一次提交，其他暂存改动会保留",
-                            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            fontSize = 11.sp,
-                            color = Theme.MdH1,
+                            docDisplayTitle,
+                            Modifier.weight(1f, fill = false),
+                            style = ui.typography.pageTitle.copy(
+                                fontSize = 22.sp,
+                                lineHeight = 28.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = (-0.3).sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        AtlasBadge("$docCount 题", Theme.Accent)
                     }
-                },
-                delayMillis = 450,
-            ) {
-                OutlinedButton(
-                    onClick = { store.updateLibraryRepository() },
-                    enabled = !store.libraryUpdateRunning,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                ) {
-                    Text(if (store.libraryUpdateRunning) "更新中…" else "Update", fontSize = 12.sp)
+                    if (!directorySearchActive && totalForProgress > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (doneCount > 0) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(6.dp).clip(CircleShape).background(Theme.OkGreen))
+                                    Text(
+                                        "$doneCount 已掌握",
+                                        style = AtlasOpticalTextStyle.copy(fontSize = 11.5.sp, color = Theme.Muted),
+                                    )
+                                }
+                            }
+                            if (learningCount > 0) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(6.dp).clip(CircleShape).background(Theme.WarnOrange))
+                                    Text(
+                                        "$learningCount 学习中",
+                                        style = AtlasOpticalTextStyle.copy(fontSize = 11.5.sp, color = Theme.Muted),
+                                    )
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(Theme.Muted.copy(alpha = 0.45f)))
+                                Text(
+                                    "$todoCount 待学",
+                                    style = AtlasOpticalTextStyle.copy(fontSize = 11.5.sp, color = Theme.Muted),
+                                )
+                            }
+                            Text(
+                                "$masteryPct%",
+                                style = AtlasOpticalTextStyle.copy(
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (masteryPct > 0) Theme.OkGreen else Theme.Muted.copy(alpha = 0.72f),
+                                ),
+                            )
+                        }
+                    }
+                }
+                if (!directorySearchActive && totalForProgress > 0) {
+                    val doneFrac = doneCount.toFloat() / totalForProgress.toFloat()
+                    val learningFrac = learningCount.toFloat() / totalForProgress.toFloat()
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .height(2.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(Theme.BorderHairline),
+                    ) {
+                        Row(Modifier.fillMaxSize()) {
+                            if (doneFrac > 0f) {
+                                Box(Modifier.fillMaxHeight().weight(doneFrac).background(Theme.OkGreen.copy(alpha = 0.85f)))
+                            }
+                            if (learningFrac > 0f) {
+                                Box(Modifier.fillMaxHeight().weight(learningFrac).background(Theme.WarnOrange.copy(alpha = 0.80f)))
+                            }
+                            val rem = (1f - doneFrac - learningFrac).coerceAtLeast(0f)
+                            if (rem > 0f) {
+                                Spacer(Modifier.weight(rem))
+                            }
+                        }
+                    }
+                } else {
+                    VDivider()
                 }
             }
-            if (!directorySearchActive) Box {
-                OutlinedButton(
-                    onClick = { showMoreActions = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                ) { Text("更多", fontSize = 12.sp) }
-                DropdownMenu(
-                    expanded = showMoreActions,
-                    onDismissRequest = { showMoreActions = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("新建单个题目") },
-                        onClick = { showMoreActions = false; showCreateSingle = true },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("批量新建题目") },
-                        onClick = { showMoreActions = false; showCreateBatch = true },
-                    )
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SelectionContainer(Modifier.weight(1f, fill = false)) {
-                Text(
-                    if (directorySearchActive) "整个目录树" else store.selectedSourcePath,
-                    style = ui.typography.caption,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    color = Theme.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (!directorySearchActive) {
-                QuestionCardAction("复制路径", color = Theme.Muted) {
-                    val absolute = store.sourceQuestionFile().absolutePath
-                    Platform.setClipboardText(absolute)
-                    Log.i("题库源文档绝对路径已复制 $absolute")
-                    store.showToast("已复制绝对路径")
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            QuestionCardAction(
-                if (store.questionSearchVisible.value) "收起筛选" else "筛选 · Ctrl+F",
-                color = if (store.questionSearchVisible.value || query.isNotBlank() || statusFilter != QuestionStatusFilter.ALL) Theme.Accent else Theme.Muted,
-            ) {
-                store.questionSearchVisible.value = !store.questionSearchVisible.value
-            }
-        }
-        VDivider()
-        }
         }
         Spacer(Modifier.height(6.dp))
         if (!directorySearchActive && !compact && !SourceQuestions.isSupportedPath(store.selectedSourcePath, store.settings.sourceQuestionPaths)) {
             Text("该文档已纳入目录映射，但当前版本暂未接入 Q 题目解析。", fontSize = 11.sp, color = Theme.WarnOrange)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         // 拖拽手势挂在列表容器上，不能挂在卡片上：LazyColumn 会回收视口外的 item，卡片一旦被回收，
         // 挂在它身上的 pointerInput 节点随之销毁，onDragCancel 触发——用户「抓着卡片滚动」滚到一半，
         // 拖拽就断了。挂在容器上则与单个卡片的存亡无关。
@@ -1408,14 +1716,6 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                             Spacer(Modifier.weight(1f).height(18.dp))
                                         }
                                         Spacer(Modifier.height(4.dp))
-                                        // key 绑定内容：文件重载/保存换入新文本时销毁并重建选区容器，
-                                        // 旧选区锚点不会残留到长度已变的文本上（否则 Compose 选区绘制
-                                        // getPathForRange 会抛 Start>End 越界，2026-09-28 弹窗复现）。
-                                        // 排序模式下不放 SelectionContainer：文字选区手势会消费拖动事件，
-                                        // 按在题干文字上时卡片抓不起来（2026-09-28 Q17 拖不动）；
-                                        // 排序时文字选择无意义，整卡都是拖拽热区。
-                                        // 题面用较亮的阅读标题色 + 较轻的 Medium 字重，
-                                        // 与答案正文区分层级，同时避免 SemiBold 在深色卡上显得过厚。
                                         val promptTitleStyle = ui.typography.itemTitle.copy(
                                             fontSize = (store.settings.questionFontSize * 15f / 13f).sp,
                                             lineHeight = (store.settings.questionFontSize * 22f / 13f).sp,
@@ -1430,7 +1730,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                                                 enableImagePreview = true,
                                                 onImageCopied = if (Platform.supportsQuestionImageActions) {
                                                     { copied -> store.showToast(if (copied) "图片已复制" else "复制图片失败") }
-                                                } else null,
+                                                        } else null,
                                                 onImageDeleted = if (Platform.supportsQuestionImageActions) {
                                                     { reference -> store.deleteQuestionImageReference(entry, reference) }
                                                 } else null,
@@ -1577,6 +1877,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
     }
         }
         }
+        }
     if (compact && showMobileTree) {
         Dialog(
             onDismissRequest = { showMobileTree = false },
@@ -1660,23 +1961,16 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
         BatchCreateSourceQuestionsDialog(store, selectedMappedDocument) { showCreateBatch = false }
     }
     if (showBatchTagDialog) {
-        AlertDialog(
-            onDismissRequest = { showBatchTagDialog = false },
-            title = { Text("批量添加标签") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("为已选 ${selectedEntries.size} 道题追加同一个标签，已有标签会保留。", fontSize = 13.sp, color = Theme.Muted)
-                    OutlinedTextField(
-                        value = batchTagText,
-                        onValueChange = { batchTagText = it.replace('\n', ' ').replace('\r', ' ') },
-                        label = { Text("标签") },
-                        placeholder = { Text("例如：init") },
-                        singleLine = true,
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
+        AtlasDialog(
+            title = "批量添加标签",
+            subtitle = "为已选 ${selectedEntries.size} 道题追加同一个标签，已有标签会保留",
+            onDismiss = { showBatchTagDialog = false },
+            width = 410.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { showBatchTagDialog = false })
+                AtlasButton(
+                    text = "添加到 ${selectedEntries.size} 道题",
+                    variant = AtlasButtonVariant.Primary,
                     enabled = batchTagText.isNotBlank() && selectedEntries.isNotEmpty(),
                     onClick = {
                         if (store.addTagToSourceQuestions(selectedEntries, batchTagText)) {
@@ -1685,12 +1979,17 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
                             selectedQuestionKeys = emptySet()
                         }
                     },
-                ) { Text("添加到 ${selectedEntries.size} 道题") }
+                )
             },
-            dismissButton = {
-                OutlinedButton(onClick = { showBatchTagDialog = false }) { Text("取消") }
-            },
-        )
+        ) {
+            AtlasTextField(
+                value = batchTagText,
+                onValueChange = { batchTagText = it.replace('\n', ' ').replace('\r', ' ') },
+                label = "标签名",
+                placeholder = "例如：init",
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
     editingEntry?.let { entry ->
         EditSourceQuestionDialog(
@@ -1701,25 +2000,27 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester) {
         )
     }
     deletingEntry?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { deletingEntry = null },
-            title = { Text("删除题目") },
-            text = {
-                Text(
-                    "确定删除 Q${entry.number}「${entry.question.take(30)}」？题目和答案会从源文档中整块移除，剩余题目自动重新编号。",
-                )
-            },
-            confirmButton = {
+        AtlasDialog(
+            title = "删除题目",
+            onDismiss = { deletingEntry = null },
+            width = 420.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { deletingEntry = null })
                 AtlasDangerButton(
-                    text = "删除",
+                    text = "确认删除",
                     onClick = {
                         deletingEntry = null
                         store.deleteSourceQuestion(entry)
                     },
                 )
             },
-            dismissButton = { OutlinedButton(onClick = { deletingEntry = null }) { Text("取消") } },
-        )
+        ) {
+            Text(
+                "确定删除 Q${entry.number}「${entry.question.take(30)}」？题目和答案会从源文档中整块移除，剩余题目自动重新编号。",
+                style = ui.typography.secondary,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
     movingEntry?.let { entry ->
         MoveSourceQuestionDialog(
@@ -1737,9 +2038,18 @@ private fun ReadmeDocumentView(
     path: String,
     content: String,
     modifier: Modifier = Modifier,
+    showEmbeddedHeader: Boolean = true,
+    externalEditing: Boolean? = null,
+    onExternalEditingChange: ((Boolean) -> Unit)? = null,
+    onStatusChange: ((Pair<String, Boolean>?) -> Unit)? = null,
+    isActiveTab: Boolean = true,
 ) {
     val ui = atlasUiTokens()
-    var editing by remember(path) { mutableStateOf(false) }
+    var localEditing by remember(path) { mutableStateOf(false) }
+    val editing = externalEditing ?: localEditing
+    val setEditing: (Boolean) -> Unit = { next ->
+        if (onExternalEditingChange != null) onExternalEditingChange(next) else localEditing = next
+    }
     var draft by remember(path) { mutableStateOf(content) }
     var baseContent by remember(path) { mutableStateOf(content) }
     var externalConflict by remember(path) { mutableStateOf<String?>(null) }
@@ -1756,6 +2066,9 @@ private fun ReadmeDocumentView(
     }
     DisposableEffect(path) {
         onDispose { savePendingOnLeave.value() }
+    }
+    LaunchedEffect(isActiveTab) {
+        if (!isActiveTab) savePendingOnLeave.value()
     }
 
     LaunchedEffect(path, content) {
@@ -1788,70 +2101,116 @@ private fun ReadmeDocumentView(
         }
     }
 
+    val statusText = when {
+        externalConflict != null -> "发现外部修改"
+        saveFailed -> "自动保存失败"
+        draft != baseContent -> "正在自动保存…"
+        else -> "已保存"
+    }
+    val statusIsWarn = externalConflict != null || saveFailed
+    LaunchedEffect(editing, statusText, statusIsWarn) {
+        onStatusChange?.invoke(if (editing) (statusText to statusIsWarn) else null)
+    }
+
     Column(modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("README.md", style = ui.typography.sectionTitle, color = Theme.MdH1)
-                Text(path, style = ui.typography.caption, color = Theme.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (editing) {
-                Text(
-                    when {
-                        externalConflict != null -> "发现外部修改"
-                        saveFailed -> "自动保存失败"
-                        draft != baseContent -> "正在自动保存…"
-                        else -> "已保存"
-                    },
-                    style = ui.typography.caption,
-                    color = if (externalConflict != null || saveFailed) Theme.WarnOrange else Theme.Muted,
+        if (showEmbeddedHeader) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("README.md", style = ui.typography.sectionTitle, color = Theme.MdH1)
+                    Text(path, style = ui.typography.caption, color = Theme.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (editing) {
+                    Text(
+                        statusText,
+                        style = ui.typography.caption,
+                        color = if (statusIsWarn) Theme.WarnOrange else Theme.Muted,
+                    )
+                }
+                AtlasButton(
+                    text = if (editing) "预览" else "编辑",
+                    variant = if (editing) AtlasButtonVariant.Primary else AtlasButtonVariant.Secondary,
+                    size = AtlasButtonSize.Compact,
+                    onClick = { setEditing(!editing) },
                 )
-            }
-            OutlinedButton(onClick = { editing = !editing }) {
-                Text(if (editing) "预览" else "编辑")
             }
         }
 
         externalConflict?.let { external ->
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                    .background(Theme.WarnOrange.copy(alpha = 0.10f), MaterialTheme.shapes.small)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth()
+                    .padding(top = if (showEmbeddedHeader) 0.dp else 12.dp, bottom = 10.dp)
+                    .background(Theme.WarnOrange.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+                    .border(1.dp, Theme.WarnOrange.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("README.md 已在其他位置修改。自动写回已暂停。", Modifier.weight(1f), color = Theme.WarnOrange, fontSize = 12.sp)
-                OutlinedButton(onClick = {
-                    baseContent = external
-                    externalConflict = null
-                    saveFailed = false
-                }) { Text("保留本地编辑") }
-                Button(onClick = {
-                    draft = external
-                    baseContent = external
-                    externalConflict = null
-                    saveFailed = false
-                }) { Text("载入外部版本") }
+                AtlasButton(
+                    text = "保留本地编辑",
+                    variant = AtlasButtonVariant.Secondary,
+                    size = AtlasButtonSize.Compact,
+                    onClick = {
+                        baseContent = external
+                        externalConflict = null
+                        saveFailed = false
+                    },
+                )
+                AtlasButton(
+                    text = "载入外部版本",
+                    variant = AtlasButtonVariant.Primary,
+                    size = AtlasButtonSize.Compact,
+                    onClick = {
+                        draft = external
+                        baseContent = external
+                        externalConflict = null
+                        saveFailed = false
+                    },
+                )
             }
         }
 
         if (editing) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                minLines = 16,
-                maxLines = Int.MAX_VALUE,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                placeholder = { Text("README.md 为空") },
-            )
+            val editorShape = RoundedCornerShape(8.dp)
+            Box(
+                Modifier.fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = if (showEmbeddedHeader) 0.dp else 16.dp, bottom = 12.dp)
+                    .clip(editorShape)
+                    .background(Theme.InputBg)
+                    .border(1.dp, Theme.BorderDefault, editorShape)
+                    .padding(16.dp),
+            ) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    textStyle = TextStyle(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 13.5.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(Theme.Accent),
+                    decorationBox = { inner ->
+                        if (draft.isEmpty()) {
+                            Text("README.md 为空", fontSize = 13.5.sp, color = Theme.Muted.copy(alpha = 0.72f))
+                        }
+                        inner()
+                    },
+                )
+            }
         } else {
             Box(
                 Modifier.fillMaxWidth().weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(
+                        horizontal = if (showEmbeddedHeader) 16.dp else 4.dp,
+                        vertical = if (showEmbeddedHeader) 12.dp else 20.dp,
+                    ),
             ) {
                 if (draft.isBlank()) Text("README.md 为空。", color = Theme.Muted)
                 else LazyMarkdownText(draft, Modifier.fillMaxSize())
@@ -1982,62 +2341,203 @@ private fun QuestionPromptContent(
     }
 }
 
+private data class VisibleTreeRow(val node: KnowledgeTreeNode, val depth: Int)
+
+private fun flattenKnowledgeTree(
+    node: KnowledgeTreeNode,
+    depth: Int,
+    expandedDirs: Set<String>,
+    out: MutableList<VisibleTreeRow> = mutableListOf(),
+): List<VisibleTreeRow> {
+    out += VisibleTreeRow(node, depth)
+    if (node.isDirectory && node.path in expandedDirs) {
+        node.children.forEach { child -> flattenKnowledgeTree(child, depth + 1, expandedDirs, out) }
+    }
+    return out
+}
+
 @Composable
 private fun KnowledgeTreeSearchField(
     value: String,
     onValueChange: (String) -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    Row(
-        Modifier.fillMaxWidth()
-            .height(38.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(6.dp)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        interactionSource = interaction,
+        textStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = onSurface),
+        cursorBrush = SolidColor(Theme.Accent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(29.dp)
             .clip(shape)
-            .background(Theme.InputBg)
-            .border(
-                1.dp,
-                if (focused) Theme.Accent.copy(alpha = 0.82f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                shape,
-            )
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("⌕", fontSize = 19.sp, color = Theme.Muted)
-        Spacer(Modifier.width(7.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.weight(1f),
-            interactionSource = interactionSource,
-            singleLine = true,
-            textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 12.sp,
-            ),
-            cursorBrush = SolidColor(Theme.Accent),
-            decorationBox = { innerTextField ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) {
-                        Text("搜索目录或文档", fontSize = 12.sp, color = Theme.Muted)
-                    }
-                    innerTextField()
-                }
-            },
-        )
-        if (value.isNotEmpty()) {
-            Spacer(Modifier.width(4.dp))
-            Box(
-                Modifier.size(24.dp)
-                    .clip(CircleShape)
-                    .clickable { onValueChange("") }
-                    .semantics { contentDescription = "清除目录搜索" },
-                contentAlignment = Alignment.Center,
+            .background(MaterialTheme.colorScheme.background.copy(alpha = if (Theme.IsDark) 0.78f else 0.92f))
+            .border(1.dp, if (focused) Theme.Focus.copy(alpha = 0.75f) else Theme.BorderHairline, shape)
+            .padding(horizontal = 8.dp),
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("×", fontSize = 17.sp, color = Theme.Muted)
+                Icon(AtlasSearchIcon, contentDescription = null, modifier = Modifier.size(12.5.dp), tint = if (focused) Theme.Accent else Theme.Muted)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text("筛选文档…", fontSize = 12.sp, color = Theme.Muted.copy(alpha = 0.72f), maxLines = 1)
+                    }
+                    inner()
+                }
+                if (value.isNotEmpty()) {
+                    Box(
+                        Modifier.size(16.dp).clip(CircleShape).pointerHoverIcon(PointerIcon.Hand).clickable { onValueChange("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(AtlasCloseIcon, contentDescription = "清除目录搜索", modifier = Modifier.size(10.dp), tint = Theme.Muted)
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** 单行目录树节点（供扁平化 LazyColumn items 直接复用，带 IDE 级极细缩进引导线、内嵌强调指示条与弱化 .md 扩展名排版）。 */
+@Composable
+private fun KnowledgeTreeRowView(
+    node: KnowledgeTreeNode,
+    depth: Int,
+    expanded: Boolean,
+    selected: Boolean,
+    compact: Boolean = false,
+    onToggleDirectory: (String) -> Unit,
+    onSelectFile: (String) -> Unit,
+    onRename: (KnowledgeTreeNode) -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    var nameTruncated by remember { mutableStateOf(false) }
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = Theme.Accent
+    val isDark = Theme.IsDark
+    val guideColor = onSurface.copy(alpha = if (isDark) 0.055f else 0.065f)
+    val stepDp = if (compact) 14.dp else 12.dp
+    val shape = RoundedCornerShape(6.dp)
+    val rowBg = when {
+        selected -> if (isDark) onSurface.copy(alpha = 0.088f) else MaterialTheme.colorScheme.surface
+        hovered -> onSurface.copy(alpha = if (isDark) 0.045f else 0.04f)
+        else -> Color.Transparent
+    }
+    val displayLabel = remember(node.name, node.isDirectory, selected, hovered, onSurface) {
+        val primaryColor = when {
+            selected -> onSurface
+            node.isDirectory -> onSurface.copy(alpha = 0.88f)
+            hovered -> onSurface.copy(alpha = 0.92f)
+            else -> Theme.Muted
+        }
+        if (!node.isDirectory && node.name.endsWith(".md", ignoreCase = true) && node.name.length > 3) {
+            val stem = node.name.dropLast(3)
+            val ext = node.name.takeLast(3)
+            buildAnnotatedString {
+                pushStyle(SpanStyle(color = primaryColor))
+                append(stem)
+                pop()
+                pushStyle(SpanStyle(color = Theme.Muted.copy(alpha = if (selected) 0.56f else 0.40f), fontWeight = FontWeight.Normal))
+                append(ext)
+                pop()
+            }
+        } else {
+            buildAnnotatedString {
+                pushStyle(SpanStyle(color = primaryColor))
+                append(node.name)
+                pop()
             }
         }
+    }
+    val row: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth()
+                .height(if (compact) 46.dp else 28.dp)
+                .clip(shape)
+                .background(rowBg)
+                .then(if (selected && !compact) Modifier.border(1.dp, if (isDark) Theme.BorderHairline else Theme.BorderDefault, shape) else Modifier)
+                .drawBehind {
+                    if (!compact && depth > 1) {
+                        val base = 14.dp.toPx()
+                        val step = stepDp.toPx()
+                        for (lvl in 1 until depth) {
+                            val gx = base + (lvl - 1) * step
+                            drawLine(guideColor, Offset(gx, 0f), Offset(gx, size.height), 1f)
+                        }
+                    }
+                }
+                .hoverable(interactionSource)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(interactionSource = interactionSource, indication = null) {
+                    if (node.isDirectory) onToggleDirectory(node.path) else onSelectFile(node.path)
+                }
+                .pointerInput(node.path) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                event.changes.forEach { it.consume() }
+                                onRename(node)
+                            }
+                        }
+                    }
+                }
+                .padding(start = (6 + depth * stepDp.value.toInt()).dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                if (node.isDirectory) {
+                    Icon(
+                        TreeChevronIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(11.dp).rotate(if (expanded) 90f else 0f),
+                        tint = Theme.Muted.copy(alpha = 0.78f),
+                    )
+                }
+            }
+            Icon(
+                if (node.isDirectory) TreeFolderIcon else TreeFileIcon,
+                contentDescription = null,
+                modifier = Modifier.size(13.5.dp),
+                tint = when {
+                    selected -> accent
+                    node.isDirectory -> Theme.Muted.copy(alpha = 0.90f)
+                    else -> Theme.Muted.copy(alpha = 0.65f)
+                },
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                displayLabel,
+                onTextLayout = { nameTruncated = it.hasVisualOverflow },
+                fontSize = 12.5.sp,
+                fontWeight = when {
+                    selected -> FontWeight.SemiBold
+                    node.isDirectory -> FontWeight.Medium
+                    else -> FontWeight.Normal
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    if (nameTruncated) {
+        PlatformTooltip(
+            tooltip = { KnowledgeTreeNameTip(node.name) },
+            delayMillis = 500,
+            cursorOffset = DpOffset(10.dp, 12.dp),
+        ) {
+            row()
+        }
+    } else {
+        row()
     }
 }
 
@@ -2053,103 +2553,16 @@ private fun KnowledgeTreeNodeView(
     onRename: (KnowledgeTreeNode) -> Unit,
 ) {
     val isExpanded = node.path in expandedDirs
-    val selected = !node.isDirectory && node.path == selectedPath
-    val interactionSource = remember { MutableInteractionSource() }
-    val hovered by interactionSource.collectIsHoveredAsState()
-    val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    LaunchedEffect(selected) {
-        if (selected) bringIntoViewRequester.bringIntoView()
-    }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 90f else 0f,
-        animationSpec = tween(160),
-        label = "tree-chevron-rotation",
+    KnowledgeTreeRowView(
+        node = node,
+        depth = depth,
+        expanded = isExpanded,
+        selected = !node.isDirectory && node.path == selectedPath,
+        compact = compact,
+        onToggleDirectory = onToggleDirectory,
+        onSelectFile = onSelectFile,
+        onRename = onRename,
     )
-    // 只有名称被省略号截断才挂载 TooltipArea，未截断的条目不弹提示
-    var nameTruncated by remember { mutableStateOf(false) }
-    val row: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth()
-                .height(if (compact) 48.dp else 29.dp)
-                .bringIntoViewRequester(bringIntoViewRequester)
-                .hoverable(interactionSource)
-                .background(
-                    when {
-                        selected -> Theme.Selected
-                        hovered -> Theme.Hover
-                        else -> androidx.compose.ui.graphics.Color.Transparent
-                    },
-                    RoundedCornerShape(7.dp),
-                )
-                .clickable {
-                    if (node.isDirectory) onToggleDirectory(node.path) else onSelectFile(node.path)
-                }
-                .pointerInput(node.path) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                event.changes.forEach { it.consume() }
-                                onRename(node)
-                            }
-                        }
-                    }
-                }
-                .padding(start = (depth * if (compact) 14 else 12).dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 箭头槽位对目录和文件等宽，保证各级名称左对齐；文件占位不画箭头
-            Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) {
-                if (node.isDirectory) {
-                    Icon(
-                        TreeChevronIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp).rotate(chevronRotation),
-                        tint = if (selected) Theme.Accent else Theme.Muted,
-                    )
-                }
-            }
-            Icon(
-                if (node.isDirectory) TreeFolderIcon else TreeFileIcon,
-                contentDescription = null,
-                modifier = Modifier.size(15.dp),
-                tint = if (selected) Theme.Accent else Theme.Muted,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                node.name,
-                onTextLayout = { nameTruncated = it.hasVisualOverflow },
-                // 树行三级层次：目录=结构锚点用正文色，文件常态压到次级灰避免整列亮字，
-                // 选中项才用强调色提亮（低眩光导航，悬停/选中底色不变）
-                color = when {
-                    selected -> Theme.Accent
-                    node.isDirectory -> MaterialTheme.colorScheme.onSurface
-                    else -> Theme.Muted
-                },
-                fontSize = 13.sp,
-                fontWeight = when {
-                    selected -> FontWeight.SemiBold
-                    node.isDirectory -> FontWeight.Medium
-                    else -> FontWeight.Normal
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-    if (nameTruncated) {
-        PlatformTooltip(
-            tooltip = { KnowledgeTreeNameTip(node.name) },
-            delayMillis = 500,
-            // CursorPoint 对齐：提示框左上角贴光标向右下展开；
-            // 小偏移让光标箭头不压住提示框，边缘放不下时自动翻到另一侧（Android 端无悬停提示，直接渲染）
-            cursorOffset = DpOffset(10.dp, 12.dp),
-        ) {
-            row()
-        }
-    } else {
-        row()
-    }
     if (node.isDirectory && isExpanded) {
         node.children.forEach { child ->
             KnowledgeTreeNodeView(child, depth + 1, expandedDirs, selectedPath, compact, onToggleDirectory, onSelectFile, onRename)
@@ -2185,52 +2598,60 @@ private fun CreateSourceQuestionDialog(
     var numberText by remember(targetPath) { mutableStateOf(nextNumber.toString()) }
     val number = numberText.toIntOrNull()
     val duplicate = question.trim().isNotBlank() && question.trim() in remember(targetPath) { store.sourceQuestionTexts(targetPath) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(760.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("新建题目") },
-        confirmButton = {
-            Button(
+    AtlasDialog(
+        title = "新建题目",
+        subtitle = targetPath.ifBlank { "请先在左侧选择 Markdown 文档" },
+        onDismiss = onDismiss,
+        width = 660.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = "新建题目",
+                variant = AtlasButtonVariant.Primary,
                 enabled = targetPath.isNotBlank() && question.isNotBlank() && number != null && number > 0 && !duplicate,
                 onClick = {
                     if (number != null && store.createSourceQuestionAt(targetPath, SourceQuestions.Draft(question, ""), number)) onDismiss()
                 },
-            ) { Text("新建题目") }
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("当前文档", fontWeight = FontWeight.SemiBold)
-                Text(targetPath.ifBlank { "请先在左侧选择 Markdown 文档" }, fontSize = 12.sp, color = if (targetPath.isBlank()) Theme.WarnOrange else Theme.Accent)
-                Text("输入插入位置，默认填入第 $nextNumber 题；已有题目会向后顺延。", fontSize = 11.sp, color = Theme.Muted)
-                OutlinedTextField(
-                    value = numberText,
-                    onValueChange = { value -> if (value.all { it.isDigit() } && value.length <= 6) numberText = value },
-                    modifier = Modifier.width(180.dp),
-                    label = { Text("题目序号") },
-                    singleLine = true,
-                )
-                if (number != null && number <= 0) Text("题目序号必须是正整数。", fontSize = 12.sp, color = Theme.WarnOrange)
-                OutlinedTextField(
-                    question,
-                    { question = it },
-                    Modifier.fillMaxWidth(),
-                    label = { Text("题目") },
-                    minLines = 3,
-                )
-                if (question.isNotBlank()) {
-                    Surface(color = Theme.Selected, shape = MaterialTheme.shapes.small) {
-                        Text("将新建题目：${question.trim()}", Modifier.padding(10.dp), color = Theme.Accent)
-                    }
+    ) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("输入插入位置，默认填入第 $nextNumber 题；已有题目会向后顺延。", fontSize = 11.5.sp, color = Theme.Muted)
+            AtlasTextField(
+                value = numberText,
+                onValueChange = { value -> if (value.all { it.isDigit() } && value.length <= 6) numberText = value },
+                label = "题目序号",
+                monospace = true,
+                showClear = false,
+                modifier = Modifier.width(160.dp),
+            )
+            if (number != null && number <= 0) Text("题目序号必须是正整数。", fontSize = 12.sp, color = Theme.WarnOrange)
+            AtlasTextField(
+                value = question,
+                onValueChange = { question = it },
+                label = "题面内容",
+                placeholder = "输入问题正文…",
+                singleLine = false,
+                minLines = 3,
+                maxLines = 8,
+                showClear = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (question.isNotBlank()) {
+                Surface(
+                    color = Theme.Selected,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, Theme.BorderDefault),
+                ) {
+                    Text("预览：${question.trim()}", Modifier.padding(10.dp), fontSize = 12.5.sp, color = Theme.Accent)
                 }
-                if (duplicate) Text("该文档已有相同题目，请修改题面。", fontSize = 12.sp, color = Theme.WarnOrange)
             }
-        },
-    )
+            if (duplicate) Text("该文档已有相同题目，请修改题面。", fontSize = 12.sp, color = Theme.WarnOrange)
+        }
+    }
 }
 
 @Composable
@@ -2244,46 +2665,48 @@ private fun BatchCreateSourceQuestionsDialog(
     val duplicateCount = drafts.groupingBy { it.question }.eachCount().count { it.value > 1 }
     val existingQuestions = remember(targetPath) { store.sourceQuestionTexts(targetPath) }
     val existingDuplicateCount = drafts.count { it.question.trim() in existingQuestions }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(820.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("批量新建题目") },
-        confirmButton = {
-            Button(
+    AtlasDialog(
+        title = "批量新建题目",
+        subtitle = targetPath.ifBlank { "请先在左侧选择 Markdown 文档" },
+        onDismiss = onDismiss,
+        width = 720.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = "写入 ${drafts.size} 道题目",
+                variant = AtlasButtonVariant.Primary,
                 enabled = targetPath.isNotBlank() && drafts.isNotEmpty() && duplicateCount == 0 && existingDuplicateCount == 0,
                 onClick = {
                     if (store.createSourceQuestions(targetPath, drafts)) onDismiss()
                 },
-            ) { Text("写入 ${drafts.size} 道题目") }
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("当前文档", fontWeight = FontWeight.SemiBold)
-                Text(targetPath.ifBlank { "请先在左侧选择 Markdown 文档" }, fontSize = 12.sp, color = if (targetPath.isBlank()) Theme.WarnOrange else Theme.Accent)
-                Text("每行输入一道题目，系统会自动生成题号和空答案。", fontSize = 11.sp, color = Theme.Muted)
-                OutlinedTextField(
-                    input,
-                    { input = it },
-                    Modifier.fillMaxWidth(),
-                    label = { Text("题目列表（一行一道）") },
-                    minLines = 14,
-                    maxLines = 24,
-                )
-                when {
-                    input.isBlank() -> Text("尚未输入题目。", fontSize = 12.sp, color = Theme.Muted)
-                    drafts.isEmpty() -> Text("请输入至少一道题目，每行一道。", fontSize = 12.sp, color = Theme.WarnOrange)
-                    duplicateCount > 0 -> Text("发现重复题目，请修改后再写入。", fontSize = 12.sp, color = Theme.WarnOrange)
-                    existingDuplicateCount > 0 -> Text("目标文档中已有 $existingDuplicateCount 道同名题目，请修改后再写入。", fontSize = 12.sp, color = Theme.WarnOrange)
-                    else -> Text("已识别 ${drafts.size} 道题目，写入时会从源文档最大题号之后连续编号。", fontSize = 12.sp, color = Theme.OkGreen)
-                }
+    ) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("每行输入一道题目，系统会自动生成题号和空答案。", fontSize = 11.5.sp, color = Theme.Muted)
+            AtlasTextField(
+                value = input,
+                onValueChange = { input = it },
+                label = "题目列表（一行一道）",
+                placeholder = "每行一道题…",
+                singleLine = false,
+                minLines = 12,
+                maxLines = 22,
+                showClear = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            when {
+                input.isBlank() -> Text("尚未输入题目。", fontSize = 12.sp, color = Theme.Muted)
+                drafts.isEmpty() -> Text("请输入至少一道题目，每行一道。", fontSize = 12.sp, color = Theme.WarnOrange)
+                duplicateCount > 0 -> Text("发现重复题目，请修改后再写入。", fontSize = 12.sp, color = Theme.WarnOrange)
+                existingDuplicateCount > 0 -> Text("目标文档中已有 $existingDuplicateCount 道同名题目，请修改后再写入。", fontSize = 12.sp, color = Theme.WarnOrange)
+                else -> Text("已识别 ${drafts.size} 道题目，写入时会从源文档最大题号之后连续编号。", fontSize = 12.sp, color = Theme.OkGreen)
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -2296,37 +2719,34 @@ private fun RenameKnowledgeNodeDialog(
     fun save() {
         if (store.renameKnowledgeNode(node.path, name)) onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (node.isDirectory) "重命名目录" else "重命名文件") },
-        confirmButton = {
-            Button(onClick = ::save) { Text("保存") }
+    AtlasDialog(
+        title = if (node.isDirectory) "重命名目录" else "重命名文件",
+        onDismiss = onDismiss,
+        width = 410.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton("保存", variant = AtlasButtonVariant.Primary, onClick = ::save)
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                        if (event.key == Key.Enter && event.type == KeyEventType.KeyUp) {
-                            save()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-                    singleLine = true,
-                    label = { Text(if (node.isDirectory) "目录名" else "文件名") },
-                )
-                Text(
-                    if (node.isDirectory) "不能包含 / 或 \\。" else "文件名会保留 .md 后缀。",
-                    fontSize = 11.sp,
-                    color = Theme.Muted,
-                )
-            }
-        },
-    )
+    ) {
+        AtlasTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = if (node.isDirectory) "目录名" else "文件名",
+            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+                if (event.key == Key.Enter && event.type == KeyEventType.KeyUp) {
+                    save()
+                    true
+                } else {
+                    false
+                }
+            },
+        )
+        Text(
+            if (node.isDirectory) "不能包含 / 或 \\。" else "文件名会保留 .md 后缀。",
+            fontSize = 11.5.sp,
+            color = Theme.Muted,
+        )
+    }
 }
 
 @Composable
@@ -2339,84 +2759,80 @@ private fun MoveSourceQuestionDialog(
     var selected by remember { mutableStateOf("") }
     var targetQuery by remember(entry.id) { mutableStateOf("") }
     val filteredTargetCandidates = targetCandidates.filter { it.contains(targetQuery.trim(), ignoreCase = true) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(680.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("移动题目到其他文档") },
-        confirmButton = {
-            Button(
+    AtlasDialog(
+        title = "移动题目到其他文档",
+        subtitle = "当前文档：${entry.sourcePath}",
+        onDismiss = onDismiss,
+        width = 660.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = "移动",
+                variant = AtlasButtonVariant.Primary,
                 enabled = selected.isNotBlank(),
                 onClick = {
                     store.moveSourceQuestion(entry, selected)
                     onDismiss()
                 },
-            ) { Text("移动") }
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("题目", fontWeight = FontWeight.SemiBold)
-                Text(entry.question, fontSize = 13.sp)
-                Text("当前文档", fontWeight = FontWeight.SemiBold)
-                Text(entry.sourcePath, fontSize = 12.sp, color = Theme.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("目标文档", fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    OutlinedTextField(
-                        value = targetQuery,
-                        onValueChange = { targetQuery = it },
-                        modifier = Modifier.width(280.dp),
-                        placeholder = { Text("搜索目标文档…") },
-                        singleLine = true,
-                    )
-                }
-                if (selected.isNotBlank() && selected !in filteredTargetCandidates) {
-                    Text("已选目标：$selected", fontSize = 11.sp, color = Theme.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (targetCandidates.isEmpty()) {
-                    Text("没有其他纳入题库映射的文档可作目标。", fontSize = 12.sp, color = Theme.WarnOrange)
-                } else if (filteredTargetCandidates.isEmpty()) {
-                    Text("没有匹配的目标文档。", fontSize = 12.sp, color = Theme.Muted)
-                }
-                filteredTargetCandidates.forEach { path ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clickable { selected = path }
-                            .background(
-                                if (selected == path) Theme.Selected else androidx.compose.ui.graphics.Color.Transparent,
-                                MaterialTheme.shapes.small,
-                            )
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            TreeFileIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = if (selected == path) Theme.Accent else Theme.Muted,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            path,
-                            fontSize = 12.sp,
-                            color = if (selected == path) Theme.Accent else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Text(
-                    "移动后题目会追加到目标文档末尾，题号按目标文档现有最大题号续排；源文档剩余题目自动重新编号。",
-                    fontSize = 11.sp,
-                    color = Theme.Muted,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(entry.question, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("目标文档", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                AtlasTextField(
+                    value = targetQuery,
+                    onValueChange = { targetQuery = it },
+                    modifier = Modifier.width(260.dp),
+                    placeholder = "搜索目标文档…",
+                    leadingIcon = AtlasSearchIcon,
                 )
             }
-        },
-    )
+            if (selected.isNotBlank() && selected !in filteredTargetCandidates) {
+                Text("已选目标：$selected", fontSize = 11.sp, color = Theme.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (targetCandidates.isEmpty()) {
+                Text("没有其他纳入题库映射的文档可作目标。", fontSize = 12.sp, color = Theme.WarnOrange)
+            } else if (filteredTargetCandidates.isEmpty()) {
+                Text("没有匹配的目标文档。", fontSize = 12.sp, color = Theme.Muted)
+            }
+            filteredTargetCandidates.forEach { path ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(7.dp))
+                        .clickable { selected = path }
+                        .background(if (selected == path) Theme.Selected else androidx.compose.ui.graphics.Color.Transparent)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        TreeFileIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = if (selected == path) Theme.Accent else Theme.Muted,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        path,
+                        fontSize = 12.sp,
+                        color = if (selected == path) Theme.Accent else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Text(
+                "移动后题目会追加到目标文档末尾，题号按目标文档现有最大题号续排；源文档剩余题目自动重新编号。",
+                fontSize = 11.sp,
+                color = Theme.Muted,
+            )
+        }
+    }
 }
 
 @Composable
@@ -2501,28 +2917,33 @@ private fun EditSourceQuestionDialog(
             isSaving = false
         }
     }
-    AlertDialog(
-        onDismissRequest = ::dismissEditor,
-        modifier = Modifier.width(820.dp),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = { Text("编辑 Q${entry.number}（${safeIndex + 1}/${stableEntries.size}）") },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val previous = adjacentQuestionIndex(safeIndex, stableEntries.size, -1)
-                val next = adjacentQuestionIndex(safeIndex, stableEntries.size, 1)
-                OutlinedButton(
-                    enabled = !isSaving && !conflictEntryMissing && previous != null,
-                    onClick = { previous?.let { saveAndMoveOnce(it) } },
-                ) {
-                    Text(if (conflictEntry != null) "确认覆盖并上一个" else "保存并上一个")
-                }
-                OutlinedButton(
-                    enabled = !isSaving && !conflictEntryMissing && next != null,
-                    onClick = { next?.let { saveAndMoveOnce(it) } },
-                ) {
-                    Text(if (conflictEntry != null) "确认覆盖并下一个" else "保存并下一个")
-                }
-                Button(onClick = {
+    AtlasDialog(
+        title = "编辑 Q${entry.number}（${safeIndex + 1}/${stableEntries.size}）",
+        subtitle = "保存后直接写回 ${entry.sourcePath}",
+        onDismiss = ::dismissEditor,
+        width = 820.dp,
+        actions = {
+            val previous = adjacentQuestionIndex(safeIndex, stableEntries.size, -1)
+            val next = adjacentQuestionIndex(safeIndex, stableEntries.size, 1)
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = ::dismissEditor)
+            Spacer(Modifier.weight(1f))
+            AtlasButton(
+                text = if (conflictEntry != null) "确认覆盖并上一个" else "保存并上一个",
+                variant = AtlasButtonVariant.Secondary,
+                enabled = !isSaving && !conflictEntryMissing && previous != null,
+                onClick = { previous?.let { saveAndMoveOnce(it) } },
+            )
+            AtlasButton(
+                text = if (conflictEntry != null) "确认覆盖并下一个" else "保存并下一个",
+                variant = AtlasButtonVariant.Secondary,
+                enabled = !isSaving && !conflictEntryMissing && next != null,
+                onClick = { next?.let { saveAndMoveOnce(it) } },
+            )
+            AtlasButton(
+                text = if (conflictEntry != null) "确认覆盖并保存" else "保存到源文档",
+                variant = AtlasButtonVariant.Primary,
+                enabled = !isSaving && !conflictEntryMissing,
+                onClick = {
                     if (!isSaving && !conflictEntryMissing && question.isNotBlank()) {
                         isSaving = true
                         try {
@@ -2531,98 +2952,93 @@ private fun EditSourceQuestionDialog(
                             isSaving = false
                         }
                     }
-                }, enabled = !isSaving && !conflictEntryMissing) {
-                    Text(if (conflictEntry != null) "确认覆盖并保存" else "保存到源文档")
-                }
-            }
+                },
+            )
         },
-        dismissButton = { OutlinedButton(onClick = ::dismissEditor) { Text("取消") } },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val pendingConflict = conflictEntry
-                if (pendingConflict != null) {
-                    Row(
-                        Modifier.fillMaxWidth().background(Theme.WarnOrange.copy(alpha = 0.10f), MaterialTheme.shapes.small).padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            "源文档在编辑期间已修改。当前编辑稿尚未保存；确认将覆盖 Q${pendingConflict.number}「${pendingConflict.question}」的当前内容。",
-                            Modifier.weight(1f),
-                            color = Theme.WarnOrange,
-                            fontSize = 12.sp,
-                        )
-                        TextButton(onClick = ::reloadConflictEntry) { Text("重新载入") }
-                    }
-                } else if (conflictEntryMissing) {
+    ) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val pendingConflict = conflictEntry
+            if (pendingConflict != null) {
+                Row(
+                    Modifier.fillMaxWidth().background(Theme.WarnOrange.copy(alpha = 0.10f), MaterialTheme.shapes.small).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
-                        "源文档已修改，且找不到原题号；当前编辑稿尚未保存。请复制需要保留的内容后取消，再重新打开题目。",
-                        Modifier.fillMaxWidth().background(Theme.WarnOrange.copy(alpha = 0.10f), MaterialTheme.shapes.small).padding(10.dp),
+                        "源文档在编辑期间已修改。当前编辑稿尚未保存；确认将覆盖 Q${pendingConflict.number}「${pendingConflict.question}」的当前内容。",
+                        Modifier.weight(1f),
                         color = Theme.WarnOrange,
                         fontSize = 12.sp,
                     )
+                    AtlasButton("重新载入", variant = AtlasButtonVariant.Secondary, size = AtlasButtonSize.Compact, onClick = ::reloadConflictEntry)
                 }
-                OutlinedTextField(
-                    questionValue,
-                    { questionValue = it },
-                    Modifier.fillMaxWidth().questionImagePasteKeys(
-                        store, entry.sourcePath, { questionValue.text }, { questionValue }, { questionValue = it },
-                        { pastedImageRefs += it }, inline = true,
-                    ),
-                    label = { Text("题目") },
-                    minLines = 2,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("完成状态（写进 Q 行的 [key] 前缀，如 [done]；todo 不写标记）", fontSize = 11.sp, color = Theme.Muted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuestionStatus.values().forEach { candidate ->
-                            QuestionStatusChoice(candidate, candidate == status) { status = candidate }
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    tagsText,
-                    { tagsText = it.replace('\n', ' ').replace('\r', ' ') },
-                    Modifier.fillMaxWidth(),
-                    label = { Text("分类标签") },
-                    placeholder = { Text("例如 init，启动流程") },
-                    supportingText = { Text("用逗号分隔；标签显示在题号旁，随题目保存在 Markdown 中") },
-                    singleLine = true,
-                )
-                val previewTags = SourceQuestions.normalizeTags(listOf(tagsText))
-                if (previewTags.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        previewTags.take(5).forEach { tag -> SourceQuestionTag(tag, false, store.settings.questionTagFontSize) {} }
-                        if (previewTags.size > 5) Text("+${previewTags.size - 5}", fontSize = 11.sp, color = Theme.Muted)
-                    }
-                }
-                OutlinedTextField(
-                    answer,
-                    { answer = it },
-                    Modifier.fillMaxWidth()
-                        .questionImagePasteKeys(
-                            store, entry.sourcePath, { questionValue.text }, { answer }, { answer = it },
-                            { pastedImageRefs += it },
-                        )
-                        .markdownFormatKeys { prefix, suffix ->
-                        answer = answer.toggleMarkdownWrap(prefix, suffix)
-                    },
-                    label = { Text("答案 Markdown") },
-                    minLines = 8,
-                    maxLines = 16,
-                )
+            } else if (conflictEntryMissing) {
                 Text(
-                    "截图 Ctrl+V 插入图片；选中文字按 Ctrl+B 加粗 · Ctrl+I 斜体 · Ctrl+` 行内代码（再按一次取消）",
-                    fontSize = 11.sp,
-                    color = Theme.Muted,
+                    "源文档已修改，且找不到原题号；当前编辑稿尚未保存。请复制需要保留的内容后取消，再重新打开题目。",
+                    Modifier.fillMaxWidth().background(Theme.WarnOrange.copy(alpha = 0.10f), MaterialTheme.shapes.small).padding(10.dp),
+                    color = Theme.WarnOrange,
+                    fontSize = 12.sp,
                 )
-                Text("保存后直接修改 ${entry.sourcePath}", fontSize = 11.sp, color = Theme.Muted)
             }
-        },
-    )
+            OutlinedTextField(
+                questionValue,
+                { questionValue = it },
+                Modifier.fillMaxWidth().questionImagePasteKeys(
+                    store, entry.sourcePath, { questionValue.text }, { questionValue }, { questionValue = it },
+                    { pastedImageRefs += it }, inline = true,
+                ),
+                label = { Text("题目") },
+                minLines = 2,
+                colors = atlasOutlinedTextFieldColors(),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("完成状态（写进 Q 行的 [key] 前缀，如 [done]；todo 不写标记）", fontSize = 11.sp, color = Theme.Muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuestionStatus.values().forEach { candidate ->
+                        QuestionStatusChoice(candidate, candidate == status) { status = candidate }
+                    }
+                }
+            }
+            AtlasTextField(
+                value = tagsText,
+                onValueChange = { tagsText = it.replace('\n', ' ').replace('\r', ' ') },
+                modifier = Modifier.fillMaxWidth(),
+                label = "分类标签（用逗号分隔）",
+                placeholder = "例如 init，启动流程",
+            )
+            val previewTags = SourceQuestions.normalizeTags(listOf(tagsText))
+            if (previewTags.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    previewTags.take(5).forEach { tag -> SourceQuestionTag(tag, false, store.settings.questionTagFontSize) {} }
+                    if (previewTags.size > 5) Text("+${previewTags.size - 5}", fontSize = 11.sp, color = Theme.Muted)
+                }
+            }
+            OutlinedTextField(
+                answer,
+                { answer = it },
+                Modifier.fillMaxWidth()
+                    .questionImagePasteKeys(
+                        store, entry.sourcePath, { questionValue.text }, { answer }, { answer = it },
+                        { pastedImageRefs += it },
+                    )
+                    .markdownFormatKeys { prefix, suffix ->
+                    answer = answer.toggleMarkdownWrap(prefix, suffix)
+                },
+                label = { Text("答案 Markdown") },
+                minLines = 8,
+                maxLines = 16,
+                colors = atlasOutlinedTextFieldColors(),
+            )
+            Text(
+                "截图 Ctrl+V 插入图片；选中文字按 Ctrl+B 加粗 · Ctrl+I 斜体 · Ctrl+` 行内代码（再按一次取消）",
+                fontSize = 11.sp,
+                color = Theme.Muted,
+            )
+        }
+    }
 }
 
 @Composable

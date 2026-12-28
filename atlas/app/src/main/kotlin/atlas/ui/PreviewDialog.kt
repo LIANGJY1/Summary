@@ -2,27 +2,18 @@ package atlas.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,53 +52,60 @@ fun PreviewDialog(store: AppStore, relPath: String, onDismiss: () -> Unit) {
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            Modifier.fillMaxWidth(0.85f).widthIn(max = 1080.dp).fillMaxHeight(0.88f),
-            shape = MaterialTheme.shapes.medium,
+            Modifier.fillMaxWidth(0.84f).widthIn(max = 1060.dp).fillMaxHeight(0.88f),
+            shape = RoundedCornerShape(12.dp),
             color = Theme.Elevated,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)),
-            shadowElevation = 12.dp,
+            border = BorderStroke(1.dp, Theme.BorderDefault),
+            shadowElevation = 20.dp,
         ) {
-            Column(Modifier.padding(ui.spacing.page), verticalArrangement = Arrangement.spacedBy(ui.spacing.section)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Theme.Chrome.copy(alpha = 0.55f))
+                        .padding(start = 18.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(TreeFileIcon, contentDescription = null, modifier = Modifier.size(15.dp), tint = Theme.Accent)
                     SelectionContainer(Modifier.weight(1f)) {
                         Text(
                             relPath,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             style = ui.typography.secondary,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (note?.tier == Tier.LOCAL_ONLY) StatusChip("仅本地", Theme.WarnOrange)
-                    OutlinedButton(onClick = {
-                        Log.i("系统编辑器打开 $relPath")
-                        try { Platform.openFile(targetFile) }
-                        catch (e: Exception) { Log.e("系统编辑器打开失败 $relPath", e); store.showToast("打开失败：${e.message}") }
-                    }) { Text("编辑器打开") }
-                    val closeInteraction = remember { MutableInteractionSource() }
-                    val closeHovered by closeInteraction.collectIsHoveredAsState()
-                    Box(
-                        Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(if (closeHovered) Theme.Hover else Color.Transparent)
-                            .hoverable(closeInteraction)
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .clickable(interactionSource = closeInteraction, indication = null, role = Role.Button, onClick = onDismiss)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "关闭",
-                            style = ui.typography.secondary,
-                            color = if (closeHovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
-                        )
+                    if (note?.tier == Tier.LOCAL_ONLY) AtlasBadge("仅本地", Theme.WarnOrange, dot = true)
+                    if (note?.marker == DocMarker.RETROSPECTIVE || note?.marker == DocMarker.PROJECT_EXPERIENCE) {
+                        AtlasBadge(if (note.marker == DocMarker.RETROSPECTIVE) "复盘" else "项目经验", Theme.OkGreen, dot = true)
                     }
-                }
-                if (note?.marker == DocMarker.RETROSPECTIVE || note?.marker == DocMarker.PROJECT_EXPERIENCE) {
-                    StatusChip(if (note.marker == DocMarker.RETROSPECTIVE) "复盘" else "项目经验", Theme.OkGreen)
+                    AtlasButton(
+                        text = "编辑器打开",
+                        leadingIcon = AtlasExternalIcon,
+                        variant = AtlasButtonVariant.Secondary,
+                        size = AtlasButtonSize.Compact,
+                        onClick = {
+                            Log.i("系统编辑器打开 $relPath")
+                            try { Platform.openFile(targetFile) }
+                            catch (e: Exception) { Log.e("系统编辑器打开失败 $relPath", e); store.showToast("打开失败：${e.message}") }
+                        },
+                    )
+                    AtlasIconButton(
+                        icon = AtlasCloseIcon,
+                        contentDescription = "关闭预览",
+                        onClick = onDismiss,
+                        size = 28.dp,
+                        iconSize = 14.dp,
+                    )
                 }
                 VDivider()
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 28.dp, vertical = 22.dp),
+                ) {
                     MarkdownText(
                         text,
                         imageBaseDirectory = targetFile.parentFile,

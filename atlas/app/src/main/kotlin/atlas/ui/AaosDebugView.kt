@@ -126,15 +126,16 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         presets.forEach { preset ->
-                            OutlinedButton(
+                            AtlasButton(
+                                text = preset.label,
+                                variant = AtlasButtonVariant.Secondary,
+                                size = AtlasButtonSize.Compact,
+                                enabled = !run.running,
                                 onClick = {
                                     command = preset.command
                                     store.runAaosCommand(preset.command)
                                 },
-                                enabled = !run.running,
-                            ) {
-                                Text(preset.label, fontSize = 12.sp)
-                            }
+                            )
                         }
                     }
                 }
@@ -142,45 +143,58 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
         }
 
         // 命令输入行固定在滚动区与输出台之间：滚动看验收卡/翻输出时输入不消失
-        OutlinedTextField(
-            value = command,
-            onValueChange = { command = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 72.dp),
-            label = { Text("设备调试命令（可编辑）") },
-            singleLine = true,
-            colors = atlasOutlinedTextFieldColors(),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = { store.runAaosCommand(command) },
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtlasTextField(
+                value = command,
+                onValueChange = { command = it },
+                placeholder = "输入或编辑设备调试命令（adb shell …）",
+                monospace = true,
+                modifier = Modifier.weight(1f),
+            )
+            AtlasButton(
+                text = if (run.running) "执行中…" else "运行命令",
+                variant = AtlasButtonVariant.Primary,
                 enabled = !run.running && command.isNotBlank(),
-            ) { Text("运行自定义命令") }
-            OutlinedButton(onClick = store::stopAaosCommand, enabled = run.running) { Text("停止") }
-            if (run.running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
-            Text(
-                when {
+                loading = run.running,
+                onClick = { store.runAaosCommand(command) },
+            )
+            AtlasButton(
+                text = "停止",
+                variant = AtlasButtonVariant.Danger,
+                enabled = run.running,
+                onClick = store::stopAaosCommand,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtlasBadge(
+                text = when {
                     run.running -> "执行中…"
                     run.exitCode == 0 -> "已完成 · exit 0"
                     run.exitCode == -2 -> "已停止"
                     run.exitCode != null -> "执行失败 · exit ${run.exitCode}"
                     else -> "尚未运行"
                 },
-                style = ui.typography.secondary,
-                color = if (run.exitCode != null && run.exitCode !in listOf(0, -2)) Theme.BadRed else Theme.Muted,
+                color = when {
+                    run.running -> Theme.Accent
+                    run.exitCode == 0 -> Theme.OkGreen
+                    run.exitCode != null && run.exitCode != -2 -> Theme.BadRed
+                    else -> Theme.Muted
+                },
+                dot = true,
             )
         }
 
         Surface(
             modifier = Modifier.weight(2f).fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(9.dp),
             color = Theme.CodeBlock,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+            border = BorderStroke(1.dp, Theme.BorderDefault),
         ) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(Theme.Elevated.copy(alpha = 0.45f))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                        .background(Theme.Chrome.copy(alpha = 0.65f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -188,18 +202,30 @@ fun AaosDebugView(store: AppStore, modifier: Modifier = Modifier) {
                         if (run.command.isBlank()) "命令输出" else "命令输出 · ${run.command.lineSequence().first().take(90)}",
                         modifier = Modifier.weight(1f),
                         style = ui.typography.caption,
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
                         color = Theme.Muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (run.lines.isNotEmpty()) {
-                        QuietTextAction("复制输出", onClick = {
-                            atlas.platform.Platform.setClipboardText(run.lines.joinToString("\n"))
-                            store.showToast("已复制命令输出")
-                        })
+                        AtlasButton(
+                            text = "复制输出",
+                            leadingIcon = AtlasCopyIcon,
+                            variant = AtlasButtonVariant.Ghost,
+                            size = AtlasButtonSize.Compact,
+                            onClick = {
+                                atlas.platform.Platform.setClipboardText(run.lines.joinToString("\n"))
+                                store.showToast("已复制命令输出")
+                            },
+                        )
                     }
-                    QuietTextAction(if (followOutput) "暂停跟随" else "跟随输出", onClick = { followOutput = !followOutput })
+                    AtlasButton(
+                        text = if (followOutput) "暂停跟随" else "跟随输出",
+                        variant = AtlasButtonVariant.Ghost,
+                        size = AtlasButtonSize.Compact,
+                        onClick = { followOutput = !followOutput },
+                    )
                 }
                 VDivider()
                 if (run.lines.isEmpty()) {
@@ -268,15 +294,19 @@ private fun AcceptanceRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Button(
-                    onClick = onRun,
+                AtlasButton(
+                    text = "运行",
+                    variant = AtlasButtonVariant.Primary,
+                    size = AtlasButtonSize.Compact,
                     enabled = !running,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
-                ) { Text("运行", fontSize = 11.sp) }
-                TextButton(
+                    onClick = onRun,
+                )
+                AtlasButton(
+                    text = "填入",
+                    variant = AtlasButtonVariant.Ghost,
+                    size = AtlasButtonSize.Compact,
                     onClick = onFill,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp),
-                ) { Text("填入", fontSize = 11.sp) }
+                )
                 Icon(
                     TreeChevronIcon,
                     contentDescription = if (expanded) "收起" else "展开",

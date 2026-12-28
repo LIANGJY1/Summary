@@ -1877,7 +1877,40 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         if (path == selectedSourcePath) return
         selectedSourcePath = path
         Log.i("切换题库源文档 → $path")
-        reloadKnowledgeFiles()
+        if (knowledgeDocuments.isEmpty()) {
+            reloadKnowledgeFiles()
+            return
+        }
+        // 只读取并解析当前选中的单篇文档，避免每次点目录树都重扫并全量解析 498+ 篇文件造成 UI 卡顿。
+        Log.timed("切换单篇题库文档 $path", warnMs = 80, logAlways = false) {
+            val mappedDocuments = SourceQuestions.supportedDocuments(knowledgeDocuments.toList(), settings.sourceQuestionPaths)
+            val source = sourceQuestionFile()
+            val sourceDocument = if (
+                source.isFile &&
+                selectedSourcePath in mappedDocuments &&
+                SourceQuestions.isSupportedPath(selectedSourcePath, settings.sourceQuestionPaths)
+            ) source.readText(Charsets.UTF_8) else null
+            val newSourceQuestions = sourceDocument
+                ?.let { SourceQuestions.parse(selectedSourcePath, it, settings.sourceQuestionPaths) }
+                .orEmpty()
+            val newSourceSections = sourceDocument
+                ?.let { SourceQuestions.parseSections(selectedSourcePath, it, settings.sourceQuestionPaths) }
+                .orEmpty()
+            val newReadmeContent = if (selectedSourcePath in sourceReadmeDocuments) {
+                sourceDocumentFile(selectedSourcePath).takeIf { it.isFile }?.readText(Charsets.UTF_8)
+            } else null
+            val newSelectedDocumentContent = sourceDocument ?: runCatching {
+                sourceDocumentFile(selectedSourcePath).takeIf { it.isFile && it.extension.equals("md", true) }
+                    ?.readText(Charsets.UTF_8).orEmpty()
+            }.getOrDefault("")
+            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                sourceReadmeContent = newReadmeContent
+                selectedDocumentContent = newSelectedDocumentContent
+                sourceQuestions.clear(); sourceQuestions.addAll(newSourceQuestions)
+                sourceSections.clear(); sourceSections.addAll(newSourceSections)
+            }
+        }
+        refreshSourceQuestionGitDiff()
     }
 
     /** 手机阅读器的全库搜索：按正文匹配全部知识文档，不受索引 tier 限制。后台调用。 */

@@ -1,5 +1,7 @@
 package atlas.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,8 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** 设置页通用小件：桌面设置页与 Android 设置页共用（2026-10-04 自 SettingsView.kt 拆出，
- *  因 SettingsView.kt 含 JFileChooser 等 AWT 依赖、Android 构建整体排除本文件不复可用）。 */
+/** 设置页通用小件：桌面设置页与 Android 设置页共用。 */
 
 /** 主设置页通往子页的一行入口：左侧色块 + 标题 + 当前值 + 右箭头。 */
 @Composable
@@ -47,31 +47,36 @@ internal fun SettingsEntryRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val bg by animateColorAsState(if (hovered) Theme.Hover else Color.Transparent, tween(110))
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (hovered) Theme.Hover else Color.Transparent)
+            .background(bg)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 6.dp),
+            .padding(vertical = 8.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Box(
-            Modifier.size(28.dp)
-                .background(swatch, RoundedCornerShape(6.dp))
-                .border(1.dp, Theme.Muted.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Modifier.size(26.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(swatch.copy(alpha = 0.22f))
+                .border(1.dp, swatch.copy(alpha = 0.55f), RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(swatch))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, fontSize = 12.sp, color = Theme.Muted)
         }
         Icon(
             TreeChevronIcon,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(13.dp),
             tint = if (hovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
         )
     }
@@ -80,12 +85,12 @@ internal fun SettingsEntryRow(
 /** 二级设置页顶部返回按钮：统一矢量箭头 + 悬停态 + 手型光标。 */
 @Composable
 internal fun SettingsBackButton(onBack: () -> Unit) {
-    val ui = atlasUiTokens()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val bg by animateColorAsState(if (hovered) Theme.Hover else Color.Transparent, tween(110))
     Row(
-        Modifier.clip(RoundedCornerShape(6.dp))
-            .background(if (hovered) Theme.Hover else Color.Transparent)
+        Modifier.clip(RoundedCornerShape(7.dp))
+            .background(bg)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, onClick = onBack)
@@ -99,24 +104,23 @@ internal fun SettingsBackButton(onBack: () -> Unit) {
             modifier = Modifier.size(13.dp).rotate(180f),
             tint = Theme.Accent,
         )
-        Text("返回", style = ui.typography.body, color = Theme.Accent)
+        Text(
+            "返回",
+            style = AtlasOpticalTextStyle.copy(fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, color = Theme.Accent),
+        )
     }
 }
 
-/** 设置分区：用单层容器承载一组相关控件，避免设置页出现层层嵌套的卡片。 */
+/** 设置分区：统一 10dp 卡片容器承载一组相关控件，暗色微高光 / 浅色轻阴影。 */
 @Composable
 internal fun SettingsSection(title: String, description: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val ui = atlasUiTokens()
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Theme.Elevated,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = ui.typography.sectionTitle, color = Theme.MdH2)
-            if (!description.isNullOrBlank()) Text(description, fontSize = 12.sp, color = Theme.Muted)
+    AtlasPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = ui.typography.sectionTitle.copy(fontSize = 14.5.sp), color = MaterialTheme.colorScheme.onSurface)
+                if (!description.isNullOrBlank()) Text(description, fontSize = 12.sp, color = Theme.Muted)
+            }
             content()
         }
     }
@@ -126,8 +130,8 @@ internal fun SettingsSection(title: String, description: String? = null, content
 @Composable
 internal fun SettingsGroup(title: String, description: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Theme.MdH2)
-        if (!description.isNullOrBlank()) Text(description, fontSize = 11.sp, color = Theme.Muted)
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        if (!description.isNullOrBlank()) Text(description, fontSize = 11.5.sp, color = Theme.Muted)
         content()
     }
 }

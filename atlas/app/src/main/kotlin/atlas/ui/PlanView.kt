@@ -134,42 +134,45 @@ fun PlanView(store: AppStore) {
                     .align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(ui.spacing.page),
                 verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("计划", style = ui.typography.pageTitle)
-                        Spacer(Modifier.weight(1f))
-                        OutlinedButton(
-                            onClick = { groupDialog = GroupDialog(null, "") },
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                        ) { Text("新建分组", style = TextStyle(fontSize = 14.sp, lineHeight = 14.sp, lineHeightStyle = CenteredLineHeight)) }
-                        Button(
-                            onClick = { taskEdit = TaskEdit(null, null) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Theme.Accent.copy(alpha = 0.14f), contentColor = Theme.Accent),
-                        ) { Text("新建任务", style = TextStyle(fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, lineHeightStyle = CenteredLineHeight)) }
-                    }
-                    Text("按组推进、勾选完成；逾期与今天到期自动标色。", style = ui.typography.secondary, color = Theme.Muted)
+                AtlasPageHeader(
+                    title = "计划",
+                    subtitle = "按组推进、勾选完成；逾期与今天到期自动标色。",
+                    badge = if (progress.total > 0) "${progress.done}/${progress.total}" else null,
+                ) {
+                    AtlasButton(
+                        text = "新建分组",
+                        variant = AtlasButtonVariant.Secondary,
+                        size = AtlasButtonSize.Regular,
+                        onClick = { groupDialog = GroupDialog(null, "") },
+                    )
+                    AtlasButton(
+                        text = "新建任务",
+                        leadingIcon = AtlasPlusIcon,
+                        variant = AtlasButtonVariant.Primary,
+                        size = AtlasButtonSize.Regular,
+                        onClick = { taskEdit = TaskEdit(null, null) },
+                    )
                 }
-                AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
+                AtlasPanel(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("已完成 ${progress.done} / ${progress.total}", style = ui.typography.itemTitle)
                             if (progress.overdue > 0) {
-                                Text("逾期 ${progress.overdue}", style = ui.typography.secondary, fontWeight = FontWeight.SemiBold, color = Theme.BadRed)
+                                AtlasBadge("逾期 ${progress.overdue}", Theme.BadRed, dot = true)
                             }
                             if (progress.dueSoon > 0) {
-                                Text("7 天内到期 ${progress.dueSoon}", style = ui.typography.secondary, color = Theme.WarnOrange)
+                                AtlasBadge("7 天内到期 ${progress.dueSoon}", Theme.WarnOrange, dot = true)
                             }
                             Spacer(Modifier.weight(1f))
                             Text(
                                 "${(progress.fraction * 100).toInt()}%",
-                                fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp, fontWeight = FontWeight.Bold,
                                 color = if (progress.complete) Theme.OkGreen else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         LinearProgressIndicator(
                             progress = { progress.fraction },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
                             color = Theme.OkGreen,
                             trackColor = Theme.Hover,
                             gapSize = 0.dp,
@@ -177,22 +180,34 @@ fun PlanView(store: AppStore) {
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf("全部", "未完成", "已完成").forEach { f ->
-                        SelectChip(f, filter == f) { filter = f }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AtlasSegmentedControl(
+                        options = listOf("全部" to "全部", "未完成" to "未完成", "已完成" to "已完成"),
+                        selected = filter,
+                        onSelect = { filter = it },
+                    )
                     Spacer(Modifier.weight(1f))
-                    Text("排序", fontSize = 11.sp, color = Theme.Muted)
-                    SelectChip("按截止", sortByDue) { sortByDue = true }
-                    SelectChip("手动", !sortByDue) { sortByDue = false }
+                    Text("排序", style = ui.typography.caption, color = Theme.Muted)
+                    AtlasSegmentedControl(
+                        options = listOf(true to "按截止", false to "手动"),
+                        selected = sortByDue,
+                        onSelect = { sortByDue = it },
+                    )
                 }
                 if (board.allTasks.isEmpty()) {
-                    AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("还没有任务", style = ui.typography.sectionTitle)
-                            Text("点右上「新建任务」记下第一条并设截止日期，或「新建分组」按周/阶段组织排期。", style = ui.typography.secondary, color = Theme.Muted)
-                        }
-                    }
+                    AtlasEmptyState(
+                        icon = AtlasNavPlanIcon,
+                        title = "还没有任务",
+                        description = "点右上「新建任务」记下第一条并设截止日期，或「新建分组」按周/阶段组织排期。",
+                        action = {
+                            AtlasButton(
+                                text = "新建第一条任务",
+                                leadingIcon = AtlasPlusIcon,
+                                variant = AtlasButtonVariant.Primary,
+                                onClick = { taskEdit = TaskEdit(null, null) },
+                            )
+                        },
+                    )
                 } else {
                     val looseVisible = board.loose.any { matchesFilter(it, filter) }
                     if (looseVisible) {
@@ -276,54 +291,29 @@ fun PlanView(store: AppStore) {
     deletingGroup?.let { gi ->
         val g = board.groups.getOrNull(gi)
         if (g != null) {
-            AlertDialog(
-                onDismissRequest = { deletingGroup = null },
-                confirmButton = {
-                    Button(
-                        onClick = { expandedTask = null; noteTarget = null; store.updatePlan { PlanStore.removeGroup(it, gi) }; deletingGroup = null },
-                        colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed.copy(alpha = 0.16f), contentColor = Theme.BadRed),
-                    ) { Text("删除分组") }
+            AtlasDialog(
+                title = "删除分组「${g.name}」？",
+                onDismiss = { deletingGroup = null },
+                width = 400.dp,
+                actions = {
+                    AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { deletingGroup = null })
+                    AtlasDangerButton("删除分组", onClick = {
+                        expandedTask = null; noteTarget = null
+                        store.updatePlan { PlanStore.removeGroup(it, gi) }
+                        deletingGroup = null
+                    })
                 },
-                dismissButton = { OutlinedButton(onClick = { deletingGroup = null }) { Text("取消") } },
-                title = { Text("删除分组「${g.name}」？") },
-                text = { Text("组内 ${g.tasks.size} 条任务会移入未分组，不会丢失。", style = ui.typography.secondary, color = Theme.Muted) },
-            )
+            ) {
+                Text("组内 ${g.tasks.size} 条任务会移入未分组，不会丢失。", style = ui.typography.secondary, color = Theme.Muted)
+            }
         }
     }
 }
 
-/** 筛选/分组选择共用胶囊：NavTab 视觉语言（Selected 底 + Accent 字）。 */
+/** 筛选/分组选择共用胶囊：委托至全站统一 AtlasSelectChip。 */
 @Composable
 private fun SelectChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    Row(
-        Modifier
-            .hoverable(interaction)
-            .clickable(interactionSource = interaction, indication = null) { onClick() }
-            .background(
-                when {
-                    active -> Theme.Selected
-                    hovered -> Theme.Hover
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 12.dp)
-            .height(28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            style = TextStyle(
-                fontSize = 13.sp,
-                lineHeight = 13.sp,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                lineHeightStyle = CenteredLineHeight,
-            ),
-            color = if (active) Theme.Accent else Theme.Muted,
-        )
-    }
+    AtlasSelectChip(label = label, selected = active, onClick = onClick)
 }
 
 @Composable
@@ -934,19 +924,24 @@ private fun PlanNoteSidePanel(
                     NoteDateButton(PlanStore.noteDateLabel(draftDate, today)) { pickingDateFor = -1 }
                     Text("点击日期可补记历史", fontSize = 11.sp, color = Theme.Muted)
                     Spacer(Modifier.weight(1f))
-                    TextButton(enabled = draft.isNotBlank(), onClick = ::commitAdd) { Text("添加", fontSize = 12.sp) }
+                    AtlasButton(
+                        text = "添加",
+                        variant = AtlasButtonVariant.Primary,
+                        size = AtlasButtonSize.Compact,
+                        enabled = draft.isNotBlank(),
+                        onClick = ::commitAdd,
+                    )
                 }
-                OutlinedTextField(
+                AtlasTextField(
                     value = draft,
                     onValueChange = ::updateDraft,
-                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocus).onPreviewKeyEvent { e ->
+                    placeholder = "写一条备注… Enter 保存，Esc 关闭",
+                    focusRequester = inputFocus,
+                    showClear = false,
+                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
                         if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { commitAdd(); true }
                         else false
                     },
-                    placeholder = { Text("写一条备注… Enter 保存，Esc 关闭", fontSize = 12.sp, color = Theme.Muted) },
-                    singleLine = true,
-                    textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
-                    colors = planFieldColors(),
                 )
             }
         }
@@ -1081,10 +1076,13 @@ private fun QuickAddRow(onCommit: (String, LocalDate?) -> Unit) {
         text = ""
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
+        AtlasTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent { e ->
+            placeholder = "任务内容，Enter 保存并继续",
+            focusRequester = focus,
+            showClear = false,
+            modifier = Modifier.weight(1f).onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.Enter -> { commit(); true }
@@ -1092,20 +1090,21 @@ private fun QuickAddRow(onCommit: (String, LocalDate?) -> Unit) {
                     else -> false
                 }
             },
-            placeholder = { Text("任务内容，Enter 保存并继续", style = ui.typography.secondary) },
-            singleLine = true,
-            textStyle = ui.typography.body,
-            colors = planFieldColors(),
         )
-        TextButton(onClick = { showPicker = true }) {
-            Text(
-                due?.let { PlanStore.dueLabel(it) } ?: "截止",
-                fontSize = 13.sp,
-                color = if (due != null) Theme.WarnOrange else Theme.Muted,
-            )
-        }
+        AtlasButton(
+            text = due?.let { PlanStore.dueLabel(it) } ?: "截止",
+            variant = AtlasButtonVariant.Secondary,
+            size = AtlasButtonSize.Compact,
+            onClick = { showPicker = true },
+        )
         if (due != null) RowAction("✕", "清除截止", true) { due = null }
-        TextButton(onClick = { commit() }) { Text("添加") }
+        AtlasButton(
+            text = "添加",
+            variant = AtlasButtonVariant.Primary,
+            size = AtlasButtonSize.Compact,
+            enabled = text.isNotBlank(),
+            onClick = { commit() },
+        )
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     if (showPicker) {
@@ -1171,42 +1170,54 @@ private fun TaskEditDialog(store: AppStore, edit: TaskEdit, onDismiss: () -> Uni
         }
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(enabled = text.isNotBlank(), onClick = ::submit) { Text(if (edit.index == null) "添加" else "保存") }
+    AtlasDialog(
+        title = if (edit.index == null) "新建任务" else "编辑任务",
+        onDismiss = onDismiss,
+        width = 460.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = if (edit.index == null) "添加任务" else "保存修改",
+                variant = AtlasButtonVariant.Primary,
+                enabled = text.isNotBlank(),
+                onClick = ::submit,
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text(if (edit.index == null) "新建任务" else "编辑任务") },
-        text = {
-            Column(
-                Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = text, onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth()
-                        .focusRequester(focus)
-                        .onPreviewKeyEvent { e ->
-                            if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
-                        },
-                    singleLine = true,
-                    label = { Text("任务内容") }, colors = planFieldColors(),
+    ) {
+        Column(
+            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AtlasTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = "任务内容",
+                placeholder = "输入任务标题…",
+                focusRequester = focus,
+                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
+                },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AtlasButton(
+                    text = due?.let { "截止 ${PlanStore.dueLabel(it)}" } ?: "设置截止日期",
+                    variant = AtlasButtonVariant.Secondary,
+                    size = AtlasButtonSize.Compact,
+                    onClick = { showPicker = true },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { showPicker = true }) {
-                        Text(due?.let { PlanStore.dueLabel(it) } ?: "选择截止日期")
-                    }
-                    if (due != null) TextButton(onClick = { due = null }) { Text("清除", color = Theme.Muted) }
+                if (due != null) {
+                    AtlasButton("清除", variant = AtlasButtonVariant.Ghost, size = AtlasButtonSize.Compact, onClick = { due = null })
                 }
-                Text("分组", style = ui.typography.secondary, color = Theme.Muted)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("所属分组", style = ui.typography.caption, fontWeight = FontWeight.Medium, color = Theme.Muted)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SelectChip("未分组", targetGroup == null) { targetGroup = null }
                     board.groups.forEachIndexed { i, g -> SelectChip(g.name, targetGroup == i) { targetGroup = i } }
                 }
             }
-        },
-    )
+        }
+    }
     if (showPicker) {
         DuePickerDialog(due, onPick = { due = it }, onDismiss = { showPicker = false })
     }
@@ -1224,27 +1235,30 @@ private fun GroupNameDialog(store: AppStore, dialog: GroupDialog, onDismiss: () 
         store.updatePlan { b -> if (dialog.index == null) PlanStore.addGroup(b, n) else PlanStore.renameGroup(b, dialog.index, n) }
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(enabled = name.isNotBlank() && !duplicate, onClick = ::submit) { Text(if (dialog.index == null) "创建" else "保存") }
+    AtlasDialog(
+        title = if (dialog.index == null) "新建分组" else "重命名分组",
+        onDismiss = onDismiss,
+        width = 400.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = if (dialog.index == null) "创建" else "保存",
+                variant = AtlasButtonVariant.Primary,
+                enabled = name.isNotBlank() && !duplicate,
+                onClick = ::submit,
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text(if (dialog.index == null) "新建分组" else "重命名分组") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth()
-                        .focusRequester(focus)
-                        .onPreviewKeyEvent { e ->
-                            if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
-                        },
-                    singleLine = true,
-                    label = { Text("分组名称（如 W1–3）") }, isError = duplicate, colors = planFieldColors(),
-                )
-                if (duplicate) Text("已有同名分组", fontSize = 11.sp, color = Theme.BadRed)
-            }
-        },
-    )
+    ) {
+        AtlasTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = "分组名称（如 W1–3）",
+            placeholder = "输入分组名…",
+            focusRequester = focus,
+            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { submit(); true } else false
+            },
+        )
+        if (duplicate) Text("已有同名分组", fontSize = 11.5.sp, color = Theme.BadRed)
+    }
 }

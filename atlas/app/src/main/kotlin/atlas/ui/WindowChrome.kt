@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import java.awt.Cursor
 import java.awt.MouseInfo
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -73,19 +75,18 @@ private val AppWindowMinSize = DpSize(720.dp, 480.dp)
 fun Modifier.appTitleBarDrag(state: WindowState): Modifier = composed {
     pointerInput(Unit) {
         coroutineScope {
-            // 拖动回调只记目标位置，按帧合并应用：高回报率鼠标的事件频率远高于屏幕
-            // 刷新率，逐事件写 position 会让 X11 ConfigureRequest 积压，表现为拖动
-            // 鬼影与卡顿（2026-09-23）。
+            // 仅在真正拖动期间按帧合并写回 position，空闲时不空转 withFrameNanos，避免干扰主线程帧节奏。
             var pending: WindowPosition? = null
-            launch {
-                while (true) {
-                    withFrameNanos { }
-                    pending?.let { state.position = it; pending = null }
-                }
-            }
+            var syncJob: Job? = null
             var grabX = 0f
             var grabY = 0f
             var dragging = false
+            fun stopSync() {
+                dragging = false
+                syncJob?.cancel()
+                syncJob = null
+                pending?.let { state.position = it; pending = null }
+            }
             detectDragGestures(
                 onDragStart = {
                     val pos = state.position
@@ -94,6 +95,13 @@ fun Modifier.appTitleBarDrag(state: WindowState): Modifier = composed {
                         grabX = pointer.x - pos.x.value
                         grabY = pointer.y - pos.y.value
                         dragging = true
+                        syncJob?.cancel()
+                        syncJob = launch {
+                            while (true) {
+                                withFrameNanos { }
+                                pending?.let { state.position = it; pending = null }
+                            }
+                        }
                     } else {
                         dragging = false
                     }
@@ -104,8 +112,8 @@ fun Modifier.appTitleBarDrag(state: WindowState): Modifier = composed {
                     val pointer = MouseInfo.getPointerInfo()?.location ?: return@detectDragGestures
                     pending = WindowPosition((pointer.x - grabX).dp, (pointer.y - grabY).dp)
                 },
-                onDragEnd = { dragging = false },
-                onDragCancel = { dragging = false },
+                onDragEnd = { stopSync() },
+                onDragCancel = { stopSync() },
             )
         }
     }.pointerInput(Unit) {
@@ -139,32 +147,45 @@ private fun Modifier.windowResizeArea(state: WindowState, area: WindowResizeArea
     }
     pointerInput(area) {
         coroutineScope {
-            // 与拖动同理：缩放回调按帧合并应用，避免 X11 请求积压导致的卡顿。
+            // 与拖动同理：仅在缩放拖动期间按帧合并写回，空闲零空转协程。
             var pending: Pair<DpSize, WindowPosition>? = null
-            launch {
-                while (true) {
-                    withFrameNanos { }
-                    pending?.let { (size, pos) ->
-                        state.size = size
-                        state.position = pos
-                        pending = null
-                    }
-                }
-            }
+            var syncJob: Job? = null
             var originW = 0.dp; var originH = 0.dp; var originX = 0.dp; var originY = 0.dp
             var hasOrigin = false
             var accX = 0f; var accY = 0f
+            fun stopSync() {
+                syncJob?.cancel()
+                syncJob = null
+                pending?.let { (size, pos) ->
+                    state.size = size
+                    state.position = pos
+                    pending = null
+                }
+            }
             detectDragGestures(
                 onDragStart = {
                     originW = state.size.width; originH = state.size.height
                     val pos = state.position
                     if (pos is WindowPosition.Absolute) {
                         originX = pos.x; originY = pos.y; hasOrigin = true
+                        syncJob?.cancel()
+                        syncJob = launch {
+                            while (true) {
+                                withFrameNanos { }
+                                pending?.let { (size, pos) ->
+                                    state.size = size
+                                    state.position = pos
+                                    pending = null
+                                }
+                            }
+                        }
                     } else {
                         hasOrigin = false
                     }
                     accX = 0f; accY = 0f
                 },
+                onDragEnd = { stopSync() },
+                onDragCancel = { stopSync() },
                 onDrag = { change, amount ->
                     change.consume()
                     if (!hasOrigin || state.placement != WindowPlacement.Floating) return@detectDragGestures
@@ -197,9 +218,13 @@ private fun Modifier.windowResizeArea(state: WindowState, area: WindowResizeArea
 /** 窗口根包装：内容之上叠加边缘缩放热区（最大化时不绘制，避免挡住内容边缘的交互）。 */
 @Composable
 fun WindowResizeBorders(state: WindowState, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    val floating = state.placement == WindowPlacement.Floating
+    Box(
+        Modifier.fillMaxSize()
+            .then(if (floating) Modifier.border(1.dp, Theme.BorderDefault, RectangleShape) else Modifier),
+    ) {
         content()
-        if (state.placement == WindowPlacement.Floating) {
+        if (floating) {
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(EdgeThickness).windowResizeArea(state, WindowResizeArea.N))
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(EdgeThickness).windowResizeArea(state, WindowResizeArea.S))
             Box(Modifier.align(Alignment.CenterStart).width(EdgeThickness).fillMaxHeight().windowResizeArea(state, WindowResizeArea.W))
@@ -217,31 +242,31 @@ fun WindowResizeBorders(state: WindowState, content: @Composable BoxScope.() -> 
 fun WindowControlButtons(state: WindowState, onClose: () -> Unit) {
     val restingGlyph = Theme.Muted
     val hoverGlyph = MaterialTheme.colorScheme.onSurface
-    val closeHoverGlyph = MaterialTheme.colorScheme.onError
-    val restoreFill = Theme.Panel
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val closeHoverGlyph = Color.White
+    val restoreFill = Theme.Chrome
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         ChromeButton("最小化", onClick = { state.isMinimized = true }) { hovered ->
-            Box(Modifier.width(11.dp).height(1.dp).background(if (hovered) hoverGlyph else restingGlyph))
+            Box(Modifier.width(10.dp).height(1.25.dp).background(if (hovered) hoverGlyph else restingGlyph))
         }
         ChromeButton(if (state.placement == WindowPlacement.Maximized) "还原" else "最大化", onClick = { toggleMaximize(state) }) { hovered ->
             val strokeColor = if (hovered) hoverGlyph else restingGlyph
             if (state.placement == WindowPlacement.Maximized) {
-                Box(Modifier.size(11.dp)) {
-                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).border(1.dp, strokeColor, RectangleShape))
+                Box(Modifier.size(10.dp)) {
+                    Box(Modifier.align(Alignment.TopEnd).size(7.5.dp).border(1.1.dp, strokeColor, RectangleShape))
                     Box(
-                        Modifier.align(Alignment.BottomStart).size(8.dp)
+                        Modifier.align(Alignment.BottomStart).size(7.5.dp)
                             .background(if (hovered) Theme.Hover else restoreFill, RectangleShape)
-                            .border(1.dp, strokeColor, RectangleShape),
+                            .border(1.1.dp, strokeColor, RectangleShape),
                     )
                 }
             } else {
-                Box(Modifier.size(9.dp).border(1.dp, strokeColor, RectangleShape))
+                Box(Modifier.size(8.5.dp).border(1.1.dp, strokeColor, RectangleShape))
             }
         }
-        ChromeButton("关闭", hoverColor = Theme.BadRed.copy(alpha = 0.85f), onClick = onClose) { hovered ->
+        ChromeButton("关闭", hoverColor = Theme.BadRed.copy(alpha = 0.90f), onClick = onClose) { hovered ->
             val crossColor = if (hovered) closeHoverGlyph else restingGlyph
-            Canvas(Modifier.size(10.dp)) {
-                val stroke = 1.25.dp.toPx()
+            Canvas(Modifier.size(9.dp)) {
+                val stroke = 1.3.dp.toPx()
                 drawLine(crossColor, Offset(0.5f, 0.5f), Offset(size.width - 0.5f, size.height - 0.5f), stroke, StrokeCap.Round)
                 drawLine(crossColor, Offset(size.width - 0.5f, 0.5f), Offset(0.5f, size.height - 0.5f), stroke, StrokeCap.Round)
             }
@@ -258,12 +283,16 @@ private fun ChromeButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hover by interaction.collectIsHoveredAsState()
-    val shape = MaterialTheme.shapes.small
+    val bg by androidx.compose.animation.animateColorAsState(
+        if (hover) hoverColor else Color.Transparent,
+        androidx.compose.animation.core.tween(100),
+    )
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
     Box(
         Modifier
-            .size(width = 38.dp, height = 26.dp)
+            .size(width = 32.dp, height = 26.dp)
             .clip(shape)
-            .background(if (hover) hoverColor else Color.Transparent)
+            .background(bg)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)

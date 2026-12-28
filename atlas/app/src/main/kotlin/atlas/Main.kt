@@ -1,6 +1,8 @@
 package atlas
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,20 +13,19 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -37,8 +38,11 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isForwardPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
@@ -48,7 +52,18 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import atlas.ui.AtlasButton
+import atlas.ui.AtlasButtonVariant
+import atlas.ui.AtlasIconButton
+import atlas.ui.AtlasLogoMark
+import atlas.ui.AtlasOpticalTextStyle
+import atlas.ui.AtlasPanel
+import atlas.ui.AtlasSearchIcon
+import atlas.ui.AtlasSettingsIcon
+import atlas.ui.AtlasTextField
 import atlas.ui.AtlasTheme
+import atlas.ui.AtlasThemes
+import atlas.ui.AtlasToastOverlay
 import atlas.ui.ColorSettingsPage
 import atlas.ui.LocalMarkdownContentStyle
 import atlas.ui.MarkdownContentStyle
@@ -66,7 +81,6 @@ import atlas.ui.VDivider
 import atlas.ui.WindowControlButtons
 import atlas.ui.WindowResizeBorders
 import atlas.ui.appTitleBarDrag
-import atlas.ui.atlasOutlinedTextFieldColors
 import atlas.ui.atlasUiTokens
 import kotlinx.coroutines.delay
 import atlas.core.Log
@@ -185,6 +199,10 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
         }
     }
     var tab by remember { mutableStateOf(DesktopPage.start) }
+    var questionsMounted by remember { mutableStateOf(DesktopPage.start == DesktopPage.QUESTIONS) }
+    var planMounted by remember { mutableStateOf(DesktopPage.start == DesktopPage.PLAN) }
+    if (tab == DesktopPage.QUESTIONS) questionsMounted = true
+    if (tab == DesktopPage.PLAN) planMounted = true
     var settingsSection by remember { mutableStateOf("root") }
     var toolsDestination by remember { mutableStateOf(ToolsDestination.default) }
     var showPalette by remember { mutableStateOf(false) }
@@ -244,13 +262,22 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                 Row(
                     Modifier.fillMaxWidth()
                         .appTitleBarDrag(windowState)
-                        .background(Theme.Panel)
-                        .height(50.dp)
-                        .padding(horizontal = 16.dp),
+                        .background(Theme.Chrome)
+                        .height(44.dp)
+                        .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent)
+                    AtlasLogoMark(size = 20.dp)
+                    Text(
+                        "Atlas",
+                        style = AtlasOpticalTextStyle.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            letterSpacing = (-0.2).sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
                     Spacer(Modifier.weight(1f))
                     WindowControlButtons(windowState, onClose)
                 }
@@ -304,6 +331,7 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
     WindowResizeBorders(windowState) {
     Column(
         Modifier.fillMaxSize()
+            .background(Theme.Chrome)
             .focusRequester(rootFocus)
             .focusable()
             // 鼠标前进/后退侧键 = 页面导航回溯；不消费主键事件，普通点击不受影响
@@ -336,70 +364,167 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
                 }
             },
     ) {
-        Row(
+        // 三区对称桌面顶栏：左区品牌与库路径 | 正中建筑底线主导航 | 右区搜索 + 设置 + 窗控
+        Box(
             Modifier.fillMaxWidth()
                 .appTitleBarDrag(windowState)
-                .background(Theme.Panel)
-                .height(50.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .background(Theme.Chrome)
+                .height(42.dp)
+                .padding(start = 14.dp, end = 8.dp),
         ) {
-            Text("Atlas", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.Accent, maxLines = 1)
-            Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(19.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)))
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 左区：品牌徽标 + 极简面包屑库名
+            Row(
+                Modifier.align(Alignment.CenterStart),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AtlasLogoMark(size = 20.dp)
+                Text(
+                    "Atlas",
+                    style = AtlasOpticalTextStyle.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        letterSpacing = (-0.2).sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    maxLines = 1,
+                )
+                val libName = File(store.settings.libraryPath).name
+                if (libName.isNotBlank()) {
+                    Text(
+                        "/",
+                        style = AtlasOpticalTextStyle.copy(
+                            fontSize = 12.sp,
+                            color = Theme.Muted.copy(alpha = 0.42f),
+                        ),
+                    )
+                    Text(
+                        libName,
+                        style = AtlasOpticalTextStyle.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Theme.Muted.copy(alpha = 0.88f),
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            // 中区：无重型凹槽盒子的建筑底线主导航（Vercel / Cursor / Notion 风格）
+            Row(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxHeight()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 DesktopPage.tabs.forEach { page ->
-                    NavTab(page.label, active = tab == page) {
+                    NavTab(
+                        label = page.label,
+                        active = tab == page,
+                    ) {
                         tab = page
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            SearchControl { showPalette = true }
-            NavTab(DesktopPage.SETTINGS.label, active = tab == DesktopPage.SETTINGS, role = Role.Button) {
-                tab = DesktopPage.SETTINGS
+
+            // 右区：紧凑搜索 + 设置图标 + 窗控按钮（固定尺寸，绝不溢出视口）
+            Row(
+                Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SearchControl { showPalette = true }
+                AtlasIconButton(
+                    icon = AtlasSettingsIcon,
+                    contentDescription = DesktopPage.SETTINGS.label,
+                    active = tab == DesktopPage.SETTINGS,
+                    size = 28.dp,
+                    iconSize = 15.dp,
+                    modifier = Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed) {
+                                    event.changes.forEach { it.consume() }
+                                    tab = DesktopPage.SETTINGS
+                                }
+                            }
+                        }
+                    },
+                    onClick = { tab = DesktopPage.SETTINGS },
+                )
+                Box(Modifier.padding(horizontal = 2.dp).width(1.dp).height(14.dp).background(Theme.BorderHairline))
+                WindowControlButtons(windowState, onClose)
             }
-            WindowControlButtons(windowState, onClose)
         }
         VDivider()
-        // 内容
-        Box(Modifier.weight(1f)) {
+
+        // 全幅建筑式主工作区：重型页签（题库/计划）首次访问后常驻保活，非激活时不测量不绘制不占输入，切回零重建卡顿
+        Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+            if (questionsMounted) {
+                KeepAliveTabSlot(visible = tab == DesktopPage.QUESTIONS) {
+                    QuestionSection(store, rootFocus, isActiveTab = tab == DesktopPage.QUESTIONS)
+                }
+            }
+            if (planMounted) {
+                KeepAliveTabSlot(visible = tab == DesktopPage.PLAN) {
+                    PlanView(store)
+                }
+            }
             when (tab) {
-                DesktopPage.QUESTIONS -> QuestionSection(store, rootFocus)
-                DesktopPage.PLAN -> PlanView(store)
                 DesktopPage.BUGS -> BugView(store)
                 DesktopPage.TOOLS -> ToolsView(store, toolsDestination) { if (it != null) toolsDestination = it }
                 DesktopPage.SETTINGS -> when (settingsSection) {
                     "配色" -> ColorSettingsPage(store) { settingsSection = "root" }
                     "字号与行距" -> TypographySettingsPage(store) { settingsSection = "root" }
-                    else -> SettingsView(store, onOpenColors = { settingsSection = "配色" }, onOpenTypography = { settingsSection = "字号与行距" })
+                    else -> SettingsView(
+                        store,
+                        onOpenColors = { settingsSection = "配色" },
+                        onOpenTypography = { settingsSection = "字号与行距" },
+                    )
                 }
+                DesktopPage.QUESTIONS, DesktopPage.PLAN -> Unit
             }
+            AtlasToastOverlay(
+                message = store.toast.value,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
         }
-        // 状态栏
         VDivider()
+        // 极简底部信息条
+        val totalQ = store.sourceQuestions.size
+        val doneQ = store.sourceQuestions.count { it.status == atlas.core.QuestionStatus.DONE }
         Row(
             Modifier.fillMaxWidth()
-                .background(Theme.Panel)
-                .padding(horizontal = ui.spacing.page, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .background(Theme.Chrome)
+                .height(24.dp)
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 行高显式收紧：裸 fontSize 会继承默认字体的行盒（~20sp），把整条状态栏撑高（2026-09-29 反馈）
-            Text("条目 ${store.notes.size}", fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted, maxLines = 1)
-            Spacer(Modifier.weight(1f))
-            store.toast.value?.let { msg ->
-                val isError = msg.contains("失败") || msg.contains("错误") || msg.contains("不存在") || msg.contains("异常")
+            Box(Modifier.size(5.5.dp).clip(CircleShape).background(Theme.OkGreen.copy(alpha = 0.88f)))
+            Text(
+                "${store.notes.size} 篇文档",
+                style = AtlasOpticalTextStyle.copy(fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted.copy(alpha = 0.86f)),
+                maxLines = 1,
+            )
+            if (tab == DesktopPage.QUESTIONS && totalQ > 0 && store.selectedSourcePath !in store.sourceReadmeDocuments) {
+                Text("·", style = AtlasOpticalTextStyle.copy(fontSize = 11.sp, color = Theme.Muted.copy(alpha = 0.45f)))
                 Text(
-                    msg,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
-                    color = if (isError) Theme.BadRed else Theme.OkGreen,
+                    "当前文档 $doneQ/$totalQ 已掌握",
+                    style = AtlasOpticalTextStyle.copy(fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted.copy(alpha = 0.78f)),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${store.settings.themeName.ifBlank { AtlasThemes.DEFAULT.name }} · ${if (store.settings.darkTheme) "深色" else "浅色"}",
+                style = AtlasOpticalTextStyle.copy(fontSize = 11.sp, lineHeight = 13.sp, color = Theme.Muted.copy(alpha = 0.78f)),
+                maxLines = 1,
+            )
         }
     }
     }
@@ -420,38 +545,97 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
     }
 }
 
+/** 保活页签容器：隐藏时跳过测量与摆放（零绘制/零点击命中），保留子树记忆态与滚动位置，切换瞬时跟手。 */
 @Composable
-private fun NavTab(label: String, active: Boolean, role: Role = Role.Tab, onClick: () -> Unit) {
+private fun KeepAliveTabSlot(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        content = content,
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        if (!visible) {
+            layout(0, 0) {}
+        } else {
+            val placeables = measurables.map { it.measure(constraints) }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeables.forEach { it.place(0, 0) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavTab(
+    label: String,
+    active: Boolean,
+    role: Role = Role.Tab,
+    onClick: () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
+    val currentOnClick by rememberUpdatedState(onClick)
+    val pillShape = RoundedCornerShape(6.dp)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val hoverBg = if (hovered || focused) onSurface.copy(alpha = if (Theme.IsDark) 0.06f else 0.055f) else Color.Transparent
+    val fg = when {
+        active -> onSurface
+        hovered -> onSurface.copy(alpha = 0.90f)
+        else -> Theme.Muted
+    }
     Box(
-        Modifier
-            .height(34.dp)
-            .widthIn(min = 50.dp)
-            .clip(shape)
-            .then(if (focused) Modifier.border(1.dp, Theme.Focus.copy(alpha = 0.72f), shape) else Modifier)
+        modifier = Modifier
+            .fillMaxHeight()
+            .widthIn(min = 58.dp)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
-            .selectable(active, interaction, indication = null, role = role, onClick = onClick)
-            .background(
-                when {
-                    active -> Theme.Selected
-                    hovered || focused -> Theme.Hover
-                    else -> Color.Transparent
-                },
-            )
-            .padding(horizontal = 12.dp),
+            // 鼠标按下即刻切换并消费事件：不等待松手、不与父级顶栏拖动/双击手势竞争，彻底消除点击延迟感
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed) {
+                            event.changes.forEach { it.consume() }
+                            currentOnClick()
+                        }
+                    }
+                }
+            }
+            .selectable(active, interaction, indication = null, role = role, onClick = { if (!active) onClick() }),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (active) Theme.Accent else Theme.Muted,
-            maxLines = 1,
-        )
+        Box(
+            Modifier
+                .height(27.dp)
+                .clip(pillShape)
+                .background(hoverBg)
+                .then(if (focused) Modifier.border(1.dp, Theme.Focus.copy(alpha = 0.75f), pillShape) else Modifier)
+                .padding(horizontal = 13.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = AtlasOpticalTextStyle.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 15.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = fg,
+                ),
+                maxLines = 1,
+            )
+        }
+        if (active) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .width(22.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                    .background(Theme.Accent),
+            )
+        }
     }
 }
 
@@ -460,26 +644,60 @@ private fun SearchControl(onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(8.dp)
-    val color = MaterialTheme.colorScheme.onSurface
-    val borderColor = if (focused) Theme.Focus.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)
+    val shape = RoundedCornerShape(7.dp)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val bg = when {
+        hovered || focused -> MaterialTheme.colorScheme.background
+        else -> MaterialTheme.colorScheme.background.copy(alpha = if (Theme.IsDark) 0.78f else 0.90f)
+    }
+    val borderColor = when {
+        focused -> Theme.Focus.copy(alpha = 0.78f)
+        hovered -> Theme.BorderDefault
+        else -> Theme.BorderHairline
+    }
     Row(
-        Modifier.height(34.dp).clip(shape)
-            .background(if (hovered || focused) Theme.Hover else Theme.InputBg)
+        Modifier
+            .width(172.dp)
+            .height(27.dp)
+            .clip(shape)
+            .background(bg)
             .border(1.dp, borderColor, shape)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+            .padding(start = 9.dp, end = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(14.dp)) {
-            drawCircle(color, radius = size.minDimension * 0.29f, center = center * 0.80f, style = Stroke(1.4.dp.toPx()))
-            drawLine(color, center * 1.22f, Offset(size.width * 0.90f, size.height * 0.90f), 1.4.dp.toPx(), StrokeCap.Round)
+        Icon(
+            AtlasSearchIcon,
+            contentDescription = null,
+            modifier = Modifier.size(13.dp),
+            tint = if (hovered || focused) onSurface else Theme.Muted,
+        )
+        Text(
+            "搜索文档…",
+            style = AtlasOpticalTextStyle.copy(fontSize = 12.sp, lineHeight = 14.sp, color = Theme.Muted.copy(alpha = 0.88f)),
+            maxLines = 1,
+        )
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(onSurface.copy(alpha = if (Theme.IsDark) 0.06f else 0.055f))
+                .padding(horizontal = 5.dp, vertical = 2.dp),
+        ) {
+            Text(
+                "Ctrl K",
+                style = AtlasOpticalTextStyle.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.5.sp,
+                    lineHeight = 11.sp,
+                    color = Theme.Muted.copy(alpha = 0.80f),
+                ),
+                maxLines = 1,
+            )
         }
-        Text("搜索", color = color, fontSize = 12.sp, maxLines = 1)
-        Text("Ctrl+K", color = Theme.Muted, fontSize = 11.sp, maxLines = 1)
     }
 }
 
@@ -487,54 +705,93 @@ private fun SearchControl(onClick: () -> Unit) {
 fun SetupView(store: AppStore) {
     val ui = atlasUiTokens()
     var path by remember { mutableStateOf(store.settings.libraryPath) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text("Atlas", style = ui.typography.pageTitle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold))
-            Text(
-                "把一个 markdown 目录变成：可检索的知识库 + 闪卡复习 + 学习任务队列。\n" +
-                    "零模型、零网络：检索与复习全部本地；出题、批改等 AI 能力由你的编码代理（ZCode/Codex）完成。",
-                style = ui.typography.body, color = Theme.Muted,
-            )
-            store.bootError?.let {
-                Text(it, color = Theme.BadRed, style = ui.typography.secondary)
-            }
-            store.toast.value?.let {
-                Text(it, color = Theme.BadRed, style = ui.typography.secondary)
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = path,
-                    onValueChange = { path = it },
-                    modifier = Modifier.weight(1f),
-                    label = { Text("知识库目录（选一个 md 文件夹）") },
-                    singleLine = true,
-                    colors = atlasOutlinedTextFieldColors(),
-                )
-                Button(onClick = {
-                    val chooser = JFileChooser(File(path.ifBlank { System.getProperty("user.home") }))
-                    chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-                    chooser.dialogTitle = "选择知识库目录"
-                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) path = chooser.selectedFile.absolutePath
-                }) { Text("选择目录") }
-                Button(onClick = {
-                    try {
-                        Log.i("SetupView 请求打开库 path=$path")
-                        if (File(path).isDirectory) store.openLibrary(path, rescanIfNeeded = true)
-                        else { Log.w("SetupView 打开失败：目录不存在 $path"); store.showToast("目录不存在") }
-                    } catch (e: Exception) {
-                        Log.e("SetupView 打开库异常 path=$path", e)
-                        store.showToast("打开失败：${e.message}")
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        AtlasPanel(Modifier.widthIn(max = 580.dp).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().padding(28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AtlasLogoMark(size = 38.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "欢迎使用 Atlas",
+                            style = ui.typography.pageTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        )
+                        Text(
+                            "本地优先的知识库、题库与开发者工具工作站",
+                            style = ui.typography.secondary,
+                            color = Theme.Muted,
+                        )
                     }
-                }) { Text("打开这个库") }
+                }
+                Text(
+                    "零模型、零网络：选择一个本地 Markdown 文件夹即可开启检索、题库复习、计划管理与设备工具。",
+                    style = ui.typography.body,
+                    color = Theme.Muted,
+                )
+                store.bootError?.let {
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(7.dp),
+                        color = Theme.BadRed.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, Theme.BadRed.copy(alpha = 0.28f)),
+                    ) {
+                        Text(it, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Theme.BadRed, style = ui.typography.secondary)
+                    }
+                }
+                store.toast.value?.let {
+                    Text(it, color = Theme.BadRed, style = ui.typography.secondary)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    AtlasTextField(
+                        value = path,
+                        onValueChange = { path = it },
+                        modifier = Modifier.weight(1f),
+                        label = "知识库目录",
+                        placeholder = "选择包含 Markdown 笔记的目录路径…",
+                        monospace = true,
+                    )
+                    AtlasButton(
+                        text = "浏览…",
+                        variant = AtlasButtonVariant.Secondary,
+                        onClick = {
+                            val chooser = JFileChooser(File(path.ifBlank { System.getProperty("user.home") }))
+                            chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+                            chooser.dialogTitle = "选择知识库目录"
+                            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) path = chooser.selectedFile.absolutePath
+                        },
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "计划、Bug 与同步配置保存在库内 atlas/ 目录",
+                        style = ui.typography.caption,
+                        color = Theme.Muted,
+                    )
+                    AtlasButton(
+                        text = "打开知识库",
+                        variant = AtlasButtonVariant.Primary,
+                        onClick = {
+                            try {
+                                Log.i("SetupView 请求打开库 path=$path")
+                                if (File(path).isDirectory) store.openLibrary(path, rescanIfNeeded = true)
+                                else { Log.w("SetupView 打开失败：目录不存在 $path"); store.showToast("目录不存在") }
+                            } catch (e: Exception) {
+                                Log.e("SetupView 打开库异常 path=$path", e)
+                                store.showToast("打开失败：${e.message}")
+                            }
+                        },
+                    )
+                }
             }
-            Text(
-                "题库直接读取知识库里的 Markdown。计划、Bug 跟踪和共享配置保存在库内的 atlas/ 目录。",
-                style = ui.typography.secondary, color = Theme.Muted,
-            )
         }
     }
 }

@@ -43,21 +43,41 @@ data class ThemeSpec(
 ) {
     fun md() = MdSpec(mdH1, mdH2, mdH3, mdBold, mdLink, mdQuote, mdInlineCode, mdInlineCodeBg)
 
-    fun elevatedSurface(@Suppress("UNUSED_PARAMETER") dark: Boolean): Color =
-        lerp(surface, surfaceVariant, 0.68f)
+    fun elevatedSurface(dark: Boolean): Color =
+        if (dark) lerp(surface, surfaceVariant, 0.58f) else surface
 
-    fun inputBg(dark: Boolean): Color = if (dark) lerp(background, surface, 0.22f) else surface
+    fun inputBg(dark: Boolean): Color = if (dark) lerp(background, codeBg, 0.38f) else surface
+
+    /** 顶栏、侧栏与底栏外壳表面：深色略高于深邃主画布（Notion/Cursor 架构），浅色略沉于洁净白纸，杜绝"黑框套灰盒"观感。 */
+    fun chromeSurface(dark: Boolean): Color =
+        if (dark) lerp(background, surface, 0.42f) else lerp(background, surfaceVariant, 0.48f)
+
+    /** 极细结构分隔线：贯穿顶栏、侧栏与工具条的精密 1px 建筑发丝线。 */
+    fun borderHairline(dark: Boolean): Color =
+        onSurface.copy(alpha = if (dark) 0.072f else 0.082f)
+
+    /** 卡片、输入框、次级按钮常规边界：清晰利落但不显灰厚。 */
+    fun borderDefault(dark: Boolean): Color =
+        onSurface.copy(alpha = if (dark) 0.11f else 0.115f)
+
+    /** 深色卡片顶部极淡高光边。 */
+    fun topHighlight(dark: Boolean): Color =
+        if (dark) Color.White.copy(alpha = 0.045f) else Color.Transparent
+
+    /** 浮层背景遮罩。 */
+    fun scrimColor(dark: Boolean): Color =
+        Color.Black.copy(alpha = if (dark) 0.58f else 0.28f)
 
     /** Derived interaction surfaces keep the persisted palette small while making state styling consistent. */
     fun panelSurface(): Color = lerp(background, surface, 0.65f)
 
-    fun hoverSurface(): Color = lerp(surfaceVariant, accent, 0.045f)
+    fun hoverSurface(): Color = lerp(surface, surfaceVariant, 0.55f)
 
-    fun selectedSurface(): Color = lerp(surfaceVariant, accent, 0.12f)
+    fun selectedSurface(): Color = lerp(surfaceVariant, accent, 0.08f)
 
-    fun pressedSurface(): Color = lerp(surfaceVariant, accent, 0.18f)
+    fun pressedSurface(): Color = lerp(surfaceVariant, accent, 0.14f)
 
-    fun codeBlockSurface(): Color = lerp(codeBg, surfaceVariant, 0.18f)
+    fun codeBlockSurface(): Color = lerp(codeBg, surfaceVariant, 0.14f)
 
     /** Accent is reserved for actions and focus; status colors stay quiet and local to their semantic role. */
     fun infoColor(): Color = mdH2

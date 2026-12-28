@@ -166,7 +166,7 @@ fun ToolsView(store: AppStore, destination: ToolsDestination?, onDestinationChan
     var sidebarExpanded by remember { mutableStateOf(true) }
     var filterQuery by remember { mutableStateOf("") }
 
-    Row(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AnimatedVisibility(
             visible = sidebarExpanded,
             enter = expandHorizontally(tween(160)) + fadeIn(tween(140)),
@@ -180,13 +180,13 @@ fun ToolsView(store: AppStore, destination: ToolsDestination?, onDestinationChan
                     onQueryChange = { filterQuery = it },
                     onSelect = { onDestinationChange(it) },
                 )
-                Box(
-                    Modifier.width(1.dp).fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
-                )
+                HDivider()
             }
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(
+            Modifier.weight(1f).fillMaxHeight()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
             ToolWorkspace(
                 store = store,
                 tool = active,
@@ -211,7 +211,7 @@ private fun ToolsSidebar(
     Column(
         Modifier.width(ToolSidebarWidth)
             .fillMaxHeight()
-            .background(Theme.Panel)
+            .background(Theme.Chrome)
             .padding(top = 12.dp, bottom = 12.dp),
     ) {
         ToolFilterField(
@@ -276,61 +276,12 @@ private fun ToolFilterField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ui = atlasUiTokens()
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val borderColor = if (focused) Theme.Focus else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-    val shape = RoundedCornerShape(8.dp)
-
-    BasicTextField(
+    AtlasTextField(
         value = value,
         onValueChange = onValueChange,
-        singleLine = true,
-        interactionSource = interaction,
-        textStyle = ui.typography.secondary.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(Theme.Accent),
-        modifier = modifier
-            .height(34.dp)
-            .clip(shape)
-            .background(Theme.InputBg)
-            .border(1.dp, borderColor, shape)
-            .padding(horizontal = 10.dp),
-        decorationBox = { inner ->
-            Row(
-                Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Icon(
-                    ToolSearchIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = if (focused) Theme.Accent else Theme.Muted,
-                )
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) {
-                        Text("筛选工具…", style = ui.typography.secondary, color = Theme.Muted, maxLines = 1)
-                    }
-                    inner()
-                }
-                if (value.isNotEmpty()) {
-                    Box(
-                        Modifier.size(18.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) { onValueChange("") }
-                            .semantics { contentDescription = "清除筛选" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            ToolClearIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.dp),
-                            tint = Theme.Muted,
-                        )
-                    }
-                }
-            }
-        },
+        placeholder = "筛选工具…",
+        leadingIcon = ToolSearchIcon,
+        modifier = modifier,
     )
 }
 
@@ -345,58 +296,67 @@ private fun ToolNavItem(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val bgColor = when {
-        selected -> Theme.Selected
-        hovered || focused -> Theme.Hover
-        else -> Color.Transparent
-    }
-    val iconTint = when {
-        selected -> Theme.Accent
-        hovered || focused -> MaterialTheme.colorScheme.onSurface
-        else -> Theme.Muted
-    }
-    val textColor = when {
-        selected -> MaterialTheme.colorScheme.onSurface
-        hovered || focused -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
-    }
-    val accentColor = Theme.Accent
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val accent = Theme.Accent
+    val isDark = Theme.IsDark
+    val bgColor by androidx.compose.animation.animateColorAsState(
+        when {
+            selected -> if (isDark) onSurface.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface
+            hovered || focused -> onSurface.copy(alpha = if (isDark) 0.045f else 0.04f)
+            else -> Color.Transparent
+        },
+        tween(110),
+    )
+    val shape = RoundedCornerShape(6.dp)
 
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .height(32.dp)
+            .clip(shape)
             .background(bgColor)
+            .then(if (selected && !isDark) Modifier.border(1.dp, Theme.BorderHairline, shape) else Modifier)
             .drawBehind {
                 if (selected) {
                     val barW = 2.5.dp.toPx()
-                    val inset = 8.dp.toPx()
+                    val barH = 14.dp.toPx()
                     drawRoundRect(
-                        color = accentColor,
-                        topLeft = Offset(0f, inset),
-                        size = Size(barW, (size.height - inset * 2f).coerceAtLeast(4f)),
+                        color = accent,
+                        topLeft = Offset(3.dp.toPx(), (size.height - barH) / 2f),
+                        size = Size(barW, barH),
                         cornerRadius = CornerRadius(barW, barW),
                     )
                 }
             }
             .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(start = 11.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 11.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Icon(
             tool.icon(),
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = iconTint,
+            modifier = Modifier.size(15.dp),
+            tint = when {
+                selected -> Theme.Accent
+                hovered || focused -> MaterialTheme.colorScheme.onSurface
+                else -> Theme.Muted
+            },
         )
         Text(
             tool.title,
             Modifier.weight(1f),
-            style = ui.typography.body,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = textColor,
+            style = AtlasOpticalTextStyle.copy(
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = when {
+                    selected -> MaterialTheme.colorScheme.onSurface
+                    hovered || focused -> MaterialTheme.colorScheme.onSurface
+                    else -> Theme.Muted
+                },
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -428,39 +388,28 @@ private fun ToolWorkspace(
         // 精简工具头：侧栏开关 + 图标徽标 + 标题/分类/一行说明 + 工具级全局操作
         Row(
             Modifier.fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 22.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val toggleInteraction = remember { MutableInteractionSource() }
-            val toggleHovered by toggleInteraction.collectIsHoveredAsState()
-            Box(
-                Modifier.size(30.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (toggleHovered) Theme.Hover else Color.Transparent)
-                    .hoverable(toggleInteraction)
-                    .clickable(interactionSource = toggleInteraction, indication = null, role = Role.Button, onClick = onToggleSidebar)
-                    .semantics { contentDescription = if (sidebarExpanded) "收起工具栏" else "展开工具栏" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    ToolSidebarIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = if (toggleHovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
-                )
-            }
+            AtlasIconButton(
+                icon = ToolSidebarIcon,
+                contentDescription = if (sidebarExpanded) "收起工具栏" else "展开工具栏",
+                onClick = onToggleSidebar,
+                size = 30.dp,
+                iconSize = 16.dp,
+            )
             Surface(
-                Modifier.size(34.dp),
-                shape = RoundedCornerShape(9.dp),
-                color = Theme.Elevated,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                Modifier.size(32.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = Theme.Selected,
+                border = BorderStroke(1.dp, Theme.BorderDefault),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
                         tool.icon(),
                         contentDescription = null,
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(16.dp),
                         tint = Theme.Accent,
                     )
                 }
@@ -471,18 +420,7 @@ private fun ToolWorkspace(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(tool.title, style = ui.typography.sectionTitle)
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = Theme.Elevated,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                    ) {
-                        Text(
-                            tool.category.title,
-                            Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                            style = ui.typography.caption,
-                            color = Theme.Muted,
-                        )
-                    }
+                    AtlasBadge(tool.category.title, Theme.Muted)
                 }
                 Text(
                     tool.description,
@@ -493,10 +431,12 @@ private fun ToolWorkspace(
                 )
             }
             if (tool == ToolsDestination.PET_DEBUG && store.petDebugRun.value.running) {
-                Button(
+                AtlasButton(
+                    text = "停止运行",
+                    variant = AtlasButtonVariant.Danger,
+                    size = AtlasButtonSize.Compact,
                     onClick = store::stopPetDebug,
-                    colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed),
-                ) { Text("停止运行") }
+                )
             }
         }
         VDivider()
@@ -533,7 +473,7 @@ private fun ToolWorkspace(
     }
 }
 
-/** 统一工具输出区：等宽文本 + 可选中 + 一键复制，所有工具子页共用。 */
+/** 统一工具输出区：现代终端风格（等宽文本 + 可选中 + 一键复制），所有工具子页共用。 */
 @Composable
 internal fun ToolOutputBox(
     lines: List<String>,
@@ -547,25 +487,42 @@ internal fun ToolOutputBox(
     val ui = atlasUiTokens()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(9.dp),
         color = Theme.CodeBlock,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)),
+        border = BorderStroke(1.dp, Theme.BorderDefault),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Theme.Elevated.copy(alpha = 0.45f))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .background(Theme.Chrome.copy(alpha = 0.65f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(title, style = ui.typography.caption, color = Theme.Muted, fontWeight = FontWeight.Medium)
+                Box(
+                    Modifier.size(6.dp)
+                        .clip(CircleShape)
+                        .background(if (lines.isNotEmpty()) Theme.Accent.copy(alpha = 0.85f) else Theme.Muted.copy(alpha = 0.45f)),
+                )
+                Text(
+                    title,
+                    style = ui.typography.caption,
+                    fontFamily = FontFamily.Monospace,
+                    color = Theme.Muted,
+                    fontWeight = FontWeight.Medium,
+                )
                 Spacer(Modifier.weight(1f))
                 if (lines.isNotEmpty()) {
-                    QuietTextAction("复制输出", onClick = {
-                        atlas.platform.Platform.setClipboardText(lines.joinToString("\n"))
-                        store.showToast("已复制输出")
-                    })
+                    AtlasButton(
+                        text = "复制输出",
+                        leadingIcon = AtlasCopyIcon,
+                        variant = AtlasButtonVariant.Ghost,
+                        size = AtlasButtonSize.Compact,
+                        onClick = {
+                            atlas.platform.Platform.setClipboardText(lines.joinToString("\n"))
+                            store.showToast("已复制输出")
+                        },
+                    )
                 }
             }
             VDivider()
@@ -578,13 +535,13 @@ internal fun ToolOutputBox(
                 )
             } else {
                 SelectionContainer {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)) {
                         lines.forEach { line ->
                             Text(
                                 line,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 11.5.sp,
+                                lineHeight = 17.sp,
                                 color = color,
                                 maxLines = maxLinesPerRow,
                                 overflow = if (maxLinesPerRow < Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
@@ -612,22 +569,20 @@ internal fun DeviceSelectorRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("目标", style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
+        Text("目标设备", style = ui.typography.caption, fontWeight = FontWeight.Medium, color = Theme.Muted)
         Box {
-            OutlinedButton(onClick = { store.refreshToolboxDevices(); deviceMenu = true }, enabled = enabled) {
-                val selected = store.toolboxSerial
-                Text(
-                    when {
-                        selected == null -> "未检测到设备"
-                        ':' in selected -> "$selected（无线）"
-                        else -> selected
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = ui.typography.secondary,
-                    modifier = Modifier.widthIn(max = 260.dp),
-                )
-            }
+            val selected = store.toolboxSerial
+            AtlasButton(
+                text = when {
+                    selected == null -> "未检测到设备"
+                    ':' in selected -> "$selected（无线）"
+                    else -> selected
+                },
+                variant = AtlasButtonVariant.Secondary,
+                size = AtlasButtonSize.Compact,
+                enabled = enabled,
+                onClick = { store.refreshToolboxDevices(); deviceMenu = true },
+            )
             DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
                 if (store.toolboxDevices.isEmpty()) {
                     DropdownMenuItem(
@@ -869,10 +824,13 @@ private fun FeishuCheckinCard(store: AppStore) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Button(onClick = { store.runFeishuCheckin() }, enabled = !running) {
-                        Text(if (running) "执行中…" else "开始执行")
-                    }
-                    if (running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Theme.Accent)
+                    AtlasButton(
+                        text = if (running) "执行中…" else "开始执行",
+                        variant = AtlasButtonVariant.Primary,
+                        enabled = !running,
+                        loading = running,
+                        onClick = { store.runFeishuCheckin() },
+                    )
                     QuietTextAction(
                         "测试通路",
                         onClick = { store.runFeishuLinkTest() },
@@ -910,38 +868,32 @@ private fun FeishuCheckinCard(store: AppStore) {
 
             // 高级设置（默认折叠）：连接方式 / 无线地址 / PIN
             if (advanced) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("连接方式", style = ui.typography.secondary, color = Theme.Muted)
-                        listOf(
-                            FeishuCheckin.MODE_AUTO to "自动（无线优先）",
-                            FeishuCheckin.MODE_WIRELESS to "仅无线",
-                            FeishuCheckin.MODE_USB to "仅 USB",
-                        ).forEach { (value, label) ->
-                            // 底色走主题交互面：未选=可见静默底，选中=抬升底+强调字；去默认描边与近透明底。
-                            // 切换即永久保存（默认 auto，2026-09-29 用户要求）：不必再点「保存配置」
-                            FilterChip(
-                                selected = mode == value,
-                                onClick = {
-                                    mode = value
-                                    store.saveFeishuConfig(mode, ip, port.toIntOrNull() ?: 5555)
-                                    store.showToast("连接方式已保存：$label")
-                                },
-                                label = { Text(label) },
-                                border = null,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Theme.Hover,
-                                    labelColor = Theme.Muted,
-                                    selectedContainerColor = Theme.Selected,
-                                    selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                ),
-                            )
-                        }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("连接方式", style = ui.typography.caption, fontWeight = FontWeight.Medium, color = Theme.Muted)
+                        AtlasSegmentedControl(
+                            options = listOf(
+                                FeishuCheckin.MODE_AUTO to "自动（无线优先）",
+                                FeishuCheckin.MODE_WIRELESS to "仅无线",
+                                FeishuCheckin.MODE_USB to "仅 USB",
+                            ),
+                            selected = mode,
+                            onSelect = { value ->
+                                mode = value
+                                val label = when (value) {
+                                    FeishuCheckin.MODE_WIRELESS -> "仅无线"
+                                    FeishuCheckin.MODE_USB -> "仅 USB"
+                                    else -> "自动（无线优先）"
+                                }
+                                store.saveFeishuConfig(mode, ip, port.toIntOrNull() ?: 5555)
+                                store.showToast("连接方式已保存：$label")
+                            },
+                        )
                     }
                     if (mode != FeishuCheckin.MODE_USB) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(ip, { ip = it }, Modifier.weight(2f), label = { Text("手机 IP") }, singleLine = true)
-                            OutlinedTextField(port, { port = it }, Modifier.weight(1f), label = { Text("端口") }, singleLine = true)
+                            AtlasTextField(ip, { ip = it }, Modifier.weight(2f), label = "手机 IP", monospace = true)
+                            AtlasTextField(port, { port = it }, Modifier.weight(1f), label = "端口", monospace = true)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -989,7 +941,7 @@ private fun FeishuCheckinCard(store: AppStore) {
     }
 }
 
-/** 黑曜深色下 TextButton 自带状态层在近黑底上几乎不可见；文字操作统一走主题悬停/按压面给显式反馈。 */
+/** 工具页紧凑操作按钮：统一委托至 AtlasButton(Secondary, Compact)，保证黑曜/雪白/Atlas 三皮肤下均有明确边界与触控反馈。 */
 @Composable
 internal fun QuietTextAction(
     text: String,
@@ -997,41 +949,25 @@ internal fun QuietTextAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    val pressed by interaction.collectIsPressedAsState()
-    Text(
-        text,
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(
-                when {
-                    !enabled -> Color.Transparent
-                    pressed -> Theme.Pressed
-                    hovered -> Theme.Selected
-                    else -> Theme.Hover // 静止态也给可见底色：全透明读不出"这是按钮"
-                },
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = if (enabled) MaterialTheme.colorScheme.primary else Theme.Muted,
+    AtlasButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        variant = AtlasButtonVariant.Secondary,
+        size = AtlasButtonSize.Compact,
+        enabled = enabled,
     )
 }
 
 /** PIN 输入（密码变换 + 数字键盘） */
 @Composable
 private fun PinField(value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value, onChange,
-        Modifier.width(180.dp),
-        label = { Text("手机锁屏 PIN") },
-        singleLine = true,
+    AtlasTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.width(180.dp),
+        label = "手机锁屏 PIN",
+        showClear = false,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
@@ -1137,15 +1073,19 @@ private fun DeviceToolboxCard(store: AppStore) {
 
             // 工具按钮按组分块
             DeviceTools.Tool.entries.groupBy { it.group }.forEach { (group, tools) ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(group, style = ui.typography.secondary, color = Theme.Muted, modifier = Modifier.width(44.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(group, style = ui.typography.caption, fontWeight = FontWeight.Medium, color = Theme.Muted, modifier = Modifier.width(48.dp))
                     FlowRow(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         tools.forEach { tool ->
-                            OutlinedButton(
+                            AtlasButton(
+                                text = tool.label,
+                                variant = AtlasButtonVariant.Secondary,
+                                size = AtlasButtonSize.Compact,
+                                enabled = !running && (tool != DeviceTools.Tool.REPAIR_LOCAL_ADB_USB || !logcatOn),
                                 onClick = {
                                     if (tool == DeviceTools.Tool.REPAIR_LOCAL_ADB_USB) {
                                         if (!DeviceTools.isLinuxHost()) {
@@ -1160,27 +1100,28 @@ private fun DeviceToolboxCard(store: AppStore) {
                                         store.runTool(tool)
                                     }
                                 },
-                                enabled = !running && (tool != DeviceTools.Tool.REPAIR_LOCAL_ADB_USB || !logcatOn),
-                            ) {
-                                Text(tool.label)
-                            }
+                            )
                         }
                     }
                 }
             }
 
+            VDivider()
+
             // logcat 流式捕获行
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { if (logcatOn) store.stopLogcat() else store.startLogcat(logcatFilter) },
+                AtlasButton(
+                    text = if (logcatOn) "停止日志" else "日志捕获",
+                    variant = if (logcatOn) AtlasButtonVariant.Danger else AtlasButtonVariant.Primary,
                     enabled = !running,
-                    colors = if (logcatOn) ButtonDefaults.buttonColors(containerColor = Theme.BadRed) else ButtonDefaults.buttonColors(),
-                ) { Text(if (logcatOn) "停止日志" else "日志捕获") }
-                OutlinedTextField(
-                    logcatFilter, { logcatFilter = it },
-                    Modifier.weight(1f),
-                    label = { Text("日志过滤（可选，子串匹配）") },
-                    singleLine = true,
+                    onClick = { if (logcatOn) store.stopLogcat() else store.startLogcat(logcatFilter) },
+                )
+                AtlasTextField(
+                    value = logcatFilter,
+                    onValueChange = { logcatFilter = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "日志过滤（可选，子串匹配）…",
+                    leadingIcon = AtlasSearchIcon,
                     enabled = !logcatOn,
                 )
             }
@@ -1188,35 +1129,39 @@ private fun DeviceToolboxCard(store: AppStore) {
             // 高级设置
             if (advanced) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(apkPath, { apkPath = it }, Modifier.weight(1f), label = { Text("Launcher APK 路径") }, singleLine = true)
-                        TextButton(onClick = { choosePath(directory = false, "选择 APK 文件")?.let { apkPath = it } }) { Text("浏览") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(apkPath, { apkPath = it }, Modifier.weight(1f), label = "Launcher APK 路径", monospace = true)
+                        AtlasButton("浏览", variant = AtlasButtonVariant.Secondary, onClick = { choosePath(directory = false, "选择 APK 文件")?.let { apkPath = it } })
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(systemuiApk, { systemuiApk = it }, Modifier.weight(1f), label = { Text("SystemUI APK 路径") }, singleLine = true)
-                        TextButton(onClick = { choosePath(directory = false, "选择 SystemUI APK")?.let { systemuiApk = it } }) { Text("浏览") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(systemuiApk, { systemuiApk = it }, Modifier.weight(1f), label = "SystemUI APK 路径", monospace = true)
+                        AtlasButton("浏览", variant = AtlasButtonVariant.Secondary, onClick = { choosePath(directory = false, "选择 SystemUI APK")?.let { systemuiApk = it } })
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(settingApk, { settingApk = it }, Modifier.weight(1f), label = { Text("Setting APK 路径") }, singleLine = true)
-                        TextButton(onClick = { choosePath(directory = false, "选择 Setting APK")?.let { settingApk = it } }) { Text("浏览") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(settingApk, { settingApk = it }, Modifier.weight(1f), label = "Setting APK 路径", monospace = true)
+                        AtlasButton("浏览", variant = AtlasButtonVariant.Secondary, onClick = { choosePath(directory = false, "选择 Setting APK")?.let { settingApk = it } })
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(shotDir, { shotDir = it }, Modifier.weight(1f), label = { Text("截图保存目录") }, singleLine = true)
-                        TextButton(onClick = { choosePath(directory = true, "选择截图目录")?.let { shotDir = it } }) { Text("浏览") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(shotDir, { shotDir = it }, Modifier.weight(1f), label = "截图保存目录", monospace = true)
+                        AtlasButton("浏览", variant = AtlasButtonVariant.Secondary, onClick = { choosePath(directory = true, "选择截图目录")?.let { shotDir = it } })
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(avd, { avd = it }, Modifier.width(180.dp), label = { Text("AVD 名称") }, singleLine = true)
-                        TextButton(onClick = {
-                            store.settings = store.settings.copy(
-                                pushApkPath = apkPath.trim(),
-                                systemuiApkPath = systemuiApk.trim(),
-                                settingApkPath = settingApk.trim(),
-                                screenshotSaveDir = shotDir.trim(),
-                                emulatorAvd = avd.trim().ifBlank { DeviceTools.DEFAULT_AVD },
-                            )
-                            store.saveSettings()
-                            store.showToast("配置已保存")
-                        }) { Text("保存配置") }
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(avd, { avd = it }, Modifier.width(180.dp), label = "AVD 名称", monospace = true)
+                        AtlasButton(
+                            text = "保存配置",
+                            variant = AtlasButtonVariant.Primary,
+                            onClick = {
+                                store.settings = store.settings.copy(
+                                    pushApkPath = apkPath.trim(),
+                                    systemuiApkPath = systemuiApk.trim(),
+                                    settingApkPath = settingApk.trim(),
+                                    screenshotSaveDir = shotDir.trim(),
+                                    emulatorAvd = avd.trim().ifBlank { DeviceTools.DEFAULT_AVD },
+                                )
+                                store.saveSettings()
+                                store.showToast("配置已保存")
+                            },
+                        )
                     }
                 }
             }
@@ -1243,54 +1188,23 @@ private fun DeviceToolboxCard(store: AppStore) {
     }
 
     if (pendingUsbRepair) {
-        AlertDialog(
-            onDismissRequest = {
+        AtlasDialog(
+            title = "修复本机 ADB/USB",
+            onDismiss = {
                 pendingUsbRepair = false
                 usbResetPrompt = false
             },
-            title = { Text("修复本机 ADB/USB") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        if (usbResetPrompt) {
-                            "ADB 服务重启后仍未发现在线设备。可以选择控制器并授权重置；该控制器上的 USB 设备（包括键盘、鼠标和手机）会短暂断开。"
-                        } else {
-                            "先重启本机 ADB 服务（会短暂中断所有 ADB 连接）并检查设备。如果仍未恢复，我会再提示你是否重置 USB 控制器。"
-                        },
-                    )
-                    if (usbResetPrompt && usbRepairControllers.size > 1) {
-                        Box {
-                            OutlinedButton(onClick = { usbControllerMenu = true }) {
-                                Text(selectedUsbRepairController ?: "选择 USB 控制器")
-                            }
-                            DropdownMenu(
-                                expanded = usbControllerMenu,
-                                onDismissRequest = { usbControllerMenu = false },
-                            ) {
-                                usbRepairControllers.forEach { controller ->
-                                    DropdownMenuItem(
-                                        text = { Text(controller) },
-                                        onClick = {
-                                            selectedUsbRepairController = controller
-                                            usbControllerMenu = false
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    } else if (usbResetPrompt && usbRepairControllers.size == 1) {
-                        Text("控制器：${selectedUsbRepairController.orEmpty()}", color = Theme.Muted)
-                    } else if (usbResetPrompt) {
-                        Text("未发现由 xhci_hcd 管理的控制器，无法执行 USB 重置；请检查线材、接口或硬件。", color = Theme.Muted)
-                    }
-                    if (usbResetPrompt && usbRepairControllers.isNotEmpty()) {
-                        Text("重置控制器时系统会请求管理员授权。", color = Theme.Muted)
-                    }
-                }
-            },
-            confirmButton = {
+            width = 480.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = {
+                    pendingUsbRepair = false
+                    usbResetPrompt = false
+                })
                 if (usbResetPrompt) {
-                    Button(
+                    AtlasButton(
+                        text = "授权并重置 USB",
+                        variant = AtlasButtonVariant.Primary,
+                        enabled = selectedUsbRepairController != null && !running && !logcatOn,
                         onClick = {
                             selectedUsbRepairController?.let { controller ->
                                 store.runTool(DeviceTools.Tool.REPAIR_LOCAL_ADB_USB, controller, resetUsbController = true)
@@ -1298,27 +1212,62 @@ private fun DeviceToolboxCard(store: AppStore) {
                                 usbResetPrompt = false
                             }
                         },
-                        enabled = selectedUsbRepairController != null && !running && !logcatOn,
-                    ) { Text("授权并重置 USB") }
+                    )
                 } else {
-                    Button(
+                    AtlasButton(
+                        text = "重启 ADB 并检查",
+                        variant = AtlasButtonVariant.Primary,
+                        enabled = !running && !logcatOn,
                         onClick = {
                             awaitingAdbRestartCheck = true
                             adbRestartCheckStarted = false
                             store.runTool(DeviceTools.Tool.REPAIR_LOCAL_ADB_USB, resetUsbController = false)
                             pendingUsbRepair = false
                         },
-                        enabled = !running && !logcatOn,
-                    ) { Text("重启 ADB 并检查") }
+                    )
                 }
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingUsbRepair = false
-                    usbResetPrompt = false
-                }) { Text("取消") }
-            },
-        )
+        ) {
+            Text(
+                if (usbResetPrompt) {
+                    "ADB 服务重启后仍未发现在线设备。可以选择控制器并授权重置；该控制器上的 USB 设备（包括键盘、鼠标和手机）会短暂断开。"
+                } else {
+                    "先重启本机 ADB 服务（会短暂中断所有 ADB 连接）并检查设备。如果仍未恢复，我会再提示你是否重置 USB 控制器。"
+                },
+                style = ui.typography.secondary,
+            )
+            if (usbResetPrompt && usbRepairControllers.size > 1) {
+                Box {
+                    AtlasButton(
+                        text = selectedUsbRepairController ?: "选择 USB 控制器",
+                        variant = AtlasButtonVariant.Secondary,
+                        size = AtlasButtonSize.Compact,
+                        onClick = { usbControllerMenu = true },
+                    )
+                    DropdownMenu(
+                        expanded = usbControllerMenu,
+                        onDismissRequest = { usbControllerMenu = false },
+                    ) {
+                        usbRepairControllers.forEach { controller ->
+                            DropdownMenuItem(
+                                text = { Text(controller) },
+                                onClick = {
+                                    selectedUsbRepairController = controller
+                                    usbControllerMenu = false
+                                },
+                            )
+                        }
+                    }
+                }
+            } else if (usbResetPrompt && usbRepairControllers.size == 1) {
+                Text("控制器：${selectedUsbRepairController.orEmpty()}", style = ui.typography.caption, color = Theme.Muted)
+            } else if (usbResetPrompt) {
+                Text("未发现由 xhci_hcd 管理的控制器，无法执行 USB 重置；请检查线材、接口或硬件。", style = ui.typography.caption, color = Theme.Muted)
+            }
+            if (usbResetPrompt && usbRepairControllers.isNotEmpty()) {
+                Text("重置控制器时系统会请求管理员授权。", style = ui.typography.caption, color = Theme.Muted)
+            }
+        }
     }
 }
 
@@ -1373,10 +1322,13 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     DeviceSelectorRow(store = store, enabled = !running) {
-                        OutlinedButton(
-                            onClick = { if (logcatOn) store.stopLogcat() else store.startPetLogcat() },
+                        AtlasButton(
+                            text = if (logcatOn) "停止日志" else "萌宠日志",
+                            variant = if (logcatOn) AtlasButtonVariant.Danger else AtlasButtonVariant.Secondary,
+                            size = AtlasButtonSize.Compact,
                             enabled = !running,
-                        ) { Text(if (logcatOn) "停止日志" else "萌宠日志") }
+                            onClick = { if (logcatOn) store.stopLogcat() else store.startPetLogcat() },
+                        )
                         Spacer(Modifier.weight(1f))
                         StatusChip("要求 DEBUG_INJECTION_ENABLED=true", Theme.Accent)
                     }
@@ -1407,18 +1359,22 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
             item { PetSectionTitle("天气服务联调", "走天气 App 后门 JSON → 天气 SDK → Launcher；与上方状态机直注分开") }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AtlasTextField(
                             value = weatherTemplatePath,
                             onValueChange = { weatherTemplatePath = it },
                             modifier = Modifier.weight(1f),
-                            label = { Text("天气 JSON 模板") },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall,
+                            label = "天气 JSON 模板",
+                            monospace = true,
                         )
-                        OutlinedButton(onClick = {
-                            choosePath(directory = false, title = "选择天气 JSON 模板")?.let { weatherTemplatePath = it }
-                        }, enabled = !running) { Text("选择文件") }
+                        AtlasButton(
+                            text = "选择文件",
+                            variant = AtlasButtonVariant.Secondary,
+                            enabled = !running,
+                            onClick = {
+                                choosePath(directory = false, title = "选择天气 JSON 模板")?.let { weatherTemplatePath = it }
+                            },
+                        )
                     }
                     Text(
                         "运行前可开启「萌宠日志」观察结果。只改 data.live.weather_code / weather_CN；雨码 3–12、19、21–25、301，雪码 13–17、26–28、302，其余不触发。",
@@ -1430,11 +1386,13 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         PetDebugTools.weatherServiceCases.forEach { weatherCase ->
-                            OutlinedButton(
-                                onClick = { pendingWeatherCase = weatherCase },
+                            AtlasButton(
+                                text = weatherCase.label,
+                                variant = AtlasButtonVariant.Secondary,
+                                size = AtlasButtonSize.Compact,
                                 enabled = !running,
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            ) { Text(weatherCase.label, fontSize = 11.sp) }
+                                onClick = { pendingWeatherCase = weatherCase },
+                            )
                         }
                     }
                     PetActionGroups(
@@ -1465,23 +1423,23 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
             }
 
             item { PetSectionTitle("场景库", "显示用户可读名称与验证目标；运行前会说明重启和事件步骤") }
-            item { OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("搜索中文名称、编号、事件、英文原名或预期") },
-                singleLine = true,
-            ) }
+            item {
+                AtlasTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "搜索中文名称、编号、事件、英文原名或预期…",
+                    leadingIcon = AtlasSearchIcon,
+                )
+            }
             item { Text(if (scenarios == null) "正在加载场景…" else "${filtered.size} / 100 条场景", fontSize = 11.sp, color = Theme.Muted) }
-            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                stages.forEach { stage ->
-                    FilterChip(
-                        selected = selectedStage == stage,
-                        onClick = { selectedStage = stage },
-                        label = { Text(stage, fontSize = 11.sp) },
-                    )
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    stages.forEach { stage ->
+                        AtlasSelectChip(label = stage, selected = selectedStage == stage) { selectedStage = stage }
+                    }
                 }
-            } }
+            }
             itemsIndexed(filtered, key = { _, scenario -> scenario.number }) { _, scenario ->
                     val expanded = expandedCase == scenario.number
                     Surface(
@@ -1534,7 +1492,7 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
                                     }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    Button(onClick = { pendingScenario = scenario }, enabled = !running) { Text("运行此 case") }
+                                    AtlasButton("运行此 case", variant = AtlasButtonVariant.Primary, size = AtlasButtonSize.Compact, enabled = !running, onClick = { pendingScenario = scenario })
                                 }
                             }
                         }
@@ -1552,74 +1510,55 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
     val confirmScenario = pendingScenario
     val confirmWeatherCase = pendingWeatherCase
     if (confirmAction != null || confirmScenario != null || confirmWeatherCase != null) {
-        AlertDialog(
-            onDismissRequest = { pendingAction = null; pendingScenario = null; pendingWeatherCase = null },
-            title = {
-                Text(when {
-                    confirmScenario != null -> "运行：${confirmScenario.titleZh}"
-                    confirmWeatherCase != null -> "天气服务联调：${confirmWeatherCase.label}"
-                    else -> "确认执行"
-                })
+        val dismissAll = { pendingAction = null; pendingScenario = null; pendingWeatherCase = null }
+        AtlasDialog(
+            title = when {
+                confirmScenario != null -> "运行：${confirmScenario.titleZh}"
+                confirmWeatherCase != null -> "天气服务联调：${confirmWeatherCase.label}"
+                else -> "确认执行"
             },
-            text = {
-                Text(
-                    confirmScenario?.let {
-                        "将对 ${store.toolboxSerial ?: "当前设备"} 执行此场景：先重启 Launcher 清理进程状态，再依次发送事件。预期结果：${it.expected}" +
-                            (it.limitation?.let { note -> "\n\n设备限制：$note" } ?: "")
-                    } ?: confirmWeatherCase?.let {
-                        "将使用 ${store.toolboxSerial ?: "当前设备"} 注入模板文件中的 live.weather_code=${it.weatherCode}（${it.weatherName}）。预期：${it.expected}\n\n此流程会停止天气 App、覆盖其私有测试 JSON 并启动后门 Activity；不会清除 App 数据。"
-                    } ?: confirmAction?.confirmation.orEmpty(),
+            onDismiss = dismissAll,
+            width = 480.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = dismissAll)
+                AtlasButton(
+                    text = "执行",
+                    variant = AtlasButtonVariant.Primary,
+                    onClick = {
+                        confirmScenario?.let(store::runPetScenario)
+                        confirmWeatherCase?.let { store.runPetWeatherServiceCase(it, weatherTemplatePath) }
+                        confirmAction?.let(store::runPetQuickAction)
+                        dismissAll()
+                    },
                 )
             },
-            confirmButton = {
-                Button(onClick = {
-                    confirmScenario?.let(store::runPetScenario)
-                    confirmWeatherCase?.let { store.runPetWeatherServiceCase(it, weatherTemplatePath) }
-                    confirmAction?.let(store::runPetQuickAction)
-                    pendingAction = null
-                    pendingScenario = null
-                    pendingWeatherCase = null
-                }) { Text("执行") }
-            },
-            dismissButton = { TextButton(onClick = { pendingAction = null; pendingScenario = null; pendingWeatherCase = null }) { Text("取消") } },
-        )
+        ) {
+            Text(
+                confirmScenario?.let {
+                    "将对 ${store.toolboxSerial ?: "当前设备"} 执行此场景：先重启 Launcher 清理进程状态，再依次发送事件。预期结果：${it.expected}" +
+                        (it.limitation?.let { note -> "\n\n设备限制：$note" } ?: "")
+                } ?: confirmWeatherCase?.let {
+                    "将使用 ${store.toolboxSerial ?: "当前设备"} 注入模板文件中的 live.weather_code=${it.weatherCode}（${it.weatherName}）。预期：${it.expected}\n\n此流程会停止天气 App、覆盖其私有测试 JSON 并启动后门 Activity；不会清除 App 数据。"
+                } ?: confirmAction?.confirmation.orEmpty(),
+                style = ui.typography.secondary,
+            )
+        }
     }
 
     commandPreview?.let { (action, commands) ->
         val canCopy = commands.isNotEmpty() && commands.none {
             it == "未找到 adb" || it == "尚未选择目标设备"
         }
-        AlertDialog(
-            onDismissRequest = { commandPreview = null },
-            title = { Text("命令：${action.label}") },
-            text = {
-                Column(
-                    Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("目标设备：${store.toolboxSerial ?: "未选择"}", fontSize = 11.sp, color = Theme.Muted)
-                    if (commands.isEmpty()) {
-                        Text("此操作没有可显示的命令。", fontSize = 12.sp, color = Theme.Muted)
-                    } else {
-                        SelectionContainer {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                commands.forEachIndexed { index, command ->
-                                    Surface(shape = RoundedCornerShape(7.dp), color = Theme.CodeBlock) {
-                                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            if (commands.size > 1) {
-                                                Text("命令 ${index + 1}", fontSize = 10.sp, color = Theme.Muted)
-                                            }
-                                            Text(command, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 15.sp, color = Theme.MdInlineCode)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
+        AtlasDialog(
+            title = "命令：${action.label}",
+            subtitle = "目标设备：${store.toolboxSerial ?: "未选择"}",
+            onDismiss = { commandPreview = null },
+            width = 560.dp,
+            actions = {
+                AtlasButton("关闭", variant = AtlasButtonVariant.Ghost, onClick = { commandPreview = null })
+                AtlasButton(
+                    text = "复制命令",
+                    variant = AtlasButtonVariant.Primary,
                     enabled = canCopy,
                     onClick = {
                         java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(
@@ -1629,12 +1568,33 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
                         store.showToast("命令已复制")
                         commandPreview = null
                     },
-                ) { Text("复制命令") }
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { commandPreview = null }) { Text("关闭") }
-            },
-        )
+        ) {
+            Column(
+                Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (commands.isEmpty()) {
+                    Text("此操作没有可显示的命令。", fontSize = 12.sp, color = Theme.Muted)
+                } else {
+                    SelectionContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            commands.forEachIndexed { index, command ->
+                                Surface(shape = RoundedCornerShape(7.dp), color = Theme.CodeBlock) {
+                                    Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (commands.size > 1) {
+                                            Text("命令 ${index + 1}", fontSize = 10.sp, color = Theme.Muted)
+                                        }
+                                        Text(command, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 15.sp, color = Theme.MdInlineCode)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1694,8 +1654,8 @@ private fun KanziAssetsControls(store: AppStore, enabled: Boolean) {
             Text("支持 .kzb、.xml、.cfg；仅推送选择的文件及所选目录内的资源。", style = MaterialTheme.typography.bodySmall, color = Theme.Muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { store.runAaosCommand(KanziAssets.push(files)) }, enabled = available && files.isNotEmpty()) { Text("替换并重启 Launcher") }
-            OutlinedButton(onClick = { confirmRestore = true }, enabled = available) { Text("恢复环境") }
+            AtlasButton("替换并重启 Launcher", variant = AtlasButtonVariant.Primary, enabled = available && files.isNotEmpty(), onClick = { store.runAaosCommand(KanziAssets.push(files)) })
+            AtlasButton("恢复环境", variant = AtlasButtonVariant.Secondary, enabled = available, onClick = { confirmRestore = true })
         }
         Text("将先检查并补齐资源，再替换所选文件并重启 Launcher；恢复环境会清空 Launcher 缓存。", style = MaterialTheme.typography.bodySmall, color = Theme.Muted)
         if (run.lines.isNotEmpty() || run.running) {
@@ -1703,13 +1663,17 @@ private fun KanziAssetsControls(store: AppStore, enabled: Boolean) {
         }
     }
     if (confirmRestore) {
-        AlertDialog(
-            onDismissRequest = { confirmRestore = false },
-            title = { Text("清空 Launcher 缓存？") },
-            text = { Text("将停止 Launcher 并删除所选设备 ${KanziAssets.CACHE} 目录内的全部文件和子目录，完成后重新启动 Launcher。") },
-            confirmButton = { TextButton(onClick = { confirmRestore = false; store.runAaosCommand(KanziAssets.restore) }) { Text("恢复环境") } },
-            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("取消") } },
-        )
+        AtlasDialog(
+            title = "清空 Launcher 缓存？",
+            onDismiss = { confirmRestore = false },
+            width = 440.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { confirmRestore = false })
+                AtlasDangerButton("恢复环境", onClick = { confirmRestore = false; store.runAaosCommand(KanziAssets.restore) })
+            },
+        ) {
+            Text("将停止 Launcher 并删除所选设备 ${KanziAssets.CACHE} 目录内的全部文件和子目录，完成后重新启动 Launcher。", fontSize = 13.sp)
+        }
     }
 }
 
@@ -1737,16 +1701,20 @@ private fun PetActionGroups(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 groupActions.forEach { action ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(
-                            onClick = { onAction(action) },
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        AtlasButton(
+                            text = action.label,
+                            variant = AtlasButtonVariant.Secondary,
+                            size = AtlasButtonSize.Compact,
                             enabled = enabled,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        ) { Text(action.label, fontSize = 11.sp) }
-                        TextButton(
+                            onClick = { onAction(action) },
+                        )
+                        AtlasButton(
+                            text = "命令",
+                            variant = AtlasButtonVariant.Ghost,
+                            size = AtlasButtonSize.Compact,
                             onClick = { onShowCommand(action) },
-                            contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp),
-                        ) { Text("命令", fontSize = 10.sp, color = Theme.Accent) }
+                        )
                     }
                 }
             }
@@ -1805,42 +1773,61 @@ private fun WmsViewerCard(store: AppStore) {
     AtlasPanel(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(ui.spacing.card), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 工具栏：命令下拉 + 载入/对比 + 展开级别
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    OutlinedButton(onClick = { cmdMenu = true }, enabled = !loading) {
-                        Text(cmd, maxLines = 1, fontSize = 11.sp, modifier = Modifier.widthIn(max = 300.dp))
-                    }
+                    AtlasButton(
+                        text = cmd,
+                        variant = AtlasButtonVariant.Secondary,
+                        size = AtlasButtonSize.Compact,
+                        enabled = !loading,
+                        onClick = { cmdMenu = true },
+                    )
                     DropdownMenu(expanded = cmdMenu, onDismissRequest = { cmdMenu = false }) {
                         WmsParser.DEFAULT_COMMANDS.forEach { c ->
                             DropdownMenuItem(text = { Text(c, fontSize = 12.sp) }, onClick = { cmd = c; cmdMenu = false })
                         }
                     }
                 }
-                OutlinedButton(onClick = { store.loadWmsDump(cmd, 0); collapsed.clear() }, enabled = !loading) {
-                    if (dual) Text("载入左") else Text("载入")
-                }
+                AtlasButton(
+                    text = if (dual) "载入左" else "载入",
+                    variant = AtlasButtonVariant.Primary,
+                    size = AtlasButtonSize.Compact,
+                    enabled = !loading,
+                    onClick = { store.loadWmsDump(cmd, 0); collapsed.clear() },
+                )
                 if (dual) {
-                    OutlinedButton(onClick = { store.loadWmsDump(cmd, 1) }, enabled = !loading) { Text("载入右") }
-                    OutlinedButton(onClick = {
-                        val hasDiff = store.compareWmsTrees()
-                        when (hasDiff) {
-                            null -> store.showToast("请先载入左右两栏")
-                            false -> store.showToast("无差异")
-                            true -> store.showToast("对比完成，差异已高亮")
-                        }
-                    }, enabled = !loading) { Text("对比") }
+                    AtlasButton("载入右", variant = AtlasButtonVariant.Secondary, size = AtlasButtonSize.Compact, enabled = !loading, onClick = { store.loadWmsDump(cmd, 1) })
+                    AtlasButton(
+                        text = "对比",
+                        variant = AtlasButtonVariant.Secondary,
+                        size = AtlasButtonSize.Compact,
+                        enabled = !loading,
+                        onClick = {
+                            val hasDiff = store.compareWmsTrees()
+                            when (hasDiff) {
+                                null -> store.showToast("请先载入左右两栏")
+                                false -> store.showToast("无差异")
+                                true -> store.showToast("对比完成，差异已高亮")
+                            }
+                        },
+                    )
                 }
-                TextButton(onClick = { dual = !dual }) { Text(if (dual) "单栏" else "双栏") }
+                AtlasButton(if (dual) "单栏" else "双栏", variant = AtlasButtonVariant.Ghost, size = AtlasButtonSize.Compact, onClick = { dual = !dual })
                 listOf("展开" to -1, "收起" to 1, "L2" to 2, "L3" to 3).forEach { (label, level) ->
-                    TextButton(onClick = {
-                        collapsed.clear()
-                        if (level >= 0) {
-                            (store.wmsLeftRoot?.let { WmsParser.flatten(it) }.orEmpty() +
-                                store.wmsRightRoot?.let { WmsParser.flatten(it) }.orEmpty())
-                                .filter { it.depth >= level }
-                                .forEach { collapsed.add(System.identityHashCode(it)) }
-                        }
-                    }) { Text(label) }
+                    AtlasButton(
+                        text = label,
+                        variant = AtlasButtonVariant.Ghost,
+                        size = AtlasButtonSize.Compact,
+                        onClick = {
+                            collapsed.clear()
+                            if (level >= 0) {
+                                (store.wmsLeftRoot?.let { WmsParser.flatten(it) }.orEmpty() +
+                                    store.wmsRightRoot?.let { WmsParser.flatten(it) }.orEmpty())
+                                    .filter { it.depth >= level }
+                                    .forEach { collapsed.add(System.identityHashCode(it)) }
+                            }
+                        },
+                    )
                 }
             }
 
@@ -2497,11 +2484,12 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
     }
     if (confirmDeletePrompt && selected in store.prompts.indices) {
         val targetTitle = store.prompts[selected].title
-        AlertDialog(
-            onDismissRequest = { confirmDeletePrompt = false },
-            title = { Text("删除提示词") },
-            text = { Text("确定删除提示词「$targetTitle」？此操作不可撤销。") },
-            confirmButton = {
+        AtlasDialog(
+            title = "删除提示词",
+            onDismiss = { confirmDeletePrompt = false },
+            width = 400.dp,
+            actions = {
+                AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { confirmDeletePrompt = false })
                 AtlasDangerButton(
                     text = "删除",
                     onClick = {
@@ -2510,8 +2498,9 @@ private fun PromptsCard(store: AppStore, modifier: Modifier = Modifier) {
                     },
                 )
             },
-            dismissButton = { OutlinedButton(onClick = { confirmDeletePrompt = false }) { Text("取消") } },
-        )
+        ) {
+            Text("确定删除提示词「$targetTitle」？此操作不可撤销。", fontSize = 13.sp)
+        }
     }
 }
 
@@ -2525,7 +2514,7 @@ private enum class PromptSaveState(val label: String) {
     NEEDS_NAME("标题不能为空"),
 }
 
-/** 提示词库顶部的紧凑操作块（Add/Save/Delete/Copy）：Delete 红字、Copy 绿字、失效置灰。 */
+/** 提示词库顶部的紧凑操作块（Add/Save/Delete/Copy）：统一桌面按钮语言，删除自动切 Danger 变体。 */
 @Composable
 private fun CompactActionButton(
     label: String,
@@ -2533,17 +2522,18 @@ private fun CompactActionButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = contentColor,
-            disabledContentColor = Theme.Muted,
-        ),
-    ) {
-        Text(label, fontWeight = FontWeight.SemiBold)
+    val variant = when {
+        contentColor == Theme.BadRed -> AtlasButtonVariant.Danger
+        label.contains("保存") || label.contains("新建") -> AtlasButtonVariant.Primary
+        else -> AtlasButtonVariant.Secondary
     }
+    AtlasButton(
+        text = label,
+        onClick = onClick,
+        variant = variant,
+        size = AtlasButtonSize.Compact,
+        enabled = enabled,
+    )
 }
 
 /** 文件/目录选择：文件走 AWT FileDialog（GTK 原生观感），目录走 JFileChooser */
@@ -2653,7 +2643,11 @@ private fun QuizExportCard(store: AppStore) {
                 }
             }
 
-            Button(
+            AtlasButton(
+                text = if (run?.running == true) "正在导出…" else "导出 PDF",
+                variant = AtlasButtonVariant.Primary,
+                enabled = run?.running != true && entries.isNotEmpty(),
+                loading = run?.running == true,
                 onClick = {
                     val statusKey = when (status) {
                         QuestionStatus.DONE -> "done"
@@ -2669,10 +2663,7 @@ private fun QuizExportCard(store: AppStore) {
                     Log.i("工具页：题库导出保存位置 $path")
                     store.runQuizExport(status, path, palette)
                 },
-                enabled = run?.running != true && entries.isNotEmpty(),
-            ) {
-                Text(if (run?.running == true) "正在导出…" else "导出 PDF")
-            }
+            )
 
             run?.let { r ->
                 if (r.running) {

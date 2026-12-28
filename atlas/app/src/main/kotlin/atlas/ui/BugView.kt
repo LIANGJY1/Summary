@@ -64,7 +64,7 @@ import java.time.LocalDate
  * 展开后详情以「内嵌抽屉」在行下方展开：三段步进器改状态、笔记只读/编辑自动保存。
  */
 private val BugContentWidth = 880.dp
-private val CardRadius = 16.dp
+private val CardRadius = 10.dp
 
 /** 只读笔记超过这个行数折叠，避免贴一段长日志把列表顶出一屏。 */
 private const val NotePreviewLines = 8
@@ -127,37 +127,47 @@ fun BugView(store: AppStore) {
                 .align(Alignment.TopCenter).padding(ui.spacing.page),
             verticalArrangement = Arrangement.spacedBy(ui.spacing.section),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Bug", style = ui.typography.pageTitle)
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = { pasteOpen = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Theme.Accent.copy(alpha = 0.14f), contentColor = Theme.Accent),
-                    ) { Text("粘贴工单", fontWeight = FontWeight.SemiBold) }
-                }
-                Text("跟踪 ONES 工单的外部分析与解决方案，消化即学会。", style = ui.typography.secondary, color = Theme.Muted)
+            AtlasPageHeader(
+                title = "Bug",
+                subtitle = "跟踪 ONES 工单的外部分析与解决方案，消化即学会。",
+                badge = if (board.bugs.isNotEmpty()) "${board.bugs.size}" else null,
+            ) {
+                AtlasButton(
+                    text = "粘贴工单",
+                    leadingIcon = AtlasPlusIcon,
+                    variant = AtlasButtonVariant.Primary,
+                    onClick = { pasteOpen = true },
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SelectChip("全部 ${board.bugs.size}", filter == null) { filter = null }
+                AtlasSelectChip("全部 ${board.bugs.size}", filter == null) { filter = null }
                 BugStatus.values().forEach { s ->
-                    SelectChip("${s.label} ${counts[s] ?: 0}", filter == s) { filter = s }
+                    AtlasSelectChip(
+                        label = "${s.label} ${counts[s] ?: 0}",
+                        selected = filter == s,
+                        dotColor = statusColor(s),
+                    ) { filter = s }
                 }
             }
             when {
-                board.bugs.isEmpty() -> AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("还没有跟踪的 bug", style = ui.typography.sectionTitle)
-                        Text("点右上「粘贴工单」，把 ONES 的标题和链接整段粘进来；编号与链接自动拆出。", style = ui.typography.secondary, color = Theme.Muted)
-                    }
-                }
-                visible.isEmpty() -> AtlasPanel(Modifier.fillMaxWidth(), color = Theme.Elevated) {
-                    Text(
-                        "当前筛选下没有 bug。",
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
-                        style = ui.typography.secondary, color = Theme.Muted,
-                    )
-                }
+                board.bugs.isEmpty() -> AtlasEmptyState(
+                    icon = AtlasNavBugIcon,
+                    title = "还没有跟踪的 bug",
+                    description = "点右上「粘贴工单」，把 ONES 的标题和链接整段粘进来；编号与链接自动拆出。",
+                    action = {
+                        AtlasButton(
+                            text = "粘贴第一个工单",
+                            leadingIcon = AtlasPlusIcon,
+                            variant = AtlasButtonVariant.Primary,
+                            onClick = { pasteOpen = true },
+                        )
+                    },
+                )
+                visible.isEmpty() -> AtlasEmptyState(
+                    icon = AtlasNavBugIcon,
+                    title = "当前筛选下没有 bug",
+                    description = "切换上方状态筛选可查看其他记录。",
+                )
                 else -> LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f)) {
                     itemsIndexed(visible, key = { _, b -> b.id }) { position, bug ->
                         BugItem(
@@ -204,26 +214,29 @@ fun BugView(store: AppStore) {
     deleting?.let { id ->
         val bug = board.bugs.firstOrNull { it.id == id }
         if (bug != null) {
-            AlertDialog(
-                onDismissRequest = { deleting = null },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            store.updateBugs { b ->
-                                val i = BugStore.indexOfId(b, id)
-                                if (i < 0) b else BugStore.removeBug(b, i)
-                            }
-                            expanded = expanded - id
-                            closeEdit(id)
-                            deleting = null
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Theme.BadRed.copy(alpha = 0.16f), contentColor = Theme.BadRed),
-                    ) { Text("删除") }
+            AtlasDialog(
+                title = "删除「${bug.id}」？",
+                onDismiss = { deleting = null },
+                width = 410.dp,
+                actions = {
+                    AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = { deleting = null })
+                    AtlasDangerButton("删除", onClick = {
+                        store.updateBugs { b ->
+                            val i = BugStore.indexOfId(b, id)
+                            if (i < 0) b else BugStore.removeBug(b, i)
+                        }
+                        expanded = expanded - id
+                        closeEdit(id)
+                        deleting = null
+                    })
                 },
-                dismissButton = { OutlinedButton(onClick = { deleting = null }) { Text("取消") } },
-                title = { Text("删除「${bug.id}」？") },
-                text = { Text("笔记会一并删除，不可恢复。不再跟踪但想留档的，把状态改为已消化即可。", style = ui.typography.secondary, color = Theme.Muted) },
-            )
+            ) {
+                Text(
+                    "笔记会一并删除，不可恢复。不再跟踪但想留档的，把状态改为已消化即可。",
+                    style = ui.typography.secondary,
+                    color = Theme.Muted,
+                )
+            }
         }
     }
 }
@@ -253,7 +266,7 @@ private fun BugItem(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val chevron by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
-    val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)
+    val outline = Theme.BorderDefault
     val shape = when {
         first && last -> RoundedCornerShape(CardRadius)
         first -> RoundedCornerShape(topStart = CardRadius, topEnd = CardRadius)
@@ -263,7 +276,7 @@ private fun BugItem(
     Column(
         modifier.fillMaxWidth()
             .clip(shape)
-            .background(Theme.Elevated)
+            .background(MaterialTheme.colorScheme.surface)
             .groupCardChrome(first = first, last = last, color = outline),
     ) {
         if (!first) VDivider()
@@ -577,13 +590,19 @@ private fun PasteDialog(store: AppStore, onDismiss: () -> Unit, onLocated: (Stri
     var text by remember { mutableStateOf("") }
     val parsed = BugStore.parsePaste(text)
     val duplicate = parsed != null && BugStore.indexOfId(store.bugs, parsed.id) >= 0
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(
+    AtlasDialog(
+        title = "粘贴 ONES 工单",
+        subtitle = "支持整段粘贴标题与链接，自动解析编号",
+        onDismiss = onDismiss,
+        width = 490.dp,
+        actions = {
+            AtlasButton("取消", variant = AtlasButtonVariant.Ghost, onClick = onDismiss)
+            AtlasButton(
+                text = if (duplicate) "定位已有" else "添加工单",
+                variant = AtlasButtonVariant.Primary,
                 enabled = parsed != null,
                 onClick = {
-                    val p = parsed ?: return@Button
+                    val p = parsed ?: return@AtlasButton
                     if (!duplicate) {
                         store.updateBugs { BugStore.addBug(it, p, LocalDate.now()) }
                         store.showToast("已添加 ${p.id}")
@@ -593,74 +612,48 @@ private fun PasteDialog(store: AppStore, onDismiss: () -> Unit, onLocated: (Stri
                     onLocated(p.id)
                     onDismiss()
                 },
-            ) { Text(if (duplicate) "定位已有" else "添加") }
+            )
         },
-        dismissButton = { OutlinedButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text("粘贴 ONES 工单") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
-                    textStyle = ui.typography.body,
-                    placeholder = { Text("把工单标题和链接整段粘进来，例如：\nSIR-0000 [模块] 描述\nhttps://…/issue/SIR-0000", style = ui.typography.secondary) },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = bugFieldColors(),
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(
-                        onClick = {
-                            val clip = Platform.getClipboardText()
-                            if (clip.isNullOrBlank()) store.showToast("剪贴板为空") else text = clip
-                        },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) { Text("粘贴剪贴板", fontSize = 13.sp, color = Theme.Muted) }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                        when {
-                            text.isNotBlank() && parsed == null -> Text("没识别到 ONES 链接（需含 /issue/编号）", fontSize = 11.sp, color = Theme.BadRed, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            duplicate -> Text("该编号已存在，将定位到已有条目", fontSize = 11.sp, color = Theme.WarnOrange, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            parsed != null -> Text("编号 ${parsed.id} · ${parsed.title}", style = ui.typography.caption, color = Theme.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+    ) {
+        AtlasTextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = false,
+            minLines = 4,
+            maxLines = 8,
+            showClear = false,
+            placeholder = "把工单标题和链接整段粘进来，例如：\nSIR-0000 [模块] 描述\nhttps://…/issue/SIR-0000",
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AtlasButton(
+                text = "粘贴剪贴板",
+                variant = AtlasButtonVariant.Secondary,
+                size = AtlasButtonSize.Compact,
+                onClick = {
+                    val clip = Platform.getClipboardText()
+                    if (clip.isNullOrBlank()) store.showToast("剪贴板为空") else text = clip
+                },
+            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                when {
+                    text.isNotBlank() && parsed == null -> Text("没识别到 ONES 链接（需含 /issue/编号）", fontSize = 11.sp, color = Theme.BadRed, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    duplicate -> Text("该编号已存在，将定位到已有条目", fontSize = 11.sp, color = Theme.WarnOrange, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    parsed != null -> Text("编号 ${parsed.id} · ${parsed.title}", style = ui.typography.caption, color = Theme.OkGreen, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-        },
-    )
+        }
+    }
 }
 
-/** 筛选/状态共用胶囊：NavTab 视觉语言（Selected 底 + Accent 字）。 */
+/** 筛选/状态共用胶囊：委托至全站统一 AtlasSelectChip。 */
 @Composable
 private fun SelectChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val hovered by interaction.collectIsHoveredAsState()
-    Row(
-        Modifier
-            .hoverable(interaction)
-            .clickable(interactionSource = interaction, indication = null) { onClick() }
-            .background(
-                when {
-                    active -> Theme.Selected
-                    hovered -> Theme.Hover
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 12.dp)
-            .height(28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (active) Theme.Accent else Theme.Muted,
-        )
-    }
+    AtlasSelectChip(label = label, selected = active, onClick = onClick)
 }
 
 @Composable

@@ -122,6 +122,7 @@ internal fun reduceImagePreviewState(
 
 /** 应用自定义色板：MaterialTheme 之外业务用到的语义色，随明暗主题切换 */
 data class AtlasPalette(
+    val isDark: Boolean,
     val accent: Color, val okGreen: Color, val warnOrange: Color,
     val badRed: Color, val muted: Color, val codeBg: Color,
     /** 卡片/浮层底：由主题表面层派生，比页面底略凸以形成层次。 */
@@ -130,6 +131,16 @@ data class AtlasPalette(
     val inputBg: Color,
     /** 内容面：比页面底略亮，但不制造厚重卡片感。 */
     val panel: Color,
+    /** 顶栏与侧栏外壳底色。 */
+    val chrome: Color,
+    /** 极细结构分隔线。 */
+    val borderHairline: Color,
+    /** 卡片与控件常规边界。 */
+    val borderDefault: Color,
+    /** 深色卡片与主按钮顶部微高光边。 */
+    val topHighlight: Color,
+    /** 弹窗遮罩。 */
+    val scrim: Color,
     /** 交互状态面。 */
     val hover: Color,
     val selected: Color,
@@ -245,11 +256,17 @@ internal fun parseMarkdownTable(lines: List<String>, start: Int): MarkdownTable?
 }
 
 private fun ThemeSpec.toPalette(dark: Boolean) = AtlasPalette(
+    isDark = dark,
     accent = accent, okGreen = okGreen, warnOrange = warnOrange,
     badRed = badRed, muted = muted, codeBg = codeBg,
     elevated = elevatedSurface(dark),
     inputBg = inputBg(dark),
     panel = panelSurface(),
+    chrome = chromeSurface(dark),
+    borderHairline = borderHairline(dark),
+    borderDefault = borderDefault(dark),
+    topHighlight = topHighlight(dark),
+    scrim = scrimColor(dark),
     hover = hoverSurface(),
     selected = selectedSurface(),
     pressed = pressedSurface(),
@@ -267,6 +284,7 @@ private fun ThemeSpec.toPalette(dark: Boolean) = AtlasPalette(
 object Theme {
     private val palette = mutableStateOf(AtlasThemes.DEFAULT.dark.toPalette(dark = true))
 
+    val IsDark: Boolean get() = palette.value.isDark
     val Accent: Color get() = palette.value.accent
     val OkGreen: Color get() = palette.value.okGreen
     val WarnOrange: Color get() = palette.value.warnOrange
@@ -276,6 +294,11 @@ object Theme {
     val Elevated: Color get() = palette.value.elevated
     val InputBg: Color get() = palette.value.inputBg
     val Panel: Color get() = palette.value.panel
+    val Chrome: Color get() = palette.value.chrome
+    val BorderHairline: Color get() = palette.value.borderHairline
+    val BorderDefault: Color get() = palette.value.borderDefault
+    val TopHighlight: Color get() = palette.value.topHighlight
+    val Scrim: Color get() = palette.value.scrim
     val Hover: Color get() = palette.value.hover
     val Selected: Color get() = palette.value.selected
     val Pressed: Color get() = palette.value.pressed
@@ -295,9 +318,10 @@ object Theme {
     val MdInlineCode: Color get() = palette.value.md.inlineCode
     val MdInlineCodeBg: Color get() = palette.value.md.inlineCodeBg
 
-    /** 由 [AtlasTheme] 在 SideEffect 中调用（组合期间写状态不安全） */
+    /** 由 [AtlasTheme] 在组合内容前及测试中调用，确保首帧与主题切换零延迟无闪色。 */
     fun apply(dark: Boolean, spec: ThemeSpec) {
-        palette.value = spec.toPalette(dark)
+        val next = spec.toPalette(dark)
+        if (palette.value != next) palette.value = next
     }
 }
 
@@ -335,6 +359,27 @@ private fun String.colorOrNull(): Color? {
     }
 }
 
+private val AtlasMaterialShapes = androidx.compose.material3.Shapes(
+    extraSmall = RoundedCornerShape(5.dp),
+    small = RoundedCornerShape(7.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(14.dp),
+)
+
+private val AtlasMaterialTypography = androidx.compose.material3.Typography(
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+    titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontSize = 13.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
+)
+
 @Composable
 fun AtlasTheme(
     dark: Boolean,
@@ -345,12 +390,18 @@ fun AtlasTheme(
     val baseDensity = LocalDensity.current
     // 11–20sp 全局字号换算的 fontScale（11/14≈0.79）；夹宽放宽到 0.75–1.5 避免低端被夹掉
     val safeFontScale = fontScale.coerceIn(0.75f, 1.5f)
+    // 在 content() 组合前同步生效，避免浅色模式首帧或切换皮肤时出现一帧旧色闪烁。
+    remember(dark, spec) { Theme.apply(dark, spec); Unit }
     SideEffect { Theme.apply(dark, spec) }
     CompositionLocalProvider(
         LocalDensity provides androidx.compose.ui.unit.Density(baseDensity.density, safeFontScale),
         LocalAtlasUiTokens provides AtlasUiTokens.forTheme(dark),
     ) {
-        MaterialTheme(colorScheme = spec.toMaterialScheme(dark)) {
+        MaterialTheme(
+            colorScheme = spec.toMaterialScheme(dark),
+            shapes = AtlasMaterialShapes,
+            typography = AtlasMaterialTypography,
+        ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = spec.background,
@@ -361,29 +412,49 @@ fun AtlasTheme(
 }
 
 @Composable
-fun VDivider() = Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)))
+fun VDivider(modifier: Modifier = Modifier) =
+    Box(modifier.fillMaxWidth().height(1.dp).background(Theme.BorderHairline))
+
+@Composable
+fun HDivider(modifier: Modifier = Modifier) =
+    Box(modifier.width(1.dp).fillMaxHeight().background(Theme.BorderHairline))
 
 @Composable
 fun AtlasPanel(
     modifier: Modifier = Modifier,
-    color: Color = Theme.Panel,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(16.dp),
+    color: Color = MaterialTheme.colorScheme.surface,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(10.dp),
     content: @Composable () -> Unit,
 ) {
+    val topHighlight = Theme.TopHighlight
     Surface(
         modifier = modifier,
         shape = shape,
         color = color,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f)),
-        content = content,
-    )
+        border = BorderStroke(1.dp, Theme.BorderDefault),
+        shadowElevation = if (Theme.IsDark) 0.dp else 1.5.dp,
+    ) {
+        Box(
+            Modifier.drawBehind {
+                if (topHighlight.alpha > 0f) {
+                    val inset = 10.dp.toPx().coerceAtMost(size.width * 0.25f)
+                    drawLine(
+                        color = topHighlight,
+                        start = Offset(inset, 1f),
+                        end = Offset(size.width - inset, 1f),
+                        strokeWidth = 1f,
+                    )
+                }
+            },
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
 fun StatusChip(text: String, color: Color = Theme.Accent) {
-    Surface(shape = RoundedCornerShape(999.dp), color = color.copy(alpha = 0.12f)) {
-        Text(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), color = color, fontSize = 12.sp)
-    }
+    AtlasBadge(text = text, color = color)
 }
 
 /** 统一输入框配色：中性微凹底色 + 克制边框，聚焦时高亮 Theme.Focus。 */
@@ -392,8 +463,8 @@ fun atlasOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.
     focusedContainerColor = Theme.InputBg,
     unfocusedContainerColor = Theme.InputBg,
     disabledContainerColor = Theme.InputBg.copy(alpha = 0.6f),
-    focusedBorderColor = Theme.Focus.copy(alpha = 0.78f),
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    focusedBorderColor = Theme.Focus.copy(alpha = 0.85f),
+    unfocusedBorderColor = Theme.BorderDefault,
     cursorColor = Theme.Accent,
 )
 
@@ -405,41 +476,50 @@ fun AtlasDangerButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Button(
+    AtlasButton(
+        text = text,
         onClick = onClick,
         modifier = modifier,
+        variant = AtlasButtonVariant.Danger,
         enabled = enabled,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Theme.BadRed.copy(alpha = 0.16f),
-            contentColor = Theme.BadRed,
-            disabledContainerColor = Theme.BadRed.copy(alpha = 0.08f),
-            disabledContentColor = Theme.BadRed.copy(alpha = 0.45f),
-        ),
-    ) {
-        Text(text, fontWeight = FontWeight.SemiBold)
-    }
+    )
 }
 
-/** 通用筛选/切换胶囊：统一圆角、悬停反馈、选中强调与手型光标。 */
+/** 通用筛选/切换胶囊：统一微圆角、悬停平滑过渡、选中强调与手型光标。 */
 @Composable
 fun AtlasSelectChip(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    dotColor: Color? = null,
     onClick: () -> Unit,
 ) {
-    val ui = atlasUiTokens()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(999.dp)
-    val bg = when {
-        selected -> Theme.Selected
-        hovered -> Theme.Hover
-        else -> Theme.InputBg
-    }
-    val borderColor = if (selected) Theme.Accent.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val shape = RoundedCornerShape(7.dp)
+    val bg by androidx.compose.animation.animateColorAsState(
+        when {
+            selected -> Theme.Selected
+            hovered -> Theme.Hover
+            else -> Color.Transparent
+        },
+        animationSpec = androidx.compose.animation.core.tween(120),
+    )
+    val borderColor by androidx.compose.animation.animateColorAsState(
+        when {
+            selected -> Theme.Accent.copy(alpha = 0.48f)
+            hovered -> Theme.BorderDefault
+            else -> Theme.BorderHairline
+        },
+        animationSpec = androidx.compose.animation.core.tween(120),
+    )
+    val textColor by androidx.compose.animation.animateColorAsState(
+        if (selected) Theme.Accent else if (hovered) MaterialTheme.colorScheme.onSurface else Theme.Muted,
+        animationSpec = androidx.compose.animation.core.tween(120),
+    )
     Surface(
         modifier = modifier
+            .height(28.dp)
             .clip(shape)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Hand)
@@ -448,13 +528,29 @@ fun AtlasSelectChip(
         color = bg,
         border = BorderStroke(1.dp, borderColor),
     ) {
-        Text(
-            label,
-            Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-            style = ui.typography.secondary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Theme.Accent else MaterialTheme.colorScheme.onSurface,
-        )
+        Row(
+            Modifier.padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (dotColor != null) {
+                Box(
+                    Modifier.size(6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(dotColor),
+                )
+            }
+            Text(
+                label,
+                style = AtlasOpticalTextStyle.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = textColor,
+                ),
+                maxLines = 1,
+            )
+        }
     }
 }
 
