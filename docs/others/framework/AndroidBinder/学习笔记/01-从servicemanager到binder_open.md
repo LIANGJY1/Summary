@@ -275,6 +275,83 @@ Parcel.cpp         ──► Parcel.o
 /system/lib64/libbinder.so
 ```
 
+#### 这些路径在哪里定义的？为什么宿主路径和设备路径能对应上？
+
+这两个路径**没有哪一个文件把它完整写成一行字符串**，而是 **Make 路径公式 + Soong 安装器 + 模块属性** 共同算出来的。把宿主路径逐段切开看就清楚了：
+
+```text
+/home/liang/Project/AAOS13   /out   /target/product   /emulator_car_x86_64   /system   /lib64   /libbinder.so
+① 源码树根                  ② OUT_DIR ③ 固定目录前缀   ④ 产品设备名              ⑤ 分区名   ⑥ 位数目录 ⑦ 库文件名
+```
+
+| 段 | 在哪里定义（源码位置） | 为什么是现在这个值 |
+|---|---|---|
+| ① 源码树根 `/home/liang/Project/AAOS13` | 环境决定（你执行 `source build/envsetup.sh` 所在的工作区根目录） | 构建脚本从不写死用户名路径，全部相对 `$TOP`（树根）计算；换一台机器拷源码，这一段自动变 |
+| ② `out`（`OUT_DIR`） | [envsetup.mk:6](</home/liang/Project/AAOS13/build/make/core/envsetup.mk#L6>) 顶部注释规定默认值："OUT_DIR is also set to 'out' if it's not already set"；未设 `OUT_DIR`/`OUT_DIR_COMMON_BASE` 时默认 `out`（同理见 [envsetup.sh:1946](</home/liang/Project/AAOS13/build/envsetup.sh#L1946>)） | 默认输出根目录叫 `out`，可用环境变量 `OUT_DIR` 改到别的盘/路径，改后下面所有宿主产物路径整体搬迁 |
+| ③ `target/product` | Make 侧 [envsetup.mk:366–368](</home/liang/Project/AAOS13/build/make/core/envsetup.mk#L366>)：`TARGET_OUT_ROOT := $(OUT_DIR)/target`、`TARGET_PRODUCT_OUT_ROOT := $(TARGET_OUT_ROOT)/product`；Soong 侧 [paths.go:1737](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1737>)：`partionPaths = []string{"target", "product", ctx.Config().DeviceName(), partition}` | Make 与 Soong **各自用同一套字面规则拼前缀**，因此 Make 产物和 Soong 产物都落进同一个产品目录，互不打架 |
+| ④ `emulator_car_x86_64`（设备名） | 来自 **`PRODUCT_DEVICE`**，不是 `PRODUCT_NAME`！`product_config.mk:283` `TARGET_DEVICE := $(PRODUCT_DEVICE)`；`soong_config.mk:49` 把它传给 Soong 的 `DeviceName`；Soong [config.go:723](</home/liang/Project/AAOS13/build/soong/android/config.go#L723>) `DeviceName()` 返回它 | 本产品 [sdk_car_x86_64.mk:22–23](</home/liang/Project/AAOS13/device/generic/goldfish/car/sdk_car_x86_64.mk#L22>) 写的是 `PRODUCT_NAME := sdk_car_x86_64`、`PRODUCT_DEVICE := emulator_car_x86_64`——`PRODUCT_NAME` 是你 lunch 时敲的名字，输出目录却按 `PRODUCT_DEVICE`（板级设备代号）命名，所以目录叫 `emulator_car_x86_64` 而不是 `sdk_car_x86_64` |
+| ⑤ `system`（分区名） | Soong [paths.go:1801](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1801>) `modulePartition()`：依次判断 data、ramdisk、vendor_ramdisk、debug_ramdisk、recovery、vendor（`SocSpecific`）、odm（`DeviceSpecific`）、product（`ProductSpecific`）、system_ext，全不中走到最后的兜底 `else { partition = "system" }`（L1850–1851） | `libbinder` 的 core（核心/平台）变体没有 vendor/product/odm 等标记，落进默认分区 **`system`**，即系统分区暂存树 |
+| ⑥ `lib64`（位数目录） | 库构造器 [library.go:2145](</home/liang/Project/AAOS13/build/soong/cc/library.go#L2145>)：`NewBaseInstaller("lib", "lib64", InstallInSystem)`（给普通 32 位目录 `lib`、64 位目录 `lib64`）；[installer.go:73–75](</home/liang/Project/AAOS13/build/soong/cc/installer.go#L73>)：`if ctx.toolchain().Is64Bit() && installer.dir64 != "" { dir = installer.dir64 }` | `lunch` 的模拟器主架构是 **x86_64（64 位）**，`Is64Bit()` 为真，选 `dir64`＝`lib64`；同一产品若编 32 位伴生变体（multilib），那份进 `lib/` |
+| ⑦ `libbinder.so`（文件名） | 共享库输出名组装在 [library.go:1452](</home/liang/Project/AAOS13/build/soong/cc/library.go#L1452>)：`library.getLibName(ctx) + flags.Toolchain.ShlibSuffix()`；`getLibName` 内部（`library.go:1157–1162`）优先取 `stem` 属性，未设取模块 `name`；`ShlibSuffix()`（[toolchain.go:152](</home/liang/Project/AAOS13/build/soong/cc/config/toolchain.go#L152>)）返回 `.so` | Android.bp 里 `name: "libbinder"`（Android.bp:70），`stem` 未设 → 名字就是 `libbinder`（模块名本身已带 `lib` 前缀，不会叠成 `liblibbinder`）；`.so` 后缀表示动态共享库（对比静态库在 `library.go:1359` 用 `.a` 后缀，macOS 主机 `ShlibSuffix()` 才返回 `.dylib`） |
+
+**链接出来的文件和安装目录是两步，不是同一个地方。** Soong 链接器先把 `libbinder.so` 产到中间目录 `out/soong/.intermediates/frameworks/native/libs/binder/libbinder/...`（`PathForModuleOut`），再由安装器 `baseInstaller.install()`（[installer.go:100](</home/liang/Project/AAOS13/build/soong/cc/installer.go#L100>)：`ctx.InstallFile(installer.installDir(ctx), file.Base(), file)`）把它复制/链接进 `$(PRODUCT_OUT)/system/lib64/` 暂存目录。
+
+顺带解释一个细节：为什么这个暂存路径是 `out/target/product/...`，而不是 `out/soong/target/product/...`？看 Soong [paths.go:1651–1657](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1651>) `InstallPath.String()` 的实现就懂了：
+
+```go
+if p.makePath {
+    // Make path starts with out/ instead of out/soong.
+    return filepath.Join(p.soongOutDir, "../", p.path)
+}
+return filepath.Join(p.soongOutDir, p.path)
+```
+
+当 `makePath` 为真（默认 Kati 构建开启）时，Soong 拿 `out/soong` 拼上 `"../target/product/..."`，**回退上一级目录**，最终规整成 `out/target/product/...`——专门与 Make 的 `PRODUCT_OUT` 对齐到同一个目录。
+
+##### 为什么去掉宿主前缀后就是设备上的 `/system/...`？
+
+有两层互相印证的解释：
+
+1. **Soong 自己有现成的"安装路径 → 设备路径"换算函数** `InstallPathToOnDevicePath()`（[paths.go:1796–1798](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1796>)）：
+
+    ```go
+    func InstallPathToOnDevicePath(ctx PathContext, path InstallPath) string {
+        rel := Rel(ctx, strings.TrimSuffix(path.PartitionDir(), path.partition), path.String())
+        return "/" + rel
+    }
+    ```
+
+    `path.PartitionDir()` 是 `.../target/product/<设备>/system`，`strings.TrimSuffix(..., path.partition)` 把末尾的 `"system"` 削掉，剩下的基准目录正好是 **`.../target/product/<设备>/`**。`Rel(...)` 再拿完整路径相对于这个根算相对路径，得到 `system/lib64/libbinder.so`，前面补上 `"/"`，结果就是 **`/system/lib64/libbinder.so`**。
+
+2. **打包与挂载视角**：`PRODUCT_OUT/system/`（Make 里 `TARGET_OUT := $(PRODUCT_OUT)/$(TARGET_COPY_OUT_SYSTEM)`，[envsetup.mk:518](</home/liang/Project/AAOS13/build/make/core/envsetup.mk#L518>)、[envsetup.mk:261](</home/liang/Project/AAOS13/build/make/core/envsetup.mk#L261>) `TARGET_COPY_OUT_SYSTEM := system`）就是 system 分区的暂存树，Makefile 从 `$(TARGET_OUT)/` 收集文件打进 system 镜像（[Makefile:3080](</home/liang/Project/AAOS13/build/make/core/Makefile#L3080>) `INTERNAL_SYSTEMIMAGE_FILES`）。设备启动后 system 分区挂到标准挂载点 `/system`（System-as-Root 设备根 `/` 就是 system 镜像内容，`/system` 通过兼容链接/挂载指向同一处），因此设备上的绝对路径与暂存树相对 `PRODUCT_OUT` 的路径一致。
+
+一句话总结：**`<TOP>/out/target/product/<PRODUCT_DEVICE>` 这一段是"电脑上的打包暂存根"，不属于设备文件系统；去掉它，剩下的 `system/lib64/libbinder.so` 就是镜像里的相对布局，挂到设备上就是 `/system/lib64/libbinder.so`。**
+
+##### 补充：`libbinder` 还会另装一份到 `/vendor/lib64/`（为什么叫"通常位于"）
+
+`libbinder` 在 [Android.bp:75](</home/liang/Project/AAOS13/frameworks/native/libs/binder/Android.bp#L75>) 写了 `vendor_available: true`（上一行 L74 注释 `// for vndbinder`），所以 Soong 的 `imageMutator`（[android/image.go:73](</home/liang/Project/AAOS13/build/soong/android/image.go#L73>)）不只生成进 system 的 core 变体，还会额外生成 **vendor 变体**：
+
+1. 算 vendor 变体安装路径时，`cc` 的 `SocSpecific()` 会走 `socSpecificModuleContext()`（[cc/image.go:90–95](</home/liang/Project/AAOS13/build/soong/cc/image.go#L90>)）：
+
+    ```go
+    func (c *Module) socSpecificModuleContext() bool {
+        return c.HasVendorVariant() && c.InVendor() && !c.VendorVariantToOdm()
+    }
+    ```
+
+    `HasVendorVariant()`（`cc/image.go:103`）检查的就是 `vendor_available` 属性，官方注释原文："vendor variants must be installed to /vendor unless they have odm_available: true"（vendor 变体必须装进 /vendor，除非声明了 odm_available）。这解释了为什么只写 `vendor_available: true` 的库也会落进 `vendor` 分区。
+
+2. 于是 `modulePartition` 走到 `ctx.SocSpecific()` 分支（[paths.go:1844–1845](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1844>)）返回 `ctx.DeviceConfig().VendorPath()`（默认值就是 `"vendor"`，见 [config.go:1170–1174](</home/liang/Project/AAOS13/build/soong/android/config.go#L1170>)）。
+
+3. 两份 `libbinder.so` 各落各的分区、各对应设备上的两条绝对路径：
+
+| 变体 | 宿主机路径 | 设备运行时路径 | 服务的通信域 |
+|---|---|---|---|
+| core（平台）变体 | `.../out/target/product/<DEV>/system/lib64/libbinder.so` | `/system/lib64/libbinder.so` | `/dev/binder`（应用/框架 ↔ 系统服务） |
+| vendor 变体 | `.../out/target/product/<DEV>/vendor/lib64/libbinder.so` | `/vendor/lib64/libbinder.so` | `/dev/vndbinder`（HAL/vendor ↔ 系统） |
+
+这也是 3.3 那句"平台版本通常位于 `/system/...`"里 **"平台版本"** 四个字的用意：系统侧说的是 `/system/lib64` 那一份，vendor/HAL 进程链接和加载的是 `/vendor/lib64` 那一份（由 `vndk.enabled: true` 配合生成）。想读 `vendor_available` 和 `target` 分层裁剪的配合细节，见 [androidbp 精读](<androidbp.md>)。
+
 因此，`ProcessState.cpp` 不需要再引入 `libbinder.so`，它自身就是构建该库的源文件之一。
 
 ---

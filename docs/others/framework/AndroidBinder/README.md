@@ -7,7 +7,10 @@
 
 ---
 
-**Native 源码学习笔记** · [01 从 servicemanager 到 binder_open](<学习笔记/01-从servicemanager到binder_open.md>)，从 C++ 头文件、Soong 依赖和 ELF 反汇编入手，跟踪一次打开 Binder 设备的全过程。建议搭配主线第 04 篇阅读。
+**学习笔记（`学习笔记/`）**
+
+- [01 从 servicemanager 到 binder_open](<学习笔记/01-从servicemanager到binder_open.md>)：从 C++ 头文件、Soong 依赖和 ELF 反汇编入手，跟踪一次打开 Binder 设备的全过程。建议搭配主线第 04 篇阅读。
+- [读懂 libbinder 的 Android.bp：Soong 语法与全文件逐块拆解](<学习笔记/androidbp.md>)：以 `frameworks/native/libs/binder/Android.bp` 为例，讲透模块类型、`srcs` 冒号引用、`target` 分层覆盖、头文件与链接依赖、AIDL、`cc_defaults` 与可见性。
 
 ## 目录（`00`–`13`）
 

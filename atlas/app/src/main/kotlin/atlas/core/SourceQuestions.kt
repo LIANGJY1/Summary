@@ -77,10 +77,12 @@ object SourceQuestions {
     private val boldPattern = Regex("^\\s*\\*\\*Q(\\d+)\\s*[:：]\\s*(.*?)\\*\\*\\s*$")
     private val headingPattern = Regex("^\\s*#{1,6}\\s*Q(\\d+)\\s*[:：]\\s*(.*?)\\s*$")
     private val plainPattern = Regex("^\\s*Q(\\d+)\\s*[:：]\\s*(.*?)\\s*$")
-    // 允许 Markdown 标题前缀（"## 第 2 章 …"）：知识库文档的章标题常带 # 写法，
-    // 不识别的话章标题既不出 § 分隔行、也不作为答案边界，会被上一题的答案整个吞掉
-    // （答案结束边界 = 下一个题目标记或下一个章标题，2026-09-28 用户截图复现）
-    private val sectionPattern = Regex("^\\s*(?:#{1,6}\\s+)?第\\s*[0-9一二三四五六七八九十百]+\\s*[章节]\\s+(.+?)\\s*$")
+    // 允许 Markdown 标题前缀（"## 第 2 章 …" / "## 第1节　…"）：知识库文档的节标题常带 ## 与全角空格 \u3000，
+    // JVM 正则 \s 不匹配 \u3000，不兼容全角空格会导致节标题既不出分隔行、也不作为答案边界而被上一题答案吞掉；
+    // 同时排除一级标题 #（如 "# 第 2 章　Soong" 是文档总标题，已在页头展示，不应作为重复的节分隔行）。
+    private val sectionPattern = Regex(
+        "^[\\s\\u3000]*(?:#{2,6}[\\s\\u3000]+)?第[\\s\\u3000]*[0-9一二三四五六七八九十百零两]+[\\s\\u3000]*[章节][\\s\\u3000]+(.+?)[\\s\\u3000]*$",
+    )
     private val statusPrefixPattern = Regex("^\\[([A-Za-z][A-Za-z0-9_-]*)\\]\\s*")
     private val tagsPrefixPattern = Regex("^\\[tags:([^\\]\\r\\n]*)\\]\\s*", RegexOption.IGNORE_CASE)
 
@@ -349,7 +351,7 @@ object SourceQuestions {
             } else if (!fenced) {
                 sectionPattern.matchEntire(line)?.let { match ->
                     sections += SectionMarker(
-                        title = match.groupValues[1].trim(),
+                        title = match.groupValues[1].trim { it.isWhitespace() },
                         start = offset,
                         lineEnd = offset + line.length,
                     )

@@ -61,6 +61,10 @@ class AtlasDesignSystemTest {
             val targetDoc = File(kbDir, "05-Profiler与Simpleperf.md")
             targetDoc.writeText(
                 """
+                # 第 5 章　Profiler 与 Simpleperf
+
+                ## 第1节　CPU 采样与构建模式
+
                 **Q1: [learning] Android Studio 的 CPU 采集任务分别适合什么问题？**
 
                 Sample Java Methods 适合低开销初筛。
@@ -72,6 +76,8 @@ class AtlasDesignSystemTest {
                 **Q3: 发布性能问题应使用 profileable 还是 debuggable 构建？**
 
                 应使用 profileable。
+
+                ## 第2节　内存与热点定位
 
                 **Q4: [learning] 如何解读 Memory Profiler 曲线并判断泄漏？**
 

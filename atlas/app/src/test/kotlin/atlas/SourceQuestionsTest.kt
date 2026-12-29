@@ -124,6 +124,38 @@ class SourceQuestionsTest {
     }
 
     @Test
+    fun `全角空格分隔的节标题被识别且忽略一级文档章标题`() {
+        val text = """
+            # 第 2 章　Soong
+
+            [上一章](00-构建体系.md) · [本篇目录](README.md)
+
+            ## 第1节　模块声明
+
+            **Q1: 第一题？**
+
+            第一题答案。
+
+            ## 第2节　模块查找与可见性
+
+            **Q2: 第二题？**
+
+            第二题答案。
+        """.trimIndent()
+
+        val questions = SourceQuestions.parse(SourceQuestions.TARGET_PATH, text)
+        val sections = SourceQuestions.parseSections(SourceQuestions.TARGET_PATH, text)
+
+        assertEquals(2, questions.size)
+        assertEquals("第一题答案。", questions[0].answer, "全角空格节标题不得混入上一题答案")
+        assertFalse(questions[0].answer.contains("模块查找与可见性"))
+        assertEquals(listOf("模块声明", "模块查找与可见性"), sections.map { it.title })
+        assertTrue(sections[0].startOffset < questions[0].startOffset)
+        assertTrue(sections[1].startOffset >= questions[0].endOffset)
+        assertTrue(sections[1].startOffset < questions[1].startOffset)
+    }
+
+    @Test
     fun `支持设置多个文档和目录规则`() {
         val configured = listOf("knowledge-base/language/java/", "knowledge-base/docs/面试.md")
 
