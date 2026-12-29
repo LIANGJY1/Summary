@@ -127,3 +127,21 @@ Watchdog 判断关键线程是否长期无进展，必要时终止 system_server
 3. Android 13 的 SystemServer 根据 sys.boot_completed 判断运行期重启。首次开机完成前发生过崩溃时，mRuntimeRestart 仍可能为 false。
 
 恢复后原进程内状态和旧 Binder 连接可能失效。应分别验证服务重建、客户端重连与界面恢复。
+
+## 第4节　启动阶段与用户生命周期
+
+**Q12: [learning] 晚启动的系统服务会补收已经结束的启动阶段吗？**
+
+Android 13 的 SystemServiceManager 不会在启动新服务时重放已经结束的阶段。只把初始化写在一个过去的阶段里，服务可能一直等不到这次回调。
+
+startService 登记服务并调用 onStart。startBootPhase 要求阶段值递增，按该轮开始时的服务集合分发 onBootPhase。在仍允许注册的阶段，新加入的服务只参加后续阶段。调用 sealStartedServices 后，服务列表不再允许新增。
+
+核对服务的创建时间、实际收到的阶段和依赖就绪时间。需要支持晚启动时，应让服务主动检查当前依赖，并保证重复检查不会重复初始化。
+
+**Q13: [learning] 系统已经完成启动，为什么还要处理用户解锁？**
+
+系统启动阶段描述整机进度，用户生命周期描述特定用户的运行和数据可用状态。整机就绪后仍可能有新用户启动或切换。
+
+Android 13 的 SystemServiceManager 分别向支持相应用户的服务分发 onUserStarting、onUserUnlocking、onUserUnlocked、onUserSwitching 和停止相关回调。前台用户变化不能代替目标用户完成解锁的证据。
+
+例如驾驶员切换时，先按目标用户隔离缓存和订阅，再在该用户具备访问条件后读取凭据加密数据。验证时分别记录用户编号、切换和解锁时刻，避免把前一用户的配置当作兜底值。

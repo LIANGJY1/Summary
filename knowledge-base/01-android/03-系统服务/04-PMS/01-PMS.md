@@ -20,7 +20,17 @@ Package Manager 的 Computer 快照减少只读查询对主状态锁的依赖，
 4. **查询快照**：`snapshotComputer()` 比较数据版本，版本一致时返回缓存快照，快照落后时才在相应锁保护下重建。写路径持有 `mLock` 时可能返回基于当前可变数据的实时查询视图。
 5. **结果构造**：`getPackageInfo()` 还需按调用方可见性、用户状态和查询 flags 过滤并构造结果。
 
-**Q3: [learning] 怎样读取 Android 13 二进制 packages.xml？**
+**Q3: [learning] 系统已安装应用，为什么副驾用户查不到目标 Activity？**
+
+设备上存在安装包，不保证目标用户已经安装并启用该组件，也不保证查询方能看见它。先固定用户、调用方和查询标志，再比较查询结果。
+
+1. **用户状态**：核对目标用户下包的安装、隐藏、启用状态及组件覆盖设置。系统用户的查询结果不能代替副驾用户。
+2. **调用方可见性**：让实际调用应用查询同一 ComponentName。若只有调试工具能查到，检查包可见性声明和调用身份。
+3. **请求匹配**：显式查询能找到组件，隐式解析失败时再核对 Intent 的动作、类别和数据。解析成功后仍须满足启动时的导出和权限检查。
+
+Android 13 从 ComputerEngine.getActivityInfoInternalBody 跟踪用户状态和 shouldFilterApplication 过滤。
+
+**Q4: [learning] 怎样读取 Android 13 二进制 packages.xml？**
 
 PMS 可使用 ABX（Android Binary XML）格式保存包状态，文件以 41 42 58 00 开头。文本编辑器直接打开时会出现控制字符。标签或属性名称仍可能以可读字节串存在。
 
@@ -35,7 +45,7 @@ adb pull /data/local/tmp/packages.xml
 
 ## 第2节　安装与签名校验
 
-**Q4: [learning] 应用商店如何把 AAB 转成设备可安装的 APK？**
+**Q5: [learning] 应用商店如何把 AAB 转成设备可安装的 APK？**
 
 AAB（Android App Bundle）是发布格式，不是设备直接安装的 APK。商店或 bundletool 按设备 ABI、屏幕密度、语言和功能模块生成适用的 APK 集合，再交给设备端 PackageInstaller。
 
@@ -47,7 +57,7 @@ AAB（Android App Bundle）是发布格式，不是设备直接安装的 APK。�
 
 下载与安装会话的职责不同。商店下载器负责网络下载、断点续传与重试。`openWrite(name, offsetBytes, lengthBytes)` 把已经取得的字节写入会话暂存区，不负责网络请求。`name` 是会话内唯一的 APK 名称，`offsetBytes` 为写入起点（0 表示从头写，可用现有长度续传），`lengthBytes` 是文件总长度并用于预分配空间。长度未知时传 `-1`。弱网失败应先查下载器，写完后 `commit()` 失败则进入 PackageInstaller 与 Package Manager 的诊断范围。
 
-**Q5: [learning] PMS 安装事务的四个阶段各负责什么？**
+**Q6: [learning] PMS 安装事务的四个阶段各负责什么？**
 
 Android 13 的 `InstallPackageHelper.installPackagesTraced()` 将包事务组织为 Prepare、Scan、Reconcile、Commit 四阶段：
 
@@ -60,7 +70,7 @@ Android 13 的 `InstallPackageHelper.installPackagesTraced()` 将包事务组织
 
 安装事务之后还有代码路径切换、应用数据准备和 dexopt。路径切换必须先于 dexopt，因为 OAT/VDEX 产物关联最终代码路径。
 
-**Q6: [learning] Android 13 的安装 dexopt 由谁执行？**
+**Q7: [learning] Android 13 的安装 dexopt 由谁执行？**
 
 Package Manager 负责编排安装编译，installd 负责调用 dex2oat 生成编译产物。
 
@@ -68,7 +78,7 @@ Android 13 的主链为 DexOptHelper → PackageDexOptimizer → Installer（Bin
 
 Android 14 起安装 dexopt 由 ART Service 调度，应改查 ArtManagerLocal 与 artd。
 
-**Q7: [learning] APK v4 签名如何支持 IncFS 增量安装？**
+**Q8: [learning] APK v4 签名如何支持 IncFS 增量安装？**
 
 Android 11 引入 APK Signature Scheme v4，将流式校验所需信息保存为独立的 .idsig 文件，并与 APK 的 v2 或 v3 签名配合。
 
@@ -76,7 +86,7 @@ IncFS 在 APK 尚未完整到达时允许读取已提供的块，缺块时等待
 
 增量安装卡顿时分别观察缺块等待、加载器供数及签名校验结果。
 
-**Q8: [learning] Staged install 与普通安装都是事务，为何还需跨重启的分阶段会话？**
+**Q9: [learning] Staged install 与普通安装都是事务，为何还需跨重启的分阶段会话？**
 
 普通安装的事务保护 Package Manager 状态提交。分阶段安装则为 APEX 与 APK 等更新提供跨重启激活协议，让新状态在一次重启过程中协调生效。Android 13 的流程如下：
 
@@ -89,7 +99,7 @@ IncFS 在 APK 尚未完整到达时允许读取已提供的块，缺块时等待
 
 `setStaged()` 自 Android 10 提供，是要求 `INSTALL_PACKAGES` 的 SystemApi。普通应用声明 `REQUEST_INSTALL_PACKAGES` 仍不能创建 staged session。ready、applied、failed 状态持久化在 `/data/system/install_sessions.xml`，重启后不依赖调用方重新提交。
 
-**Q9: [learning] PMS 重新收集证书能证明签名有误吗？**
+**Q10: [learning] PMS 重新收集证书能证明签名有误吗？**
 
 不能。该日志表明包扫描进入证书收集路径，而不是直接给出签名验证失败的结论。
 
@@ -99,19 +109,19 @@ Android 13 的扫描逻辑在已有包设置、未强制收集、路径和修改
 
 ## 第3节　组件与版本核对
 
-**Q10: [learning] 应用版本名相同或不同，能否证明两份 APK 内容相同或不同？**
+**Q11: [learning] 应用版本名相同或不同，能否证明两份 APK 内容相同或不同？**
 
 不能。版本名是应用提供的展示性标识，不是文件内容摘要。不同 APK 可使用相同版本名，而同一文件也可被不同路径引用。
 
 先确认日志的进程、时间及版本值来自 PMS、编译常量、资源还是其他配置，再对对应时刻获取的 APK 计算哈希并检查签名、manifest 和 DEX。不同启动或不同进程输出不能未经时序核对就拼成一次包变化。
 
-**Q11: [learning] APK 的组件声明和可执行类为什么要分别检查？**
+**Q12: [learning] APK 的组件声明和可执行类为什么要分别检查？**
 
 编译后的 manifest 声明组件及其类名，DEX 保存类定义和字节码。声明一个 Provider 不保证对应类实际存在于运行时可访问的代码中。APK 通常还包含资源、可能的原生库和签名相关数据。
 
 排查时先解析 manifest 中的完整组件名，再检查所有相关 APK 和 split 的各个 DEX 是否定义该类，最后核对实际类加载路径及依赖。文件中能搜索到类名字符串，只能说明字符串出现过，不能证明存在可加载的类定义。
 
-**Q12: [learning] ContentProvider 类找不到为什么可能让应用启动时崩溃？**
+**Q13: [learning] ContentProvider 类找不到为什么可能让应用启动时崩溃？**
 
 应用进程绑定时，框架可能安装该进程需要的 Provider。若实例化时类加载器找不到声明的类，异常会发生在应用启动早期，进程可能因此退出。
 
@@ -121,7 +131,7 @@ Android 13 中，ActivityThread 在绑定应用时调用 installContentProviders
 
 ## 第4节　应用归档与恢复
 
-**Q13: [learning] Android 13 为何拒绝更新 persistent 应用？**
+**Q14: [learning] Android 13 为何拒绝更新 persistent 应用？**
 
 本地 Android 13 Package Manager 对已安装的 persistent 应用有显式更新检查。普通非 staged 安装命中该条件时会返回 INSTALL_FAILED_INVALID_APK，不能只把失败归因于签名。
 
@@ -133,13 +143,13 @@ Android 13 中，ActivityThread 在绑定应用时调用 installContentProviders
 
 依据：Android 13 的 InstallPackageHelper 旧包更新检查与 PackageManagerServiceUtils 签名校验。
 
-**Q14: [learning] 应用归档和“卸载但保留数据”差别在哪？**
+**Q15: [learning] 应用归档和“卸载但保留数据”差别在哪？**
 
 Android 13 不能调用平台级应用归档 API。Android 15 起，持有 `REQUEST_DELETE_PACKAGES` 权限的应用可通过 `PackageInstaller.requestArchive()` 请求归档：系统移除 APK 和缓存、保留用户数据，并通过 LauncherApps 将归档应用作为可展示条目返回。用户请求恢复时由负责安装器重新安装，可用 `ACTION_PACKAGE_ADDED` 观察安装完成。
 
 Android 13 源码中没有 `DELETE_ARCHIVE`、`requestArchive()` 或 PackageArchiver。该版本的 `DELETE_KEEP_DATA`（例如 `adb uninstall -k`）只表示卸载时保留数据，不提供归档入口、合成桌面条目或标准恢复契约。恢复要重新完整安装应用。归档也不是压缩或 lmkd 内存回收，而是由 Package Manager 发起、保留用户数据的可恢复包删除流程，通常会终止目标进程。
 
-**Q15: [learning] 为什么单用户归档可能只回收缓存？**
+**Q16: [learning] 为什么单用户归档可能只回收缓存？**
 
 归档状态（`installed=false` 与归档元数据）按用户保存，APK 和原生库则放在多个用户共用的包级代码目录。空间回收取决于该包是否仍被其他用户安装：
 
@@ -147,7 +157,7 @@ Android 13 源码中没有 `DELETE_ARCHIVE`、`requestArchive()` 或 PackageArch
 2. 如果该用户是唯一仍安装该包的用户，并且 PMS 的缓存策略未保留代码目录，删除流程才可能回收共享 APK 与原生库。
 3. 因此不能按 APK 文件大小估算单用户归档的确定收益。稳定收益通常来自该用户的 cache 与 code cache。
 
-**Q16: [learning] Launcher 点击归档应用后如何触发恢复？**
+**Q17: [learning] Launcher 点击归档应用后如何触发恢复？**
 
 点击已归档应用图标仍会进入 `startActivity()` 流程。Android 17 的恢复链按以下步骤运行：
 
@@ -161,13 +171,13 @@ Android 13 源码中没有 `DELETE_ARCHIVE`、`requestArchive()` 或 PackageArch
 
 ## 第5节　系统应用更新故障
 
-**Q17: [learning] 排查系统应用升级异常时，为什么要记录包路径所在的挂载命名空间和时间？**
+**Q18: [learning] 排查系统应用升级异常时，为什么要记录包路径所在的挂载命名空间和时间？**
 
 路径是进程在特定挂载命名空间和时刻解析文件的名称。同一个路径字符串在不同启动、进程或挂载状态下可能指向不同对象。已经打开的文件描述符还可能继续引用原对象。
 
 因此应同时记录进程和启动标识、相关进程的 mountinfo、PMS 报告的 codePath、实际文件哈希及采集时间。普通 adb pull 读取的是 adb 进程所见视图，不能直接当作被覆盖的底层镜像。读取失败也可能由权限或 SELinux 限制造成，不能直接等同文件不存在。
 
-**Q18: [learning] 覆盖层出现后如何确认 APK 类加载异常的根因？**
+**Q19: [learning] 覆盖层出现后如何确认 APK 类加载异常的根因？**
 
 要证明覆盖层引发异常，必须确认实际加载的 APK 与此前扫描的组件声明不一致，或证明覆盖后的 APK 本身缺少所需类。
 
@@ -176,8 +186,12 @@ Android 13 源码中没有 `DELETE_ARCHIVE`、`requestArchive()` 或 PackageArch
 3. 对齐包扫描、挂载变化与进程启动的时间，确认声明和实际加载是否对应同一版本。
 4. 若两者一致，继续检查包内缺类、split 依赖以及 ClassLoader 的选择。
 
-**Q19: [learning] 为什么恢复出厂后异常消失，仍不能单独确定故障根因？**
+**Q20: [learning] 恢复出厂后应用正常，怎样判断是否与包状态有关？**
 
-恢复出厂可能同时改变应用数据、包状态及其他设备相关状态，成功只说明这一组合操作后现象消失，不能单独证明哪一个变化起作用，也不能据此断言 scratch 一定被清空。
+先核对故障用户在恢复前后实际使用的包。恢复出厂可能同时改变应用数据、更新包和用户级启用状态，单凭现象消失无法认定包管理服务（PMS）有误。
 
-要区分竞争假设，应在可重置且已备份的设备上先保存启动标识、分区与挂载、包状态及文件哈希，再一次只改变一个条件，比较复现结果。故障现场已经改变时，应明确缺失的证据，不能以事后干净目录反推故障时内容。
+1. **包版本**：对照系统预置包与更新包的生效路径、版本号、签名和文件哈希，确认运行的代码是否改变。
+2. **用户状态**：在同一用户下核对安装状态、应用及组件的启用设置。其他用户能启动，不代表故障用户也能解析该组件。
+3. **验证**：在可复现的测试环境中保持包文件和应用数据不变，只恢复可疑的组件设置，观察解析结果和启动行为能否一起复现。
+
+缺少恢复前的记录时，不能从当前包状态倒推故障原因。涉及分区覆盖的证据见[升级故障](../../02-构建与启动/05-OTA/07-升级故障.md)。

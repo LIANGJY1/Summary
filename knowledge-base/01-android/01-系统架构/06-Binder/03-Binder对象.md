@@ -15,9 +15,7 @@ Binder 驱动用四个结构记录进程、对象、引用和线程。
 3. **binder_ref**：由客户端的 binder_proc 管理，指向一个节点。驱动给这条引用分配编号，客户端用这个编号（handle）发起调用。
 4. **binder_thread**：由 binder_proc 管理，每条记录对应一个参与通信的线程及其待处理事务。
 
-客户端通过 handle 找到 binder_ref，再经 binder_node 定位服务端。
-
-每个 Server 进程拥有一个 `binder_proc`，其上可挂载多个 `binder_node`（对外暴露的多个服务对象）；每个 Client 进程的 `binder_proc` 中持有若干 `binder_ref`，**每个 `binder_ref` 只指向唯一一个 `binder_node`，而一个 `binder_node` 可以被多个进程的多个 `binder_ref` 同时指向**。
+驱动在调用方的 binder_proc 中按 handle 查找 binder_ref，再经 binder_node 定位目标进程。不同进程中的相同编号不一定指向同一个对象。
 
 依据为 Linux 5.15 的 drivers/android/binder_internal.h 和 drivers/android/binder.c。
 

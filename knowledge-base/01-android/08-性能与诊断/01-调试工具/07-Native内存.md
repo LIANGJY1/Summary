@@ -19,7 +19,9 @@
 
 heapprofd 对采集开始后的受支持 native 分配进行抽样，不是完整堆快照。`Total` 汇总窗口内分配事件，包含已释放分配；`Unreleased` 估计窗口结束时仍未释放的采样分配。首次 dump 不含采集前分配的历史，不能代表进程完整基线。
 
-判断泄漏时，在稳定场景中重复操作并连续采集；若相同调用栈的未释放量持续上升、场景结束后不回落且结果可复现，才构成泄漏线索。默认 heapprofd 不覆盖直接 `mmap`、图形缓冲或 GPU 分配，采样也可能漏掉小分配；Java heap dump 可补充对象引用关系。目标 user build 应确认应用满足 profileable/debuggable 条件，并检查 trace 中确有有效样本。
+判断泄漏时，在稳定场景中重复操作并连续采集。若相同调用栈的未释放量持续上升、场景结束后不回落且结果可复现，才构成泄漏线索。
+
+默认 heapprofd 不覆盖直接 `mmap`、图形缓冲或 GPU 分配，采样也可能漏掉小分配。Java heap dump 可补充对象引用关系。目标 user build 应确认应用满足 profileable/debuggable 条件，并检查 trace 中确有有效样本。
 
 <!-- 来源：02-tracing/03-runtime-profiling.md · Q6 -->
 

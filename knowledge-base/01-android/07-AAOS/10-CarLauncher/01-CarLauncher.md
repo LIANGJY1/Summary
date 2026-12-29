@@ -74,6 +74,8 @@ Android 13 参考实现根据当前用户可启动的组件和车载策略构造
 3. ActivityOptions.setLaunchDisplayId() 指定网格所在显示。省略时由系统按启动上下文和显示策略选择，不能据此保证落在当前屏。
 4. startActivity() 经 Instrumentation 和 Binder 把请求交给 ATMS。系统可能复用已有实例，因此不能仅凭没有再次调用 onCreate() 判断启动失败。
 
+目标确定后，沿 [ATMS 启动流程](../../03-系统服务/03-ATMS/01-Activity启动.md) 区分复用与新建。若已进入 onResume 仍然白屏，继续对照[首帧记录](../../08-性能与诊断/02-应用性能/02-启动与首帧.md)。
+
 ## 第3节　地图嵌入与黑屏
 
 **Q8: [learning] AAOS 13 的 CarLauncher 何时创建地图 TaskView？**

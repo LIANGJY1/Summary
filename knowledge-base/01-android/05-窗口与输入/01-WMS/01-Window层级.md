@@ -190,6 +190,8 @@ Android 13 的 ViewRootImpl 可在正在执行的 performTraversals 中发起 re
 2. **继续当前遍历** → 若窗口可绘制且没有取消条件，可在同一轮继续布局和绘制。
 3. **推迟绘制** → 若本次绘制被取消或 Surface 尚不可用，需要等条件满足后再遍历。即使已提交缓冲区，也要等合成与呈现。
 
+例如 Android 13 的 ViewRootImpl.updateBlastSurfaceIfNeeded 发现 SurfaceControl 无效时直接返回。若仍指向原有控制对象，则更新缓冲队列的尺寸和格式。控制对象已更换时，才销毁旧队列并通过新队列创建 Surface。因此窗口尺寸变化本身不能证明队列已经重建。后续提交见[合成与显示](../../06-图形与多媒体/02-SurfaceFlinger/01-合成与HWC.md)。
+
 ## 第5节　主题属性与窗口模式
 
 **Q19: [learning] 窗口主题属性如何影响底层内容的可见性？**

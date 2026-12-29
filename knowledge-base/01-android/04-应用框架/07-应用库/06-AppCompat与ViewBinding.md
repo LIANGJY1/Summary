@@ -87,13 +87,19 @@ ViewBinding 是官方视图绑定库，为每个布局在编译期生成一个�
 
 **Q7: [learning] Fragment 为什么要在视图销毁时清空 ViewBinding？**
 
-通过绑定类的 inflate 取得实例、getRoot 取得根视图：Activity 把根视图交给 setContentView，Fragment 在 onCreateView 返回根视图，并在 onDestroyView 把 binding 置空：
+ViewBinding 持有根视图和子控件。Fragment 的字段若仍指向旧绑定，整棵旧视图树可能继续存活，即使数据观察者已自动移除。
 
-1. **Activity**：`binding = ActivityMainBinding.inflate(getLayoutInflater())`，再 `setContentView(binding.getRoot())`，之后用 binding.name 等字段直接访问视图、设置监听。
-2. **Fragment**：在 onCreateView 用 `binding = ActivityMainBinding.inflate(inflater, container, false)`，返回 `binding.getRoot()`。传入 container 且 attachToRoot 为 false，让布局参数按父容器正确生成但不立即挂载。
-3. **清空 binding**：Fragment 实例可能比它的视图活得久（返回栈回退、换页只销毁视图），在 onDestroyView 里 `binding = null` 解除对旧视图树的引用，避免泄漏；视图重建后再重新 inflate 绑定新视图。
+在 onCreateView 中用当前布局加载器和父容器创建绑定，将 attachToParent 设为 false，返回绑定的根视图。onDestroyView 中清空可空的绑定字段，下次创建视图时重新绑定。
 
-**Q8: [learning] ViewBinding 如何处理不同布局中同一 ID 的类型差异？**
+若异步回调直接捕获了旧绑定，清空字段也无法断开这条引用。应在视图销毁时一并取消回调。
+
+**Q8: [learning] 大屏布局的 ViewBinding 字段为何为空？**
+
+同名布局中只有部分变体声明某个控件时，生成的对应字段允许为空。当前加载的布局缺少该控件，字段就没有对应视图。
+
+例如默认布局含标题，大屏变体省去标题。若业务必须展示标题，让两个变体提供相同标识。若允许省略，访问前判空并提供替代展示。依据为 Android Developers《View binding》的布局配置说明。
+
+**Q9: [learning] ViewBinding 如何处理不同布局中同一 ID 的类型差异？**
 
 同一 id 在不同配置（如 layout 与 layout-land）下对应不同控件类型时，生成的字段可能退化为 View。若各配置中的实际类型都兼容某个父类型，可用 tools:viewBindingType 指定该类型。
 

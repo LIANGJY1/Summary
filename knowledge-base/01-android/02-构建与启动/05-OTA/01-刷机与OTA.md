@@ -43,8 +43,8 @@ BCB（Bootloader Control Block，引导控制块）是启动控制记录，存�
 
 两条路，终点都是 fastbootd，写进 BCB 的内容不同：
 
-1. **`adb reboot fastboot`**（正常系统里敲）：系统往 BCB 写 `command=boot-recovery`、参数 `--fastboot`，重启进 Recovery，由 Recovery 启动 fastbootd。
-2. **`fastboot reboot fastboot`**（Bootloader 模式里敲）：主机发协议命令 `reboot-fastboot`，Bootloader 往 BCB 写 `command=boot-fastboot`，重启进 Recovery，Recovery 把它当 `--fastboot` 执行。
+1. `adb reboot fastboot`（正常系统里敲）：系统往 BCB 写 `command=boot-recovery`、参数 `--fastboot`，重启进 Recovery，由 Recovery 启动 fastbootd。
+2. `fastboot reboot fastboot`（Bootloader 模式里敲）：主机发协议命令 `reboot-fastboot`，Bootloader 往 BCB 写 `command=boot-fastboot`，重启进 Recovery，Recovery 把它当 `--fastboot` 执行。
 3. **边界**：不支持动态分区的设备，第一条改道去 Bootloader；fastbootd 期间 `adb` 不可用。
 
 依据：system/core/init/reboot.cpp:1065-1078、bootable/recovery/recovery_main.cpp:165-166、bootable/recovery/etc/init.rc:93-96 与 132-133。

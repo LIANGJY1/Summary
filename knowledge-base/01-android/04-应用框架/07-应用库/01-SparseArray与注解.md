@@ -51,9 +51,9 @@ size()、keyAt()、valueAt() 要给出“逻辑干净视图”，可能先触发
 delete() 只做两件事：把对应 value 标成 DELETED、把 mGarbage 置 true，不立即搬移数组。真正的物理清理在 gc() 的双指针压缩里统一完成。
 
 1. **为什么延迟**：每次删除都搬移是单次 O(n)、连续删除更差；先打墓碑、需要干净视图时再统一压缩，把多次删除的代价合并处理，适合状态表偶发删改、整体规模不大的场景。
-2. **gc() 做什么**：双指针压缩，i 扫描旧数组、o 写入新位置，非 DELETED 元素前移成连续有效区间；完成后 mGarbage = false、mSize 修正为真实个数；旧位置 values[i] = null 断开引用让 GC 回收对象。
+2. **压缩**：gc 用读写两个索引把有效项移到数组前部，清空发生移动的旧引用。完成后更新 mSize 并清除 mGarbage 标记。
 3. **触发时机**：size()、keyAt()、valueAt()、setValueAt()、indexOfKey()、indexOfValue()，以及 put()/append() 空间不足且存在垃圾时。原则：只有必须得到逻辑干净视图或必须腾空间时才 gc()。
-4. **remove 族**：remove(key) 是 delete 的别名；removeAt(index) 按索引打 DELETED 标记；removeAtRange 循环调 removeAt。removeAt 也不立即压缩——这点与 SparseIntArray 不同，后者删除直接搬移数组。
+4. **删除**：remove 按键调用 delete，removeAt 按索引标记删除，removeAtRange 逐项处理。SparseArray 延后压缩，SparseIntArray 删除时直接搬移元素。
 5. **相关边界**：clone() 只是结构浅拷贝，value 指向的对象仍共享；clear() 清空逻辑数据与引用但不主动缩容。
 
 **Q6: [learning] put() 怎样复用墓碑与克制扩容，append() 为什么更快？**
@@ -75,7 +75,7 @@ put() 先二分判断键是否存在：存在直接覆盖。不存在按 ~i 算�
 3. **Framework 典型场景**：View/ViewGroup/Fragment 的 SparseArray<Parcelable> 状态保存、Activity 对话框表、FragmentManager 缓存、resourceId → WeakReference 资源缓存、系统服务的 pid → ProcessRecord 等，都是小到中等规模整数主键状态表。
 4. **适合**：int 键、数据量不大、内存效率优先、读多写少、可利用递增键 append() 快路径。
 5. **不适合**：数据量很大、随机插入删除频繁、需要标准 Map 接口能力、需要线程安全——它不是并发容器。
-6. **使用建议与误区**：已知规模传 initialCapacity；删除密集阶段避免频繁 size()/keyAt()/valueAt()；“一定比 HashMap 快”“delete 就是真删”“size 永远 O(1)”“indexOfValue 用 equals”“clone 是深拷贝”“clear 会缩容”都是误读。
+6. **使用成本**：已知规模时可传 initialCapacity。批量删除期间反复调用 size、keyAt 或 valueAt，可能多次触发压缩。比较 HashMap 时应固定数据量与操作比例。
 
 先看键和值能否用原始整数表示，再用实际元素数量测查找与插删。小型稀疏映射节省装箱开销，不代表频繁中间插入也便宜。
 

@@ -42,7 +42,9 @@
 
 mmap 只是一种缓冲与访问方式：它把文件页面映射进进程地址空间，已驻留的热页可减少逐条 `write()` syscall，但首次访问仍可能触发缺页，修改后的脏页仍由内核经 file cache 与 writeback 回写存储。没有显式提交点时，进程 crash 后内核仍存活并不构成 Java API 的持久性契约。需要承诺的记录必须有显式提交点。
 
-`MappedByteBuffer.force()` 请求把映射区已修改内容写回存储；它不是跨记录事务或断电耐久保证。调用可能执行同步 I/O，只能在 spool worker 上按批调用；`FileChannel.force()` 也不替代 mapped buffer 自己的 `force()`。`ftruncate()` 扩展文件长度时文件系统可能只创建 sparse region，后续写 `MAP_SHARED` 页面若空间耗尽，进程可能收到 `SIGBUS`——Mars 与 Logan 的实现都先写零或填充预分配、映射失败退回普通 buffer。生产实现要在 worker 上检查可用空间、完整预分配小而固定的 active 文件，mapping 存续期间禁止其他线程或进程 truncate、替换底层文件，并对 ENOSPC、只读文件系统、checksum 失败分别计数。
+`MappedByteBuffer.force()` 请求把映射区已修改内容写回存储。它不是跨记录事务或断电耐久保证。
+
+调用可能执行同步 I/O，只能在 spool worker 上按批调用。`FileChannel.force()` 也不替代 mapped buffer 自己的 `force()`。`ftruncate()` 扩展文件长度时文件系统可能只创建 sparse region，后续写 `MAP_SHARED` 页面若空间耗尽，进程可能收到 `SIGBUS`——Mars 与 Logan 的实现都先写零或填充预分配、映射失败退回普通 buffer。生产实现要在 worker 上检查可用空间、完整预分配小而固定的 active 文件，mapping 存续期间禁止其他线程或进程 truncate、替换底层文件，并对 ENOSPC、只读文件系统、checksum 失败分别计数。
 
 恢复能力来自文件格式而不是 mmap API：A/B 双 superblock（magic、format_version、generation、committed_offset、checksum）加 record（length、sequence、payload、checksum），单写者先写完整 record 与 checksum、再更新下一代 superblock。启动扫描只接受长度合法、checksum 正确的 record，遇到尾部半条记录停在前一个有效 offset。4 字节游标更新不是跨 crash 的事务——文件系统写入粒度与回写顺序都可能影响结果，恢复器要能接受“数据写了但游标没写”“游标较新但尾部校验失败”等组合。纯 Java 还要注意 mapping 生命周期：关闭创建 mapping 的 `FileChannel` 不会让 `MappedByteBuffer` 立即失效，公开 API 也没有可依赖的同步 unmap——可控方案是长期复用一块很小的 active journal，把已提交 block 复制成 sealed 文件后再复用。
 
@@ -147,7 +149,9 @@ Android 11（API 30）起可查本应用的 `ApplicationExitInfo`。先看 `REAS
 
 GWP-ASan 是 Native 堆内存错误的抽样检测器：随机抽取少量 allocation 放入由 guard page 隔离的区域，只有释放后访问或越界读写命中受保护区域时才会触发 fault，从而以很低的 CPU 开销取得真实错误现场。它不要求重编译第三方 Native 库，只做检测、不提供内存安全防护。
 
-应用可用 manifest 的 `android:gwpAsanMode` 控制 GWP-ASan。默认行为随 Android 版本变化：Android 13 及更早默认关闭；Android 14 起默认启用 Recoverable GWP-ASan，命中后记录 tombstone 并尝试继续运行，后续仍可能崩溃。显式 `always` 则启用不可恢复模式；检测到错误后进程会终止。Recoverable fault 的 `SIGSEGV` 不调用应用自定义 signal handler。APM 应保留系统 tombstone、错误类型与模块 build id，不要自行接管系统 handler 来尝试恢复进程。
+应用可用 manifest 的 `android:gwpAsanMode` 控制 GWP-ASan。默认行为随 Android 版本变化：Android 13 及更早默认关闭。
+
+Android 14 起默认启用 Recoverable GWP-ASan，命中后记录 tombstone 并尝试继续运行，后续仍可能崩溃。显式 `always` 则启用不可恢复模式。检测到错误后进程会终止。Recoverable fault 的 `SIGSEGV` 不调用应用自定义 signal handler。APM 应保留系统 tombstone、错误类型与模块 build id，不要自行接管系统 handler 来尝试恢复进程。
 
 <!-- 来源：05-observability/04-apm-architecture.md · Q15 -->
 

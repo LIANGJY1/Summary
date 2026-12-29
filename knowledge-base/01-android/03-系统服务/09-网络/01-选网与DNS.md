@@ -1,6 +1,6 @@
-# 第 29 章　选网与DNS
+# 第 30 章　选网与DNS
 
-[上一章](../08-电源管理/02-挂起与唤醒.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-蜂窝与无线.md)
+[上一章](../08-电源管理/03-任务调度.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](02-蜂窝与无线.md)
 
 > 学习资料：Connectivity 状态、默认网络、多网络绑定、DNS、策略路由、车机以太网与排查。VPN 见 [VPN](03-VPN.md)，多 APN 见 [多APN与虚拟网卡](../../07-AAOS/05-车载网络/02-多APN.md)。版本敏感结论以各题标明的 Android 版本和源码为准。
 
@@ -8,7 +8,9 @@
 
 **Q1: [learning] 为什么用 NetworkCallback 监听联网状态？**
 
-`NetworkInfo.isConnected()` 随 `NetworkInfo` 在 API 29 废弃；它只描述单个旧式网络对象的连接状态，不能完整表达多网络的能力、默认网络和验证状态。应用应注册合适的 `ConnectivityManager.NetworkCallback`，按回调提供的 `Network` 与能力更新状态。`INTERNET` 表示网络配置为访问互联网，`VALIDATED` 表示系统验证成功；二者都不保证业务端点可达。依据：Android SDK `NetworkInfo`、`ConnectivityManager` 与 `NetworkCapabilities` API 参考。
+NetworkInfo.isConnected 在 Android 10（API 29）废弃。它只描述单个网络的连接状态，无法跟踪默认网络替换和能力变化。
+
+通过 ConnectivityManager 注册 NetworkCallback，按回调中的 Network 分别维护能力。INTERNET 表示网络配置为可访问互联网，VALIDATED 表示通过系统验证。业务端点是否可达仍需单独验证。依据为 Android SDK 的 NetworkInfo 与 NetworkCapabilities。
 
 **Q2: [learning] 一条底层链路要怎么才能变成“框架可见的网络”？**
 
@@ -36,7 +38,9 @@ VPN 的 legacy int 101 只是历史兼容值，排序靠 TRANSPORT_VPN 策略位
 
 **Q6: [learning] ConnectivityService 运行在哪个进程？**
 
-模块归属与进程归属不同。标准独立 NetworkStack 构建中，ConnectivityService 在 `system_server`，NetworkMonitor 由 NetworkStack 组件承载；AOSP 也提供进程内构建变体，因此不能把 `com.android.networkstack.process` 当作所有设备的固定进程名。验证探测由 NetworkStack 路径执行，不能仅凭探测卡住就断定 `system_server` 正在发 HTTP 请求。netd 则是执行网络、路由和 UID 网络策略配置的原生守护进程。依据：AOSP NetworkStack 独立与 InProcess manifest、Connectivity AIDL；设备构建配置可能不同。
+模块归属与进程归属不同。标准独立 NetworkStack 构建中，ConnectivityService 在 `system_server`，NetworkMonitor 由 NetworkStack 组件承载。
+
+AOSP 也提供进程内构建变体，因此不能把 `com.android.networkstack.process` 当作所有设备的固定进程名。验证探测由 NetworkStack 路径执行，不能仅凭探测卡住就断定 `system_server` 正在发 HTTP 请求。netd 则是执行网络、路由和 UID 网络策略配置的原生守护进程。依据：AOSP NetworkStack 独立与 InProcess manifest、Connectivity AIDL。设备构建配置可能不同。
 
 分开记录模块交付位置、服务注册位置和实际执行线程。模块能单独更新，不能据此推断每次调用都会进入独立进程。
 
@@ -86,9 +90,13 @@ Android 8.0 起，onAvailable 后会收到能力和链路属性回调。onBlocke
 
 网络观察需声明相应权限，例如 ACCESS_NETWORK_STATE。用完调用 unregisterNetworkCallback。复用进程级观察者可减少重复注册。Android 17 材料记录每 UID 的未注销请求与回调数量上限为 100，Android 13 应用也需配对释放。
 
+默认网络切换后，原连接能否继续传输取决于连接所用的网络。若是系统安排的后台作业，还需核对[该作业实际要求的网络](../08-电源管理/03-任务调度.md)。
+
 **Q12: [learning] 应用怎么把流量固定到某个网络？**
 
-进程级绑定影响当前进程之后创建的套接字和主机名解析；套接字级可用 `Network.bindSocket()`、该网络的 `SocketFactory` 或 `Network.openConnection()`。显式指定网络的套接字按其指定网络通信，不受进程绑定覆盖。`bindProcessToNetwork()` 不会自动绑定独立进程中的套接字；Android SDK 推荐优先使用单个 `Network` 的套接字工厂和解析方法，避免全进程副作用。依据：Android SDK `ConnectivityManager.bindProcessToNetwork()`、`Network` API 参考。
+进程绑定影响当前进程之后创建的套接字和域名解析，不会自动传递给其他进程。只需指定一条连接时，优先使用目标 Network 的套接字工厂或 openConnection。已有但尚未连接的套接字可通过 Network.bindSocket 绑定。
+
+显式绑定的套接字使用指定网络。若主机名已经在其他网络解析，绑定不会纠正旧地址。需要同一出口时，用目标 Network 同时完成解析和连接。依据为 Android Network 与 ConnectivityManager.bindProcessToNetwork。
 
 **Q13: [learning] 网络切换瞬间，旧网络上的套接字会怎样？**
 
@@ -139,9 +147,11 @@ Android 可配置全局代理或针对网络配置静态代理与 PAC。应用�
 
 **Q21: [learning] Android 的 DNS 解析走哪条链路？**
 
-应用通过 libcore/Bionic 调用系统 resolver，查询使用所属 `Network` 的 DNS 配置。Android 9 起的 Private DNS 有两种策略：自动模式会尝试加密解析，按系统策略回退；指定提供方主机名的严格模式要求 TLS 和主机名证书验证成功，失败时不回退明文。自定义 DNS 客户端不会自动继承系统 resolver 的策略。排查时核对 DNS 服务器、出口接口及返回地址；多 APN 场景还要确认查询使用了预期的 `Network`。依据：Android SDK `LinkProperties` API 对 Private DNS 模式的说明。
+应用通过 libcore/Bionic 调用系统 resolver，查询使用所属 `Network` 的 DNS 配置。Android 9 起的 Private DNS 有两种策略：自动模式会尝试加密解析，按系统策略回退。
 
-resolver 的代码与模块边界随版本演进；应用无需依赖其内部路径。Android 13 AAOS 源码树不含 Connectivity/DnsResolver 模块，不能据该树推断其内部实现。平台服务按网络配置 resolver；应用可针对特定 `Network` 解析，但没有公开的全局 DNS 管理权。
+指定提供方主机名的严格模式要求 TLS 和主机名证书验证成功，失败时不回退明文。自定义 DNS 客户端不会自动继承系统 resolver 的策略。排查时核对 DNS 服务器、出口接口及返回地址。多 APN 场景还要确认查询使用了预期的 `Network`。依据：Android SDK `LinkProperties` API 对 Private DNS 模式的说明。
+
+平台服务按网络配置解析器，应用可通过指定的 Network 解析域名。选定某个网络进行查询不会修改系统全局配置。追踪平台实现时先确认目标版本和产品实际采用的解析模块。
 
 **Q22: [learning] DnsResolver 如何调度和取消异步查询？**
 
@@ -151,6 +161,8 @@ Android 17（API 37）新增 `DnsResolver(Context, Looper)`，由该 `Looper` �
 
 **Q23: [learning] 切网后“域名已解析到新地址、请求却还在走旧链路”如何回事？**
 
-DNS 配置与缓存按网络隔离。Android 17 的 Connectivity 实现将 `LinkProperties` 中的 DNS 配置交给 `DnsManager`，再通过 `IDnsResolver` 配置对应 `netId` 的 resolver。AAOS 13 libcore 源码中，`Inet6AddressImpl` 的缓存键为主机名与 `netId`；系统可广播 `ACTION_CLEAR_DNS_CACHE`，由 ActivityManager 通知进程清理 Java 地址缓存。证据：Android 17 `packages/modules/Connectivity`；AAOS 13 `libcore/ojluni/.../Inet6AddressImpl.java`、`libcore/luni/.../AddressCache.java`、`ActivityManagerService.java`。
+DNS 配置与缓存按网络隔离。Android 17 的 Connectivity 实现将 `LinkProperties` 中的 DNS 配置交给 `DnsManager`，再通过 `IDnsResolver` 配置对应 `netId` 的 resolver。
+
+AAOS 13 libcore 源码中，`Inet6AddressImpl` 的缓存键为主机名与 `netId`。系统可广播 `ACTION_CLEAR_DNS_CACHE`，由 ActivityManager 通知进程清理 Java 地址缓存。证据：Android 17 `packages/modules/Connectivity`、AAOS 13 `libcore/ojluni/.../Inet6AddressImpl.java`、`libcore/luni/.../AddressCache.java`、`ActivityManagerService.java`。
 
 旧链路问题的根源通常不是 DNS 而是连接复用：清理 resolver 或 VM 缓存不会关闭 OkHttp 连接池里已建立的 socket，域名解析到新地址后，复用的旧连接仍发往旧网络。排查时回看 connect 事件、目标地址与 socket 绑定的 `Network`，而不是怀疑 DNS 污染。应用自定义缓存要遵循同一边界：只以 hostname 作 key 会让旧网络的地址在新网络继续使用，VPN 分流与企业域名尤其受影响。

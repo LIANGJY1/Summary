@@ -28,7 +28,9 @@
 
 lmkd 是用户态低内存终止守护进程。按 AAOS13 `system/memory/lmkd/lmkd.cpp` 核对，默认以 PSI 监测压力，也结合 zone watermark、swap 与 direct reclaim 决定是否处理。常规设备的 `psi_partial_stall_ms` 默认 70 ms（low-RAM 为 200 ms，均为 1000 ms 窗口内 PSI some 门槛），`psi_complete_stall_ms` 默认 700 ms（PSI full），`thrashing_limit` 默认 100%（low-RAM 为 30%）；thrashing 连续触发后还会下调门槛。这些是可配置默认值，不是所有设备固定阈值。
 
-候选选择由 AMS 经 ProcessList 下发的 `oom_score_adj` 驱动，数值较高的进程通常更早进入候选。`kill_heaviest_task`、adj 分组以及是否进入更重要进程范围会影响具体选择，不能简化成“总杀内存最大的进程”。AAOS13 用 `LMK_PROCPRIO` 逐进程下发 adj；Android 17 的材料记录 `LMK_PROCS_PRIO` 批量协议。调整 `ro.lmk.lowmem_min_oom`、`kill_heaviest_task` 或 thrashing 门槛会影响全机行为；若可杀候选不足，压力可能转成 direct reclaim 或 kernel OOM。AppFlow 对冷启动预读、内存保护和进程排序的方案及其边界见[内存回收与功耗硬件](05-回收与功耗.md)。
+候选选择由 AMS 经 ProcessList 下发的 `oom_score_adj` 驱动，数值较高的进程通常更早进入候选。`kill_heaviest_task`、adj 分组以及是否进入更重要进程范围会影响具体选择，不能简化成“总杀内存最大的进程”。
+
+AAOS13 用 `LMK_PROCPRIO` 逐进程下发 adj。Android 17 的材料记录 `LMK_PROCS_PRIO` 批量协议。调整 `ro.lmk.lowmem_min_oom`、`kill_heaviest_task` 或 thrashing 门槛会影响全机行为。若可杀候选不足，压力可能转成 direct reclaim 或 kernel OOM。AppFlow 对冷启动预读、内存保护和进程排序的方案及其边界见[内存回收与功耗硬件](05-回收与功耗.md)。
 
 **Q4: [learning] 不同系统权限下如何实现 AppFlow 的启动优化？**
 
@@ -134,7 +136,9 @@ val tail = line.substring(line.lastIndexOf(')') + 1).trim().split(Regex("\\s+"))
 
 框架内部的 `ProcessCpuTracker` 位于 `com.android.internal.os`，不是 SDK API。AAOS13 的 `AppProfiler` 在 `system_server` 中用它读取全局与各进程 `/proc` 计数，供 ANR、进程 CPU 与 BatteryStats 归因。普通应用不能靠反射绕过隐藏 API、SELinux 或 procfs 挂载限制；系统级全进程诊断用 Perfetto、bugreport 或受控平台服务。
 
-自建采样应只读自身公开可用的 CPU 时间，负增量、读取失败或 PID `starttime` 改变时丢弃样本；明确记录核等价百分比或整机容量占比公式及其分母。不要复制 `ProcessCpuTracker` 的全 PID 扫描：AAOS13 中存在累计回退检查的特殊实现，且扫描 `/proc` 耗时；也不要在主线程读取。该类内部 `getTotalCpuPercent()` 与 proto 输出对 iowait/softirq 的口径并不相同，不能笼统引用一个“CPU 百分比”。
+自建采样应只读自身公开可用的 CPU 时间，负增量、读取失败或 PID `starttime` 改变时丢弃样本。明确记录核等价百分比或整机容量占比公式及其分母。
+
+不要复制 `ProcessCpuTracker` 的全 PID 扫描：AAOS13 中存在累计回退检查的特殊实现，且扫描 `/proc` 耗时。也不要在主线程读取。该类内部 `getTotalCpuPercent()` 与 proto 输出对 iowait/softirq 的口径并不相同，不能笼统引用一个“CPU 百分比”。
 
 **Q12: [learning] Android 上哪些进程允许附加 JVMTI 代理？**
 

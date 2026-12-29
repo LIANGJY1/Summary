@@ -1,4 +1,4 @@
-# 第 31 章　VPN
+# 第 32 章　VPN
 
 [上一章](02-蜂窝与无线.md) · [本篇目录](README.md) · [本卷目录](../README.md) · [下一章](04-应用网络约束.md)
 
@@ -20,7 +20,9 @@ Builder 方法语义（VpnService.java 564–795 行核对）：`addAddress()` �
 
 **Q4: [learning] 分应用 VPN 怎么配？**
 
-`addAllowedApplication()` 与 `addDisallowedApplication()` 不能同时使用。设置白名单后，仅列出的应用通过 VPN；设置黑名单后，列出的应用绕过 VPN；不设置则默认所有应用通过 VPN。白名单模式下，未列入的应用会像 VPN 未运行一样使用系统网络，因此系统下载服务的流量可能与应用内请求不同。包安装状态变化后应重新生成配置，不应把 UID 或包清单当作永久不变。依据：Android SDK `VpnService.Builder`。
+VpnService.Builder 的 addAllowedApplication 和 addDisallowedApplication 互斥。允许列表只让列出的应用进入虚拟专用网络（VPN），排除列表让列出的应用绕过 VPN。两者都不设置时，默认覆盖所有应用，实际流量仍取决于路由和系统策略。
+
+例如只允许业务应用时，独立的系统下载服务可能走另一条路径。核对真正发起请求的进程，并在应用安装状态变化后重新检查名单。
 
 ## 第2节　策略与多网络
 
@@ -52,4 +54,6 @@ VPN 本身被系统包装成一张“有 VPN transport 的网络”参与统一�
 
 **Q10: [learning] VPN 隧道下“小包通、大包不通”——tun MTU 与分片黑洞怎么破？**
 
-额外封装会使内层包超过外层路径 MTU；若路径 MTU 发现或 ICMP 错误报文被阻断，就可能出现小包可达、大包超时。可按隧道开销配置 `Builder.setMtu()`，并检查外层路径 MTU、分片策略与 ICMP 反馈。探测命令和权限依设备而异；按内层 MTU、隧道开销和外层 MTU 逐层核对。具体默认 MTU 应以目标 Android 版本及 VPN 实现为准。
+额外封装会使内层包超过外层路径 MTU。若路径 MTU 发现或 ICMP 错误报文被阻断，就可能出现小包可达、大包超时。
+
+可按隧道开销配置 `Builder.setMtu()`，并检查外层路径 MTU、分片策略与 ICMP 反馈。探测命令和权限依设备而异。按内层 MTU、隧道开销和外层 MTU 逐层核对。具体默认 MTU 应以目标 Android 版本及 VPN 实现为准。

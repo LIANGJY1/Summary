@@ -132,18 +132,13 @@ rowStride 是相邻行起点间的字节距离，pixelStride 是同一行相邻�
 
 依据为 Android《Image.close》《ImageReader》与 CameraX《ImageProxy.close》《Image analysis》。
 
-**Q10: [learning] CameraX 背压怎样在低延迟与逐帧处理间取舍？**
+**Q10: [learning] ImageReader 为什么有时无法丢弃旧帧？**
 
-实时识别通常重视最新画面，选择保留最新帧并允许丢弃过期帧。必须逐帧处理时可阻塞生产者，但前提是处理吞吐能够长期跟上输入。
+acquireLatestImage 需要同时持有候选图像和更新的图像。maxImages 减去当前已持有的图像数不足 2 时，可能无法按预期丢旧保新。
 
-1. **KEEP_ONLY_LATEST**：CameraX 的默认策略，分析未完成时以最新待处理图替换旧待处理图。setImageQueueDepth 在此策略下不生效，增加该值不会提升分析吞吐。
-2. **BLOCK_PRODUCER**：保留队列并在积压达到限制时阻塞生产，可能连带影响同相机绑定的预览等用例。该模式默认队列深度为 6，显式设置更大只能吸收有限抖动，还会增加延迟和内存。
-3. **吞吐判断**：30 帧/秒输入的帧间隔约 33.3 ms，算法每帧 50 ms 只能处理约 20 帧/秒。再深的有限队列也不能长期消化这个差值，应减分辨率、减少分析频率或允许丢帧。
-4. **自建队列**：不要从 analyzer 收帧后再投入一个无限协程或线程池队列，破坏上游背压。整个链路在途数量都要有界，输出也不应按完成顺序显示已经过时的结果。
-5. **Camera2**：实时处理可用 ImageReader.acquireLatestImage 丢掉旧帧，但需要至少两个可获取槽位余量，即 maxImages 减当前已持有数至少为 2，才能按预期丢旧保新。acquireNextImage 更适合按序消费，不解决吞吐不足。
-6. **验收**：比较输入时间戳到结果显示的端到端延迟、丢帧数、持有帧数与预览流畅度。只看算法平均时间会忽略排队导致的陈旧画面。
+例如 maxImages 为 3，异步任务仍持有 2 帧，此时只剩 1 个槽位。先确认任务何时归还图像，再比较采集时间与分析时间。必须按序处理时使用 acquireNextImage，并单独验证吞吐。
 
-依据为 CameraX《Image analysis》《ImageAnalysis》与 Android《ImageReader.acquireLatestImage》。
+依据为 Android ImageReader.acquireLatestImage 接口说明。CameraX 的分析队列见[视频与预览](../01-图形渲染/07-视频与预览.md)。
 
 **Q11: [learning] CameraX 的 YUV、RGBA、NV21 输出怎样选择？**
 

@@ -123,7 +123,9 @@ LTPO 是面板硬件技术，是前两者能低功耗运行长刷新的物理基
 2. **切换策略**：`CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS` 只接受无缝切换；`CHANGE_FRAME_RATE_ALWAYS` 允许可能可见的切换，适合持续播放且匹配收益明确的内容。
 3. **清理声明**：内容停止或 Surface 不再承载该内容时，用 0 清除偏好；不要让失效的 vote 继续影响模式选择。
 
-API 从 Android 11（API 30）提供，调用成功仅表示请求被接受。最终模式仍由系统策略、其他 layer 的 vote、硬件能力和用户设置共同决定。视频源帧率应按真实值传入，例如 23.976，而不是粗略取整。应用生产帧率、Choreographer 节奏、SurfaceFlinger 合成节奏和面板刷新率是不同量；应分别记录请求值、VSync 间隔与实际显示模式。依据：Android `Surface.setFrameRate` API 文档；非无缝切换策略以目标系统版本 API 定义为准。
+API 从 Android 11（API 30）提供，调用成功仅表示请求被接受。最终模式仍由系统策略、其他 layer 的 vote、硬件能力和用户设置共同决定。
+
+视频源帧率应按真实值传入，例如 23.976，而不是粗略取整。应用生产帧率、Choreographer 节奏、SurfaceFlinger 合成节奏和面板刷新率是不同量。应分别记录请求值、VSync 间隔与实际显示模式。依据：Android `Surface.setFrameRate` API 文档。非无缝切换策略以目标系统版本 API 定义为准。
 
 **Q12: [learning] Android 15 至 17 如何按运动速度调帧？**
 

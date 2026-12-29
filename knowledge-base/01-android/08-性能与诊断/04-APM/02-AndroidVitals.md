@@ -6,7 +6,9 @@
 
 **Q1: [learning] Google Play 核心稳定性与电量指标的口径和阈值是什么？**
 
-Crash 与 user-perceived ANR rate 的分母都是单设备、单日活跃用户；分子统计当天至少一次符合口径的用户。Crash 的活跃使用指 Activity 正在显示或应用正在执行前台服务；Wear OS 对 user-perceived crash 另有前后台都纳入的规则。user-perceived ANR 目前只计 `Input dispatching timed out`。
+Crash 与 user-perceived ANR rate 的分母都是单设备、单日活跃用户。分子统计当天至少一次符合口径的用户。
+
+Crash 的活跃使用指 Activity 正在显示或应用正在执行前台服务。Wear OS 对 user-perceived crash 另有前后台都纳入的规则。user-perceived ANR 目前只计 `Input dispatching timed out`。
 
 当前 Google Play 文档列出的稳定性 bad-behavior 阈值如下。越线表示可能影响发现性，不是必然处罚或团队 SLO：
 
@@ -73,4 +75,6 @@ API 的 metric set 在 `v1alpha1` 与 `v1beta1` 下都有资源；按当前官�
 
 **Q6: [learning] App Performance Score 的静态分与动态分怎样使用？**
 
-App Performance Score 当前仍是 Preview。官方说明分数为 0–100，分数越低表示改进空间越大。静态评估检查 AGP、R8、Baseline/Startup Profile、Compose 与 `reportFullyDrawn()` 等配置；动态评估在实体设备测 TTFD 与慢帧/冻结帧比例。动态分数受设备与运行条件影响，应用间不宜直接排名；分数用于发现改进项，不能替代线上质量指标或根因分析。评分规则会迭代，比较分数时记录评估日期与规则版本。
+App Performance Score 预览版的分数范围为 0–100，分数越低表示改进空间越大。静态评估检查 AGP、R8、Baseline/Startup Profile、Compose 与 `reportFullyDrawn()` 等配置。
+
+动态评估在实体设备测 TTFD 与慢帧/冻结帧比例。动态分数受设备与运行条件影响，应用间不宜直接排名。分数用于发现改进项，不能替代线上质量指标或根因分析。评分规则会迭代，比较分数时记录评估日期与规则版本。

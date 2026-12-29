@@ -73,3 +73,74 @@ Camera3BufferManager 处理框架内部的跨流缓冲复用，HAL 缓冲管理�
 5. 默认 SurfaceTexture 路径由 PreviewFrameSpacer 调整输出帧交付节奏以减少取景抖动，但 image timestamp 仍保留 sensor 时基。固定帧率下，SurfaceView 默认使用 CHOREOGRAPHER_SYNCED。video-encode 输出默认使用 MONOTONIC。
 
 `onCaptureStarted()` 给出曝光开始时刻。支持 readout 时间戳的设备还可回调 `onReadoutStarted()`，表示开始读出图像。`onCaptureCompleted()` 表示 final metadata 返回 framework。以上回调均不代表输出 buffer 已被 consumer 消费或预览帧已 present。
+
+## 第3节　相机请求与追踪
+
+**Q7: [learning] 相机已被其他客户端占用，应用应怎样处理？**
+
+先区分打开失败与已建立的连接被断开。CameraDevice.StateCallback 的 onError 可报告设备在用或系统打开数量达到限制，onDisconnected 表示当前设备连接已不可用。
+
+关闭失效设备并停止向旧会话提交请求。结合 `dumpsys media.camera` 对照客户端和连接变化，再通过可用性回调选择重试时机。可用性通知不保证下一次打开必然成功。依据为 CameraDevice.StateCallback 和 CameraManager.AvailabilityCallback。
+
+**Q8: [learning] Camera2 请求提交后为什么不能立刻取得完整图像？**
+
+相机硬件抽象层按异步流水线处理请求。应用提交 CaptureRequest，指定控制参数和目标 Surface。框架把请求交给设备后，还要分别收集结果元数据和各输出流的缓冲。
+
+在相机 HAL3 路径中，从 Camera3Device 的 RequestThread 跟踪请求提交，再按帧号核对返回结果。某一路图像可读、结果元数据到达和预览画面呈现是不同事件。依据为 AOSP《Camera HAL》与 Camera3Device 的在途请求处理。
+
+**Q9: [learning] 相机追踪中的 frame capture 结束能证明预览已显示吗？**
+
+不能。相机请求的完成条件与显示系统呈现缓冲的条件不同。一次请求还可能同时包含预览、分析和录像输出。
+
+在目标版本的相机追踪中，先用 connectHelper 和 configureStreams 区分打开设备与配置输出，再用 sendRequestsBatch 定位请求提交。对照 Camera3Device 的在途记录核实 frame capture 的结束条件。预览是否可见还要关联目标图层的实际呈现。
+
+录像掉帧则沿录像输出查编码器、封装与写盘。不同版本的事件名称可能变化，先用对应源码确认跟踪点。
+
+**Q10: [learning] 如何从 Perfetto 计算相机预览帧间隔？**
+
+先选出每个目标预览帧只出现一次的事件，再在同一路输出上按时间排序，相邻时间戳相减。把多个流的同名事件混在一起会虚增帧率。
+
+1. **归属**：核对轨道、图层或流标识。线程轨道使用 Perfetto 内部的 utid 和 upid 区分可能复用的线程号与进程号。
+2. **样本**：先统计原始事件。零帧和一帧都没有可计算的相邻间隔，不能按间隔数加一恢复空样本的帧数。
+3. **分布**：保留长间隔及前后帧，避免平均值掩盖停顿。提交间隔反映生产节奏，用户看到的间隔还需核对显示呈现。
+
+假设轨道 1234 中名为 queueBuffer 的记录与目标预览帧一一对应。使用时替换为现场确认的轨道和事件名。以下查询保留首帧，间隔统计自动跳过首行的空值。
+
+```sql
+WITH ordered AS (
+  SELECT ts - LAG(ts) OVER (ORDER BY ts, id) AS gap_ns
+  FROM slice
+  WHERE track_id = 1234 AND name = 'queueBuffer'
+)
+SELECT COUNT(*) AS frame_count,
+       COUNT(gap_ns) AS gap_count,
+       1e9 / NULLIF(AVG(gap_ns), 0) AS average_fps,
+       MAX(gap_ns) / 1e6 AS max_gap_ms
+FROM ordered;
+```
+
+例如三次提交相隔 20 和 30 毫秒，结果为 3 帧、2 个间隔，平均每秒 40 帧，最大间隔 30 毫秒。空轨道返回 0 帧，平均帧率为空。
+
+**Q11: [learning] 怎样确认是哪一路消费者拖慢相机预览？**
+
+先找哪一路缓冲最早出现持续占用，再验证缩短其持有时间能否恢复预览。只看生产端取缓冲变慢，无法判定占用者。
+
+- **图像分析**：对齐图像获取与归还时间，检查异常退出和异步任务是否仍持有图像。
+- **录像**：核对编码器输入和输出排队，再查封装与存储。
+- **显示**：对照目标图层的释放栅栏与合成时间，判断显示端是否仍在读取。
+
+保持其他流配置不变，只缩短可疑消费者的处理时间。若各路同时恶化且没有持续持有，再查共享带宽和温控。
+
+**Q12: [learning] 如何分段测量一次拍照延迟？**
+
+按同一拍照请求对齐触发、提交、曝光、图像可读和保存完成。各阶段的时间差只有在时钟可比较时才有意义。
+
+CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE 为 REALTIME 时，传感器时间戳可以与 elapsedRealtimeNanos 对照。为 UNKNOWN 时，不能直接跨时钟相减。快门回调到达应用的时间也不能替代曝光时间。
+
+若图像很快可读但保存很晚，继续分离编码、应用队列和写盘。若请求迟迟未提交，先查应用控制路径。
+
+**Q13: [learning] 长期持有 CaptureResult 为何会增加原生内存占用？**
+
+CaptureResult 关联的元数据包含原生存储。即使应用已经关闭图像，只要仍在缓存结果对象，元数据就可能继续占用原生内存。
+
+Android 13 的 CameraMetadataNative 通过 mMetadataPtr 关联原生数据，并通过 updateNativeAllocation 登记分配。比较无限保存结果和只保存必要标量两种运行方式，保持分辨率与帧率一致，同时观察结果对象数量和原生内存趋势。不要把这部分增长直接归给图像缓冲。

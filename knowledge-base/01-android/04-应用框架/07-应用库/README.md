@@ -1,6 +1,6 @@
 # 第 7 篇　应用库
 
-6 章、52 题。[逐题目录](#逐题目录) · [本卷目录](../README.md) · [全书目录](../../README.md)
+6 章、53 题。[逐题目录](#逐题目录) · [本卷目录](../README.md) · [全书目录](../../README.md)
 
 ## 本篇章节
 
@@ -9,7 +9,7 @@
 - [第 25 章　RecyclerView](03-RecyclerView.md)（13 题）　绑定与标识、差量更新与动画、布局、复用与预取
 - [第 26 章　Retrofit](04-Retrofit.md)（7 题）　接口与请求生成、协程、回调与转换
 - [第 27 章　Room](05-Room.md)（4 题）　数据库与变更通知、异步访问与迁移
-- [第 28 章　AppCompat与ViewBinding](06-AppCompat与ViewBinding.md)（8 题）　控件替换与主题、视图绑定与释放
+- [第 28 章　AppCompat与ViewBinding](06-AppCompat与ViewBinding.md)（9 题）　控件替换与主题、视图绑定与释放
 
 ## 逐题目录
 
@@ -120,4 +120,5 @@
 
 - [Q6　ViewBinding 是什么，怎样启用并生成绑定类？](06-AppCompat与ViewBinding.md#第2节　视图绑定与释放)
 - [Q7　Fragment 为什么要在视图销毁时清空 ViewBinding？](06-AppCompat与ViewBinding.md#第2节　视图绑定与释放)
-- [Q8　ViewBinding 如何处理不同布局中同一 ID 的类型差异？](06-AppCompat与ViewBinding.md#第2节　视图绑定与释放)
+- [Q8　大屏布局的 ViewBinding 字段为何为空？](06-AppCompat与ViewBinding.md#第2节　视图绑定与释放)
+- [Q9　ViewBinding 如何处理不同布局中同一 ID 的类型差异？](06-AppCompat与ViewBinding.md#第2节　视图绑定与释放)

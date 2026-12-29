@@ -143,7 +143,11 @@ startActivityInner() 不是直接调用客户端 onCreate() 的地方，而是�
 阶段五把候选 Task 收束成最终结果：reusedTask 命中就直接用，否则 computeTargetTask() 推导。targetTask 仍为 null 就意味着后面必须新建。随后两步确认可落地：算“启动到哪里”，再判“允不允许启动”。
 
 1. **三个变量的语义**：reusedTask 是历史复用命中结果，targetTask 是本次启动最终落点，newTask = (targetTask == null)。二者常相同但语义不同，recycleTask() 会用到这个差异。
-2. **computeTargetTask 分支**：命中 NEW_TASK、无 resultTo、无 inTask 时返回 null（走新建路径，桌面点击最常见）；有 sourceRecord 时默认沿用来源任务（应用内跳转）；有 inTask 时用调用方显式指定的任务；其他情况找合适 RootTask 再从顶部非 finishing Activity 反推叶子 Task。
+2. **目标任务**：没有命中可复用任务时，computeTargetTask 按启动条件选择目标。
+    1. 带 NEW_TASK 且没有 resultTo 和 inTask 时返回 null，后续走新建路径。
+    2. 有 sourceRecord 时，通常沿用来源任务。
+    3. 有显式 inTask 时，按指定任务处理。
+    4. 其他情况从合适的 RootTask 顶部寻找未结束的 Activity，确定叶子 Task。
 3. **computeLaunchParams**：计算目标 TaskDisplayArea、windowingMode、bounds 等启动位置与窗口参数；普通桌面启动多数落在默认全屏显示区。
 4. **isAllowedToStart 总闸门**：权限、安全策略、后台启动限制（BAL）、Lock Task 模式、显示区域策略任一不满足即返回失败，不再挂栈；带 resultTo 时回 RESULT_CANCELED 给调用方。
 
@@ -174,10 +178,12 @@ startActivityInner 摆正的只是服务端结构，不等于客户端执行到 
 
 1. **全局分发**：RootWindowContainer.resumeFocusedTasksTopActivities() 先看 mTaskSupervisor.readyToResume()（延迟恢复阶段整条链暂停），优先尝试启动阶段选中的 targetRootTask，再按 Display → RootTask 扫描可见可聚焦候选，无合适对象时回退聚焦 RootTask、必要时兜底 Home。它解决的是“当前系统前台应该收敛到哪里”。
 2. **向下收敛**：Task.resumeTopActivityUncheckedLocked/InnerLocked 沿任务树找真正承担恢复的叶子容器，mInResumeTopActivity 拦递归重入；Task 负责“选谁”，TaskFragment 负责“怎么切”。
-3. **TaskFragment 裁决**：检查 next 有效性与未完成的 pause；目标已在合适状态时只补可见性、转场与状态收敛；旧前台仍在运行时先推进 pause；已知目标进程未就绪时可利用等待 pause 的空档提前 startProcessAsync——冷启动优化不是“更快 fork”，而是并行化 pause 与进程启动。
+3. **TaskFragment 调度**：检查目标和正在进行的暂停。目标已处于合适状态时，补齐可见性与转场。旧页面仍在前台时先推进暂停，若已知目标进程未就绪，可在等待期间调用 startProcessAsync，让两段工作重叠。
 4. **进程已就绪**：通过 ClientTransaction 投递 ActivityResultItem、NewIntentItem、ResumeActivityItem 等事务，真正执行生命周期的是应用进程的 ActivityThread。
 5. **进程未就绪**：ActivityTaskSupervisor.startSpecificActivity() 做最后一次热启动确认，仍无可用进程则 ATMS.startProcessAsync() 异步转交 AMS，不在 ATMS 里 fork。
 6. **边界**：Android 14 的恢复已不是单栈模型——多 Display、多 TaskDisplayArea、RootTask/叶子 Task、TaskFragment、嵌入式 Activity 交叉影响，真实含义是按显示区域收敛前台容器再协调 pause/visible/config/transition/process。
+
+需要创建新进程时，转到[进程创建](../02-AMS/01-进程创建.md)，再继续阅读本章的启动事务。
 
 ## 第6节　客户端事务与页面创建
 
@@ -201,12 +207,13 @@ realStartActivityLocked() 是 system_server 侧把 Activity 启动事务发给�
 
 **Q20: [learning] performLaunchActivity 如何走到 onCreate？**
 
-LaunchActivityItem.execute() 构造 ActivityClientRecord 后调 handleLaunchActivity，真正创建实例和调用 onCreate() 的是 performLaunchActivity()——服务端的 ActivityRecord 在这里变成客户端的 Activity 实例。
+Android 14 中，LaunchActivityItem.execute 构造客户端 ActivityClientRecord，经 ActivityThread.handleLaunchActivity 进入 performLaunchActivity。服务端的 ActivityRecord 仍留在系统进程，应用端单独创建 Activity 实例。
 
-1. **准备上下文**：getPackageInfo 取加载代码的包信息，createBaseContextForActivity 建 Activity 的 ContextImpl。
-2. **实例化**：mInstrumentation.newActivity(cl, className, intent) 用类加载器创建 Activity 对象。
-3. **attach**：activity.attach(...) 装入 appContext、ActivityThread、Instrumentation、token、Application、Intent、ActivityInfo、Configuration、Window 等——窗口骨架在此准备。
-4. **onCreate**：mInstrumentation.callActivityOnCreate(activity, r.state) 触发首次 onCreate()，随后 r.activity 置位、状态记为 ON_CREATE。
+1. **准备环境**：createBaseContextForActivity 按显示与配置准备上下文，利用类加载器和 Instrumentation.newActivity 创建实例。
+2. **连接宿主**：取得 Application，执行 Activity.attach，关联基础上下文、令牌和窗口。
+3. **分发生命周期**：Instrumentation.callActivityOnCreate 经 Activity.performCreate 进入应用的 onCreate。
+
+同一个启动令牌可用于关联两端的记录。onCreate 返回只说明该回调结束，窗口挂接见[窗口层级](../../05-窗口与输入/01-WMS/01-Window层级.md)。
 
 **Q21: [learning] ActivityThread 如何将 Activity 推进到前台？**
 

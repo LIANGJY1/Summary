@@ -176,73 +176,17 @@ BufferQueue 也没有通用“三缓冲”结论：可用 slot 与同时分配�
 
 这些都是特定设备、驱动与复现工程的数据，不能外推。错误 hook 私有函数可能破坏正在使用的 GPU 资源。推进 64 位可缓解地址空间耗尽但不减少物理内存成本。材料按 Android 17 核对的 HWUI 规则（alpha 位于 (0,1) 且节点报告重叠绘制时提升为独立 layer）能解释 alpha 触发路径，但不能证明该 pool 行为延续到新版本。
 
-## 第4节　相机预览追踪
+相机图像和结果元数据的占用分别见 [YUV](../04-Camera/02-YUV.md) 与 [Camera2](../04-Camera/01-Camera2.md)。
 
-**Q15: [learning] Camera 的预览卡顿、拍照慢、录像丢帧、内存上涨四类问题分别要观测什么？**
+## 第4节　窗口与图层对照
 
-四类问题的观测点不同：预览卡顿看 camera frame ready 到预览载体、SF latch 与 display present 的链路。拍照慢看触发到 request、shutter、image buffer 到编码保存的分段。录像丢帧看 record stream 到 encoder、muxer 与存储。内存上涨看 stream buffer、HAL cache、metadata 与业务队列。它们的公共底座是 HAL3 把相机建模为多笔 request 在途的异步流水线。
-
-HAL3 模型的形状：App 通过 `CaptureRequest` 携带控制参数与目标 `Surface`，经 Binder 进入 `cameraserver`。`Camera3Device` 维护 request、in-flight 状态与 stream，`RequestThread` 准备 buffer 和 metadata 后调 HAL 的 `processCaptureRequest` 路径。HAL 经 sensor 和 ISP 生成结果，再通过 `processCaptureResult()` 分批返回 metadata 和 output buffer——同一 frame number 的 partial metadata、final metadata 与各路 buffer 可以在不同时刻到达，callback 顺序不能当作采集顺序。接口传输上，Android 13 起 Camera HAL 新增特性只通过 AIDL 提供、HIDL 仍被支持（AAOS13 的 `libcameraservice/device3/aidl/AidlCamera3Device.cpp` 核对了这条双轨），线程名和 transport 要从目标设备确认。每个 output 映射到独立的 Camera3 stream，preview、record、analysis、still 的消费速度可以不同：预览稳定不证明录像或分析流稳定，某一路 consumer 过慢也可能通过共享的 ISP 阶段、有限 buffer 或内存带宽影响其他输出。给Camera 问题定位时，先把现象归入四类之一，再沿对应链路选 Perfetto slice、BufferQueue/fence 或内存证据，不要用单一“帧间隔阈值”跨类判断。
-
-**Q16: [learning] Perfetto 里 Camera 相关的关键 slice 有哪些？**
-
-AOSP camera 类目下的关键线索包括 `connectHelper`（CameraService 接入与 client 初始化）、`configureStreams`/`beginConfigure`/`endConfigure`（stream 配置）、`sendRequestsBatch`（RequestThread 调入 HAL 提交一批 request）、`frame capture` 与 `still capture`（以 frame number 为 cookie 的异步 request 区间）和 `Stream N: first full buffer`。AAOS13 源码逐字核对：`Camera3Device.cpp` 中 `ATRACE_ASYNC_BEGIN("frame capture", frame_number)`、`Camera3OutputStream.cpp` 中 `"Stream %d: first full buffer\n"`、`Camera3Device.cpp:3214` 的 `sendRequestsBatch()` 均存在。
-
-边界按 slice 语义分：`frame capture` 从 `sendRequestsBatch()` 前开始，到 framework 判断该 request 的 result metadata、shutter 与全部 buffer 条件满足后结束，度量的是 request-to-result 分布——它包含 HAL/sensor/ISP 与 buffer 返回等待，不包含 consumer 后续处理，更不表示预览画面已经显示，所以“frame capture 的频率”不等于预览显示 fps。`Stream N: first full buffer` 由一个很短的 `ATRACE_NAME` 产生，时间戳标记首个有效 output buffer 进入 consumer 路径的时刻有价值，slice 时长没有阶段耗时含义，也不代表 SF latch 或 display present。`still capture` 对应 still intent 的 request 区间，不含 JPEG 保存完成。厂商 slice（高通 CamX/CHI、MTK P1/P2、ISP、JPEG 等）不是 Android 公共 ABI，只能作为目标设备线索——先用 frame number、sensor timestamp、request id、stream id、buffer id 把 AOSP slice 对齐，再解释 vendor node。另外 `dumpsys media.camera` 的 `ProcessCaptureRequest latency histogram` 统计的是同步提交调用范围（AAOS13 的 `mRequestLatency`），不含 sensor/ISP 运行时间。
-
-**Q17: [learning] 用 SQL 量化 Camera 预览帧间隔时有哪些陷阱？**
-
-最大的陷阱是事件没选对：同名 slice 可以来自不同进程、线程或异步 track，必须先列出 Camera 相关 slice 所在的 track，选出“每个目标预览帧恰好出现一次”的事件（典型是目标 preview stream 的 `queueBuffer`），再计算间隔。直接对 `frame capture` 求频率得到的是 request 完成节奏，不是预览交付节奏。
-
-可信的计算流程：
-
-1. 先按名称聚合列出候选 track，确认每个事件对应同一路 preview buffer，同 track 混有其他 `queueBuffer` 时加更具体的名称过滤。
-2. 用窗口函数算相邻间隔并输出分布而不是只给均值——平均值会掩盖长间隔与随后的补帧，报告保留 gap 分布与原始时间窗。
-3. 防御空样本：若 track 上一条匹配事件都没有，`COUNT(*) + 1` 仍会显示 `frame_count = 1`，统计前先确认样本数。
-4. 关联归属时用 Perfetto 的 `upid`/`utid` 而不是原始 PID/TID（系统会复用进程线程号），同步 slice 落 thread track、`frame capture` 这类异步事件落 process track，一条查询为空时换另一条。
-
-一个可复用的间隔骨架（track id 先经第一步确认）：
-
-```sql
-WITH ordered AS (
-  SELECT ts, ts - LAG(ts) OVER (ORDER BY ts) AS gap_ns
-  FROM slice
-  WHERE track_id = 1234 AND name GLOB '*queueBuffer*'
-)
-SELECT COUNT(*) + 1 AS frame_count,
-       1e9 / NULLIF(AVG(gap_ns), 0) AS average_fps,
-       MAX(gap_ns) / 1e6 AS max_gap_ms
-FROM ordered
-WHERE gap_ns IS NOT NULL;
-```
-
-`average_fps` 只在所选事件与目标 buffer 一一对应时成立。某个间隔偏长还要看下一帧是否补回、显示端是否重复上一帧，30 fps 只给出约 33.33 ms 的名义周期，没有跨设备通用的“超 N ms 即故障”阈值。
-
-**Q18: [learning] Camera 预览链路上 consumer 持有 buffer 不还，会造成什么后果？**
-
-consumer 处理慢于产帧速度时，未归还的 buffer 向上游传导形成回压（backpressure）：缓冲被占满后 producer 取不到 buffer，表现为 `dequeueBuffer`、stream buffer request 或 fence wait 变长，严重时整条 session 被拖慢。这是“谁持有 buffer”的问题，不是“buffer 太少”的问题，单纯增大队列深度只会推迟卡顿并抬高内存。
-
-buffer 数量没有固定值，三个概念要分开：HAL 对某流“同时持有且未归还”的上限由 `HalStream.maxBuffers` 在 stream 配置结果中逐流给出，不是通用常量。HAL buffer management（Android 10 起）还允许 request 先进 HAL、写入前再经 `requestStreamBuffers()` 申请 buffer，framework-managed 与 HAL-managed 模式的等待点不同。`ImageReader.maxImages` 是应用同时 acquire 且尚未 close 的图像上限，与 HAL 的 `maxBuffers` 无关。CameraX 侧 `ImageAnalysis` 的 `STRATEGY_KEEP_ONLY_LATEST` 非阻塞丢旧帧，`STRATEGY_BLOCK_PRODUCER` 在队列满时阻塞 camera device 范围内其他 use case，归还接口是 `ImageProxy.close()`。常见证据组合按持有者归类：`ImageReader`/`ImageAnalysis` acquire 后长时间不 close 是应用持有。encoder 变慢查 MediaCodec 与 muxer/storage。SurfaceView layer release fence 延迟是显示 consumer 仍在读取。多路同时恶化则查共享 ISP、带宽或 thermal。修复针对当前持有者：缩短 Image 持有、改 latest-only、稳定 session 配置、降低某一路分辨率或帧率。
-
-**Q19: [learning] 如何用同一时钟基准分段测量拍照延迟？**
-
-拍照报告至少分四段：触发到 request 提交、request 到 shutter/sensor timestamp、shutter 到 still buffer 可读、still buffer 到编码回调或文件落盘——它们分别对应控制、sensor/ISP、consumer 和 I/O，混成一个总耗时会把不同层的等待搅在一起。推荐三个量：`source_age = shutter_event_time - sensor_timestamp`（图像来自按键前多少毫秒，ZSL 命中时为正）、`callback_latency = callback_time - shutter_event_time`（含重处理与编码）、`save_latency = file_complete_time - callback_time`（应用侧文件 I/O）。
-
-时钟域是硬前提：只有 `SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME` 的设备才能把 `SENSOR_TIMESTAMP` 直接与 `elapsedRealtimeNanos()` 比较。timestamp source 为 `UNKNOWN` 时两者可能不属于同一时钟域，必须先在设备上完成校准，否则 `source_age` 的数值没有意义。`CONTROL_ENABLE_ZSL` 允许设备用历史帧生成 still result 但不保证每次命中，自管 ZSL 需要 reprocessable session 与 input stream，CameraX 的 ZSL 封装与 fallback 条件受库版本、flash、Extensions 与设备能力影响。
-
-**Q20: [learning] 长期持有 CaptureResult 为何会增加原生内存占用？**
-
-AAOS13 的 `CameraMetadataNative` 持有 native 指针 `mMetadataPtr`，构造与拷贝时经 `updateNativeAllocation()` 向运行时登记这块 native allocation（本地源码核对），Java 对象的可达性决定 native metadata 何时具备清理条件，而 `finalize()` 的执行时机不确定，不能当及时释放保证。大量长期保留的 `TotalCaptureResult`/`CaptureResult` 或带着 result 的业务消息，会让对应 native metadata 一起存活。处理时把需要的字段提取到轻量对象。内存结论还要结合 Java heap、native heap、dma-buf 与 vendor pool，不能把 RSS 增长全部归给 metadata。
-
-## 第5节　窗口与图层对照
-
-**Q21: [learning] 如何用 Winscope 采集窗口与图层状态？**
+**Q15: [learning] 如何用 Winscope 采集窗口与图层状态？**
 
 Winscope 是 AOSP 的系统状态录制与回放分析工具，把 WindowManager 层级、SurfaceFlinger layer 状态、transaction、Shell transition、Input、IME、ProtoLog 和 ViewCapture 放到同一时间轴，回答“窗口/layer 状态何时偏离预期”这类对象级问题。本质区别在采集通道：Android 15 起 Winscope 各 trace 接入 Perfetto，每种 trace 是独立 data source（`android.windowmanager`、`android.surfaceflinger.layers`、`android.surfaceflinger.transactions`、`com.android.wm.shell.transition` 等，材料口径）。Android 13 仍是文件式采集——AAOS13 源码核对到 WMS 的 `WindowTracing.java` 写 `/data/misc/wmtrace/wm_trace.winscope`（`WINSCOPE_EXT = ".winscope"`），SurfaceFlinger 的 `LayerTracing` 与 `TransactionTracing` 经内存 ring buffer 分别写 `/data/misc/wmtrace/layers_trace.winscope` 与 `/data/misc/wmtrace/transactions_trace.winscope`，结束后由 Winscope Web 加载文件，且没有 `WindowTracingPerfetto` 这类 data source 注册。
 
 版本解读的推论：读 AAOS13 现场时按文件式路径取证（调试构建、相应权限下触发录制再取文件），不要去配置 Android 15+ 的 data source 名。反过来读新版本 trace 时也不要用旧文件的字段集合解释。有一个例外值得记住：`android.surfaceflinger.frame`（FrameTracer，帧时间线 counter）在 AAOS13 就已经是 Perfetto data source（本地核对 `kFrameTracerDataSource`），它与 Winscope 的 layer/transaction 文件是两套通道。Winscope 提供状态证据，CPU 调度、Binder、GPU 与 present 时延仍归 Perfetto，两者按“状态错还是迟到”分工。
 
-**Q22: [learning] 读 Winscope 的 layer tree 前为什么要先判断出图拓扑？**
+**Q16: [learning] 读 Winscope 的 layer tree 前为什么要先判断出图拓扑？**
 
 因为同一张画面在 SurfaceFlinger 里可能只有一个宿主 App Window layer，也可能包含多个独立内容 layer，跳过拓扑判断会把“没找到视频 layer”误判成“视频没有提交”。四类拓扑：标准 View/Compose 窗口只有宿主 App Window buffer layer，SF 看不到内部每个 UI 节点。
 
@@ -250,7 +194,7 @@ SurfaceView 有独立 layer。TextureView 通常没有独立可见 layer。多�
 
 SurfaceView 的 AAOS13 形态（本地源码核对到 `BLASTBufferQueue` 与 `applyTransactionOnDraw` 的使用）：View 树里有宿主节点，SF 侧由 container（承载几何与层级）、BLAST buffer child（接收内容 buffer 的子层）和按条件显示的背景 color layer 组成。几何、crop、显隐落在 container，frame number 与内容 buffer 落在 BLAST child，两者的更新节奏彼此独立——container 已移动而 child 沿用旧 buffer 不一定是异常，只选中 container 宣布“有 buffer”则一定会得出错误结论。TextureView 的外部 buffer 先进应用进程内的 SurfaceTexture 队列，由宿主 HWUI 采样后写进 App Window buffer，所以 SF 里找不到独立 TextureView layer 属于正常拓扑，TextureView 黑屏要查 SurfaceTexture、宿主 RenderThread 与外部 producer，在 Winscope 里反复搜"TextureView layer"不会有结果。可见性判断上，WM 中可见只说明窗口管理状态满足条件。SF 中 layer 计算为可见也不保证像素正确——应用可能提交纯黑帧。应用内父子层级用 Layout Inspector，跨窗口与 SF layer 遮挡用 Winscope，两棵树不能一一对应。
 
-**Q23: [learning] 用 Winscope 排查黑屏或几何错位时，正确的证据顺序是什么？**
+**Q17: [learning] 用 Winscope 排查黑屏或几何错位时，正确的证据顺序是什么？**
 
 顺序是先锁时间点与 Display，再按 WM 逻辑状态 → SF 对象 → 可见性 → transaction 提交者的层级收窄，每一步都只把问题往下推一层：WM 里确认窗口/Task 状态与焦点。按拓扑找到宿主与独立内容 layer。
 

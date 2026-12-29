@@ -169,14 +169,12 @@ AAOS 13 的 CarAudioFocus 只允许 `AUDIOFOCUS_GAIN` 且带延迟标志的请�
 
 AAOS 13 另有通知的特殊拒绝规则：请求 NOTIFICATION 时，若已有持焦者使用 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`，CarAudioFocus 会直接拒绝，不依赖矩阵单元格。
 
-**Q9: [learning] 一次短音效先返回 GRANTED，随后媒体没有停，是谁“没处理焦点”？**
+**Q9: [learning] 短音效获得焦点后，怎样判断媒体是否漏处理失焦？**
 
-不能仅凭“音乐没停”判定有一方没有处理焦点。AAOS 13 默认矩阵允许 `MUSIC → SYSTEM_SOUND` 并发。实际车型可改音频配置，因此应先确认该设备的矩阵。
+先确认媒体是否真的收到要求暂停或停止的失焦事件。短音效获得焦点只能说明它的请求被接受，不能据此要求音乐一定停止。
 
-根据请求和旧持有者状态，可能出现不同结果：
+1. **仲裁**：在同一音区按时间对齐焦点请求、原持有者和裁决结果。若两者仍持焦，媒体继续播放符合并发结果。
+2. **投递**：若旧持有者失焦，区分系统发出的事件与应用监听器实际收到的事件。检查监听器绑定的线程是否阻塞。
+3. **响应**：将失焦类型与播放器状态变化对应起来。允许降低音量的事件不能按必须暂停验收。若已收到要求暂停的事件仍持续提交音频，再查播放器处理逻辑。
 
-1. **矩阵允许并发**：CarAudioFocus 同时保留两项焦点，媒体不会收到要求停止的 loss。实际是否降低媒体音量由 CarDucking 与 HAL 的配置和策略决定。
-2. **交互要求旧媒体让位**：新请求的 gain 类型和旧媒体的 duck 行为会影响仲裁。若旧媒体配置为 duck 时暂停，或交互是 transient/exclusive，CarAudioFocus 可将媒体移入失焦者并分发相应 loss。
-3. **结果与预期不符**：依次核对两项请求的 gain、AudioAttributes/context、所属音区、旧媒体是否仍持焦，以及车机外部 AudioPolicy 是否已注册。否则单看应用包名或“播放中”状态不足以定位仲裁结果。
-
-焦点裁决和实际衰减是两件事：双方仍持焦时，应用不一定收到要求暂停的回调。应另查 CarDucking 与 HAL 的设备级 duck 决策。来源：[AAOS 13 FocusInteraction.evaluateRequest](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/FocusInteraction.java)、[AAOS 13 CarAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)。
+车载并发条件见 [CarAudioService](../../07-AAOS/07-车载音频/01-CarAudioService.md)。

@@ -551,9 +551,13 @@ aidl --lang=cpp --min_sdk_version=33 -I. -hh -ocpp lab/IProbe.aidl
 
 **Q34: [learning] Stable AIDL 如何冻结接口？**
 
-用 aidl_interface 管理接口快照。开发时更新当前定义并审查差异，发布时冻结新版本，让后续构建检查兼容性。
+用 aidl_interface 保存接口快照。更新开发快照供审查，冻结时再生成编号版本。以 Android 13 的平台模块 foo 为例，在已选定产品的构建环境中执行以下步骤。
 
-在 Android 13 的平台构建环境中，模块名为 foo 时可检查 foo-update-api 和 foo-freeze-api 对应的目标及 aidl_api/foo 下的快照。已发布版本不能按当前实现随意覆盖。
+1. 运行 `m foo-update-api`，核对 `aidl_api/foo/current/` 中的接口差异和兼容性检查结果。
+2. 确认本次接口可以发布后运行 `m foo-freeze-api`，检查新编号目录、哈希和模块版本记录。
+3. 重新构建依赖该接口的模块，确认选用预期版本。后续变更从开发快照继续，保留已发布版本。
+
+依据为 AOSP《Stable AIDL》。
 
 **Q35: [learning] 接口版本和哈希分别验证什么？**
 

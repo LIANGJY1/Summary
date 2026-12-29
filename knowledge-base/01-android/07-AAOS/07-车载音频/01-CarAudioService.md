@@ -210,26 +210,23 @@ AAOS 13 的 CarDucking 在焦点变化后按音区计算需要临时衰减和恢
 
 来源：[AudioAttributes API](https://developer.android.com/reference/android/media/AudioAttributes)、[AAOS 音频配置中的 usage→context 表](https://source.android.com/docs/automotive/audio/audio-policy-configuration)、[AAOS 13 CarAudioContext 源码](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioContext.java)。
 
-**Q19: [learning] 点击音效与音乐“混声、压低、暂停、拒绝”分别是哪层决定的？**
+**Q19: [learning] 连续点击时短音效偶尔不响，怎样区分焦点拒绝和播放失败？**
 
-四个结果是不同阶段的判断，不能只凭一个 focus 返回值推断最终听感。
+先看本次点击是否申请了焦点，再检查播放器是否接受了播放请求。车机焦点策略和应用内的播放容量各自独立。
 
-1. **焦点裁决**：如果音效申请焦点，CarAudioFocus 在目标音区以当前持焦 context 为行、音效 context 为列查 FocusInteraction 矩阵。它可授予并发、使旧持有者丢焦、拒绝请求或延迟授予。没申请焦点的声音不参加这次裁决。焦点并非阻止 PCM 出声的硬门禁。
-2. **应用响应**：旧持有者收到 loss 后应暂停、停止或按规则降音量。`AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` 仅表达允许对方继续以较低音量播放，不保证车机一定混声。
-3. **路由与混音**：两条流若去同一个 Android 输出，由 AudioFlinger 混合成一条输出。若去不同 bus，可由 HAL/DSP 在混音前分别控制增益，也可能分配到不同扬声器。
-4. **设备增益**：AAOS 可把待 duck 的 bus 地址交给 AudioControl HAL。HAL 的实际衰减量、渐变和扬声器布局由车型实现决定。只看焦点成功无法证明用户听到了音效。
+1. **焦点结果**：若自定义音效主动申请焦点，核对目标音区和本次请求的返回值。请求被拒后应用未调用播放，才符合这条拒播路径。
+2. **播放结果**：若已调用 SoundPool.play，返回 0 表示播放失败。即使焦点已授予，当播放流数量达到上限且新流优先级低于所有活跃流时，SoundPool 也会拒绝新流。
+3. **复现**：固定音区、音量、已加载的样本和焦点策略，将最大并发流数设为 1。在高优先级样本尚未结束时播放低优先级样本，再等前者结束后重试。比较两次流标识。
 
-来源：[AAOS 焦点交互与并发条件](https://source.android.com/docs/automotive/audio/audio-focus)、[AAOS 音量与 ducking](https://source.android.com/docs/automotive/audio/volume-management)、[AAOS 13 焦点矩阵源码](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/FocusInteraction.java)。
+返回非零流标识只能证明播放器接受了请求。若仍无声，继续检查路由和音量组。播放流选择规则见 Android Developers《SoundPool》。
 
 **Q20: [learning] 系统点击音为什么通常不会抢走音乐焦点？**
 
-AAOS 13 的 AudioManager.playSoundEffect() 经 AudioService 交给 SoundEffectsHelper 播放。该路径不会为每次点击单独申请焦点，因此通常不会触发新的焦点裁决。
+Android 13 的系统点击声经 AudioManager.playSoundEffect、AudioService 和 SoundEffectsHelper 播放。该路径不会为每次点击单独请求音频焦点，因而通常不会触发新的焦点仲裁。
 
-1. **系统反馈**使用 USAGE_ASSISTANCE_SONIFICATION，受系统音效设置、路由和音量影响。听到点击声不代表 SYSTEM_SOUND 获得了焦点。
-2. **自定义点击声**若主动申请焦点，才要检查 MUSIC → SYSTEM_SOUND 的交互。默认矩阵允许并发，但还要看新请求是否允许 duck、媒体的失焦偏好和同区其他持焦者。
-3. **实际衰减**取决于持焦集合和设备映射。普通系统点击声不会仅凭这次播放就触发焦点驱动的设备衰减。
+USAGE_ASSISTANCE_SONIFICATION 描述声音用途。听到点击声不能证明系统曾提交焦点请求。验证时对齐点击时刻、音效播放记录和同一音区的焦点请求。
 
-来源：[AAOS 13 FocusInteraction](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/FocusInteraction.java)、[AAOS 13 CarAudioFocus](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarAudioFocus.java)、[Android 13 SoundEffectsHelper](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android13-release/services/core/java/com/android/server/audio/SoundEffectsHelper.java)、[AAOS 13 CarDuckingUtils](https://android.googlesource.com/platform/packages/services/Car/+/refs/heads/android13-release/service/src/com/android/car/audio/CarDuckingUtils.java)、[音量与 ducking 建议](https://source.android.com/docs/automotive/audio/volume-management)。
+若应用自行实现按钮音效并主动申请焦点，应按该请求的属性和实际裁决分析。
 
 **Q21: [learning] 为什么“焦点授予”仍可能无声，“焦点失败”却可能听见声？**
 

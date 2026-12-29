@@ -4,16 +4,16 @@
 
 ## 第1节　消息循环与派发
 
-**Q1: [learning] Handler 机制的四大组件是什么，它们怎样配合把工作交给目标线程？**
+**Q1: [learning] Handler 怎样把工作交给指定线程？**
 
-Handler 机制用于发送和处理与线程 MessageQueue 关联的 Message 和 Runnable 对象，两大使用场景是执行延迟任务（定时刷新、延时提醒）与线程间通信（子线程把更新 UI 的操作交给主线程）。四大组件各司其职，执行线程由 Handler 绑定的 Looper 决定。
+Handler 把消息放入其绑定的 Looper 所管理的队列。目标线程运行消息循环，取出消息后再调用对应 Handler 分发。执行位置取决于绑定的 Looper。
 
-1. **Handler**：消息的发送者和处理者，一个线程可以有多个 Handler 实例，各负责不同类型的消息。
-2. **Message**：消息载体，可携带少量信息，内部持有发送它的 Handler 引用（target），线程间共享内存传递。
-3. **MessageQueue**：保存待处理消息。每个已准备 Looper 的线程有一个队列。
-4. **Looper**：维护消息循环，从队列取消息并分发给对应 Handler。一个线程至多有一个 Looper，普通线程可以没有。
+1. **Handler**：选择目标队列并提供回调入口。同一个 Looper 可以关联多个 Handler。
+2. **Message**：保存消息内容或待执行的 Runnable。普通投递时，target 指向负责分发的 Handler。
+3. **MessageQueue**：维护待处理消息，按到期时间和屏障条件选择可执行项。
+4. **Looper**：在所属线程循环取消息并交给目标 Handler。
 
-工作流程：线程准备 Looper 和队列 → Handler 发送消息 → Looper 等待并取出可处理消息 → 按 Message 的 target 分发。空闲时消息循环可阻塞等待，退出时循环结束。同一 Looper 可供多个 Handler 使用，消息可由本线程或其他线程投递。
+例如工作线程向绑定主 Looper 的 Handler 投递解析任务，解析仍占用主线程。依据为 Android 13 的 Handler.enqueueMessage 和 Looper.loopOnce。
 
 **Q2: [learning] Looper 和 MessageQueue 如何绑定到线程？**
 
@@ -41,40 +41,67 @@ Android 13 的 Looper.loop 循环调用 loopOnce，有合适消息就分发，�
 
 发送成功只表示队列接受请求，不能证明回调已经执行。
 
-## 第2节　入队与唤醒
+## 第2节　入队、屏障与空闲
 
-**Q5: [learning] 消息怎样添加到 MessageQueue，延迟消息和唤醒怎样安排？**
+**Q5: [learning] 新消息入队时，MessageQueue 何时唤醒线程？**
 
-Handler.enqueueMessage() 设置 target 后调 MessageQueue.enqueueMessage()，在 Android 13 的经典实现中按计划执行时间 when 插入有序链表。没有到期消息时 Looper 经原生轮询休眠，直到消息到期或收到唤醒。回调占用同一线程时，到期消息仍要等线程空出来。
+Android 13 的 MessageQueue.enqueueMessage 先按计划时间插入消息。若队列正阻塞，且新消息成为队首或屏障后的首个异步候选，就调用 nativeWake 让轮询重新计算等待时间。
 
-1. **计算计划时间**：普通 post/sendMessage 使用当前 SystemClock.uptimeMillis()，延迟投递加上延迟量。该时钟不计深度休眠，postDelayed() 不具备唤醒设备的定时能力。
-2. **插入有序链表**：新消息按 when 找到插入位置，用 msg.next 串链。插到队首时把 mMessages 赋为新消息、新消息 next 指向原队首。同一非零时间按入队顺序处理。sendMessageAtFrontOfQueue() 专走队首插入路径，频繁使用可能让普通消息长期得不到处理。
-3. **等待并选择**：队列没有可处理消息时无限期轮询。有未来消息时按到期时间设置超时。同步屏障位于队首时，选择逻辑越过同步消息寻找异步消息。另一个线程加入更早可执行的消息时，队列按需唤醒原生 Looper 重新判断。
+1. **插到队首**：队列为空、计划时间早于原队首，或调用方要求插到最前面。普通消息的非零计划时间相同时，新消息排在已有同时间消息之后。
+2. **插在屏障后**：队首是同步屏障，新消息为异步消息，且插入点之前没有其他异步消息。已有更早的异步候选时，无须为它再唤醒一次。
 
-例如主线程正在执行一个需要 100 ms 的回调，排在后面的消息即使只延迟 10 ms，也要等当前回调结束。计划时间给出最早可取时机，实际运行还受队列和线程调度影响。
+例如原本还需等待 100 毫秒，新消息只需等 10 毫秒。唤醒让线程缩短等待，不会让新消息提前执行。延迟投递使用 uptimeMillis，深度休眠时间不计入延迟。
 
-**Q6: [learning] Looper 怎样取消息并分发到回调，多个回调同时存在时走哪个？**
+**Q6: [learning] Handler.dispatchMessage 怎样选择回调？**
 
-Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调选择先看 Message 自身有没有 Runnable，再看 Handler 构造时的 Callback，最后才是 handleMessage()。
+Android 13 的 Handler 默认先执行消息携带的 Runnable。没有 Runnable 时，才依次考虑构造时传入的 Callback 和 Handler 自身的 handleMessage。
 
-1. **Message 带有 Runnable**：post() 送进的 Runnable 优先执行，分发在此结束。
-2. **Handler 提供了 Callback**：调用 Callback.handleMessage()。返回 true 表示已处理，分发结束。返回 false 继续向下。
-3. **前两步均未消费**：调用 Handler 自身的 handleMessage()，继承 Handler 时重写此方法处理业务消息。
+1. **post**：Runnable 存在于 Message.callback，执行完就结束本次分发。
+2. **普通消息**：若 Handler.Callback 存在，调用它的 handleMessage。返回 true 表示已经消费。
+3. **兜底处理**：没有 Callback 或它返回 false 时，调用 Handler.handleMessage。
 
-## 第3节　工作线程与引用释放
+因此只重写 handleMessage，无法拦截通过 post 提交的任务。
 
-**Q7: [learning] 子线程如何正确创建 Handler？**
+**Q7: [learning] Handler.post 返回 true，为什么任务仍可能不执行？**
 
-普通子线程默认没有 Looper。已弃用的无参 Handler 构造方法隐式查找当前线程的 Looper，查不到便抛异常。需要在已有主线程或工作线程执行时，可以从任意线程创建 Handler，并显式传入目标 Looper。
+返回 true 表示消息成功入队，执行还要等所属 Looper 取出并分发。入队后消息可能被移除，队列也可能在到期前退出。
 
-需要新建带消息循环的工作线程时，有两种准备方式。
+例如在工作线程投递延迟任务后立即调用 quitSafely。Android 13 的 MessageQueue.quit 会清除尚未到期的消息，已经到期的可处理消息仍有机会执行。调用方需要知道业务结果时，应另外确认完成或取消。
 
-1. **手动管理**：工作线程调用 `Looper.prepare()`，显式绑定当前 Looper 创建 Handler，再调用 `Looper.loop()`。Looper 的 ThreadLocal 让 `myLooper()` 只读取当前线程的值，也能拒绝同一线程重复 prepare。若其他线程要访问这个 Looper，需用线程间同步发布，单独的 `start()` 和固定时长的 `sleep()` 都无法保证取值时已经完成初始化——sleep 等待既降低性能也不是并发问题的正确解法。
-2. **使用 HandlerThread**：先调用 `start()`，再通过 `getLooper()` 取得 Looper。按 Android 13 的 HandlerThread 实现，线程在锁内发布 Looper 并通知等待者。`getLooper()` 在已启动但尚未发布时等待，线程尚未启动或已经结束时返回 null。取得 Looper 说明队列已经建立，子类若提供 `onLooperPrepared()`，它仍会在第一个消息被处理前执行。
+对齐投递时间、目标线程、计划执行时间和退出时间。线程仍存活时，再查当前回调是否长时间未返回。依据为 Handler.enqueueMessage、MessageQueue.quit 和 Looper.loopOnce。
 
-工作线程退出时，`quit()` 丢弃待处理消息，`quitSafely()` 保留请求退出时已到期的待处理消息并丢弃未来消息。队列进入退出状态后，新投递可能返回 `false`，调用方要按失败处理。
+**Q8: [learning] 同步屏障为何能让帧回调先于普通消息执行？**
 
-**Q8: [learning] HandlerThread、单线程执行器和线程池怎样选？**
+Android 13 的 MessageQueue.next 遇到队首同步屏障时，向后寻找异步消息。已经到期的异步帧调度消息可以越过屏障，普通同步消息仍需等待。
+
+ViewRootImpl.scheduleTraversals 设置屏障并向 Choreographer 注册遍历回调。doTraversal 在执行遍历前移除屏障。屏障不能抢占主线程正在执行的代码，异步消息也必须等到自己的执行时间。
+
+若帧和普通消息一起延迟，先查主线程当时的调用栈。仅看到队列里有屏障，不能断定屏障泄漏。
+
+从帧信号到视图遍历的后续流程见[View 绘制](../03-View/01-View绘制.md)。
+
+**Q9: [learning] 消息队列里还有消息，为什么 IdleHandler 也能执行？**
+
+Android 13 的 MessageQueue.next 在首次检查空闲处理器时，如果队列为空或队首消息尚未到期，就可以调用 queueIdle。未来的延迟消息不会阻止本次空闲处理。
+
+返回 false 会移除该处理器，返回 true 则留待后续空闲机会。处理器在 Looper 所在线程执行，新消息即使已经到期也不能抢占它。
+
+若队首是已到期的同步屏障，后面又没有可执行的异步消息，线程可能等待，但不满足上述空闲判定。因此看到线程阻塞不能推断 queueIdle 已执行。
+
+## 第3节　工作线程与跨进程消息
+
+**Q10: [learning] 子线程如何正确创建 Handler？**
+
+先确定回调要在哪个线程执行，再向 Handler 构造函数传入该线程的 Looper。子线程可以直接使用主 Looper 创建 Handler，此时回调仍在主线程运行。
+
+若需要新的工作线程处理消息，有两种做法。
+
+1. **HandlerThread**：先调用 start，再调用 getLooper。Android 13 中，线程已启动但尚未发布 Looper 时，getLooper 会等待。拿到 Looper 不代表 onLooperPrepared 已完成。
+2. **自建线程**：在线程内调用 Looper.prepare，创建绑定当前 Looper 的 Handler，通过同步机制把 Handler 交给使用方，再进入 Looper.loop。固定时长的休眠无法保证初始化完成。
+
+工作结束后由线程所有者退出工作 Looper，停止接收新任务。
+
+**Q11: [learning] HandlerThread、单线程执行器和线程池怎样选？**
 
 先判断任务是否依赖 Looper，再判断是否需要串行执行。
 
@@ -84,7 +111,7 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 
 任务所有者结束时停止专用消息循环或关闭执行器。需要跨进程死亡恢复的工作还要另做持久化调度。
 
-**Q9: [learning] Binder 线程能用当前 Looper 创建 Handler 吗？**
+**Q12: [learning] Binder 线程能用当前 Looper 创建 Handler 吗？**
 
 如果服务端方法正在 Binder 线程池线程上执行，且该线程没有显式准备 Looper，那么 `Looper.myLooper()` 返回 null。将它传给要求非空 Looper 的 Handler 构造函数会抛出异常。Binder 线程不是应用主线程，也不保证自带消息队列。
 
@@ -96,24 +123,15 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 
 同一个接口可能通过本地对象在主线程执行，也可能经远程事务在工作线程执行。先记录实际线程与 myLooper 结果，再显式指定接收消息的线程。
 
-**Q10: [learning] Handler 内存泄漏的原因是什么，怎样解决？**
+**Q13: [learning] 如何判断 Handler 是否泄漏了 Activity？**
 
-匿名内部类不是泄漏的本质原因，引用链才是：非静态内部类 Handler 持有外部 Activity，待处理 Message 又把 Handler 留在从 GC Root 可达的强引用链上，已销毁的 Activity 因此继续存活。即使 Activity 与 Handler 互相引用，只要根无法到达这组对象，垃圾回收仍可回收它们。
+检查已销毁的 Activity 是否仍被存活线程的待处理消息强引用，并确认这种持有是否超过任务需要的生命周期。仅凭 Handler 是匿名内部类无法判定泄漏。
 
-排查堆快照时从两个 GC Root 入口找引用链：
+1. **找引用链**：在堆快照中从主 Looper 或工作线程的线程局部变量追到 MessageQueue。检查 Message 的 target、callback 和 obj 哪个仍指向旧页面。静态 Handler 也可能通过 Runnable 捕获页面。
+2. **按归属取消**：销毁页面时停止继续投递的任务源。专用 Handler 可用 `removeCallbacksAndMessages(null)`，共享 Handler 应按原 Runnable 或任务标记移除。已经开始的回调仍需检查页面是否有效。
+3. **复测**：重复进入和退出页面，在原任务应结束后再次查看堆快照。若旧实例持续累积，沿仍存在的引用链检查遗漏的任务或监听器。
 
-1. **主 Looper 的静态引用**：Looper 类的 sMainLooper 指向主 Looper，经队列、待处理 Message 和 target Handler 到达 Activity。也可能经 Message 的 Runnable 回调或载荷直接到达 Activity。主线程消息循环长期存活，这条链上的对象一直可达。
-2. **存活线程的局部数据**：准备过 Looper 的线程通过自身 ThreadLocalMap 条目强引用 Looper（弱引用键指向 ThreadLocal 对象，强引用值存放 Looper）。子线程 Handler 没有 sMainLooper 静态路径，也可能经这一入口保活 Activity。哪个线程调用 post() 对引用链没有决定作用，先看 Handler 实际绑定的 Looper。
-
-解决方案按工作归属缩短引用链：
-
-1. **静态内部类 + 弱引用**：静态嵌套 Handler 不持有外部 Activity，配合 WeakReference 取页面，回调时处理页面已回收的情况。同时检查 Runnable 或 Message 数据是否仍直接捕获页面。
-2. **清空消息队列**：页面销毁时 removeCallbacksAndMessages(null) 移除该 Handler 的待处理工作。Android 13 的队列按目标 Handler 过滤，先摘队首连续匹配项再摘后续匹配项，其他 Handler 的消息保留。共享 Handler 时用同一 token 标记和取消归属页面的任务。移除无法中断已开始运行的回调，也要停止销毁后仍会投递的生产者。
-3. **解耦长任务**：可独立存活的工作与页面实例解耦，不让长生命周期任务持有页面。
-
-## 第4节　队列版本与启用条件
-
-**Q11: [learning] Android Messenger 与 AIDL Binder 适合什么通信需求？**
+**Q14: [learning] Android Messenger 与 AIDL Binder 适合什么通信需求？**
 
 `Messenger` 把 `Message` 封装为 Binder 消息，并交给服务端关联的 Handler/Looper 处理。AIDL 则生成有类型的方法接口。选择取决于是否需要消息队列语义、接口类型约束和并发控制。
 
@@ -121,7 +139,9 @@ Looper 在所属线程经 next() 取出消息后调 dispatchMessage()。回调�
 2. **选择 AIDL**：需要明确的方法和参数契约、同步返回值，或自行管理服务端并发时使用。
 3. **共同边界**：跨进程传输仍由 Binder 承载。两种方式都要处理服务死亡、线程切换和调用失败。`Messenger` 的排队不等于消息必定完成。
 
-**Q12: [learning] Android 17 的 DeliQueue 优化了哪类卡顿？**
+## 第4节　队列版本与启用条件
+
+**Q15: [learning] Android 17 的 DeliQueue 优化了哪类卡顿？**
 
 DeliQueue 减少生产者入队与 Looper 取消息时争用同一把队列锁的等待。回调内的布局、绘制和同步服务调用不因队列实现变化而自动加速。
 
@@ -131,7 +151,7 @@ DeliQueue 减少生产者入队与 Looper 取消息时争用同一把队列锁�
 
 依据为 Android Developers Blog《Under the hood: Android 17’s lock-free MessageQueue》。
 
-**Q13: [learning] 应用何时启用 DeliQueue，怎样做对照验证？**
+**Q16: [learning] 应用何时启用 DeliQueue，怎样做对照验证？**
 
 Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调试应用可切换兼容性变更，比较相同负载下的行为。
 
@@ -143,7 +163,7 @@ Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调�
 
 ## 第5节　并发队列实现
 
-**Q14: [learning] DeliQueue 的无锁入队是否意味着整个 MessageQueue 都没有锁？**
+**Q17: [learning] DeliQueue 的无锁入队是否意味着整个 MessageQueue 都没有锁？**
 
 不是。Android 17 的生产者通过比较并交换（CAS，Compare and Set）更新消息栈顶，若期间栈顶发生变化就重新尝试。单个生产者可能多次重试。
 
@@ -153,7 +173,7 @@ Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调�
 
 依据为 Android 17 的 CombinedDeliMessageQueue/MessageQueue.java。
 
-**Q15: [learning] DeliQueue 用什么结构替代“一把锁加一条有序链表”？**
+**Q18: [learning] DeliQueue 用什么结构替代“一把锁加一条有序链表”？**
 
 生产者通过 VarHandle CAS 把消息压入共享的 `MessageStack`（Treiber 栈）。Looper 用 `heapSweep()` 将新消息整理到自己独占的两个最小堆：`mSyncHeap` 保存同步消息与屏障，`mAsyncHeap` 保存异步消息。删除消息时，代码先对 `Message.flags` 做 CAS 并设置 `FLAG_REMOVED`，将消息逻辑删除。墓碑节点进入无锁 freelist，再由 Looper 在 `drainFreelist()` 中物理移除。
 
@@ -169,7 +189,7 @@ Android 17 上面向 API 37 及以上的应用默认启用新队列。对可调�
 
 依据：Android Developers《MessageQueue behavior change guidance》与 AOSP Android 17 `CombinedDeliMessageQueue/MessageQueue.java`。
 
-**Q16: [learning] DeliQueue 为什么禁止在并发路径上复用全局 Message 池？**
+**Q19: [learning] DeliQueue 为什么禁止在并发路径上复用全局 Message 池？**
 
 Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收后再以新消息身份出现正是经典 ABA 的来源。进入并发队列的 Message 可能仍被删除遍历引用，因此 DeliQueue 路径不把它放回共享池。该路径的 `obtain()` 直接 `new Message()`，`recycleUnchecked()` 只清引用字段。
 
@@ -181,7 +201,7 @@ Treiber 栈的单指针 CAS 无法自行消除 ABA 问题，而节点被回收�
 
 依据：AOSP Android 17 `Message.java` 的 obtain/recycle 分支及 `CombinedDeliMessageQueue/README.md`。
 
-**Q17: [learning] Android 17 的消息队列改动影响哪些代码？**
+**Q20: [learning] Android 17 的消息队列改动影响哪些代码？**
 
 DeliQueue 路径不使用遗留私有字段 `mMessages`。官方迁移说明明确该字段在新路径中会保持 `null`，因此反射遍历它的监控、测试或调试工具不再可靠。迁移重点是移除对私有结构的假设，并把测试改为验证公开行为。
 
