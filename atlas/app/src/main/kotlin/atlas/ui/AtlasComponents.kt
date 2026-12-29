@@ -669,28 +669,41 @@ fun AtlasEmptyState(
     }
 }
 
-/** 优雅浮动 Toast 胶囊：叠加在窗口底部右下/居中，不挤压底部状态栏。 */
+/** 统一浮动 Toast 胶囊：固定于窗口中上方居中展示，视觉聚焦且不遮挡顶栏。 */
 @Composable
 fun AtlasToastOverlay(message: String?, modifier: Modifier = Modifier) {
     val isError = message != null && (
-        message.contains("失败") || message.contains("错误") || message.contains("不存在") || message.contains("异常")
+        message.contains("失败") || message.contains("错误") || message.contains("不存在") ||
+            message.contains("异常") || message.contains("无法") || message.contains("未找到") ||
+            message.contains("未成功") || message.contains("冲突")
+    )
+    val isWarning = !isError && message != null && (
+        message.contains("不能") || message.contains("只能") || message.contains("请先") ||
+            message.contains("请选择") || message.contains("请输入") || message.contains("仅支持") ||
+            message.contains("未检测到") || message.contains("已有") || message.contains("已被外部修改") ||
+            message.contains("为空") || message.contains("没有")
     )
     AnimatedVisibility(
         visible = message != null,
         modifier = modifier,
-        enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 2 },
-        exit = fadeOut(tween(150)) + slideOutVertically(tween(160)) { it / 2 },
+        enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { -it / 2 },
+        exit = fadeOut(tween(150)) + slideOutVertically(tween(160)) { -it / 2 },
     ) {
         val text = message.orEmpty()
-        val accent = if (isError) Theme.BadRed else Theme.OkGreen
+        val accent = when {
+            isError -> Theme.BadRed
+            isWarning -> Theme.WarnOrange
+            else -> Theme.OkGreen
+        }
         Surface(
+            modifier = Modifier.widthIn(max = 520.dp),
             shape = RoundedCornerShape(9.dp),
             color = Theme.Elevated,
             border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
             shadowElevation = 10.dp,
         ) {
             Row(
-                Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

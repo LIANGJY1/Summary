@@ -119,6 +119,27 @@ class MdToPdfTest {
     }
 
     @Test
+    fun `隐藏空 HTML 锚点与注释但保留行内与围栏代码中的示例`() {
+        val md = """
+            <a id="q1"></a>
+
+            正文引用 `<a id="q1"></a>` 说明 <!-- 行内注释 --> 结束。
+
+            <!-- 来源：05-observability/03-apm-platforms.md · Q3 -->
+
+            ```html
+            <a id="in-fence"></a>
+            ```
+        """.trimIndent()
+        val html = MdToPdf.renderMarkdownHtml(md, null, darkPalette)
+        assertFalse(html.contains("来源：05-observability"))
+        assertFalse(html.contains("行内注释"))
+        assertTrue(html.contains("<code>&lt;a id=&quot;q1&quot;&gt;&lt;/a&gt;</code>"))
+        assertTrue(html.contains("&lt;a id=&quot;in-fence&quot;&gt;&lt;/a&gt;"))
+        assertEquals(1, Regex("id=&quot;q1&quot;").findAll(html).count(), "仅行内代码中的示例保留")
+    }
+
+    @Test
     fun `本地图片按 file URI 嵌入且外网图片降级不触网`() {
         val dir = createTempDirectory("md-to-pdf-img")
         try {

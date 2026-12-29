@@ -1,17 +1,17 @@
 # 01 从 servicemanager 到 binder_open：读懂 Android Native 的编译、链接与调用
 
-[返回 Binder 总目录](../README.md) · [继续阅读 ARM64 系统调用与 VFS](../04-open全链路.md) · [下一步学习 mmap](../05-mmap与一次拷贝.md)
+[返回 Binder 总目录](../README.md) · [下篇 · 从 open 到 binder_open](02-从open到binder_open.md) · [继续阅读 ARM64 系统调用与 VFS](../04-open全链路.md) · [下一步学习 mmap](../05-mmap与一次拷贝.md)
 
 在 [ProcessState.cpp 第 453 行](/home/liang/Project/AAOS13/frameworks/native/libs/binder/ProcessState.cpp#L453)，没有对象前缀的 `open()` 怎么就能打开 Binder 驱动？跟着这行代码，先找声明和实现，再用编译产物确认调用目标，最后追到内核返回的文件描述符。
 
 | 想解决的问题 | 阅读顺序 | 动手验证 |
 |---|---|---|
 | 为什么只引入头文件就能调用另一个库？ | 第一至五节 | 从 main 找到 initWithDriver 的函数体 |
-| 为什么写的是 open，二进制里却出现 `__open_2`？ | 第六至十一节 | 用 nm、objdump 和 llvm-addr2line 交叉验证 |
-| 内核如何选中 binder_open，谁把 fd 交给进程？ | 第十二至十七节 | 对照 binderfs、VFS 和驱动的三处赋值 |
-| 换一个 Native 模块还能独立追踪吗？ | 第十八至十九节 | 合上调用图，尝试跟踪 ioctl |
+| 为什么写的是 open，二进制里却出现 `__open_2`？ | 第六至十节及下篇第一节 | 用 nm、objdump 和 llvm-addr2line 交叉验证 |
+| open 如何进入 Linux 内核？ | 下篇第二节 | 区分 libc 的 __openat 和内核的 openat |
+| 内核如何选中 binder_open，谁把 fd 交给进程？ | 下篇第三至五节 | 沿操作表找到 binder_open，再追踪 fd 返回 |
 
-> 阅读环境为本机 AAOS13 的 `emulator_car_x86_64` 产物。ARM64 部分用于架构对照。内核代码引用 `AAOS13_study/common` 学习副本，用于说明实现流程，未核对运行中模拟器的内核版本。源码链接指向本机绝对路径。
+> 本篇以 AAOS 13 的 `emulator_car_x86_64` 为路径示例。第九节用 `generic_car_x86_64` 产物复核调用指令。ARM64 部分用于架构对照。内核代码引用 `AAOS13_study/common` 学习副本，用于说明实现流程，未核对运行中模拟器的内核版本。源码链接指向本机绝对路径。
 
 ## 一、从一行 open 看完整调用链
 
@@ -450,19 +450,29 @@ shared_libs: [
 #include <binder/ProcessState.h>
 ```
 
-这行代码让编译器能够看到 `ProcessState` 的类声明。
-
-对应的实际文件是：
+这行代码让编译器能够看到 `ProcessState` 的类声明。对应的实际文件是：
 
 ```text
 frameworks/native/libs/binder/include/binder/ProcessState.h
 ```
 
-你可能会继续问，为什么不需要写完整路径？
+你可能会继续问：为什么只写 `<binder/ProcessState.h>`，不用写完整路径？
 
-因为 libbinder 已经导出了头文件目录。
+#### 编译器怎么找头文件：`-I` 目录 + `#include` 相对路径
 
-[libbinder/Android.bp:25](</home/liang/Project/AAOS13/frameworks/native/libs/binder/Android.bp#L25>)
+编译器按 `#include <...>` 里写的相对路径，到每一个 `-I` 指定的搜索目录下逐个拼接查找：
+
+```text
+-I 目录        frameworks/native/libs/binder/include
+#include 路径  binder/ProcessState.h
+拼出的路径     frameworks/native/libs/binder/include/binder/ProcessState.h   ← 命中真实文件
+```
+
+所以关键问题是：`servicemanager` 的编译命令里，怎么会出现 `-Iframeworks/native/libs/binder/include` 这一条？答案不在 `servicemanager/Android.bp` 里，而在 `libbinder` 的两个属性上，分两跳完成。
+
+#### 第一跳：`export_include_dirs` 交出自己目录下的头文件
+
+[libbinder/Android.bp:24](</home/liang/Project/AAOS13/frameworks/native/libs/binder/Android.bp#L24>)
 
 ```bp
 cc_library_headers {
@@ -476,35 +486,84 @@ cc_library_headers {
 }
 ```
 
-再结合：
+- `export_include_dirs: ["include"]` 里的 `"include"` 相对当前 `Android.bp` 所在目录解析，展开为 `frameworks/native/libs/binder/include`。
+- 属性名里的 **export** 是“对外导出”的意思：任何通过 `header_libs` 依赖 `libbinder_headers` 的模块，编译命令里都会多出 `-Iframeworks/native/libs/binder/include`。
+
+#### 第二跳：`header_libs` 给自己用，`export_header_lib_headers` 转发给下游
+
+[libbinder/Android.bp:193–200](</home/liang/Project/AAOS13/frameworks/native/libs/binder/Android.bp#L193>)
 
 ```bp
-export_header_lib_headers: [
-    "libbinder_headers",
-],
+cc_library {
+    name: "libbinder",
+    // 省略其他属性
+
+    header_libs: [
+        "libbinder_headers",
+        "libandroid_runtime_vm_headers",
+    ],
+    export_header_lib_headers: [
+        "libbinder_headers",
+    ],
+}
 ```
 
-构建系统会把对应头文件目录加入调用方的编译搜索路径。
+这两个属性解决的是不同层的问题：
 
-可以近似理解为编译器获得了以下配置：
+| 属性 | 作用 | 填什么 | 谁拿到 `-I` |
+|---|---|---|---|
+| `header_libs` | 本模块自己编译时要用对方的头文件 | 模块名 `libbinder_headers` | 只有 `libbinder` 自己 |
+| `export_header_lib_headers` | 把已依赖的头文件库的 `-I` 再转发出去 | 必须是 `header_libs` 里已有的模块名 | 所有依赖 `libbinder` 的模块 |
+
+也就是说：`header_libs` 让 `libbinder` 自己编得过；`export_header_lib_headers` 让“依赖 `libbinder` 的 `servicemanager`”也拿到同一份 `-I`。
+
+#### servicemanager 怎么接上：它只写了 `shared_libs: ["libbinder"]`
+
+回头看 §4.2，`servicemanager` 的 `Android.bp` 里并没有任何头文件路径，只写了：
+
+```bp
+shared_libs: [
+    "libbinder",
+]
+```
+
+因为 `libbinder` 做了上面的第二跳转发，构建系统在给 `servicemanager` 生成编译命令时，自动带上：
 
 ```bash
 -Iframeworks/native/libs/binder/include
 ```
 
-因此：
+于是：
 
 ```cpp
 #include <binder/ProcessState.h>
 ```
 
-就能够找到：
+就能按 `-I` 目录拼出真实文件路径：
 
 ```text
 frameworks/native/libs/binder/include/
                                  +
                          binder/ProcessState.h
 ```
+
+#### 反面对照：删掉 `export_header_lib_headers` 会怎样？
+
+```text
+保留 export_header_lib_headers：libbinder 有 -I，转发给 servicemanager → servicemanager 也有 -I → 找到 ProcessState.h
+删掉 export_header_lib_headers：libbinder 靠 header_libs 仍有 -I → libbinder.so 照样能编出来；
+                              但 servicemanager 拿不到 -I → 编译报 fatal error: 'binder/ProcessState.h' file not found
+```
+
+这条对照能直接看出两个属性的分工：**`export_include_dirs` 决定“哪个目录能被导出”，`export_header_lib_headers` 决定“这份导出要不要再传给下游”。**
+
+#### 三条边界规则
+
+1. **`export_include_dirs` 不能写 `../` 跨出本目录**：Soong 解析路径时会经过 `validateSafePath` 检查（[paths.go:1384](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1384>)、[1888–1895](</home/liang/Project/AAOS13/build/soong/android/paths.go#L1888>)），凡 `..` 开头或 `/` 开头的绝对路径都直接报 `Path is outside directory`。别人的头文件只能通过 `header_libs` / `export_header_lib_headers` 引用其模块名来拿。
+2. **`export_header_lib_headers` 的条目必须先在 `header_libs` 中出现**：官方注释原文 “Entries must be present in `header_libs`”（[linker.go:81–83](</home/liang/Project/AAOS13/build/soong/cc/linker.go#L81>)），这就是上面 `libbinder` 要把 `libbinder_headers` 写两遍的原因。
+3. **只影响头文件搜索，不负责链接实现**：这两个属性只管 `-I`。`servicemanager` 之所以还要写 `shared_libs: ["libbinder"]`，是因为它既要用 `ProcessState` 的类声明，也要链接 `ProcessState` 的函数实现；若转交的是普通链接库的头目录，对应属性是 `export_static_lib_headers` 和 `export_shared_lib_headers`。
+
+更系统的 `Android.bp` 语法见 [androidbp 精读](<androidbp.md>)。
 
 ### 4.4 为什么可以直接使用 ProcessState？
 
@@ -926,13 +985,22 @@ int open(
 | `...` | 可变参数，特定场景用于指定文件权限 |
 | 返回值 | 文件描述符，失败返回 -1 |
 
-因此，编译器看到：
+因此，编译器看到下面的调用时，先检查参数和返回类型，再结合启用的声明决定具体调用哪个版本。
 
 ```cpp
 int fd = open(driver, O_RDWR | O_CLOEXEC);
 ```
 
-就知道这个函数的参数类型和返回类型。
+**两个参数为什么会选中 FORTIFY 的 open？** 沿头文件和本机编译结果看这四步。
+
+1. [fcntl.h:136](</home/liang/Project/AAOS13/bionic/libc/include/fcntl.h#L136>) 声明了普通的 `open(path, flags, ...)`。省略号表示还可以传可变参数，因此普通声明也接受两个参数。
+2. 启用 Bionic FORTIFY 时，[fcntl.h:250](</home/liang/Project/AAOS13/bionic/libc/include/fcntl.h#L250>) 会引入 [bits/fortify/fcntl.h:59](</home/liang/Project/AAOS13/bionic/libc/include/bits/fortify/fcntl.h#L59>) 中专门接收 `pathname` 和 `flags` 的内联包装。这个包装用 `__overloadable` 参与 Clang 的重载选择。
+3. 两个实参分别匹配包装的 `pathname` 和 `flags`。包装上的 `__pass_object_size` 让 Clang 优先选择这个两参数版本，而非普通的可变参数版本。Bionic 源码在 [fcntl.h:52](</home/liang/Project/AAOS13/bionic/libc/include/bits/fortify/fcntl.h#L52>) 的注释中明确说明了这一目的。
+4. 本机 `libbinder.so` 的反汇编在该调用点显示 `call __open_2@plt`，地址映射同时指向 FORTIFY 包装和 `open_driver`。这说明本次编译选中了包装，并走到了 `__open_2`。验证方法见第 9.5 节。
+
+被选中的包装在目标 API 不低于 17 且 FORTIFY 运行期检查开启时调用 `__open_2`。后者检查 `flags` 是否要求额外的 `mode`，然后调用 `__openat`。这里的 `O_RDWR | O_CLOEXEC` 不要求 `mode`，因此可以继续打开设备。
+
+两个参数只能说明两种声明都能接受该调用，**还要结合 FORTIFY 是否启用及编译条件**判断实际路径。未启用包装或不满足运行期检查分支时，调用目标可能不同。
 
 ### 7.3 为什么不需要通过对象调用？
 
@@ -1109,7 +1177,7 @@ Linux 系统调用
 本文使用的 x86_64 模拟器产物位于：
 
 ```text
-out/target/product/emulator_car_x86_64/
+out/target/product/generic_car_x86_64/
 ```
 
 ### 9.1 验证 servicemanager 依赖 libbinder
@@ -1119,7 +1187,7 @@ out/target/product/emulator_car_x86_64/
 ```bash
 cd /home/liang/Project/AAOS13
 
-PRODUCT=out/target/product/emulator_car_x86_64
+PRODUCT=out/target/product/generic_car_x86_64
 
 readelf -d "$PRODUCT/system/bin/servicemanager" \
     | grep libbinder
@@ -1251,7 +1319,7 @@ objdump -d "$PRODUCT/system/lib64/libbinder.so" | grep -B 2 'call.*<__open_2@plt
 "$TOOLS/llvm-addr2line" -C -i -f -e "$PRODUCT/symbols/system/lib64/libbinder.so" 0x92910
 ```
 
-`-C` 还原 C++ 函数名，`-i` 展开内联调用，`-f` 显示函数名。第十一节对照输出解释为什么同一地址能同时落在头文件和 `.cpp` 中。重新编译后地址可能变化，要用当前产物中的 `call` 地址。这里使用 ELF 中的地址，无需设备运行时的加载基址。
+`-C` 还原 C++ 函数名，`-i` 展开内联调用，`-f` 显示函数名。同一地址可以同时对应头文件里的内联函数和 `.cpp` 里的调用位置。重新编译后地址可能变化，要用当前产物中的 `call` 地址。这里使用 ELF 中的地址，无需设备运行时的加载基址。
 
 ## 十、运行时是怎么找到这些函数的？
 
@@ -1319,907 +1387,4 @@ servicemanager 进程
 
 ---
 
-## 十一、open() 如何进入 Bionic？
-
-普通源码路径位于：
-
-[bionic/libc/bionic/open.cpp:56](</home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L56>)
-
-```cpp
-int open(const char* pathname, int flags, ...) {
-    mode_t mode = 0;
-
-    if (needs_mode(flags)) {
-        va_list args;
-        va_start(args, flags);
-        mode = static_cast<mode_t>(va_arg(args, int));
-        va_end(args);
-    }
-
-    return FDTRACK_CREATE(
-            __openat(
-                    AT_FDCWD,
-                    pathname,
-                    force_O_LARGEFILE(flags),
-                    mode));
-}
-```
-
-关键是最后的：
-
-```cpp
-__openat(
-    AT_FDCWD,
-    pathname,
-    force_O_LARGEFILE(flags),
-    mode
-);
-```
-
-Bionic 将 `open()` 转换为底层的 `openat` 系统调用。
-
-但是，本机的编译产物还有一个非常值得注意的细节。
-
-### 11.1 为什么实际调用的是 __open_2？
-
-在这份 `libbinder.so` 的反汇编中可以看到：
-
-```asm
-92908: mov  %rsi,%rdi
-9290b: mov  $0x80002,%esi
-92910: call b2db0 <__open_2@plt>
-```
-
-其中：
-
-```text
-0x80002 = O_RDWR | O_CLOEXEC
-```
-
-进一步通过 LLVM 的地址映射工具查询 `0x92910` 对应的源码。
-
-实际结果：
-
-```text
-open(char const*, int pass_object_size1)
-bionic/libc/include/bits/fortify/fcntl.h:63
-
-android::open_driver(char const*)
-frameworks/native/libs/binder/ProcessState.cpp:453
-```
-
-这明确对应`open_driver()` 中的调用点。
-
-原因是 Android Bionic 提供了 FORTIFY 检查机制。
-
-源码位置：
-
-[bits/fortify/fcntl.h:59](</home/liang/Project/AAOS13/bionic/libc/include/bits/fortify/fcntl.h#L59>)
-
-```cpp
-__BIONIC_FORTIFY_INLINE
-int open(const char* const __pass_object_size pathname,
-         int flags)
-{
-#if __ANDROID_API__ >= 17 && \
-    __BIONIC_FORTIFY_RUNTIME_CHECKS_ENABLED
-
-    return __open_2(pathname, flags);
-
-#else
-
-    return __open_real(pathname, flags);
-
-#endif
-}
-```
-
-本次编译目标走的是：
-
-```cpp
-__open_2(pathname, flags);
-```
-
-### 11.2 __open_2 做了什么？
-
-源码位置：
-
-[open.cpp:70](</home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L70>)
-
-```cpp
-int __open_2(const char* pathname, int flags) {
-
-    if (needs_mode(flags)) {
-        __fortify_fatal(
-            "open: called with O_CREAT/O_TMPFILE but no mode");
-    }
-
-    return FDTRACK_CREATE_NAME(
-            "open",
-            __openat(
-                    AT_FDCWD,
-                    pathname,
-                    force_O_LARGEFILE(flags),
-                    0));
-}
-```
-
-它主要检查传入的 flags 是否要求提供第三个 mode 参数。
-
-当前调用只打开已有的 Binder 设备，所以无需额外提供 mode。
-
-最终调用效果在该 64 位目标上相当于：
-
-```cpp
-__openat(
-    -100,
-    "/dev/binder",
-    0x80002,
-    0
-);
-```
-
-| 参数 | 值 | 含义 |
-|---|---|---|
-| dirfd | `-100` | AT_FDCWD，使用当前工作目录作为相对路径基准 |
-| pathname | `/dev/binder` | 设备绝对路径 |
-| flags | `0x80002` | 读写并设置 close-on-exec |
-| mode | `0` | 当前打开操作不需要创建权限 |
-
-由于这里传入的是绝对路径，dirfd 不参与路径定位。
-
----
-
-## 十二、__openat 如何进入 Linux 内核？
-
-### 12.1 系统调用是怎么定义的？
-
-源码位置：
-
-[bionic/libc/SYSCALLS.TXT:147](</home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L147>)
-
-```text
-int __openat:openat(int, const char*, int, mode_t) all
-```
-
-这个配置描述 Bionic 的 `__openat` 对应 Linux 的 `openat` 系统调用。
-
-Bionic 构建过程根据架构生成相应的系统调用包装代码。
-
-因此，你可能在源码中找到了：
-
-```cpp
-extern "C" int __openat(
-        int, const char*, int, int);
-```
-
-却找不到普通的 C++ 函数实现。
-
-因为最底层涉及架构相关的汇编指令。
-
-### 12.2 本地 x86_64 模拟器实际调用过程
-
-继续查看同一产品的 `libc.so`。
-
-```bash
-LIBC="$PRODUCT/symbols/apex/com.android.runtime/lib64/bionic/libc.so"
-TOOLS=prebuilts/clang/host/linux-x86/llvm-binutils-stable
-"$TOOLS/llvm-objdump" -d --disassemble-symbols=__open_2,__openat "$LIBC"
-```
-
-在 `__open_2` 中可以看到：
-
-```asm
-6aea1: call b7c00 <__openat>
-```
-
-进一步进入 `__openat`：
-
-```asm
-b7c03: mov $0x101,%eax
-b7c08: syscall
-```
-
-其中：
-
-```text
-0x101 = 257
-```
-
-257 是 x86_64 的 openat 系统调用号。
-
-CPU 执行 `syscall` 指令后进入内核。
-
-### 12.3 如果是 ARM64 车机
-
-ARM64 的 openat 系统调用号为 56。
-
-对应的关键操作可以简化为：
-
-```asm
-mov x8, #56
-svc #0
-```
-
-参数约定如下：
-
-| 寄存器 | 内容 |
-|---|---|
-| x0 | AT_FDCWD |
-| x1 | `/dev/binder` 字符串地址 |
-| x2 | O_RDWR \| O_CLOEXEC |
-| x3 | mode |
-| x8 | openat 系统调用号 |
-
-所以，不同处理器架构的系统调用入口不同：
-
-| 架构 | openat 系统调用号 | 陷入指令 |
-|---|---:|---|
-| x86_64 | 257 | syscall |
-| ARM64 | 56 | svc #0 |
-
-两者最终都进入 Linux 的 openat 系统调用处理逻辑。
-
----
-
-## 十三、Linux 内核如何找到 Binder 驱动？
-
-下面对照 **AAOS13_study 中的 Linux 5.15 内核源码**。追踪量产车机时，先确认设备所用的内核版本和 Binder 设备挂载方式。
-
-### 13.1 openat 系统调用入口
-
-源码位置：
-
-[common/fs/open.c:1262](</home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L1262>)
-
-```c
-SYSCALL_DEFINE4(openat,
-        int, dfd,
-        const char __user *, filename,
-        int, flags,
-        umode_t, mode)
-{
-    if (force_o_largefile())
-        flags |= O_LARGEFILE;
-
-    return do_sys_open(dfd, filename, flags, mode);
-}
-```
-
-接着调用：
-
-```text
-openat
-  └── do_sys_open()
-       └── do_sys_openat2()
-```
-
-### 13.2 分配文件描述符
-
-源码位置：
-
-[common/fs/open.c:1219](</home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L1219>)
-
-关键逻辑：
-
-```c
-fd = get_unused_fd_flags(how->flags);
-
-if (fd >= 0) {
-
-    struct file *f = do_filp_open(dfd, tmp, &op);
-
-    if (IS_ERR(f)) {
-        put_unused_fd(fd);
-        fd = PTR_ERR(f);
-    } else {
-        fsnotify_open(f);
-        fd_install(fd, f);
-    }
-}
-
-return fd;
-```
-
-这里重点理解三个函数。
-
-| 函数 | 作用 |
-|---|---|
-| `get_unused_fd_flags()` | 在当前进程文件描述符表中预留一个编号 |
-| `do_filp_open()` | 解析路径、打开文件并调用对应设备驱动 |
-| `fd_install()` | 将 fd 与打开成功的 `struct file` 建立关联 |
-
-假设当前进程已经使用了 fd 0～4，那么可能分配到 fd 5。
-
-这个编号由 Linux 的文件描述符管理机制分配。
-
-### 13.3 VFS 逐级打开文件
-
-VFS 的调用过程可以简化为：
-
-```text
-do_filp_open()
-    │
-    ▼
-path_openat()
-    │
-    ▼
-do_open()
-    │
-    ▼
-vfs_open()
-    │
-    ▼
-do_dentry_open()
-```
-
-源码位置：
-
-- [fs/namei.c:3541](</home/liang/Project/MyProject/AAOS13_study/common/fs/namei.c#L3541>)
-- [fs/open.c:769](</home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L769>)
-
-[do_dentry_open 第 804 行](/home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L804) 先把 inode 的文件操作表关联到本次打开的文件对象。随后在第 822–824 行取出回调并执行。下方省略了中间的检查。
-
-```c
-f->f_op = fops_get(inode->i_fop);
-// ...
-if (!open)
-    open = f->f_op->open;
-
-if (open) {
-    error = open(inode, f);
-}
-```
-
-看到这里，很多 Android 开发人员又会困惑：
-
-**这里的 open 怎么突然就变成 binder_open 了？**
-
-这涉及 C 语言的函数指针。
-
----
-
-## 十四、open 如何通过函数指针调用 binder_open？
-
-### 14.1 什么是函数指针？
-
-可以先理解成 Java 中的接口回调。
-
-例如 Java：
-
-```java
-interface FileOperations {
-    int open();
-}
-```
-
-Binder 实现：
-
-```java
-class BinderDriver implements FileOperations {
-
-    @Override
-    public int open() {
-        return binderOpen();
-    }
-}
-```
-
-调用方：
-
-```java
-FileOperations operations = new BinderDriver();
-
-operations.open();
-```
-
-Linux 内核通过 C 语言结构体和函数指针实现类似的分派能力。
-
-简化后的结构如下：
-
-```c
-struct file_operations {
-
-    int (*open)(
-        struct inode *inode,
-        struct file *file
-    );
-
-    // 其他函数指针
-};
-```
-
-这里的：
-
-```c
-int (*open)(...);
-```
-
-表示 `open` 是一个能够指向函数的成员变量。
-
-### 14.2 Binder 驱动注册自己的文件操作表
-
-源码位置：
-
-[binder.c:6446](</home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binder.c#L6446>)
-
-```c
-const struct file_operations binder_fops = {
-    .owner = THIS_MODULE,
-    .poll = binder_poll,
-    .unlocked_ioctl = binder_ioctl,
-    .compat_ioctl = compat_ptr_ioctl,
-    .mmap = binder_mmap,
-    .open = binder_open,
-    .flush = binder_flush,
-    .release = binder_release,
-};
-```
-
-最关键的一行：
-
-```c
-.open = binder_open,
-```
-
-表示将文件操作表中的 `open` 函数指针指向 `binder_open`。
-
-同理：
-
-| 用户空间调用 | Binder 驱动回调 |
-|---|---|
-| open | binder_open |
-| mmap | binder_mmap |
-| ioctl | binder_ioctl |
-| poll | binder_poll |
-| close 相关清理 | binder_flush、binder_release |
-
-### 14.3 Android 13 的 /dev/binder 从哪里来？
-
-以下路径以本地 Android 13 的 init 配置为例。
-
-源码位置：
-
-[system/core/rootdir/init.rc:268](</home/liang/Project/AAOS13/system/core/rootdir/init.rc#L268>)
-
-```rc
-mkdir /dev/binderfs
-
-mount binder binder /dev/binderfs stats=global
-
-symlink /dev/binderfs/binder /dev/binder
-
-symlink /dev/binderfs/hwbinder /dev/hwbinder
-
-symlink /dev/binderfs/vndbinder /dev/vndbinder
-```
-
-按照这份配置：
-
-```text
-/dev/binder
-     │
-     │ 符号链接
-     ▼
-/dev/binderfs/binder
-```
-
-再看 binderfs 创建 Binder 设备节点的代码。
-
-源码位置：
-
-[binderfs.c:158](</home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binderfs.c#L158>)
-
-```c
-inode->i_fop = &binder_fops;
-```
-
-至此，调用链就打通了。
-
-```text
-open("/dev/binder")
-          │
-          ▼
-/dev/binderfs/binder
-          │
-          ▼
-        inode
-          │
-          └── i_fop
-                 │
-                 ▼
-            binder_fops
-                 │
-                 └── .open
-                        │
-                        ▼
-                   binder_open()
-```
-
-因此，VFS 执行：
-
-```c
-open = f->f_op->open;
-```
-
-取得的是 Binder 驱动的 `binder_open` 函数地址。
-
-再执行：
-
-```c
-open(inode, f);
-```
-
-其效果就是：
-
-```c
-binder_open(inode, f);
-```
-
-传统 misc 字符设备还有一个 `misc_open()` 中转过程，它会切换到相应设备的文件操作表，最终同样进入 `binder_open()`。
-
----
-
-## 十五、binder_open 最终做了什么？
-
-源码位置：
-
-[binder.c:5558](</home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binder.c#L5558>)
-
-主要流程可以简化为：
-
-```c
-static int binder_open(
-        struct inode *nodp,
-        struct file *filp)
-{
-    struct binder_proc *proc;
-
-    proc = kzalloc(sizeof(*proc), GFP_KERNEL);
-
-    // 初始化锁、链表、线程及引用管理结构
-
-    // 记录进程相关信息
-
-    // 初始化 Binder 内存分配器
-
-    // 关联 Binder 通信上下文
-
-    filp->private_data = proc;
-
-    // 加入 Binder 进程集合
-
-    return 0;
-}
-```
-
-其中最重要的是：
-
-```c
-filp->private_data = proc;
-```
-
-建立本次打开的文件对象与 `binder_proc` 的关联。
-
-假设 servicemanager 的 PID 为 1000，打开设备后获得 fd 5。
-
-```text
-用户空间
-┌─────────────────────────────┐
-│ servicemanager              │
-│                             │
-│ ProcessState                │
-│   └── mDriverFD = 5         │
-└──────────────┬──────────────┘
-               │
-═══════════════╪════════════════
-               ▼
-内核空间
-┌─────────────────────────────┐
-│ 当前进程文件描述符表           │
-│                             │
-│ fd[5]                       │
-│   └── struct file           │
-│         ├── f_op            │
-│         │    └── binder_fops│
-│         │                   │
-│         └── private_data    │
-│              └── binder_proc│
-│                   └── pid   │
-└─────────────────────────────┘
-```
-
-后续调用：
-
-```cpp
-ioctl(fd, ...);
-```
-
-或者：
-
-```cpp
-mmap(..., fd, ...);
-```
-
-内核就可以根据 fd 找到文件对象，再通过：
-
-```c
-struct binder_proc *proc = filp->private_data;
-```
-
-取得本次 Binder 打开的进程上下文。
-
-这也是为什么 Binder 初始化阶段必须先 open。
-
----
-
-## 十六、binder_open 返回 0，为什么用户空间拿到了 fd？
-
-这是一个很典型的面试追问。
-
-内核的：
-
-```c
-binder_open()
-```
-
-成功返回：
-
-```c
-return 0;
-```
-
-而用户空间：
-
-```cpp
-int fd = open(driver, O_RDWR | O_CLOEXEC);
-```
-
-却可能得到：
-
-```cpp
-fd = 5;
-```
-
-原因是两个函数的返回值含义不同。
-
-```text
-do_sys_openat2()
-    │
-    ├── get_unused_fd_flags()
-    │       └── 预留 fd = 5
-    │
-    ├── do_filp_open()
-    │       └── binder_open()
-    │               └── 返回 0，表示打开成功
-    │
-    ├── fd_install(5, file)
-    │
-    └── return 5
-```
-
-Bionic 再把系统调用结果返回给 libbinder。
-
-| 函数 | 返回值 | 含义 |
-|---|---|---|
-| binder_open | 0 | 驱动初始化成功 |
-| do_sys_openat2 | 5 | 文件描述符 |
-| __openat | 5 | 系统调用成功结果 |
-| __open_2 | 5 | 文件描述符 |
-| open_driver | `Result<int>`，包含 5 | 初始化结果 |
-
-失败时，Bionic 通常会将内核错误转换为 `-1`，并设置 `errno`。
-
----
-
-## 十七、open 成功后，ProcessState 还做了什么？
-
-重新回到你的源码。
-
-[ProcessState.cpp:452](</home/liang/Project/AAOS13/frameworks/native/libs/binder/ProcessState.cpp#L452>)
-
-`open_driver()` 不只是打开驱动，还会继续执行三个 ioctl。
-
-```cpp
-int fd = open(driver, O_RDWR | O_CLOEXEC);
-```
-
-#### 第一步：检查 Binder 协议版本
-
-```cpp
-ioctl(fd, BINDER_VERSION, &vers);
-```
-
-检查用户空间和内核 Binder 驱动的协议版本是否匹配。
-
-#### 第二步：配置线程池上限
-
-```cpp
-ioctl(fd, BINDER_SET_MAX_THREADS, &maxThreads);
-```
-
-设置驱动请求用户空间扩充 Binder 工作线程的数量上限。
-
-#### 第三步：开启单向事务积压检测
-
-```cpp
-ioctl(fd,
-      BINDER_ENABLE_ONEWAY_SPAM_DETECTION,
-      &enable);
-```
-
-请求驱动开启 oneway spam 检测能力。
-
-#### 第四步：建立接收区映射
-
-返回构造函数：
-
-```cpp
-mVMStart = mmap(
-        nullptr,
-        BINDER_VM_SIZE,
-        PROT_READ,
-        MAP_PRIVATE | MAP_NORESERVE,
-        opened.value(),
-        0);
-```
-
-将 Binder 事务接收区映射到当前进程。
-
-#### 第五步：保存文件描述符
-
-```cpp
-mDriverFD = opened.value();
-```
-
-此后，libbinder 就可以通过该文件描述符与内核 Binder 驱动交互。
-
-注意，servicemanager 随后还会执行：
-
-```cpp
-ps->setThreadPoolMaxThreadCount(0);
-```
-
-覆盖前面的默认线程配置，因为它使用 Looper 监听 Binder 设备事件。
-
-### 17.1 如果初始化中途失败，应该查哪一层？
-
-| 现象 | 先检查什么 | Android 13 当前代码的处理 |
-|---|---|---|
-| `open` 返回 -1 | 记录路径和 errno。ENOENT 先查设备节点及链接目标，EACCES 再查访问权限和相关拒绝日志 | 返回带错误信息的结果 |
-| `BINDER_VERSION` 失败或版本不匹配 | 区分 ioctl 调用失败与返回的协议版本不一致 | 关闭 fd 并返回错误 |
-| 设置线程上限或单向积压检测失败 | 核对具体命令与驱动支持能力 | 前者记日志，后者按特性判断是否记日志，均继续初始化 |
-| `mmap` 返回 MAP_FAILED | 检查映射长度、权限与驱动日志 | 关闭 fd，清空驱动名，标记失败 |
-
-在 Android 构建中，构造函数对最终失败执行致命检查。因此看到 “Binder driver ... could not be opened” 时，要继续读后面的具体错误。即使最初的 `open` 已经成功，后面的映射失败也可能触发这条日志。
-
-## 十八、最终完整调用链
-
-建议你把下面这张调用链作为阅读源码时的主线。
-
-```text
-Android Init
-│
-└── /system/bin/servicemanager
-    │
-    └── main.cpp
-        │
-        └── ProcessState::initWithDriver()
-            │
-            │ libbinder.so
-            ▼
-        ProcessState.cpp
-            │
-            ├── ProcessState::init()
-            │
-            ├── std::call_once()
-            │
-            ├── sp<ProcessState>::make()
-            │
-            ├── ProcessState::ProcessState()
-            │
-            └── open_driver()
-                │
-                └── open("/dev/binder", 0x80002)
-                    │
-                    │ libc.so / Bionic
-                    ▼
-                open（FORTIFY 内联包装）
-                    │
-                    └── __open_2()
-                        │
-                        └── __openat()
-                            │
-                            ├── x86_64：syscall
-                            └── ARM64：svc #0
-                                │
-════════════════════════════════╪══════════════
-                                ▼
-                         Linux Kernel
-                                │
-                         openat 系统调用
-                                │
-                         do_sys_open()
-                                │
-                         do_sys_openat2()
-                                │
-                         get_unused_fd_flags()
-                                │
-                         do_filp_open()
-                                │
-                         path_openat()
-                                │
-                         do_open()
-                                │
-                         vfs_open()
-                                │
-                         do_dentry_open()
-                                │
-                         file->f_op->open
-                                │
-                         binder_fops.open
-                                │
-                         binder_open()
-                                │
-                         创建 binder_proc
-                                │
-                         filp->private_data = proc
-                                │
-                         return 0
-                                │
-                         fd_install()
-                                │
-                         return fd
-                                │
-════════════════════════════════╪══════════════
-                                ▼
-                         Bionic libc.so
-                                │
-                         libbinder.so
-                                │
-                         open_driver()
-                                │
-                         ioctl × 3
-                                │
-                         mmap()
-                                │
-                         mDriverFD = fd
-```
-
----
-
-## 十九、以后阅读 Android Native 源码的方法
-
-你后续阅读 SurfaceFlinger、InputFlinger、AudioFlinger、VHAL、CarService 相关 Native 代码时，都可以使用这套分析方法。
-
-遇到一个陌生函数，依次回答以下问题。
-
-| 步骤 | 需要弄清的问题 | 本次示例 |
-|---|---|---|
-| 1 | 当前源码属于哪个模块 | libbinder |
-| 2 | 模块通过什么构建 | Android.bp |
-| 3 | 函数在哪里声明 | fcntl.h |
-| 4 | 函数在哪里实现 | open.cpp、FORTIFY 包装 |
-| 5 | 实现属于哪个库 | libc.so |
-| 6 | 当前模块如何依赖该库 | Soong 默认系统库 |
-| 7 | 运行时由谁加载 | linker64 |
-| 8 | 是否发生系统调用 | openat |
-| 9 | 内核入口在哪里 | fs/open.c |
-| 10 | 最终由哪个驱动处理 | binder.c |
-| 11 | 创建了什么内核对象 | binder_proc |
-| 12 | 用户空间如何再次使用 | fd、ioctl、mmap |
-
-**最后，记住这四句话：**
-
-- `#include` 解决编译器如何认识函数。
-- `Android.bp` 解决模块如何构建和依赖其他库。
-- `linker64` 解决运行时动态库加载和符号解析。
-- 系统调用与 VFS 解决用户空间如何进入内核并找到设备驱动。
-
-### 读完后，用三个问题自测
-
-1. **只保留头文件，去掉 libbinder 链接依赖会怎样？** 假设头文件搜索路径仍然有效，编译器可以通过类型检查。若没有其他库提供实现，链接可执行文件时会出现未定义符号。
-2. **同一进程两次独立 open 和一次 open 后 dup 有何区别？** 两次成功的独立打开分别创建文件对象和 `binder_proc`。复制 fd 则让两个编号引用同一个文件对象，共用 `private_data`。
-3. **下一次 ioctl 为什么不用再传设备路径？** fd 已经能定位到文件对象。VFS 根据文件操作表选择回调，驱动再从 `private_data` 取得打开时建立的上下文。
-
-继续练习时，打开 [ProcessState.cpp](</home/liang/Project/AAOS13/frameworks/native/libs/binder/ProcessState.cpp#L458>)，从 `BINDER_VERSION` 开始，先独立找到驱动中处理该命令的分支，再对照 [06 ioctl 全链路](../06-ioctl全链路.md)。
+继续阅读[下篇 · 从 open 到 binder_open](02-从open到binder_open.md)，从两参数 open 一直追到 binder_open 和 fd 返回。

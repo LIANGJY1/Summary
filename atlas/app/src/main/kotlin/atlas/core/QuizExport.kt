@@ -103,7 +103,7 @@ object QuizExport {
     private val inlineLink = Regex("\\[([^\\]]+)\\]\\([^)]+\\)")
 
     private fun inline(s: String): String {
-        var out = escapeHtml(s)
+        var out = escapeHtml(MarkdownHtml.stripInlineInvisibleOutsideCode(s))
         out = inlineCode.replace(out) { "<code>${it.groupValues[1]}</code>" }
         out = inlineBold.replace(out) { "<strong>${it.groupValues[1]}</strong>" }
         out = inlineLink.replace(out) { "<span class=\"lnk\">${it.groupValues[1]}</span>" }
@@ -127,10 +127,12 @@ object QuizExport {
     }
 
     private fun renderBlocks(lines: List<String>, baseDir: File?, palette: ExportPalette): String {
+        val hidden = MarkdownHtml.hiddenLineMask(lines)
         val out = StringBuilder()
         var i = 0
         val n = lines.size
         while (i < n) {
+            if (hidden[i]) { i++; continue }
             val line = lines[i]
             val s = line.trim()
             if (s.isEmpty()) { i++; continue }
@@ -226,6 +228,7 @@ object QuizExport {
             }
             val buf = ArrayList<String>()
             while (i < n) {
+                if (hidden[i]) break
                 val t = lines[i].trim()
                 if (t.isEmpty() || t.startsWith("```") || t.startsWith("~~~") || t.startsWith("|") ||
                     t.startsWith("#") || t.startsWith(">") || listMark.matches(lines[i]) || imageLine.matches(t)

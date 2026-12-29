@@ -91,6 +91,7 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import atlas.core.MarkdownHtml
 import atlas.platform.Platform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -647,6 +648,10 @@ fun renderInline(
                     } else { append(s[i]); i++ }
                 } else { append(s[i]); i++ }
             }
+            s[i] == '<' -> {
+                val skip = MarkdownHtml.inlineInvisibleLength(s, i)
+                if (skip > 0) i += skip else { append(s[i]); i++ }
+            }
             else -> { append(s[i]); i++ }
         }
     }
@@ -1149,6 +1154,7 @@ private fun ReaderMarkdownText(
         color = contentColor,
     )
     val lines = md.lines()
+    val hiddenLines = remember(lines) { MarkdownHtml.hiddenLineMask(lines) }
     val listGroups = remember(lines) { markdownListGroups(lines) }
     Box(modifier.fillMaxWidth()) {
         Column(
@@ -1158,6 +1164,10 @@ private fun ReaderMarkdownText(
             var i = 0
             val listStack = mutableListOf<MdListLevel>()
             while (i < lines.size) {
+                if (hiddenLines[i]) {
+                    i++
+                    continue
+                }
                 val line = lines[i]
                 if (isListSeparatorBlank(lines, i, followingLine)) {
                     i++
@@ -1465,9 +1475,14 @@ fun LazyMarkdownText(md: String, modifier: Modifier = Modifier) {
 /** 保持围栏代码、表格和无围栏 Mermaid 完整；普通行单独成为可虚拟化的块。 */
 private fun markdownBlocks(md: String): List<MdBlock> {
     val lines = md.lines()
+    val hiddenLines = MarkdownHtml.hiddenLineMask(lines)
     val blocks = ArrayList<MdBlock>(lines.size)
     var index = 0
     while (index < lines.size) {
+        if (hiddenLines[index]) {
+            index++
+            continue
+        }
         val start = index
         val table = parseMarkdownTable(lines, index)
         when {
@@ -1502,7 +1517,11 @@ private fun markdownBlocks(md: String): List<MdBlock> {
             }
             else -> index++
         }
-        blocks += MdBlock(lines.subList(start, index).joinToString("\n"), start, lines.getOrNull(index))
+        var end = index
+        while (end > start + 1 && hiddenLines[end - 1]) end--
+        var nextVisible = index
+        while (nextVisible < lines.size && hiddenLines[nextVisible]) nextVisible++
+        blocks += MdBlock(lines.subList(start, end).joinToString("\n"), start, lines.getOrNull(nextVisible))
     }
     return blocks
 }

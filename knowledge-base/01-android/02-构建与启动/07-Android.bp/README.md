@@ -1,28 +1,28 @@
 # 第 7 篇　Android.bp 语法与实战
 
-5 章、91 题。[构建全貌](01-基础概念与语法.md#q1) · [按属性查找](#按属性查找) · [逐题目录](#逐题目录) · [本卷目录](../README.md)
+5 章、96 题。[构建全貌](01-基础概念与语法.md#q1) · [按属性查找](#按属性查找) · [逐题目录](#逐题目录) · [本卷目录](../README.md)
 
 ## 学习路线
 
 本篇以 Android 13 为准。读一份构建文件时，先认出模块和产物，再沿依赖找到输入，最后核对安装结果。
 
-1. [基础概念与语法](01-基础概念与语法.md)（11 题）　从构建全貌到文件结构，读懂一份模块声明。
-2. [模块体系](02-模块体系.md)（14 题）　按产物选择模块类型，区分通用属性和专用属性。
-3. [依赖与配置机制](03-依赖与配置机制.md)（25 题）　从依赖关系出发，确定可见范围、复用规则和目标变体。
+1. [基础概念与语法](01-基础概念与语法.md)（12 题）　从构建全貌到文件结构，读懂一份模块声明。
+2. [模块体系](02-模块体系.md)（16 题）　按产物选择模块类型，区分通用属性和专用属性。
+3. [依赖与配置机制](03-依赖与配置机制.md)（27 题）　从依赖关系出发，确定可见范围、复用规则和目标变体。
 4. [构建与安装机制](04-构建与安装机制.md)（25 题）　从源码生成和预编译件接入，追到应用打包、产品选装与发布。
 5. [综合实践](05-综合实践.md)（16 题）　通过库、系统服务和应用三个案例验证构建结果，定位常见故障。
 
 ## 按属性查找
 
-- 声明与输入 → [`name`、`stem`](02-模块体系.md#q3) · [`srcs`、`exclude_srcs`](01-基础概念与语法.md#q10) · [`:module`、`:module{.tag}`](01-基础概念与语法.md#q11) · [`+=`](01-基础概念与语法.md#q8) · [`bpfmt`](01-基础概念与语法.md#q6)
-- 模块类型 → [`cc_binary`、`cc_library`、`cc_library_headers`](02-模块体系.md#q5) · [`java_library`、`java_sdk_library`、`android_library`、`android_app`](02-模块体系.md#q9) · [`cc_test`、`android_test`](02-模块体系.md#q14)
-- 编译参数 → [`cflags`、`cppflags`、`conlyflags`、`ldflags`](02-模块体系.md#q6) · [`stl`、`system_shared_libs`](02-模块体系.md#q7) · [`strip`](02-模块体系.md#q8)
-- 头文件 → [`local_include_dirs`、`include_dirs`、`export_include_dirs`](03-依赖与配置机制.md#q3) · [`header_libs`](03-依赖与配置机制.md#q4) · [`export_header_lib_headers`、`export_static_lib_headers`、`export_shared_lib_headers`](03-依赖与配置机制.md#q5)
-- 原生链接 → [`static_libs`、`shared_libs`](03-依赖与配置机制.md#q6) · [`whole_static_libs`](03-依赖与配置机制.md#q7) · [`runtime_libs`](03-依赖与配置机制.md#q8) · [`stubs`、`ndk_library`](04-构建与安装机制.md#q23) · [`double_loadable`](04-构建与安装机制.md#q24)
-- 脚本与扩展 → [`sh_binary`、`python_binary_host`](02-模块体系.md#q12) · [`rustlibs`](02-模块体系.md#q13) · [`bootstrap_go_package`](04-构建与安装机制.md#q8)
-- 应用依赖 → [`libs`、`static_libs`](03-依赖与配置机制.md#q9) · [`jni_libs`、`use_embedded_native_libs`](03-依赖与配置机制.md#q10) · [`sdk_version`、`platform_apis`、`min_sdk_version`](02-模块体系.md#q10) · [`manifest`、`resource_dirs`、`asset_dirs`](02-模块体系.md#q11)
-- 复用与访问 → [`filegroup`](03-依赖与配置机制.md#q12) · [`defaults`、`cc_defaults`](03-依赖与配置机制.md#q13) · [`soong_namespace`、`imports`](03-依赖与配置机制.md#q14) · [`visibility`](03-依赖与配置机制.md#q15) · [`defaults_visibility`](03-依赖与配置机制.md#q16) · [`package`](03-依赖与配置机制.md#q17) · [`licenses`](03-依赖与配置机制.md#q18)
-- 目标与条件 → [`arch`、`multilib`、`compile_multilib`](03-依赖与配置机制.md#q20) · [`target`](03-依赖与配置机制.md#q21) · [`vendor_available`、`host_supported`](03-依赖与配置机制.md#q22) · [`enabled`、`exclude_*`](03-依赖与配置机制.md#q23) · [`product_variables`](03-依赖与配置机制.md#q24) · [`soong_config_variables`](03-依赖与配置机制.md#q25)
+- 声明与输入 → [`name`、`stem`](02-模块体系.md#q3) · [`srcs`、`exclude_srcs`](01-基础概念与语法.md#q11) · [`:module`、`:module{.tag}`](01-基础概念与语法.md#q12) · [`+=`](01-基础概念与语法.md#q9) · [`bpfmt`](01-基础概念与语法.md#q7)
+- 模块类型 → [`cc_binary`、`cc_library`、`cc_library_headers`](02-模块体系.md#q5) · [`cc_binary`](02-模块体系.md#q6) · [`cc_library_static`](02-模块体系.md#q7) · [`java_library`、`java_sdk_library`、`android_library`、`android_app`](02-模块体系.md#q11) · [`cc_test`、`android_test`](02-模块体系.md#q16)
+- 编译参数 → [`cflags`、`cppflags`、`conlyflags`、`ldflags`](02-模块体系.md#q8) · [`stl`、`system_shared_libs`](02-模块体系.md#q9) · [`strip`](02-模块体系.md#q10)
+- 头文件 → [`-I` 与 `#include`](03-依赖与配置机制.md#q4) · [`local_include_dirs`、`include_dirs`、`export_include_dirs`](03-依赖与配置机制.md#q3) · [`header_libs`](03-依赖与配置机制.md#q5) · [`export_header_lib_headers`、`export_static_lib_headers`、`export_shared_lib_headers`](03-依赖与配置机制.md#q6) · [`header_libs`、`export_header_lib_headers` 与 `export_include_dirs` 对照](03-依赖与配置机制.md#q7)
+- 原生链接 → [`static_libs`、`shared_libs`](03-依赖与配置机制.md#q8) · [`whole_static_libs`](03-依赖与配置机制.md#q9) · [`runtime_libs`](03-依赖与配置机制.md#q10) · [`stubs`、`ndk_library`](04-构建与安装机制.md#q23) · [`double_loadable`](04-构建与安装机制.md#q24)
+- 脚本与扩展 → [`sh_binary`、`python_binary_host`](02-模块体系.md#q14) · [`rustlibs`](02-模块体系.md#q15) · [`bootstrap_go_package`](04-构建与安装机制.md#q8)
+- 应用依赖 → [`libs`、`static_libs`](03-依赖与配置机制.md#q11) · [`jni_libs`、`use_embedded_native_libs`](03-依赖与配置机制.md#q12) · [`sdk_version`、`platform_apis`、`min_sdk_version`](02-模块体系.md#q12) · [`manifest`、`resource_dirs`、`asset_dirs`](02-模块体系.md#q13)
+- 复用与访问 → [`filegroup`](03-依赖与配置机制.md#q14) · [`cc_defaults`](03-依赖与配置机制.md#q15) · [`defaults` 合并](03-依赖与配置机制.md#q16) · [`soong_namespace`、`imports`](03-依赖与配置机制.md#q17) · [`visibility`](03-依赖与配置机制.md#q18) · [`defaults_visibility`](03-依赖与配置机制.md#q19) · [`package`](03-依赖与配置机制.md#q20) · [`licenses`](03-依赖与配置机制.md#q21)
+- 目标与条件 → [`arch`、`multilib`、`compile_multilib`](03-依赖与配置机制.md#q23) · [`target`](03-依赖与配置机制.md#q24) · [`vendor_available`、`host_supported`](03-依赖与配置机制.md#q25) · [`enabled`、`exclude_*`](03-依赖与配置机制.md#q26) · [`product_variables`](03-依赖与配置机制.md#q27) · [`soong_config_variables`](03-依赖与配置机制.md#q28)
 - 生成文件 → [`genrule`、`gensrcs`](04-构建与安装机制.md#q2) · [`cmd`、`$(location)`、`$(in)`、`$(out)`](04-构建与安装机制.md#q3) · [`generated_sources`、`generated_headers`、`export_generated_headers`](04-构建与安装机制.md#q4) · [`proto`](04-构建与安装机制.md#q5) · [`sysprop_library`](04-构建与安装机制.md#q6) · [`aidl_interface`](04-构建与安装机制.md#q7)
 - 预编译件 → [`cc_prebuilt_library_shared`](04-构建与安装机制.md#q9) · [`java_import`、`android_library_import`、`android_app_import`](04-构建与安装机制.md#q10) · [`prebuilt_etc`](04-构建与安装机制.md#q20)
 - 应用交付 → [`overrides`、`override_android_app`](04-构建与安装机制.md#q12) · [`runtime_resource_overlay`](04-构建与安装机制.md#q13) · [`optimize`、`dex_preopt`](04-构建与安装机制.md#q14) · [`certificate`、`privileged`](04-构建与安装机制.md#q15)
@@ -35,25 +35,26 @@
 #### 41.1　构建体系
 
 - [Q1　什么是 Android.bp？它如何组织系统构建？](01-基础概念与语法.md#q1)
-- [Q2　Android.bp、Soong 和 Ninja 如何分工？](01-基础概念与语法.md#q2)
-- [Q3　模块、属性和依赖是什么关系？](01-基础概念与语法.md#q3)
+- [Q2　拿到一个 Android.bp，如何快速阅读？](01-基础概念与语法.md#q2)
+- [Q3　Android.bp、Soong 和 Ninja 如何分工？](01-基础概念与语法.md#q3)
+- [Q4　模块、属性和依赖是什么关系？](01-基础概念与语法.md#q4)
 
 #### 41.2　文件结构
 
-- [Q4　Android.bp 文件由哪些声明组成？](01-基础概念与语法.md#q4)
-- [Q5　目录如何划分构建包？（package、build）](01-基础概念与语法.md#q5)
-- [Q6　模块声明如何书写和格式化？（bpfmt）](01-基础概念与语法.md#q6)
+- [Q5　Android.bp 文件由哪些声明组成？](01-基础概念与语法.md#q5)
+- [Q6　目录如何划分构建包？（package、build）](01-基础概念与语法.md#q6)
+- [Q7　模块声明如何书写和格式化？（bpfmt）](01-基础概念与语法.md#q7)
 
 #### 41.3　数据类型与表达式
 
-- [Q7　属性值有哪些数据类型？](01-基础概念与语法.md#q7)
-- [Q8　变量如何定义和追加？（=、+=）](01-基础概念与语法.md#q8)
-- [Q9　不同类型的值如何合并？（+）](01-基础概念与语法.md#q9)
+- [Q8　属性值有哪些数据类型？](01-基础概念与语法.md#q8)
+- [Q9　变量如何定义和追加？（=、+=）](01-基础概念与语法.md#q9)
+- [Q10　不同类型的值如何合并？（+）](01-基础概念与语法.md#q10)
 
 #### 41.4　文件与模块引用
 
-- [Q10　如何选择和排除源文件？（srcs、exclude_srcs）](01-基础概念与语法.md#q10)
-- [Q11　如何引用模块输出？（:module、:module{.tag}）](01-基础概念与语法.md#q11)
+- [Q11　如何选择和排除源文件？（srcs、exclude_srcs）](01-基础概念与语法.md#q11)
+- [Q12　如何引用模块输出？（:module、:module{.tag}）](01-基础概念与语法.md#q12)
 
 ### [第 42 章　模块体系](02-模块体系.md)
 
@@ -67,21 +68,23 @@
 #### 42.2　原生程序与库
 
 - [Q5　如何选择原生模块？（cc_binary、cc_library）](02-模块体系.md#q5)
-- [Q6　编译和链接参数如何分工？（cflags、ldflags）](02-模块体系.md#q6)
-- [Q7　如何选择默认链接库？（stl、system_shared_libs）](02-模块体系.md#q7)
-- [Q8　如何控制符号剥离？（strip）](02-模块体系.md#q8)
+- [Q6　cc_binary 是什么？](02-模块体系.md#q6)
+- [Q7　cc_library_static 是什么？](02-模块体系.md#q7)
+- [Q8　编译和链接参数如何分工？（cflags、ldflags）](02-模块体系.md#q8)
+- [Q9　如何选择默认链接库？（stl、system_shared_libs）](02-模块体系.md#q9)
+- [Q10　如何控制符号剥离？（strip）](02-模块体系.md#q10)
 
 #### 42.3　Java 库与 Android 应用
 
-- [Q9　如何选择 Java 库、资源库和应用？（java_library、android_library、android_app）](02-模块体系.md#q9)
-- [Q10　编译接口和最低版本如何设置？（sdk_version、min_sdk_version）](02-模块体系.md#q10)
-- [Q11　应用如何组织清单与资源？（manifest、resource_dirs、asset_dirs）](02-模块体系.md#q11)
+- [Q11　如何选择 Java 库、资源库和应用？（java_library、android_library、android_app）](02-模块体系.md#q11)
+- [Q12　编译接口和最低版本如何设置？（sdk_version、min_sdk_version）](02-模块体系.md#q12)
+- [Q13　应用如何组织清单与资源？（manifest、resource_dirs、asset_dirs）](02-模块体系.md#q13)
 
 #### 42.4　其他语言与测试
 
-- [Q12　如何声明脚本和主机工具？（sh_binary、python_binary_host）](02-模块体系.md#q12)
-- [Q13　如何组织 Rust 模块？（rust_binary、rust_library、rustlibs）](02-模块体系.md#q13)
-- [Q14　如何选择测试模块？（cc_test、java_test、android_test）](02-模块体系.md#q14)
+- [Q14　如何声明脚本和主机工具？（sh_binary、python_binary_host）](02-模块体系.md#q14)
+- [Q15　如何组织 Rust 模块？（rust_binary、rust_library、rustlibs）](02-模块体系.md#q15)
+- [Q16　如何选择测试模块？（cc_test、java_test、android_test）](02-模块体系.md#q16)
 
 ### [第 43 章　依赖与配置机制](03-依赖与配置机制.md)
 
@@ -93,43 +96,46 @@
 #### 43.2　原生头文件与链接
 
 - [Q3　如何设置头文件搜索路径？（local_include_dirs、export_include_dirs）](03-依赖与配置机制.md#q3)
-- [Q4　什么是头文件依赖？（header_libs）](03-依赖与配置机制.md#q4)
-- [Q5　何时需要转交头文件依赖？（export_header_lib_headers）](03-依赖与配置机制.md#q5)
-- [Q6　静态链接和动态链接有什么区别？（static_libs、shared_libs）](03-依赖与配置机制.md#q6)
-- [Q7　何时需要整体链接静态库？（whole_static_libs）](03-依赖与配置机制.md#q7)
-- [Q8　如何声明运行时依赖？（runtime_libs）](03-依赖与配置机制.md#q8)
+- [Q4　-I 目录和 #include 相对路径如何配合查找头文件？](03-依赖与配置机制.md#q4)
+- [Q5　什么是头文件依赖？（header_libs）](03-依赖与配置机制.md#q5)
+- [Q6　何时需要转交头文件依赖？（export_header_lib_headers）](03-依赖与配置机制.md#q6)
+- [Q7　header_libs、export_header_lib_headers 和 export_include_dirs 分别做什么？](03-依赖与配置机制.md#q7)
+- [Q8　静态链接和动态链接有什么区别？（static_libs、shared_libs）](03-依赖与配置机制.md#q8)
+- [Q9　何时需要整体链接静态库？（whole_static_libs）](03-依赖与配置机制.md#q9)
+- [Q10　如何声明运行时依赖？（runtime_libs）](03-依赖与配置机制.md#q10)
 
 #### 43.3　Java 依赖与原生库
 
-- [Q9　Java 依赖如何参与合包？（libs、static_libs）](03-依赖与配置机制.md#q9)
-- [Q10　应用如何引入原生库？（jni_libs）](03-依赖与配置机制.md#q10)
+- [Q11　Java 依赖如何参与合包？（libs、static_libs）](03-依赖与配置机制.md#q11)
+- [Q12　应用如何引入原生库？（jni_libs）](03-依赖与配置机制.md#q12)
 
 #### 43.4　配置复用
 
-- [Q11　如何选择变量、文件组和属性模板？](03-依赖与配置机制.md#q11)
-- [Q12　如何共享一组文件？（filegroup）](03-依赖与配置机制.md#q12)
-- [Q13　模板属性如何合并？（defaults、cc_defaults）](03-依赖与配置机制.md#q13)
+- [Q13　如何选择变量、文件组和属性模板？](03-依赖与配置机制.md#q13)
+- [Q14　如何共享一组文件？（filegroup）](03-依赖与配置机制.md#q14)
+- [Q15　cc_defaults 是什么？](03-依赖与配置机制.md#q15)
+- [Q16　模板属性如何合并？（defaults、cc_defaults）](03-依赖与配置机制.md#q16)
 
 #### 43.5　名称解析与访问控制
 
-- [Q14　跨命名空间如何查找模块？（soong_namespace、imports）](03-依赖与配置机制.md#q14)
-- [Q15　如何限制跨包依赖？（visibility）](03-依赖与配置机制.md#q15)
-- [Q16　如何限制模板的使用范围？（defaults_visibility）](03-依赖与配置机制.md#q16)
-- [Q17　如何设置包级默认规则？（package）](03-依赖与配置机制.md#q17)
-- [Q18　如何声明模块许可？（licenses、license_kind）](03-依赖与配置机制.md#q18)
+- [Q17　跨命名空间如何查找模块？（soong_namespace、imports）](03-依赖与配置机制.md#q17)
+- [Q18　如何限制跨包依赖？（visibility）](03-依赖与配置机制.md#q18)
+- [Q19　如何限制模板的使用范围？（defaults_visibility）](03-依赖与配置机制.md#q19)
+- [Q20　如何设置包级默认规则？（package）](03-依赖与配置机制.md#q20)
+- [Q21　如何声明模块许可？（licenses、license_kind）](03-依赖与配置机制.md#q21)
 
 #### 43.6　模块变体与目标选择
 
-- [Q19　什么是模块变体，依赖方如何选择变体？](03-依赖与配置机制.md#q19)
-- [Q20　架构与位宽如何配置？（arch、multilib、compile_multilib）](03-依赖与配置机制.md#q20)
-- [Q21　如何按运行环境配置属性？（target）](03-依赖与配置机制.md#q21)
-- [Q22　如何增加模块变体？（vendor_available、host_supported）](03-依赖与配置机制.md#q22)
+- [Q22　什么是模块变体，依赖方如何选择变体？](03-依赖与配置机制.md#q22)
+- [Q23　架构与位宽如何配置？（arch、multilib、compile_multilib）](03-依赖与配置机制.md#q23)
+- [Q24　如何按运行环境配置属性？（target）](03-依赖与配置机制.md#q24)
+- [Q25　如何增加模块变体？（vendor_available、host_supported）](03-依赖与配置机制.md#q25)
 
 #### 43.7　条件配置与产品开关
 
-- [Q23　如何禁用变体或排除依赖？（enabled、exclude_*）](03-依赖与配置机制.md#q23)
-- [Q24　如何使用内置产品条件？（product_variables）](03-依赖与配置机制.md#q24)
-- [Q25　如何定义产品开关？（soong_config_variables）](03-依赖与配置机制.md#q25)
+- [Q26　如何禁用变体或排除依赖？（enabled、exclude_*）](03-依赖与配置机制.md#q26)
+- [Q27　如何使用内置产品条件？（product_variables）](03-依赖与配置机制.md#q27)
+- [Q28　如何定义产品开关？（soong_config_variables）](03-依赖与配置机制.md#q28)
 
 ### [第 44 章　构建与安装机制](04-构建与安装机制.md)
 

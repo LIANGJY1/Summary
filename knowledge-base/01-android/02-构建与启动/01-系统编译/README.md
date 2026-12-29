@@ -22,7 +22,7 @@
 - 两套产品分别通过构建，合包失败 → [整机合包](05-整机合包.md) Q1–Q2、Q4–Q7。
 - 车型差异 → [产品配置](02-产品配置.md) Q1–Q7、Q19–Q20。
 - 模块缺失 → [Soong](01-Soong.md) Q7、Q11、Q18、[构建诊断](06-构建诊断.md) Q3。
-- 写 Android.bp → [构建全貌](../07-Android.bp/01-基础概念与语法.md#q1) · [header_libs](../07-Android.bp/03-依赖与配置机制.md#q4) · [静态与动态链接](../07-Android.bp/03-依赖与配置机制.md#q6) · [按属性查找](../07-Android.bp/README.md#按属性查找)。
+- 写 Android.bp → [构建全貌](../07-Android.bp/01-基础概念与语法.md#q1) · [header_libs](../07-Android.bp/03-依赖与配置机制.md#q4) · [静态与动态链接](../07-Android.bp/03-依赖与配置机制.md#q7) · [按属性查找](../07-Android.bp/README.md#按属性查找)。
 - 冷启动缺设备 → [内核编译](04-内核编译.md) Q5–Q6、Q8。
 
 ## 逐题目录

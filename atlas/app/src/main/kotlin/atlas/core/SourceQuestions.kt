@@ -152,7 +152,9 @@ object SourceQuestions {
         return markers.mapIndexed { index, marker ->
             val nextQuestion = markers.getOrNull(index + 1)?.start ?: document.length
             val nextSection = sections.firstOrNull { it.start > marker.start }?.start ?: document.length
-            val end = minOf(nextQuestion, nextSection)
+            val rawEnd = minOf(nextQuestion, nextSection)
+            // 下一题或下一节紧邻上方的 `<a id="q7"></a>` 锚点属于后方目标，不得被上一题答案吞入。
+            val end = leadingAnchorStart(document, rawEnd, marker.lineEnd)
             Entry(
                 sourcePath = sourcePath,
                 number = marker.number,
@@ -249,27 +251,14 @@ object SourceQuestions {
     }
 
     /**
-     * 在同一份源文档中移动完整题目块。题目之间若存在非空白内容，则拒绝移动，
-     * 避免把章节说明、注释等内容和题目错误地拆开或丢失。
+     * 在同一份源文档中移动完整题目块。跨过的题目间隙若包含章节标题或说明文字则拒绝移动，
+     * 避免把章节归属或注释拆乱；同一章节内且间隙仅含空白或空 HTML 锚点（`<a id="qN"></a>`）
+     * 时允许重排，并原样保留原位锚点与文档其余章节。
      */
     fun reorderEntries(document: String, entries: List<Entry>, fromIndex: Int, toIndex: Int): String? {
         if (entries.isEmpty() || fromIndex !in entries.indices || toIndex !in entries.indices) return null
         if (fromIndex == toIndex) return document
-        if (entries.any { it.document != document }) return null
-
-        val ordered = entries.sortedBy { it.startOffset }
-        if (ordered.zipWithNext().any { (left, right) -> left.endOffset > right.startOffset }) return null
-        val gaps = ordered.zipWithNext().map { (left, right) -> document.substring(left.endOffset, right.startOffset) }
-        if (gaps.any { it.isNotBlank() }) return null
-
-        val moved = entries.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
-        val blocks = moved.mapIndexed { index, entry ->
-            numberedBlock(document, entry, index + 1)
-        }
-        val separator = gaps.firstOrNull()?.takeIf { it.isNotBlank() } ?: "\n\n"
-        val start = ordered.first().startOffset
-        val end = ordered.last().endOffset
-        return document.substring(0, start) + blocks.joinToString(separator) + document.substring(end)
+        return reorderEntries(document, entries, listOf(fromIndex), toIndex)
     }
 
     /** 将一段连续题目作为整体移动；[toIndex] 是移除该段后，新段在剩余列表中的插入位置。 */
@@ -280,9 +269,8 @@ object SourceQuestions {
         if (entries.any { it.document != document }) return null
 
         val ordered = entries.sortedBy { it.startOffset }
+        if (ordered != entries) return null
         if (ordered.zipWithNext().any { (left, right) -> left.endOffset > right.startOffset }) return null
-        val gaps = ordered.zipWithNext().map { (left, right) -> document.substring(left.endOffset, right.startOffset) }
-        if (gaps.any { it.isNotBlank() }) return null
 
         val moved = entries.toMutableList()
         val block = orderedIndices.map { moved[it] }
@@ -291,12 +279,32 @@ object SourceQuestions {
         moved.addAll(toIndex, block)
         if (moved == entries) return document
 
-        val blocks = moved.mapIndexed { index, entry -> numberedBlock(document, entry, index + 1) }
-        val separator = gaps.firstOrNull()?.takeIf { it.isNotBlank() } ?: "\n\n"
-        val start = ordered.first().startOffset
-        val end = ordered.last().endOffset
-        return document.substring(0, start) + blocks.joinToString(separator) + document.substring(end)
+        val firstChanged = ordered.indices.first { moved[it] != entries[it] }
+        val lastChanged = ordered.indices.last { moved[it] != entries[it] }
+        val crossedGaps = (firstChanged until lastChanged).map { idx ->
+            document.substring(ordered[idx].endOffset, ordered[idx + 1].startOffset)
+        }
+        if (crossedGaps.any { !isReorderableGap(it) }) return null
+
+        val rawLast = document.substring(ordered[lastChanged].startOffset, ordered[lastChanged].endOffset)
+        val tailWhitespace = rawLast.substring(rawLast.trimEnd().length)
+        val rebuilt = buildString {
+            for (index in firstChanged..lastChanged) {
+                if (index > firstChanged) {
+                    val gapText = crossedGaps[index - firstChanged - 1].trim()
+                    if (gapText.isEmpty()) append("\n\n") else append("\n\n").append(gapText).append("\n\n")
+                }
+                append(numberedBlock(document, moved[index], index + 1).trimEnd())
+            }
+            append(tailWhitespace)
+        }
+        val start = ordered[firstChanged].startOffset
+        val end = ordered[lastChanged].endOffset
+        return document.substring(0, start) + rebuilt + document.substring(end)
     }
+
+    private fun isReorderableGap(gap: String): Boolean =
+        gap.lineSequence().all { it.isBlank() || MarkdownHtml.isEmptyAnchorLine(it) }
 
     /**
      * 从源文档删除一道题目：整块移除该 Q 区间（题面+答案），剩余题目按文档顺序
@@ -306,7 +314,8 @@ object SourceQuestions {
     fun remove(document: String, entry: Entry): String? {
         val target = parse(entry.sourcePath, document, listOf(entry.sourcePath))
             .firstOrNull { it.id == entry.id } ?: return null
-        val prefix = document.substring(0, target.startOffset).trimEnd()
+        val removeStart = leadingAnchorStart(document, target.startOffset)
+        val prefix = document.substring(0, removeStart).trimEnd()
         val suffix = document.substring(target.endOffset)
         val removed = when {
             prefix.isEmpty() && suffix.isBlank() -> ""
@@ -325,6 +334,33 @@ object SourceQuestions {
         }
         builder.append(removed, cursor, removed.length)
         return builder.toString()
+    }
+
+    /**
+     * 从 [boundaryOffset] 向前跨越空行与紧邻其上的独立空 HTML 锚点（如 `<a id="q7"></a>`），
+     * 返回首个连续锚点行的起始偏移；若边界上方没有锚点则原样返回 [boundaryOffset]。
+     */
+    private fun leadingAnchorStart(document: String, boundaryOffset: Int, minOffset: Int = 0): Int {
+        val start = minOffset.coerceIn(0, document.length)
+        var cursor = boundaryOffset.coerceIn(start, document.length)
+        var anchorStart: Int? = null
+        while (cursor > start) {
+            var lineEnd = cursor
+            if (lineEnd > start && document[lineEnd - 1] == '\n') lineEnd--
+            if (lineEnd > start && document[lineEnd - 1] == '\r') lineEnd--
+            var lineStart = lineEnd
+            while (lineStart > start && document[lineStart - 1] != '\n') lineStart--
+            val line = document.substring(lineStart, lineEnd)
+            when {
+                line.isBlank() -> cursor = lineStart
+                MarkdownHtml.isEmptyAnchorLine(line) -> {
+                    anchorStart = lineStart
+                    cursor = lineStart
+                }
+                else -> break
+            }
+        }
+        return anchorStart ?: boundaryOffset
     }
 
     private fun numberedBlock(document: String, entry: Entry, number: Int): String {

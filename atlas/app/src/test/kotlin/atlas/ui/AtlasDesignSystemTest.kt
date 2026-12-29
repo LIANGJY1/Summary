@@ -147,6 +147,22 @@ class AtlasDesignSystemTest {
             } finally {
                 readmeScene.close()
             }
+            // 中上方浮动 Toast 实景渲染校验
+            store.selectSourceDocument("knowledge-base/01-android/08-性能与诊断/01-调试工具/05-Profiler与Simpleperf.md")
+            store.toast.value = "不能跨章节调整题目顺序"
+            val toastScene = ImageComposeScene(1600, 920, Density(1f)) {
+                AtlasTheme(dark = true, spec = AtlasThemes.BLACK.dark) {
+                    RealShellPreview(store, DesktopPage.QUESTIONS)
+                }
+            }
+            try {
+                val bytes = toastScene.render().encodeToData(EncodedImageFormat.PNG)!!.bytes
+                assertTrue(bytes.size > 1024, "real-obsidian-toast 渲染结果不应为空白")
+                File(outDir, "real-obsidian-toast.png").writeBytes(bytes)
+            } finally {
+                store.toast.value = null
+                toastScene.close()
+            }
         } finally {
             tmpRoot.deleteRecursively()
         }
@@ -248,6 +264,10 @@ private fun RealShellPreview(store: AppStore, activeTab: DesktopPage) {
                 DesktopPage.SETTINGS -> SettingsView(store)
                 else -> PlanView(store)
             }
+            AtlasToastOverlay(
+                message = store.toast.value,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 24.dp, end = 24.dp),
+            )
         }
         VDivider()
         Row(

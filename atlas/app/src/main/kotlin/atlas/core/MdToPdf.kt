@@ -127,6 +127,7 @@ object MdToPdf {
             stash(html)
         }
 
+        out = MarkdownHtml.stripInlineInvisibleOutsideCode(out)
         out = escapeHtml(out)
         out = inlineBoldItalicRe.replace(out) { "<strong><em>${it.groupValues[1]}</em></strong>" }
         out = inlineBoldRe.replace(out) { "<strong>${it.groupValues[1]}</strong>" }
@@ -166,10 +167,12 @@ object MdToPdf {
     }
 
     private fun renderBlocks(lines: List<String>, baseDir: File?, palette: QuizExport.ExportPalette): String {
+        val hidden = MarkdownHtml.hiddenLineMask(lines)
         val out = StringBuilder()
         var i = 0
         val n = lines.size
         while (i < n) {
+            if (hidden[i]) { i++; continue }
             val line = lines[i]
             val s = line.trim()
             if (s.isEmpty()) { i++; continue }
@@ -316,7 +319,7 @@ object MdToPdf {
 
             // 普通段落
             val buf = ArrayList<String>()
-            while (i < n && !isBlockBoundary(lines[i])) {
+            while (i < n && !hidden[i] && !isBlockBoundary(lines[i])) {
                 buf += lines[i].trim()
                 i++
             }

@@ -490,7 +490,7 @@ fun AppRoot(store: AppStore, windowState: WindowState, window: AwtWindow, onClos
             }
             AtlasToastOverlay(
                 message = store.toast.value,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 24.dp, end = 24.dp),
             )
         }
         VDivider()
@@ -705,47 +705,45 @@ private fun SearchControl(onClick: () -> Unit) {
 fun SetupView(store: AppStore) {
     val ui = atlasUiTokens()
     var path by remember { mutableStateOf(store.settings.libraryPath) }
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        AtlasPanel(Modifier.widthIn(max = 580.dp).fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxWidth().padding(28.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            AtlasPanel(Modifier.widthIn(max = 580.dp).fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    AtlasLogoMark(size = 38.dp)
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "欢迎使用 Atlas",
-                            style = ui.typography.pageTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                        )
-                        Text(
-                            "本地优先的知识库、题库与开发者工具工作站",
-                            style = ui.typography.secondary,
-                            color = Theme.Muted,
-                        )
-                    }
-                }
-                Text(
-                    "零模型、零网络：选择一个本地 Markdown 文件夹即可开启检索、题库复习、计划管理与设备工具。",
-                    style = ui.typography.body,
-                    color = Theme.Muted,
-                )
-                store.bootError?.let {
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(7.dp),
-                        color = Theme.BadRed.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, Theme.BadRed.copy(alpha = 0.28f)),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(it, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Theme.BadRed, style = ui.typography.secondary)
+                        AtlasLogoMark(size = 38.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "欢迎使用 Atlas",
+                                style = ui.typography.pageTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                            )
+                            Text(
+                                "本地优先的知识库、题库与开发者工具工作站",
+                                style = ui.typography.secondary,
+                                color = Theme.Muted,
+                            )
+                        }
                     }
-                }
-                store.toast.value?.let {
-                    Text(it, color = Theme.BadRed, style = ui.typography.secondary)
-                }
+                    Text(
+                        "零模型、零网络：选择一个本地 Markdown 文件夹即可开启检索、题库复习、计划管理与设备工具。",
+                        style = ui.typography.body,
+                        color = Theme.Muted,
+                    )
+                    store.bootError?.let {
+                        Surface(
+                            Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(7.dp),
+                            color = Theme.BadRed.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, Theme.BadRed.copy(alpha = 0.28f)),
+                        ) {
+                            Text(it, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Theme.BadRed, style = ui.typography.secondary)
+                        }
+                    }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                     AtlasTextField(
                         value = path,
@@ -793,6 +791,11 @@ fun SetupView(store: AppStore) {
                 }
             }
         }
+        }
+        AtlasToastOverlay(
+            message = store.toast.value,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 24.dp, end = 24.dp),
+        )
     }
 }
 

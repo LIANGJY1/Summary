@@ -1379,7 +1379,16 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         return File(configDir, "lib-$key/atlas.db")
     }
 
-    fun showToast(msg: String) { Log.i("toast: $msg"); toast.value = msg; scope.launch { delay(2600); toast.value = null } }
+    private var toastJob: Job? = null
+    fun showToast(msg: String) {
+        Log.i("toast: $msg")
+        toast.value = msg
+        toastJob?.cancel()
+        toastJob = scope.launch {
+            delay(2600)
+            toast.value = null
+        }
+    }
 
     /** 仅提交当前选中的题库文档；首次创建待推送提交，后续只 amend Atlas 自己创建且尚未发布的提交。 */
     fun updateLibraryRepository() {
@@ -2400,7 +2409,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         }
         val reordered = SourceQuestions.reorderEntries(current, entries, fromIndex, toIndex)
         if (reordered == null) {
-            showToast("只能在连续题目之间调整顺序")
+            showToast("不能跨章节调整题目顺序")
             return false
         }
         return runCatching {
@@ -2428,7 +2437,7 @@ class AppStore(val configDir: File = File(System.getProperty("user.home"), ".loc
         }
         val reordered = SourceQuestions.reorderEntries(current, entries, fromIndices, toIndex)
         if (reordered == null) {
-            showToast("请选择连续题目，并在连续题目之间调整顺序")
+            showToast(if (fromIndices.size == 1) "不能跨章节调整题目顺序" else "请选择同一章节内的连续题目调整顺序")
             return false
         }
         return runCatching {

@@ -87,4 +87,33 @@ class SourceQuestionDeleteTest {
         assertEquals("**Q1: 甲**\n\n答案甲\n```\n**Q9: 代码块里的假题**\n```\n", updated)
         assertFalse(updated.contains("**Q2: 乙**"))
     }
+
+    @Test
+    fun `deleting a question removes its own leading anchor while preserving the next question anchor`() {
+        val document = """
+            ## 第1节 依赖模型
+
+            <a id="q1"></a>
+
+            **Q1: 第一题**
+
+            答案一
+
+            <a id="q2"></a>
+
+            **Q2: 第二题**
+
+            答案二
+        """.trimIndent() + "\n"
+        val entries = parse(document)
+
+        val updated = requireNotNull(SourceQuestions.remove(document, entries[0]))
+
+        assertFalse(updated.contains("""<a id="q1"></a>"""))
+        assertTrue(updated.contains("""<a id="q2"></a>"""))
+        assertEquals(
+            "## 第1节 依赖模型\n\n<a id=\"q2\"></a>\n\n**Q1: 第二题**\n\n答案二\n",
+            updated,
+        )
+    }
 }

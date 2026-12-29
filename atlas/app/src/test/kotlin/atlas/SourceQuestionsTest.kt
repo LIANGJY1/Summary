@@ -156,6 +156,63 @@ class SourceQuestionsTest {
     }
 
     @Test
+    fun `下一题前方的 HTML 锚点不混入上一题答案且编辑与改状态均保留双方锚点`() {
+        val text = """
+            ## 第2节 原生头文件与链接
+
+            <a id="q6"></a>
+
+            **Q6: [learning] 何时需要转交头文件依赖？**
+
+            当本库的公开头文件包含另一个头文件库时使用。
+
+            <a id="q7"></a>
+
+            **Q7: [learning] export_header_lib_headers 和 export_include_dirs 是什么？**
+
+            两者作用范围不同。
+        """.trimIndent()
+
+        val questions = SourceQuestions.parse(SourceQuestions.TARGET_PATH, text)
+
+        assertEquals(2, questions.size)
+        assertEquals("当本库的公开头文件包含另一个头文件库时使用。", questions[0].answer)
+        assertFalse(questions[0].answer.contains("""<a id="q7"></a>"""))
+        assertEquals("两者作用范围不同。", questions[1].answer)
+
+        val edited = SourceQuestions.replace(questions[0], "新题面？", "新答案。")
+        assertTrue(edited.contains("""<a id="q6"></a>"""))
+        assertTrue(edited.contains("""<a id="q7"></a>"""))
+        assertTrue(edited.contains("**Q6: [learning] 新题面？**\n\n新答案。\n\n<a id=\"q7\"></a>\n\n**Q7:"))
+
+        val statusUpdated = SourceQuestions.updateStatus(questions[0], atlas.core.QuestionStatus.DONE)
+        assertTrue(statusUpdated.contains("""<a id="q6"></a>"""))
+        assertTrue(statusUpdated.contains("""<a id="q7"></a>"""))
+        assertTrue(statusUpdated.contains("**Q6: [done] 何时需要转交头文件依赖？**"))
+    }
+
+    @Test
+    fun `代码块末尾包含 HTML 锚点示例时不被误截断`() {
+        val text = """
+            **Q1: Markdown 里怎么写题号锚点？**
+
+            ```html
+            <a id="q2"></a>
+            ```
+
+            **Q2: 下一题？**
+
+            答案二。
+        """.trimIndent()
+
+        val questions = SourceQuestions.parse(SourceQuestions.TARGET_PATH, text)
+
+        assertEquals(2, questions.size)
+        assertTrue(questions[0].answer.contains("""<a id="q2"></a>"""))
+        assertTrue(questions[0].answer.endsWith("```"))
+    }
+
+    @Test
     fun `支持设置多个文档和目录规则`() {
         val configured = listOf("knowledge-base/language/java/", "knowledge-base/docs/面试.md")
 

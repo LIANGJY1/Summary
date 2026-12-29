@@ -78,6 +78,21 @@ class QuizExportTest {
     }
 
     @Test
+    fun `导出答案隐藏空 HTML 锚点与来源注释但保留代码示例`() {
+        val md = """
+            第一段用 `<a id="q7"></a>` 示例。
+
+            <!-- 来源：05-observability/03-apm-platforms.md · Q3 -->
+
+            <a id="q8"></a>
+        """.trimIndent()
+        val html = QuizExport.renderAnswerHtml(md, null, palette)
+        assertTrue(html.contains("<code>&lt;a id=\"q7\"&gt;&lt;/a&gt;</code>"))
+        assertFalse(html.contains("来源：05-observability"))
+        assertFalse(html.contains("q8"))
+    }
+
+    @Test
     fun `表格渲染为 table 且不残留分隔行`() {
         val md = "| 处置 | 行为 |\n|---|---|\n| 安装 handler | 返回 -1 |\n| 被忽略 | 继续阻塞 |"
         val html = QuizExport.renderAnswerHtml(md, null, palette)

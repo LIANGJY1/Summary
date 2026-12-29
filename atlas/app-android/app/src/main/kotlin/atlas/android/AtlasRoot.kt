@@ -35,6 +35,7 @@ import atlas.core.Log
 import atlas.migrateThemeSettings
 import atlas.resolveTheme
 import atlas.ui.AtlasTheme
+import atlas.ui.AtlasToastOverlay
 import atlas.ui.ColorSettingsPage
 import atlas.ui.MobileKnowledgeReader
 import atlas.ui.LocalMarkdownContentStyle
@@ -79,7 +80,15 @@ private fun CompositionLocalProviderSafe(store: AppStore) {
             fontScale = store.settings.globalFontSize / 14f,
             spec = resolveTheme(store.settings),
         ) {
-            Surface(Modifier.fillMaxSize()) { AtlasApp(store) }
+            Surface(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize()) {
+                    AtlasApp(store)
+                    AtlasToastOverlay(
+                        message = store.toast.value,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                    )
+                }
+            }
         }
     }
 }
