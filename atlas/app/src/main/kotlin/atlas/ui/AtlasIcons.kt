@@ -363,3 +363,13 @@ val AtlasSettingsInfoIcon: ImageVector by lazy {
         }
     }
 }
+
+/** 全部收起图标（上下对向双折线 ChevronsDownUp）。 */
+val AtlasCollapseAllIcon: ImageVector by lazy {
+    atlasIcon("AtlasCollapseAll") {
+        path(stroke = iconStroke, strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(4.4f, 3.6f); lineTo(8.0f, 6.7f); lineTo(11.6f, 3.6f)
+            moveTo(4.4f, 12.4f); lineTo(8.0f, 9.3f); lineTo(11.6f, 12.4f)
+        }
+    }
+}

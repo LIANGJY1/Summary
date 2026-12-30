@@ -2,16 +2,16 @@
 
 我的目标是成为 **Android 整车资深系统专家（AAOS System Expert）**，能够独立设计整车系统架构，跨应用、Framework、HAL 和内核定位故障，主导量产车型的性能优化与稳定性治理。
 
-共 10 个知识域，397 册已有问答，共 5191 题。学习 Android 从[应用到 Framework](01-android/README.md#从应用到-framework)进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
+共 10 个知识域，403 册已有问答，共 5209 题。学习 Android 从[应用到 Framework](01-android/README.md#从应用到-framework)进入，遇到通用概念再查基础知识。归档时按[知识路由](ROUTING.md)选择一个位置。
 
 ## 平台主线
 
-[Android 与 AAOS](01-android/README.md)（298 册有题，3809 题）。按 9 卷、71 篇查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。跨域方案评审与面试案例见[整车系统设计](01-android/09-整车系统设计/README.md)。
+[Android 与 AAOS](01-android/README.md)（304 册有题，3821 题）。按 9 卷、71 篇查阅。车控、座舱、桌面与车机设置见 [AAOS](01-android/07-AAOS/README.md)。跨域方案评审与面试案例见[整车系统设计](01-android/09-整车系统设计/README.md)。
 
 ## 基础知识
 
-1. [编程语言](04-language/README.md)（28 册、384 题）。Java、Kotlin、C++ 与跨语言选型。
-2. [操作系统](02-os/README.md)（38 册、598 题）。进程、内存、文件、设备、虚拟化与 Linux 内核。
+1. [编程语言](04-language/README.md)（28 册、386 题）。Java、Kotlin、C++ 与跨语言选型。
+2. [操作系统](02-os/README.md)（38 册、602 题）。进程、内存、文件、设备、虚拟化与 Linux 内核。
 3. [网络协议](03-network/README.md)（2 册、24 题）。网络分层、寻址、传输与 HTTP。
 4. [密码与安全](09-安全/README.md)（16 册、251 题）。密码技术、身份认证与安全协议。
 5. [数据结构与算法](10-数据结构与算法/README.md)（5 册、32 题）。复杂度与线性结构、散列与哈希表、树与红黑树、堆与图、排序与经典算法思想。

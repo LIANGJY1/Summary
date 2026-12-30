@@ -308,41 +308,59 @@ Android 13 的 AIBinder_DeathRecipient_setOnUnlinked 可用于安排每次登记
 
 检查空值、原生强引用与 Java 局部引用的释放范围。若需要在原生线程池中长期保存，保留受管理的原生引用，避免跨线程使用局部 Java 引用。
 
-## 第7节　版本与运行边界
+## 第7节　源码组织与构建依赖
 
-**Q34: [learning] libbinder 的结构是什么？**
+**Q34: [learning] libbinder 的源码如何分工？**
 
-`libbinder` 按「`Android.bp` 构建定义 + `include/binder/` 公开接口 + 同目录核心 `.cpp` 实现」三层组织，围绕进程通道、线程循环、代理/桩和序列化拆分职责。
+按接入设备、线程收发和对象调用的顺序查找 Android 13 的 `frameworks/native/libs/binder/`：
 
-```text
-frameworks/native/libs/binder/
-├── Android.bp            // 模块与头文件导出定义
-├── include/binder/       // 对外公开的 *.h 声明
-├── ProcessState.cpp      // 进程级单例与内部辅助函数 open_driver()
-├── IPCThreadState.cpp    // 线程级收发与事件循环
-├── Binder.cpp            // 服务端基类 BBinder
-├── BpBinder.cpp          // 客户端句柄代理 BpBinder
-├── Parcel.cpp            // 跨进程序列化容器
-└── IServiceManager.cpp   // 服务注册与查询封装
+1. **构建与声明**：Android.bp 定义模块和依赖，`include/binder/` 提供头文件。
+2. **接入与收发**：ProcessState.cpp 打开设备、保存 fd 并建立映射；IPCThreadState.cpp 用 ioctl 收发驱动命令。
+3. **调用与数据**：BpBinder.cpp、Binder.cpp 分别处理远端代理和本地对象；Parcel.cpp 表示参数，IServiceManager.cpp 负责服务目录接口。
+
+ProcessState.h 的静态成员 initWithDriver 可通过类名调用；ProcessState.cpp 的 static 自由函数 open_driver 只在该编译单元内使用。
+
+依据：Android 13 `frameworks/native/libs/binder/Android.bp`、`include/binder/ProcessState.h`、`ProcessState.cpp`。
+
+**Q35: [learning] libbinder.so 如何构建和安装？**
+
+Android 13 的 `frameworks/native/libs/binder/Android.bp` 将 ProcessState.cpp 列入 libbinder 的 srcs。它提供库的部分实现，servicemanager 则是这个库的使用方。
+
+1. **编译与链接**：Soong 按架构、分区和链接方式选择变体。编译器把各源文件编成目标文件，链接器将共享变体链接为 libbinder.so，中间产物位于 `out/soong/.intermediates/frameworks/native/libs/binder/libbinder/` 下。
+2. **安装与打包**：默认输出根为 out。产品选装的 64 位核心变体通常暂存到 `out/target/product/<TARGET_DEVICE>/system/lib64/libbinder.so`。设备名取产品配置的 PRODUCT_DEVICE，可能与产品名不同。
+3. **设备与进程**：system 镜像挂载后，设备路径为 `/system/lib64/libbinder.so`。32 位使用 lib。若另行选装 vendor 变体，还可能有 `/vendor/lib64/libbinder.so`。`vendor_available: true` 本身无法证明两份都已安装。
+
+在选定产品的构建环境中用 `get_build_var PRODUCT_OUT` 核对暂存根。运行时以进程映射为准，不能凭同名文件判断使用了哪个变体。
+
+依据：Android 13 `build/make/core/envsetup.mk`、`build/soong/android/paths.go`、`build/soong/cc/library.go` 和 `installer.go`。
+
+**Q36: [learning] libbinder 如何公开接口并引入依赖？**
+
+在 Android.bp 中，向下游公开头文件决定谁能看见声明，链接依赖决定哪些库提供实现。libbinder 同时扮演两种角色。
+
+1. **向 servicemanager 提供接口**：libbinder_headers 用 `export_include_dirs: ["include"]` 导出自己的目录。libbinder 通过 header_libs 使用它，再通过 export_header_lib_headers 向下游转交。
+2. **向 servicemanager 提供实现**：servicemanager 用 shared_libs 链接 libbinder。编译器因此能获得导出的目录，链接器也能找到 ProcessState 的实现。
+3. **向 libc 请求实现**：ProcessState.cpp 包含 `<fcntl.h>`。Soong 默认系统库包含 libc、libm 和 libdl，未指定 system_shared_libs 时采用这组默认值，显式写 `system_shared_libs: []` 会清空它们。
+
+如果去掉头文件转交，libbinder 自身仍能使用 header_libs。在没有其他搜索路径的前提下，下游会找不到 ProcessState.h。若保留搜索路径却缺失实现，错误会出现在链接阶段。
+
+依据：Android 13 `frameworks/native/libs/binder/Android.bp`、`build/soong/cc/config/bionic.go` 和 `build/soong/cc/linker.go`。
+
+**Q37: [learning] 如何从头文件追到 C++ 实现？**
+
+先根据头文件和链接依赖确定所属库，再按类名和函数名搜索定义。Android 13 的 servicemanager 包含 `<binder/ProcessState.h>` 并链接 libbinder，应从 `frameworks/native/libs/binder` 开始查。
+
+`#include <binder/ProcessState.h>` 与 `-Iframeworks/native/libs/binder/include` 拼接，得到 `frameworks/native/libs/binder/include/binder/ProcessState.h`。`using ::android::ProcessState;` 使 main.cpp 可以直接写类名。
+
+在源码根目录查找定义和编译记录。
+
+```bash
+rg -n 'ProcessState::initWithDriver\s*\(' frameworks/native/libs/binder
+rg -o 'frameworks/native/(cmds/servicemanager/main|libs/binder/ProcessState)\.cpp' \
+    out/soong/development/ide/compdb/compile_commands.json | sort -u
 ```
 
-1. **声明与实现分离**：类与方法签名集中在 `include/binder/` 并由 `libbinder_headers` 导出，函数体分布在同目录 `.cpp` 中。
-2. **文件内部函数边界**：核心类位于 `namespace android`，而 `open_driver()` 是 `ProcessState.cpp` 内的 `static` 自由函数（`android::open_driver()`），不是 `ProcessState` 成员函数。
-3. **区分同名库**：排查符号时需结合头文件路径与 `shared_libs`，避免与 `frameworks/native/libs/libhwbinder` 混淆。
+1. 第一条定位 ProcessState.cpp 中带函数体的定义。静态成员只在类内声明时写 static，类外定义写 `ProcessState::initWithDriver`。libhwbinder 也有同名类，应以当前模块的依赖为准。
+2. 第二条在已生成的编译数据库里查两个源文件。`-o` 只输出匹配路径，`sort -u` 去重。两条路径都出现仅能证明存在编译记录。若 sp 或 RefBase 仍标红，继续核对 IDE 加载的数据库、变体和头文件搜索目录。
 
-依据：Android 13 `frameworks/native/libs/binder/` 目录与 `Android.bp`。
-
-**Q35: [learning] libbinder.so 如何构建与运行？**
-
-构建期由 Soong 将源码编成 `.o` 并链接为 `libbinder.so`，运行期由 `linker64` 映射进依赖进程并经 `libc.so` 陷入内核。
-
-```text
-构建期：ProcessState.cpp 等 ──编译──► *.o ──链接──► out/.../system/lib64/libbinder.so
-运行期：依赖进程启动 ──linker64 加载──► /system/lib64/libbinder.so ──open()──► libc.so ──► binder_open()
-```
-
-1. **构建与落盘路径**：构建产物位于 `out/target/product/<target>/system/lib64/libbinder.so`，刷机后对应设备 `/system/lib64/libbinder.so`（32 位在 `/system/lib/`）。
-2. **源文件即库本体**：`ProcessState.cpp` 直接列在 `libbinder` 的 `srcs` 中，本身就是组成 `libbinder.so` 的代码，不存在反向依赖 `libbinder.so`。
-3. **运行期跨库边界**：调用方经动态链接进入 `libbinder.so` 的 `ProcessState::initWithDriver()` 后，其内部的 `open("/dev/binder", ...)` 再经动态链接转入 `libc.so` 触发 `openat` 系统调用。
-
-依据：Android 13 `frameworks/native/libs/binder/Android.bp`、`ProcessState.cpp`。
+依据：Android 13 `frameworks/native/cmds/servicemanager/Android.bp`、`frameworks/native/libs/binder/ProcessState.cpp`。

@@ -439,32 +439,29 @@ API 清单记录平台承诺的签名。应用还需要对应 SDK 中的可见�
 
 例如同进程调度器可以接收内部状态对象，对外只返回经过筛选的快照。将权限检查放在外部入口，并明确内部方法接收的是调用者身份还是系统自身身份。
 
-**Q45: [learning] servicemanager 如何链接 libbinder？**
+**Q45: [learning] servicemanager 如何从构建进入 main？**
 
-通过 `Android.bp` 声明 `shared_libs` 依赖 `libbinder`、`main.cpp` 包含其导出头文件，并在 `main()` 调用 `ProcessState::initWithDriver()` 接入驱动。
+Android.bp 定义可执行程序和启动脚本，init 根据脚本启动程序，动态链接器装载依赖后，程序启动代码调用 main。
 
-```bp
-// frameworks/native/cmds/servicemanager/Android.bp（摘录）
-cc_defaults {
-    name: "servicemanager_defaults",
-    shared_libs: [
-        "libbinder",
-        // ...
-    ],
-}
+在 Android 13 的 `frameworks/native/cmds/servicemanager/` 下按顺序读三个文件。
 
-cc_binary {
-    name: "servicemanager",
-    defaults: ["servicemanager_defaults"],
-    init_rc: ["servicemanager.rc"],
-    srcs: ["main.cpp"],
-}
-```
+1. **Android.bp**：cc_binary 以 main.cpp 为输入，通过 servicemanager_defaults 的 shared_libs 引入 libbinder。init_rc 让 servicemanager.rc 随模块安装。
+2. **servicemanager.rc**：`service servicemanager /system/bin/servicemanager` 指定 init 管理的服务名和可执行路径。init 启动服务时执行该路径，内核和动态链接器完成装载。
+3. **main.cpp**：main 读取可选设备参数，默认选择 `/dev/binder`。`ProcessState::initWithDriver(driver)` 从可执行程序进入 libbinder，此时才开始建立本进程的驱动连接。
 
-1. **构建声明依赖**：`servicemanager_defaults` 在 `shared_libs` 中声明 `"libbinder"`，`cc_binary` 复用该配置产出 `/system/bin/servicemanager`，并以 `init_rc` 关联 `servicemanager.rc` 由 `init` 启动。
-2. **源码引入声明**：借助 `libbinder` 导出的头文件目录，`main.cpp` 直接写 `#include <binder/ProcessState.h>`，并通过 `using ::android::ProcessState` 省略 `android::` 前缀。
-3. **运行触发建连**：`main()` 解析设备节点（默认 `"/dev/binder"`）后调用 `ProcessState::initWithDriver(driver)`，经 `std::call_once` 构造单例并执行 `open_driver()` 与 `mmap`，随后调用 `setThreadPoolMaxThreadCount(0)` 切为单线程模式。
+可以先查可执行文件的 DT_NEEDED 确认构建依赖，再查启动日志确认 init 是否拉起进程。进程存在仍不能证明它已登记为 Binder 上下文管理者。
 
-查看 Android 13 的 `frameworks/native/cmds/servicemanager/Android.bp`，再核对目标二进制的动态依赖。能包含 ProcessState.h 只证明声明可见。
+## 第8节　请求接收流程
 
-依据：Android 13 `frameworks/native/cmds/servicemanager/Android.bp`、`main.cpp`、`servicemanager.rc`，`frameworks/native/libs/binder/ProcessState.cpp`。
+**Q46: [learning] servicemanager 如何接收请求？**
+
+接入驱动后，servicemanager 还需登记接收对象并安排线程读取请求。
+
+1. **确定接收对象**：main 创建 ServiceManager，将它以 manager 为名加入本地注册表，并调用 setTheContextObject 设置本地分派对象。
+2. **登记管理者**：becomeContextManager 通过 ioctl 请求登记该通信域的管理节点。成功后，其他进程能通过特殊句柄 0 向它发送请求。
+3. **监听设备**：setupPolling 用 BC_ENTER_LOOPER 声明当前线程参与处理请求，并取得 Binder fd。BinderCallback 将它加入 Looper。主线程在 pollAll 中等待可读事件。线程池上限设为 0 仍允许主线程自行处理请求。
+4. **读取与分派**：回调调用 handlePolledCommands，IPCThreadState 通过 BINDER_WRITE_READ 读取驱动命令，根据通知中的地址访问映射区并分派事务。
+
+设备 fd 7 用于本进程访问驱动。句柄 0 用于在 Binder 通信域内指定管理者。两种编号分别由文件系统和 Binder 驱动解释。
+
+依据：Android 13 `frameworks/native/cmds/servicemanager/main.cpp`、`frameworks/native/libs/binder/IPCThreadState.cpp` 和 `ProcessState.cpp`。

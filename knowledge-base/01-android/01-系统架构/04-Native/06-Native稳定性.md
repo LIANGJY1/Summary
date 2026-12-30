@@ -230,3 +230,13 @@ PSS 是进程级内存指标，会按共享页比例计入进程；它不提供�
 不建议为新应用采用。Android 17（API 37）的 `SdkSandboxManager` API 已标记废弃，官方说明 SDK sandbox 不再受支持；AndroidX `privacysandbox-sdkruntime` 也已废弃且不再更新。API 仍可见不等于能力仍受支持，应按公开 API 契约选择其他 SDK 集成方式。
 
 维护 Android 14–16 的既有接入时，先在目标系统和 SDK 版本上验证实际运行路径、加载失败处理与进程死亡恢复，再决定是否继续维护。SDK Runtime 的系统 API 描述其独立 UID 进程模型。AndroidX 兼容库文档也描述了 sandbox 或本地加载路径。版本组合和兼容行为应以对应设备及库版本实测，不能从 API 存在推断部署可用性。
+
+## 第7节　描述符所有权
+
+**Q32: [learning] unique_fd 的 get、release 和 reset 有何区别？**
+
+`get()` 借出编号，`release()` 转交关闭责任，`reset()` 关闭旧描述符并接管新值。`unique_fd` 析构时只关闭自己仍持有的 fd。
+
+服务把 `fd.get()` 放进异步队列后立刻返回，原对象析构就可能关掉它。工作线程稍后拿到相同的整数，可能读到完全不同的文件。独占交接用移动语义，双方都要独立关闭时先检查 `dup` 的结果，再分别托管。
+
+复制描述符仍共享打开文件描述中的偏移和状态标志。需要独立读取位置时考虑 `pread`。实现见 `system/libbase/include/android-base/unique_fd.h`。

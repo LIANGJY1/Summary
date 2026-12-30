@@ -1,23 +1,39 @@
 # Binder
 
-15 册，478 题。以 Android 13 和内核 5.15 为主。旧版示例单独标明。
+15 册，484 题。以 Android 13 和内核 5.15 为主。旧版示例单独标明。
 
 [逐题目录](#逐题目录) · [整车场景](#整车场景) · [调用流程](#用一次调用串起整条链路) · [源码入口](#按调用阶段读源码) · [开发任务](#按开发任务查题) · [原文与配图](#学穿-binder-逐篇索引) · [系列题库重构方法](#系列题库重构方法)
+
+## 从 servicemanager 到 binder_open
+
+从启动到请求处理，按职责依次阅读：
+
+1. [ServiceManager Q45](10-ServiceManager.md#第7节　框架服务接入与发布)：程序构建、启动和进入 main。
+2. [Binder 驱动 Q12–Q20](02-Binder驱动.md#第3节　进程初始化与设备打开)：设备选择、打开和驱动状态。
+3. [FORTIFY](../04-Native/02-Bionic/07-安全与诊断.md#第1节　FORTIFY 参数检查) → [Bionic 系统调用](../04-Native/02-Bionic/03-系统调用.md)：open 的参数检查及系统调用封装。
+4. [Linux 系统调用](../../../02-os/06-Linux内核/03-ARM64与系统调用基础.md)：内核入口、文件打开和返回。
+5. [Binder 驱动 Q26–Q28](02-Binder驱动.md#第5节　协议配置与接收映射)：协议、映射及失败定位。
+6. [ServiceManager Q46](10-ServiceManager.md#第8节　请求接收流程)：管理者登记和请求处理。
+7. [Binder 驱动 Q34–Q36](02-Binder驱动.md#第7节　接入链路验证)：ioctl、映射和接入顺序验证。
+
+构建细节可对照[头文件依赖 Q4–Q7](../../02-构建与启动/07-Android.bp/03-依赖与配置机制.md#第2节-原生头文件与链接)和[产物路径 Q8](../../02-构建与启动/01-系统编译/00-构建体系.md#第2节　第一次构建)。
+
+来源：仓库 `docs/others/framework/AndroidBinder/学习笔记/` 下的《01 从 servicemanager 到 binder_open》和《02 从 open 到 binder_open》。
 
 ## 学习顺序
 
 | 章节 | 考点 | 题数 |
 |---|---|---:|
 | [01 Binder架构](01-Binder架构.md) | 通信角色、调用链路、整车通信 | 21 |
-| [02 Binder驱动](02-Binder驱动.md) | 设备与初始化、open 与进程接入、驱动配置与退出 | 33 |
+| [02 Binder驱动](02-Binder驱动.md) | 设备与初始化、open 与进程接入、驱动配置与退出 | 36 |
 | [03 Binder对象](03-Binder对象.md) | 内核对象、身份与生命周期、索引与锁 | 30 |
 | [04 Binder内存](04-Binder内存.md) | 映射与一次拷贝、缓冲分配 | 24 |
 | [05 Binder事务](05-Binder事务.md) | 命令与事务栈、对象与文件传递、C 示例与失败清理 | 41 |
-| [06 libbinder](06-libbinder.md) | 进程与线程、代理与分派、NDK Binder、模块结构与构建 | 35 |
+| [06 libbinder](06-libbinder.md) | 进程与线程、代理与分派、NDK Binder、模块结构与构建 | 37 |
 | [07 JavaBinder](07-JavaBinder.md) | 运行时与 JNI、对象映射与调用、本地接口与框架事务 | 23 |
 | [08 Parcel](08-Parcel.md) | 数据布局、对象与生命周期、大数据传输 | 26 |
 | [09 AIDL](09-AIDL.md) | 接口与参数、Java 与 C++ 互调、稳定接口与版本 | 38 |
-| [10 ServiceManager](10-ServiceManager.md) | 服务发现、C 版服务目录、系统服务开发 | 45 |
+| [10 ServiceManager](10-ServiceManager.md) | 服务发现、C 版服务目录、系统服务开发 | 46 |
 | [11 线程调度](11-线程调度.md) | 线程池与唤醒、同步重入与优先级、单向调度与回调 | 36 |
 | [12 安全机制](12-安全机制.md) | 身份与授权、访问控制、多用户与车控 | 26 |
 | [13 跨域通信](13-跨域通信.md) | 通信域与稳定性、车辆接口、Binder RPC 与跨系统通信 | 20 |
@@ -377,32 +393,41 @@
 
 - [Q12　Android 进程打开 Binder 驱动的完整流程是什么？](02-Binder驱动.md#第3节　进程初始化与设备打开)
 - [Q13　ProcessState 如何选择设备？](02-Binder驱动.md#第3节　进程初始化与设备打开)
-- [Q14　并发获取 ProcessState 会重复打开设备吗？](02-Binder驱动.md#第3节　进程初始化与设备打开)
+- [Q14　ProcessState 如何完成首次构造？](02-Binder驱动.md#第3节　进程初始化与设备打开)
 - [Q15　打开设备为何用 O_RDWR 和 O_CLOEXEC？](02-Binder驱动.md#第3节　进程初始化与设备打开)
-- [Q16　Bionic 为何将 open 转为 openat？](02-Binder驱动.md#第3节　进程初始化与设备打开)
-- [Q17　内核如何从设备路径找到驱动？](02-Binder驱动.md#第3节　进程初始化与设备打开)
+- [Q16　openat 如何选中 Binder 驱动？](02-Binder驱动.md#第3节　进程初始化与设备打开)
+- [Q17　inode 和 struct file 如何关联？](02-Binder驱动.md#第3节　进程初始化与设备打开)
 - [Q18　两类 Binder 设备如何进入 binder_open？](02-Binder驱动.md#第3节　进程初始化与设备打开)
 - [Q19　binder_open 如何创建进程上下文？](02-Binder驱动.md#第3节　进程初始化与设备打开)
 
 #### 28.4　文件描述符与进程对象
 
-- [Q20　驱动如何从 fd 找到 binder_proc？](02-Binder驱动.md#第4节　文件描述符与进程对象)
-- [Q21　谁分配 fd，binder_open 返回什么？](02-Binder驱动.md#第4节　文件描述符与进程对象)
+- [Q20　驱动返回 0，进程为何拿到 fd？](02-Binder驱动.md#第4节　文件描述符与进程对象)
+- [Q21　后续调用如何复用打开时的状态？](02-Binder驱动.md#第4节　文件描述符与进程对象)
 - [Q22　重复 open 与 dup 有何区别？](02-Binder驱动.md#第4节　文件描述符与进程对象)
 - [Q23　驱动如何区分多次打开？](02-Binder驱动.md#第4节　文件描述符与进程对象)
-- [Q24　用户态和内核态的 binder_open 有何区别？](02-Binder驱动.md#第4节　文件描述符与进程对象)
-- [Q25　binder_state 为什么要保存映射信息？](02-Binder驱动.md#第4节　文件描述符与进程对象)
+- [Q24　不同版本中的 binder_open 分别做什么？](02-Binder驱动.md#第4节　文件描述符与进程对象)
+- [Q25　Binder 接入后要保存哪些资源？](02-Binder驱动.md#第4节　文件描述符与进程对象)
 
-#### 28.5　驱动命令与线程状态
+#### 28.5　协议配置与接收映射
 
-- [Q26　打开设备后的三条配置命令有何用？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q27　打开设备后为什么还要 mmap？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q28　如何定位 Binder 初始化失败？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q29　驱动如何通过 ioctl 收发命令？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q30　驱动如何解析 BINDER_VERSION？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q31　Binder 设备为何能被 poll 监听？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q32　驱动何时处理线程退出？](02-Binder驱动.md#第5节　驱动命令与线程状态)
-- [Q33　为什么 Binder 要延后释放进程资源？](02-Binder驱动.md#第5节　驱动命令与线程状态)
+- [Q26　打开设备后的三条配置命令有何用？](02-Binder驱动.md#第5节　协议配置与接收映射)
+- [Q27　打开设备后为什么还要 mmap？](02-Binder驱动.md#第5节　协议配置与接收映射)
+- [Q28　如何定位 Binder 初始化失败？](02-Binder驱动.md#第5节　协议配置与接收映射)
+
+#### 28.6　命令分派与线程退出
+
+- [Q29　驱动如何通过 ioctl 收发命令？](02-Binder驱动.md#第6节　命令分派与线程退出)
+- [Q30　驱动如何解析 BINDER_VERSION？](02-Binder驱动.md#第6节　命令分派与线程退出)
+- [Q31　Binder 设备为何能被 poll 监听？](02-Binder驱动.md#第6节　命令分派与线程退出)
+- [Q32　驱动何时处理线程退出？](02-Binder驱动.md#第6节　命令分派与线程退出)
+- [Q33　为什么 Binder 要延后释放进程资源？](02-Binder驱动.md#第6节　命令分派与线程退出)
+
+#### 28.7　接入链路验证
+
+- [Q34　ioctl 如何通过 fd 调用驱动？](02-Binder驱动.md#第7节　接入链路验证)
+- [Q35　mmap 如何建立 Binder 接收区？](02-Binder驱动.md#第7节　接入链路验证)
+- [Q36　如何验证完整的驱动接入顺序？](02-Binder驱动.md#第7节　接入链路验证)
 
 ### [第 29 章　Binder对象](03-Binder对象.md)
 
@@ -606,10 +631,12 @@
 - [Q32　NDK 死亡监听的 cookie 何时释放？](06-libbinder.md#第6节　原生开发套件接口)
 - [Q33　Java 和 NDK 如何共享同一 Binder？](06-libbinder.md#第6节　原生开发套件接口)
 
-#### 32.7　版本与运行边界
+#### 32.7　源码组织与构建依赖
 
-- [Q34　libbinder 的结构是什么？](06-libbinder.md#第7节　版本与运行边界)
-- [Q35　libbinder.so 如何构建与运行？](06-libbinder.md#第7节　版本与运行边界)
+- [Q34　libbinder 的源码如何分工？](06-libbinder.md#第7节　源码组织与构建依赖)
+- [Q35　libbinder.so 如何构建和安装？](06-libbinder.md#第7节　源码组织与构建依赖)
+- [Q36　libbinder 如何公开接口并引入依赖？](06-libbinder.md#第7节　源码组织与构建依赖)
+- [Q37　如何从头文件追到 C++ 实现？](06-libbinder.md#第7节　源码组织与构建依赖)
 
 ### [第 33 章　JavaBinder](07-JavaBinder.md)
 
@@ -818,7 +845,11 @@
 - [Q42　更新 API 清单后应用就能调用吗？](10-ServiceManager.md#第7节　框架服务接入与发布)
 - [Q43　服务端只有一个实例，客户端能否共用一个 Manager？](10-ServiceManager.md#第7节　框架服务接入与发布)
 - [Q44　已有本地接口为何还要提供 Stub？](10-ServiceManager.md#第7节　框架服务接入与发布)
-- [Q45　servicemanager 如何链接 libbinder？](10-ServiceManager.md#第7节　框架服务接入与发布)
+- [Q45　servicemanager 如何从构建进入 main？](10-ServiceManager.md#第7节　框架服务接入与发布)
+
+#### 36.8　请求接收流程
+
+- [Q46　servicemanager 如何接收请求？](10-ServiceManager.md#第8节　请求接收流程)
 
 ### [第 37 章　线程调度](11-线程调度.md)
 

@@ -425,6 +425,14 @@ internal fun questionCardHorizontalMetrics(): QuestionCardHorizontalMetrics = so
 internal fun sourceQuestionKey(entry: SourceQuestions.Entry): String =
     "${entry.sourcePath}#${entry.startOffset}"
 
+/** 搜索面板打开时结果一律默认收起，避免先前展开的题卡霸屏；点选搜索结果后再在目标文档中展开。 */
+internal fun isQuestionExpanded(entryKey: String, expanded: Set<String>, searchVisible: Boolean): Boolean =
+    !searchVisible && entryKey in expanded
+
+/** 当前可见列表中处于展开态的题目数；搜索态恒为 0。 */
+internal fun visibleExpandedCount(visibleKeys: Collection<String>, expanded: Set<String>, searchVisible: Boolean): Int =
+    if (searchVisible || expanded.isEmpty()) 0 else visibleKeys.count { it in expanded }
+
 internal fun adjacentQuestionIndex(currentIndex: Int, total: Int, delta: Int): Int? {
     val next = currentIndex + delta
     return next.takeIf { total > 0 && it in 0 until total }
@@ -487,6 +495,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
     var pageOriginInWindow by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(store.questionSearchVisible.value) {
         if (store.questionSearchVisible.value) {
+            expanded = emptySet()
             searchFocusRequester.requestFocus()
         } else {
             query = ""
@@ -532,6 +541,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
     }
     LaunchedEffect(query) {
         if (query.isNotBlank()) {
+            expanded = emptySet()
             batchTagMode = false
             selectedQuestionKeys = emptySet()
         }
@@ -994,6 +1004,39 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                     }
 
                     if (selectedReadmeDocument == null || directorySearchActive) {
+                        val expandedVisibleCount = visibleExpandedCount(
+                            visible.map(::sourceQuestionKey),
+                            expanded,
+                            store.questionSearchVisible.value,
+                        )
+                        if (expandedVisibleCount > 0 && !reorderMode && !batchTagMode) {
+                            PlatformTooltip(
+                                tooltip = {
+                                    Surface(
+                                        color = Theme.Elevated,
+                                        shape = RoundedCornerShape(6.dp),
+                                        border = BorderStroke(1.dp, Theme.BorderDefault),
+                                        shadowElevation = 6.dp,
+                                    ) {
+                                        Text(
+                                            "收起全部（$expandedVisibleCount）",
+                                            Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                },
+                                delayMillis = 300,
+                            ) {
+                                AtlasIconButton(
+                                    icon = AtlasCollapseAllIcon,
+                                    contentDescription = "收起全部展开项",
+                                    size = 28.dp,
+                                    iconSize = 14.dp,
+                                    onClick = { expanded = emptySet() },
+                                )
+                            }
+                        }
                         val filterActive = store.questionSearchVisible.value || query.isNotBlank() || statusFilter != QuestionStatusFilter.ALL
                         val filterInteraction = remember { MutableInteractionSource() }
                         val filterHovered by filterInteraction.collectIsHoveredAsState()
@@ -1017,7 +1060,9 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                                 .hoverable(filterInteraction)
                                 .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable(interactionSource = filterInteraction, indication = null) {
-                                    store.questionSearchVisible.value = !store.questionSearchVisible.value
+                                    val next = !store.questionSearchVisible.value
+                                    if (next) expanded = emptySet()
+                                    store.questionSearchVisible.value = next
                                 }
                                 .padding(start = 8.dp, end = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1254,7 +1299,10 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     AtlasTextField(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = {
+                            query = it
+                            if (it.isNotBlank()) expanded = emptySet()
+                        },
                         placeholder = "搜索题目关键词或标签…",
                         leadingIcon = AtlasSearchIcon,
                         focusRequester = searchFocusRequester,
@@ -1268,7 +1316,10 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                         AtlasSegmentedControl(
                             options = QuestionSearchScope.entries.map { it to it.label },
                             selected = searchScope,
-                            onSelect = { searchScope = it },
+                            onSelect = {
+                                searchScope = it
+                                expanded = emptySet()
+                            },
                         )
                     }
                     Row(
@@ -1280,6 +1331,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                             AtlasSelectChip(filter.label, selected = statusFilter == filter) {
                                 if (statusFilter != filter) {
                                     statusFilter = filter
+                                    expanded = emptySet()
                                     batchTagMode = false
                                     selectedQuestionKeys = emptySet()
                                     showBatchTagDialog = false
@@ -1532,7 +1584,7 @@ fun QuestionSection(store: AppStore, rootFocus: FocusRequester, isActiveTab: Boo
                 }
                 val entry = (item as SourceDocumentItem.Question).entry
                 val entryKey = sourceQuestionKey(entry)
-                val isExpanded = entryKey in expanded
+                val isExpanded = isQuestionExpanded(entryKey, expanded, store.questionSearchVisible.value)
                 val displayIndex = renderedQuestions.indexOfFirst { sourceQuestionKey(it) == entryKey }
                 val isBatchSelected = entryKey in selectedQuestionKeys
                 val isDragging = draggingKey == entryKey
