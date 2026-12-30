@@ -115,7 +115,26 @@ extern "C" int __openat(int, const char*, int, int);
 
 依据：Android 13 `bionic/libc/tools/gensyscalls.py`、Itanium C++ ABI。
 
-**Q10: [learning] 共享库如何控制符号导出？**
+**Q10: [done] call 执行是什么？**
+
+`call` 是函数调用指令，用来跳转到目标函数并保存返回位置。在 x86_64 中，它将下一条指令的地址压入栈；目标函数执行 `ret` 时取出该地址，回到调用处继续执行。
+
+以本机 libc.so 调用 `__openat` 为例：
+
+```text
+6aea1:  e8 5a cd 04 00   call b7c00 <__openat>
+6aea6:  89 c3            mov %eax,%ebx
+```
+
+1. **编译与链接**：编译 `open.o` 时，`__openat` 的位置尚未确定，编译器留下重定位记录。链接器确定目标后，填入相对偏移 `0x4cd5a`。
+2. **调用**：CPU 执行 `call`，把下一条指令地址 `0x6aea6` 压栈，再按“下一条指令地址 + 偏移”跳到 `0xb7c00`。
+3. **返回**：`__openat` 执行完后，`ret` 从栈中取出 `0x6aea6`，回到调用方继续执行。相比之下，`jmp` 只跳转，不保存返回地址。
+
+本例的 `call` 在用户态跳转。进入内核的是 `__openat` 中的 `syscall` 指令。跨共享库调用还可能经过 PLT 和 GOT。
+
+依据：本机 `open.o` 重定位记录、`libc.so` 反汇编及 x86-64 System V ABI。
+
+**Q11: [learning] 共享库如何控制符号导出？**
 
 跨库按名称链接函数时，提供方须在动态符号表中提供可见定义；普通符号表存在该函数并不等于对外导出。
 
@@ -125,7 +144,7 @@ extern "C" int __openat(int, const char*, int, int);
 
 依据：Android 13 `bionic/libc/libc.map.txt`、`bionic/libc/tools/gensyscalls.py`。
 
-**Q11: [learning] 跨库调用如何找到函数地址？（PLT、GOT）**
+**Q12: [learning] 跨库调用如何找到函数地址？（PLT、GOT）**
 
 以 AAOS 13 的 x86_64 产物为例，调用方先跳到本模块的过程链接表（Procedure Linkage Table，PLT），再按全局偏移表（Global Offset Table，GOT）中的地址进入目标库。
 
@@ -139,7 +158,7 @@ extern "C" int __openat(int, const char*, int, int);
 
 ## 第4节　运行版本验证
 
-**Q12: [learning] readelf 和 ldd 看到的依赖有何区别？**
+**Q13: [learning] readelf 和 ldd 看到的依赖有何区别？**
 
 readelf 静态查看动态段，ldd 展示当前环境中加载器解析的依赖树。分析 Android 产物时要明确运行工具的环境。
 
@@ -149,7 +168,31 @@ readelf 静态查看动态段，ldd 展示当前环境中加载器解析的依�
 
 依据：man-pages ldd(1)、Android 13 的 Bionic linker。
 
-**Q13: [learning] 如何查 ELF 依赖和符号归属？（readelf、nm）**
+**Q14: [learning] nm 是什么？**
+
+`nm` 是查看目标文件符号表的命令行工具，可检查 `.o`、`.a`、`.so` 中有哪些符号，以及它们是已定义还是等待其他文件提供。LLVM 的对应工具是 `llvm-nm`。
+
+以本机的 `open.o` 和 `libc.so` 为例：
+
+```text
+$ nm open.o
+                 U __openat
+0000000000000000 T __open_2
+
+$ nm libc.so | grep -w __openat
+00000000000b7c00 t __openat
+
+$ nm -D libc.so | grep -w __openat
+# 无输出
+```
+
+1. **看输出**：每行通常是符号值、类型字母和名称。`U` 表示未定义，`T` 表示已定义的全局代码符号，`t` 表示局部代码符号。其他常见类型有数据符号 `D`、`B`、`R` 和弱符号 `W`。
+2. **看符号表**：默认查看普通符号表 `.symtab`，`-D` 查看动态符号表 `.dynsym`。本例中 `__openat` 在 libc 内部可见，但不在动态符号表中。动态符号表也可能包含未定义的外部引用，判断导出还要看符号状态和可见性。
+3. **按需筛选**：`-u` 只列未定义符号，`-C` 将 C++ 修饰名还原为可读形式，`-A` 为每行添加文件名。普通符号表被 strip 移除后，可用 `-D` 查看保留的动态符号。
+
+依据：本机 GNU nm 对 `open.o`、`libc.so` 的输出及 System V ELF 符号表规范。
+
+**Q15: [learning] 如何查 ELF 依赖和符号归属？（readelf、nm）**
 
 先查动态依赖确定需要哪些库，再查动态符号区分引用方和定义方。一个库出现在依赖表中，无法单独证明某个调用点使用了它的哪个函数。
 
@@ -172,7 +215,7 @@ nm -AD "$binder" "$libc" | grep -E ' (__open_2|open)(@|$)'
 
 这些命令检查磁盘上的产物。运行中的进程加载了哪一版，还要核对进程映射和构建标识。
 
-**Q14: [learning] Android 可执行文件存在，为什么仍启动失败？**
+**Q16: [learning] Android 可执行文件存在，为什么仍启动失败？**
 
 沿着内核 exec 装载和动态链接器解析两阶段检查。先看失败系统调用的 errno 与 linker 日志，再核对对应条件。
 
@@ -183,7 +226,7 @@ nm -AD "$binder" "$libc" | grep -E ' (__open_2|open)(@|$)'
 
 `PT_INTERP` 不存在/不可访问与共享库 namespace 不可见属于不同阶段，按对应错误分别定位。不要只凭“not found”推断目标 ELF 文件缺失。
 
-**Q15: [learning] 如何确认设备进程加载了哪一版共享库？**
+**Q17: [learning] 如何确认设备进程加载了哪一版共享库？**
 
 先确认实际映射，再比对 Build ID。同名文件可能分别来自系统分区、APEX、应用包或更新目录。
 
@@ -193,7 +236,7 @@ nm -AD "$binder" "$libc" | grep -E ' (__open_2|open)(@|$)'
 
 ## 第5节　调用目标验证
 
-**Q16: [learning] 如何验证 open 的实际调用目标？**
+**Q18: [learning] 如何验证 open 的实际调用目标？**
 
 先用反汇编确认调用指令跳到哪个符号，再用同一构建的调试信息把指令地址映射到源码行。若 open 已内联，还可以展开内联栈查看包装函数。
 
