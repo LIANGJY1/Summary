@@ -1,6 +1,6 @@
 # 系统架构
 
-6 篇、41 章（47 册）、783 题。沿一次跨进程调用，分清应用、运行时、原生库、内核驱动和硬件接口各自承担的工作。
+6 篇、41 章（47 册）、790 题。沿一次跨进程调用，分清应用、运行时、原生库、内核驱动和硬件接口各自承担的工作。
 
 [从第一章开始](01-Android分层/01-Android分层.md) · [章节目录](#章节目录) · [全书目录](../README.md)
 
@@ -11,7 +11,7 @@
 | [第 1 篇　Android分层](01-Android分层/README.md) | 1–3 | 14 | [逐题目录](01-Android分层/README.md#逐题目录) |
 | [第 2 篇　内核与驱动](02-内核与驱动/README.md) | 4–6 | 22 | [逐题目录](02-内核与驱动/README.md#逐题目录) |
 | [第 3 篇　HAL](03-HAL/README.md) | 7–8 | 10 | [逐题目录](03-HAL/README.md#逐题目录) |
-| [第 4 篇　Native](04-Native/README.md) | 9–16 | 143 | [逐题目录](04-Native/README.md#逐题目录) |
+| [第 4 篇　Native](04-Native/README.md) | 9–16 | 150 | [逐题目录](04-Native/README.md#逐题目录) |
 | [第 5 篇　ART](05-ART/README.md) | 17–26 | 110 | [逐题目录](05-ART/README.md#逐题目录) |
 | [第 6 篇　Binder](06-Binder/README.md) | 27–41 | 484 | [逐题目录](06-Binder/README.md#逐题目录) |
 
@@ -36,8 +36,8 @@
 
 ### [第 4 篇　Native](04-Native/README.md)
 
-- [第 9 章　ELF](04-Native/01-ELF.md)（16 题）
-- [第 10 章　Bionic](04-Native/02-Bionic/README.md)（7 册、31 题）
+- [第 9 章　ELF](04-Native/01-ELF.md)（18 题）
+- [第 10 章　Bionic](04-Native/02-Bionic/README.md)（7 册、36 题）
 - [第 11 章　动态链接器与命名空间](04-Native/03-动态链接器与命名空间.md)（24 题）
 - [第 12 章　日志服务](04-Native/04-日志服务.md)（5 题）
 - [第 13 章　Rust](04-Native/05-Rust.md)（8 题）

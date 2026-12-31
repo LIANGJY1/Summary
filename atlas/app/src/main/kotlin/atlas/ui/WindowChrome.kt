@@ -1,6 +1,11 @@
 package atlas.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ContextMenuItem
+import androidx.compose.foundation.ContextMenuRepresentation
+import androidx.compose.foundation.ContextMenuState
+import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,16 +17,25 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,12 +53,29 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
@@ -299,4 +330,264 @@ private fun ChromeButton(
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) { glyph(hover) }
+}
+
+// ---------- 桌面端统一右键上下文菜单与全局剪贴板通知 ----------
+
+internal sealed interface AtlasContextMenuEntry {
+    data class Action(
+        val label: String,
+        val shortcut: String? = null,
+        val isCopy: Boolean = false,
+        val enabled: Boolean = true,
+        val onClick: () -> Unit,
+    ) : AtlasContextMenuEntry
+
+    data object Divider : AtlasContextMenuEntry
+}
+
+/** 将 Compose 默认英文右键项本地化为简洁中文并附带快捷键提示。 */
+internal fun localizeContextMenuAction(rawLabel: String): Pair<String, String?> = when (rawLabel.trim().lowercase()) {
+    "copy", "复制" -> "复制" to "Ctrl+C"
+    "cut", "剪切" -> "剪切" to "Ctrl+X"
+    "paste", "粘贴" -> "粘贴" to "Ctrl+V"
+    "select all", "全选" -> "全选" to "Ctrl+A"
+    else -> rawLabel to null
+}
+
+/** 清理首尾与连续重复的分隔线，避免右键菜单底部出现孤立横线。 */
+internal fun normalizeContextMenuEntries(entries: List<AtlasContextMenuEntry>): List<AtlasContextMenuEntry> {
+    val out = ArrayList<AtlasContextMenuEntry>(entries.size)
+    for (entry in entries) {
+        if (entry is AtlasContextMenuEntry.Divider) {
+            if (out.isNotEmpty() && out.last() !is AtlasContextMenuEntry.Divider) out += entry
+        } else {
+            out += entry
+        }
+    }
+    while (out.isNotEmpty() && out.last() is AtlasContextMenuEntry.Divider) out.removeAt(out.lastIndex)
+    return out
+}
+
+/** 跟随当前深浅主题的右键菜单卡片（取代 Compose 默认刺眼白底 Copy 弹窗）。 */
+@Composable
+internal fun AtlasContextMenuPopupCard(
+    entries: List<AtlasContextMenuEntry>,
+    onAfterClick: () -> Unit = {},
+) {
+    val normalized = remember(entries) { normalizeContextMenuEntries(entries) }
+    if (normalized.isEmpty()) return
+    val showLeadingIconColumn = remember(normalized) {
+        normalized.any { it is AtlasContextMenuEntry.Action && it.isCopy }
+    }
+    Surface(
+        shape = RoundedCornerShape(9.dp),
+        color = Theme.Elevated,
+        border = BorderStroke(1.dp, Theme.BorderDefault),
+        shadowElevation = if (Theme.IsDark) 14.dp else 10.dp,
+    ) {
+        Column(
+            Modifier
+                .widthIn(min = 148.dp, max = 228.dp)
+                .width(IntrinsicSize.Max)
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            normalized.forEach { entry ->
+                when (entry) {
+                    AtlasContextMenuEntry.Divider -> Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp, horizontal = 6.dp)
+                            .height(1.dp)
+                            .background(Theme.BorderHairline),
+                    )
+                    is AtlasContextMenuEntry.Action -> {
+                        val interaction = remember { MutableInteractionSource() }
+                        val hovered by interaction.collectIsHoveredAsState()
+                        val rowShape = RoundedCornerShape(6.dp)
+                        val textColor = when {
+                            !entry.enabled -> Theme.Muted.copy(alpha = 0.45f)
+                            hovered -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f)
+                        }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(30.dp)
+                                .clip(rowShape)
+                                .background(if (hovered && entry.enabled) Theme.Hover else Color.Transparent)
+                                .hoverable(interaction, enabled = entry.enabled)
+                                .pointerHoverIcon(if (entry.enabled) PointerIcon.Hand else PointerIcon.Default)
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    enabled = entry.enabled,
+                                ) {
+                                    entry.onClick()
+                                    onAfterClick()
+                                }
+                                .padding(horizontal = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (showLeadingIconColumn) {
+                                Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                                    if (entry.isCopy) {
+                                        Icon(
+                                            AtlasCopyIcon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(13.dp),
+                                            tint = if (hovered && entry.enabled) Theme.Accent else Theme.Muted,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                entry.label,
+                                style = AtlasOpticalTextStyle.copy(
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = textColor,
+                                ),
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            if (!entry.shortcut.isNullOrBlank()) {
+                                Spacer(Modifier.width(14.dp))
+                                Text(
+                                    entry.shortcut,
+                                    style = AtlasOpticalTextStyle.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 13.sp,
+                                        color = Theme.Muted.copy(alpha = if (entry.enabled) 0.72f else 0.35f),
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal class NotifyingClipboard(
+    private val delegate: Clipboard,
+    private val onCopied: (String) -> Unit,
+) : Clipboard {
+    override val nativeClipboard: NativeClipboard get() = delegate.nativeClipboard
+    override suspend fun getClipEntry(): ClipEntry? = delegate.getClipEntry()
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        delegate.setClipEntry(clipEntry)
+        if (clipEntry != null) onCopied("已复制")
+    }
+}
+
+@Suppress("DEPRECATION")
+internal class NotifyingClipboardManager(
+    private val delegate: ClipboardManager,
+    private val onCopied: (String) -> Unit,
+) : ClipboardManager {
+    override val nativeClipboard: NativeClipboard get() = delegate.nativeClipboard
+    override fun setText(annotatedString: AnnotatedString) {
+        delegate.setText(annotatedString)
+        onCopied("已复制")
+    }
+    override fun getText(): AnnotatedString? = delegate.getText()
+    override fun hasText(): Boolean = delegate.hasText()
+    override fun getClip(): ClipEntry? = delegate.getClip()
+    override fun setClip(clipEntry: ClipEntry?) {
+        delegate.setClip(clipEntry)
+        if (clipEntry != null) onCopied("已复制")
+    }
+}
+
+private class ContextMenuAnchorPositionProvider(
+    private val anchorOffset: IntOffset,
+    private val marginPx: Int = 6,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val rawX = anchorBounds.left + anchorOffset.x
+        val rawY = anchorBounds.top + anchorOffset.y + 4
+        val x = if (rawX + popupContentSize.width <= windowSize.width - marginPx) {
+            rawX
+        } else {
+            rawX - popupContentSize.width
+        }
+        val y = if (rawY + popupContentSize.height <= windowSize.height - marginPx) {
+            rawY
+        } else {
+            anchorBounds.top + anchorOffset.y - popupContentSize.height - 4
+        }
+        return IntOffset(
+            x.coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)),
+            y.coerceIn(marginPx, (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)),
+        )
+    }
+}
+
+private object AtlasContextMenuRepresentation : ContextMenuRepresentation {
+    @Composable
+    override fun Representation(state: ContextMenuState, items: () -> List<ContextMenuItem>) {
+        val status = state.status
+        if (status !is ContextMenuState.Status.Open) return
+        val entries = remember(items) {
+            items().map { item ->
+                val (label, shortcut) = localizeContextMenuAction(item.label)
+                AtlasContextMenuEntry.Action(
+                    label = label,
+                    shortcut = shortcut,
+                    isCopy = label == "复制",
+                    enabled = true,
+                    onClick = item.onClick,
+                )
+            }
+        }
+        if (entries.isEmpty()) return
+        val positionProvider = remember(status.rect) {
+            ContextMenuAnchorPositionProvider(status.rect.topLeft.round())
+        }
+        Popup(
+            popupPositionProvider = positionProvider,
+            onDismissRequest = { state.status = ContextMenuState.Status.Closed },
+            properties = PopupProperties(focusable = true),
+        ) {
+            AtlasContextMenuPopupCard(
+                entries = entries,
+                onAfterClick = { state.status = ContextMenuState.Status.Closed },
+            )
+        }
+    }
+}
+
+/**
+ * 桌面端全局能力包装：
+ * 1. 替换 Compose Desktop 默认白底右键上下文菜单（SelectionContainer / TextField 均生效），跟随当前深浅主题；
+ * 2. 包装 LocalClipboard / LocalClipboardManager，使 Ctrl+C 与右键复制全部统一弹出顶部居中 Toast。
+ */
+@Suppress("DEPRECATION")
+@Composable
+fun ProvideAtlasDesktopChromeProviders(
+    onCopied: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val baseClipboard = LocalClipboard.current
+    val baseClipboardManager = LocalClipboardManager.current
+    val clipboard = remember(baseClipboard, onCopied) { NotifyingClipboard(baseClipboard, onCopied) }
+    val clipboardManager = remember(baseClipboardManager, onCopied) { NotifyingClipboardManager(baseClipboardManager, onCopied) }
+    CompositionLocalProvider(
+        LocalClipboard provides clipboard,
+        LocalClipboardManager provides clipboardManager,
+        LocalContextMenuRepresentation provides AtlasContextMenuRepresentation,
+        content = content,
+    )
 }

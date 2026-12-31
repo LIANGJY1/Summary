@@ -58,8 +58,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -76,6 +78,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -223,10 +226,13 @@ val LocalMarkdownContentStyle = staticCompositionLocalOf { MarkdownContentStyle(
 @Composable
 fun atlasUiTokens(): AtlasUiTokens = LocalAtlasUiTokens.current
 
+internal enum class MarkdownTableAlign { Start, Center, End }
+
 internal data class MarkdownTable(
     val headers: List<String>,
     val rows: List<List<String>>,
     val endExclusive: Int,
+    val alignments: List<MarkdownTableAlign> = List(headers.size) { MarkdownTableAlign.Start },
 )
 
 private fun markdownTableCells(line: String): List<String> {
@@ -237,10 +243,66 @@ private fun markdownTableCells(line: String): List<String> {
 private fun isMarkdownTableSeparator(line: String): Boolean =
     markdownTableCells(line).size >= 2 && markdownTableCells(line).all { it.matches(Regex(":?-{3,}:?")) }
 
+private fun parseMarkdownTableAlignment(sep: String): MarkdownTableAlign = when {
+    sep.startsWith(":") && sep.endsWith(":") -> MarkdownTableAlign.Center
+    sep.endsWith(":") -> MarkdownTableAlign.End
+    else -> MarkdownTableAlign.Start
+}
+
+/** 判断单元格是否为纯单个行内代码片段（如 `` `int` ``、`` `out/soong/...` ``）；若是则返回代码原文，便于表格用无框等宽排印取代嵌套灰盒。 */
+internal fun singleBacktickCodeCell(raw: String): String? {
+    val trimmed = raw.trim()
+    if (trimmed.length < 3 || !trimmed.startsWith('`') || !trimmed.endsWith('`')) return null
+    val inner = trimmed.substring(1, trimmed.length - 1)
+    return if ('`' !in inner && inner.isNotBlank()) inner else null
+}
+
+private fun markdownCellVisualWidth(raw: String): Float {
+    val pureCode = singleBacktickCodeCell(raw)
+    if (pureCode != null) {
+        var width = 3.5f
+        for (c in pureCode) width += if (c.code > 0x2E80) 1.85f else 1.05f
+        return width
+    }
+    val codeSpanCount = Regex("`[^`]+`").findAll(raw).count()
+    val plain = raw
+        .replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
+        .replace("**", "")
+        .replace("`", "")
+        .trim()
+    var width = codeSpanCount * 3.5f
+    for (c in plain) width += if (c.code > 0x2E80) 1.85f else 1.0f
+    return width
+}
+
+/**
+ * 按列内容自然最大视觉宽度分配比例（贴近浏览器 `table-layout: auto` 的观感）：
+ * 既让 `(int, const char*, int, mode_t)` 这类稍长首列标识保持单行不折断，
+ * 也通过单列上限（58）与最大/最小比上限（3.4:1）防止超长说明列把短列压扁。
+ */
+internal fun markdownTableColumnWeights(table: MarkdownTable): List<Float> {
+    val count = table.headers.size
+    if (count <= 0) return emptyList()
+    val raw = List(count) { col ->
+        val headerW = markdownCellVisualWidth(table.headers[col])
+        val bodyMaxW = table.rows.maxOfOrNull { row ->
+            markdownCellVisualWidth(row.getOrNull(col).orEmpty())
+        } ?: 0f
+        maxOf(headerW, bodyMaxW.coerceAtMost(58f)).coerceIn(9f, 58f)
+    }
+    val minRaw = raw.minOrNull() ?: 9f
+    val maxAllowed = minRaw * 3.4f
+    return raw.map { it.coerceAtMost(maxAllowed) }
+}
+
 internal fun parseMarkdownTable(lines: List<String>, start: Int): MarkdownTable? {
     if (start + 1 >= lines.size || !lines[start].contains('|') || !isMarkdownTableSeparator(lines[start + 1])) return null
     val headers = markdownTableCells(lines[start])
     if (headers.size < 2) return null
+    val sepCells = markdownTableCells(lines[start + 1])
+    val alignments = List(headers.size) { col ->
+        sepCells.getOrNull(col)?.let(::parseMarkdownTableAlignment) ?: MarkdownTableAlign.Start
+    }
     val rows = ArrayList<List<String>>()
     var index = start + 2
     while (index < lines.size && lines[index].contains('|') && lines[index].isNotBlank()) {
@@ -253,7 +315,7 @@ internal fun parseMarkdownTable(lines: List<String>, start: Int): MarkdownTable?
         }
         index++
     }
-    return MarkdownTable(headers, rows, index)
+    return MarkdownTable(headers, rows, index, alignments)
 }
 
 private fun ThemeSpec.toPalette(dark: Boolean) = AtlasPalette(
@@ -1527,54 +1589,218 @@ private fun markdownBlocks(md: String): List<MdBlock> {
 }
 
 @Composable
-private fun ReaderMarkdownTableView(table: MarkdownTable) {
-    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f)
+internal fun ReaderMarkdownTableView(table: MarkdownTable) {
+    val mdStyle = LocalMarkdownContentStyle.current
+    val readingColors = LocalMarkdownReadingColors.current
+    val fontK = mdStyle.fontSizeSp / 14f
+    val lineK = fontK * mdStyle.lineHeightPercent / 140f
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val density = LocalDensity.current
+
+    // 克制现代文档表格（对标用户参考图）：
+    // 8dp 圆角细外框 + 透明同面底色（不下沉黑洞、无斑马条纹、无竖线）+
+    // 柔和次要色表头（同底色无厚灰条）+ 清晰均匀的 1px 水平行线 + 无边框左缘齐平代码药丸。
+    val borderColor = onSurface.copy(alpha = if (Theme.IsDark) 0.12f else 0.13f)
+    val rowDividerColor = onSurface.copy(alpha = if (Theme.IsDark) 0.095f else 0.105f)
+    val rowHoverBg = onSurface.copy(alpha = if (Theme.IsDark) 0.03f else 0.025f)
+
+    val headerTextColor = onSurface.copy(alpha = if (Theme.IsDark) 0.54f else 0.56f)
+    val bodyTextColor = readingColors?.body ?: onSurface.copy(alpha = 0.90f)
+    val pillBg = onSurface.copy(alpha = if (Theme.IsDark) 0.09f else 0.068f)
+    val codeTextColor = readingColors?.inlineCode ?: onSurface.copy(alpha = 0.92f)
+
+    val tableReadingColors = remember(readingColors, bodyTextColor, codeTextColor, pillBg, Theme.MdBold) {
+        val base = readingColors
+        MarkdownReadingColors(
+            body = bodyTextColor,
+            bold = base?.bold ?: Theme.MdBold,
+            boldWeight = base?.boldWeight ?: FontWeight.SemiBold,
+            inlineCode = codeTextColor,
+            inlineCodeBackground = pillBg,
+        )
+    }
+
+    val uniformLineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None,
+    )
+    val headerStyle = TextStyle(
+        fontSize = (12.5f * fontK).sp,
+        lineHeight = (18f * lineK).sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.2.sp,
+        lineHeightStyle = uniformLineHeightStyle,
+    )
+    val bodyStyle = TextStyle(
+        fontSize = (12.8f * fontK).sp,
+        lineHeight = (20f * lineK).sp,
+        fontWeight = FontWeight.Normal,
+        lineHeightStyle = uniformLineHeightStyle,
+    )
+    val pureCodeStyle = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontSize = (11.8f * fontK).sp,
+        lineHeight = (17.5f * lineK).sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = 0.15.sp,
+        lineHeightStyle = uniformLineHeightStyle,
+    )
+
+    val weights = remember(table) { markdownTableColumnWeights(table) }
+    val minRequiredWidthDp = remember(weights) {
+        weights.sumOf { w -> (w * 6.8f).coerceIn(82f, 180f).toDouble() }.dp
+    }
     val shape = RoundedCornerShape(8.dp)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val tableWidth = maxOf(maxWidth, (table.headers.size * 170).dp)
-        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Column(
-                Modifier.width(tableWidth)
-                    .clip(shape)
-                    .border(1.dp, borderColor, shape),
-            ) {
-                ReaderMarkdownTableRow(table.headers, header = true, dividerColor = borderColor)
-                table.rows.forEach { row ->
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(borderColor))
-                    ReaderMarkdownTableRow(row, header = false, columnCount = table.headers.size, dividerColor = borderColor)
+
+    CompositionLocalProvider(LocalMarkdownReadingColors provides tableReadingColors) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)) {
+            val tableWidth = maxOf(maxWidth, minRequiredWidthDp)
+            val tableWidthPx = with(density) { tableWidth.roundToPx() }.coerceAtLeast(weights.size)
+            val colWidthsPx = remember(weights, tableWidthPx) {
+                val totalWeight = weights.sum().coerceAtLeast(1f)
+                val widths = ArrayList<Int>(weights.size)
+                var used = 0
+                weights.forEachIndexed { i, w ->
+                    val px = if (i == weights.lastIndex) {
+                        (tableWidthPx - used).coerceAtLeast(1)
+                    } else {
+                        (tableWidthPx * (w / totalWeight)).roundToInt().coerceAtLeast(1)
+                    }
+                    widths += px
+                    used += px
+                }
+                widths
+            }
+
+            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                Column(
+                    Modifier.width(tableWidth)
+                        .clip(shape)
+                        .border(1.dp, borderColor, shape),
+                ) {
+                    ExactTableRow(
+                        cells = table.headers,
+                        colWidthsPx = colWidthsPx,
+                        alignments = table.alignments,
+                        textStyle = headerStyle,
+                        pureCodeStyle = headerStyle,
+                        textColor = headerTextColor,
+                        codeTextColor = headerTextColor,
+                        pillBg = pillBg,
+                        hoverBg = Color.Transparent,
+                        verticalPadding = 11.dp,
+                        isHeader = true,
+                    )
+                    table.rows.forEach { row ->
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(rowDividerColor))
+                        ExactTableRow(
+                            cells = row,
+                            colWidthsPx = colWidthsPx,
+                            alignments = table.alignments,
+                            textStyle = bodyStyle,
+                            pureCodeStyle = pureCodeStyle,
+                            textColor = bodyTextColor,
+                            codeTextColor = codeTextColor,
+                            pillBg = pillBg,
+                            hoverBg = rowHoverBg,
+                            verticalPadding = 10.dp,
+                            isHeader = false,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * 精确固定像素列宽的表格行布局：
+ * 彻底绕开 Row(IntrinsicSize.Min) + weight 高估行高导致的空洞，
+ * 无竖线干扰，行内各列垂直居中，纯代码格以无边框圆角药丸与表头左缘齐平。
+ */
 @Composable
-private fun ReaderMarkdownTableRow(
+private fun ExactTableRow(
     cells: List<String>,
-    header: Boolean,
-    columnCount: Int = cells.size,
-    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.36f),
+    colWidthsPx: List<Int>,
+    alignments: List<MarkdownTableAlign>,
+    textStyle: TextStyle,
+    pureCodeStyle: TextStyle,
+    textColor: Color,
+    codeTextColor: Color,
+    pillBg: Color,
+    hoverBg: Color,
+    verticalPadding: Dp,
+    isHeader: Boolean,
 ) {
-    // IntrinsicSize.Min + fillMaxHeight：换行格撑起整行高度，其余格子的背景与竖线同步拉伸对齐
-    Row(
-        Modifier.fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .background(if (header) Theme.MdH2.copy(alpha = 0.12f) else Color.Transparent),
-    ) {
-        repeat(columnCount) { index ->
-            if (index > 0) {
-                Box(Modifier.width(1.dp).fillMaxHeight().background(dividerColor))
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val effectiveBg = if (!isHeader && hovered) hoverBg else Color.Transparent
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(effectiveBg)
+            .then(if (isHeader) Modifier else Modifier.hoverable(interaction)),
+        content = {
+            colWidthsPx.indices.forEach { index ->
+                val raw = cells.getOrNull(index).orEmpty()
+                val alignment = alignments.getOrNull(index) ?: MarkdownTableAlign.Start
+                val textAlign = when (alignment) {
+                    MarkdownTableAlign.Start -> TextAlign.Start
+                    MarkdownTableAlign.Center -> TextAlign.Center
+                    MarkdownTableAlign.End -> TextAlign.End
+                }
+                val boxAlign = when (alignment) {
+                    MarkdownTableAlign.Start -> Alignment.CenterStart
+                    MarkdownTableAlign.Center -> Alignment.Center
+                    MarkdownTableAlign.End -> Alignment.CenterEnd
+                }
+                val pureCode = if (!isHeader) singleBacktickCodeCell(raw) else null
+                Box(
+                    Modifier.padding(
+                        start = if (index == 0) 14.dp else 10.dp,
+                        end = if (index == colWidthsPx.lastIndex) 14.dp else 12.dp,
+                        top = verticalPadding,
+                        bottom = verticalPadding,
+                    ),
+                    contentAlignment = boxAlign,
+                ) {
+                    if (pureCode != null) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(pillBg)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                pureCode,
+                                style = pureCodeStyle.copy(textAlign = textAlign),
+                                color = codeTextColor,
+                            )
+                        }
+                    } else {
+                        MdInlineText(
+                            raw, 0, emptySet(),
+                            style = textStyle.copy(textAlign = textAlign),
+                            color = textColor,
+                        )
+                    }
+                }
             }
-            MdInlineText(
-                cells.getOrNull(index).orEmpty(), 0, emptySet(),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                style = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.mapIndexed { index, measurable ->
+            val w = colWidthsPx.getOrElse(index) { 0 }.coerceAtLeast(1)
+            measurable.measure(Constraints(minWidth = w, maxWidth = w, minHeight = 0, maxHeight = constraints.maxHeight))
+        }
+        val totalWidth = colWidthsPx.sum().coerceIn(constraints.minWidth, constraints.maxWidth)
+        val totalHeight = (placeables.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(totalWidth, totalHeight) {
+            var x = 0
+            placeables.forEachIndexed { index, placeable ->
+                val y = ((totalHeight - placeable.height) / 2).coerceAtLeast(0)
+                placeable.placeRelative(x, y)
+                x += colWidthsPx.getOrElse(index) { placeable.width }
+            }
         }
     }
 }

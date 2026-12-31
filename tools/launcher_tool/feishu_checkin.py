@@ -325,13 +325,15 @@ class AdbDevice:
             xml = self.dump_ui()
             if xml:
                 root = self._parse_root(xml)
-                # 已知会挡界面的弹窗：识别到标记文本就点「取消」
-                # （USB 已连接=插线系统弹窗；智能车载=飞书发现车载设备连接询问）
+                # 已知会挡界面的弹窗：识别到标记文本就点「取消」（只取消，绝不点允许/更新）
+                # （USB 已连接=插线系统弹窗；智能车载=飞书车载询问；
+                #   允许USB调试=USB 调试 RSA 授权询问（非本机密钥，拒绝即可）；
+                #   运行异常=飞书崩溃弹窗（「更新」会跳应用商店，只能点取消））
                 dismissed = False
-                for marker in ("USB 已连接", "智能车载"):
-                    if any(n.attrib.get("text") == marker for n in root.iter("node")):
+                for marker in ("USB 已连接", "智能车载", "允许USB调试", "运行异常"):
+                    if any(marker in (n.attrib.get("text") or "") for n in root.iter("node")):
                         if self._find_and_tap(root, "取消", False, True):
-                            print(f"已关闭「{marker}」弹窗")
+                            print(f"已关闭「{marker}」弹窗（点取消）")
                             time.sleep(1.0)
                             dismissed = True
                         break

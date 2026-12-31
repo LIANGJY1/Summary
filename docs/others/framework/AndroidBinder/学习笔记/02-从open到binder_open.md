@@ -1,4 +1,4 @@
-# 02 从 open 到 binder_open：进程怎样拿到 Binder 的 fd？
+# 02 从 open 到系统调用：Bionic 如何进入内核？
 
 [上一篇 · 从 servicemanager 找到 open](01-从servicemanager到binder_open.md) · [Binder 总目录](../README.md)
 
@@ -140,119 +140,274 @@ return __openat(AT_FDCWD, "/dev/binder", O_RDWR | O_CLOEXEC, 0);
 运行进程时        __open_2 → __openat → syscall → 内核按调用号分发 → openat
 ```
 
-### 2.1 构建期：open.cpp 只有声明，__openat 的函数体从哪里来？
+### 2.1 编译器知道 __openat 是系统调用吗？
 
-在 [open.cpp 第 37 行](/home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L37) 可以看到下面这行代码。
+**不知道，也不需要知道。** 编译 `open.cpp` 时，Clang 看到的只是一个普通的 C 函数声明。它不知道 `__openat` 内部有 `syscall` 指令，也不会为它生成特殊代码。**“系统调用桩”说的是这个函数体内部做了什么，不是说调用它的方式特殊。** 只要双方遵守同一套函数调用约定（C ABI），编译器就把 `__openat` 当成和 `strlen` 一样的普通函数，生成一条普通的 `call`。
 
-```cpp
-extern "C" int __openat(int, const char*, int, int);
-```
+名字开头的 `__` 也只是 Bionic 内部符号的命名习惯，编译器不会根据双下划线推断“这是系统调用”。
 
-给四个参数补上名字，再和上一节的调用对照着看。
+#### 谁需要知道“这是系统调用”？
 
-```cpp
-// 声明：告诉编译器，这个函数怎么用
-extern "C" int __openat(int dirfd, const char* path, int flags, int mode);
+把一次调用拆给四个角色看，答案就清楚了。
 
-// 调用：在 __open_2 里，把这次打开设备的具体参数传进去
-__openat(AT_FDCWD, "/dev/binder", O_RDWR | O_CLOEXEC, 0);
-```
-
-**声明只说“怎么调用”。** 函数名前的 `int` 表示返回一个整数，括号里依次是起始目录、路径、打开标志和权限。读到下一行调用时，编译器就能按位置检查四个参数的类型，并生成调用指令。至于函数内部怎么打开文件，要看带有实际执行指令的**函数体**。
-
-**还没看到函数体，调用指令往哪里跳？** 编译 `open.cpp` 时，编译器可以先把目标地址留给链接器填写，并记下要找的函数名 `__openat`。等汇编代码也编译好，链接器就能按这个名字找到函数入口，确定跳转位置。
-
-**为什么还要写 `extern "C"`？** 源码里写的函数名，和编译后交给链接器查找的名字，可能不一样。后者叫**符号名**。
-
-[汇编文件第 1090 行](/home/liang/Project/AAOS13/out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S#L1090) 写的是 `ENTRY(__openat)`，它提供的入口名就是 `__openat`。调用方能找到它吗？用 AAOS 13 的 Clang 编译一段最小示例，保持调用写法不变，只改声明的开头，结果如下。
-
-| C++ 里的声明 | 编译后要找的符号名 | 能找到这个汇编入口吗？ |
+| 角色 | 它看到的是什么 | 需要区分系统调用和普通函数吗 |
 |---|---|---|
-| `int __openat(int, const char*, int, int);` | `_Z8__openatiPKcii` | 不能，名字不同 |
-| `extern "C" int __openat(int, const char*, int, int);` | `__openat` | 能，名字完全一致 |
+| 调用方编译器（Clang 编译 `open.cpp`） | 函数原型和调用约定 | **不需要**。只检查参数类型，按 C 约定摆好参数，再生成 `call` |
+| 链接器（ld.lld） | 未解析的符号名 `__openat` | **不需要**。只把 `call` 的目标填成汇编提供的同名入口，不关心里面有什么指令 |
+| 桩的生成者（[x86_64_genstub](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L298)） | 内核系统调用约定 | **必须知道**。它负责写调用号、换寄存器、写 `syscall`、转换错误码 |
+| CPU（运行时执行机器码） | 一条条具体指令 | **按指令区分**。执行 `call` 留在用户态；执行到 `syscall` 才进入内核态 |
 
-第一行为什么多出一串字符？C++ 允许多个函数同名，例如 `f(int)` 和 `f(double)`。为了让链接器分得清，编译器会把参数类型也编码进符号名。这里加上 `extern "C"`，就是告诉编译器“这个函数按 C 的规则命名，直接去找 `__openat`”。**调用时仍然传原来的四个参数，函数体仍然用汇编实现。**
+换句话说，**“怎么进内核”被完整封装在 `__openat` 的函数体里，对调用方透明。** 这也是 `open.cpp` 只写一行 `extern "C"` 声明就能调用它的原因。
 
-**调用者和函数体分开编译，链接时才接到一起。** 以 x86_64 为例，构建 `libc.so` 时有两条路径。
+#### 用真实机器码看：一条 `call` 和一条 `syscall` 差在哪？
+
+反汇编本机 `libc.so` 中的 `__open_2` 和 `__openat`（地址与本节一致，`__openat` 入口在 `0xb7c00`），把两段拼在一起看。源码分别对应 [open.cpp 第 72 行](/home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L72) 的调用和 [syscalls-x86_64.S 第 1090 行](/home/liang/Project/AAOS13/out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S#L1090) 的桩（右边 `#` 后列出了关键指令的机器码）。
+
+```asm
+# ① __open_2 中：编译器按 C 约定摆放参数（第3个参数 flags 已在 edx），再发普通调用
+   6ae97:  mov    %rdi,%rsi                        # 参数2 path → rsi
+   6ae9a:  mov    $0xffffff9c,%edi                 # 参数1 AT_FDCWD(-100) → edi
+   6ae9f:  xor    %ecx,%ecx                        # 参数4 mode=0 → ecx
+   6aea1:  call   b7c00 <__openat>   # e8 5a cd 04 00  # 普通 call：用户态 → 用户态
+
+# ② __openat 中：普通函数的外壳，里面包了一条进入内核的指令
+   b7c00:  mov    %rcx,%r10          # 49 89 ca        # 参数4 从 rcx 换到内核要求的 r10
+   b7c03:  mov    $0x101,%eax        # b8 01 01 00 00  # 0x101 = 257，调用号写入 eax
+   b7c08:  syscall                   # 0f 05           # 只有执行到这里，CPU 才进入内核态
+   ...
+   b7c16:  call   b71e0 <__set_errno_internal>         # 普通 call：出错时写 errno，仍在用户态
+   b7c1b:  ret                     # c3                # 普通返回：弹栈回到 __open_2
+```
+
+看这两段就能回答“差在哪”：
+
+| 对比项 | `call __openat`（普通函数调用） | `syscall`（系统调用指令） |
+|---|---|---|
+| 机器码 | `e8` 开头，后 4 字节是目标偏移 | `0f 05`，两个字节 |
+| CPU 权限 | 不变，用户态跳到用户态 | 从用户态切到内核态 |
+| 跳转目标由谁决定 | 链接器填进 `call` 的目标地址，即 `__openat` 入口 | 硬件固定跳到内核写进 `MSR_LSTAR` 的统一入口 `entry_SYSCALL_64`（见 2.4 节） |
+| 参数放哪 | C 约定：前 4 个整数参数放 `rdi`、`rsi`、`rdx`、`rcx` | 内核约定：前 3 个参数放 `rdi`、`rsi`、`rdx`，第 4 个放 `r10`，调用号放 `rax` |
+| 怎么返回 | 执行 `ret`，从栈上弹回调用方下一条指令的地址 | 内核收尾执行 `sysretq`（[entry_64.S 第 217 行](/home/liang/Project/AAOS13_kernel/common/arch/x86/entry/entry_64.S#L217)），回到 `syscall` 的下一条指令 |
+
+注意一个最有说服力的细节：**在 `__openat` 自己的函数体里，既有 `syscall`（进内核），也有 `call __set_errno_internal`（普通函数调用，留在用户态）。** 说明进不进内核跟“你在哪个函数里”无关，只跟你执行到哪条机器指令有关。
+
+#### 为什么 Bionic 要包成函数，不让编译器直接生成 syscall？
+
+1. **跨架构代码只写一遍**：`open.cpp` 不用关心当前 CPU 是 `syscall` 还是 ARM64 的 `svc #0`，也不用关心调用号放 `eax` 还是 `x8`。换架构时换一套生成的汇编桩即可（对照文末“架构对照”）。
+2. **寄存器差异在桩里消化**：C 约定第 4 个参数放 `rcx`，但 `syscall` 要用 `rcx` 保存返回地址，所以内核要求第 4 个参数放 `r10`（[gensyscalls.py 第 304 行](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L304) 的注释写明了这一点）。桩用一条 `movq %rcx, %r10` 解决，调用方无感。
+3. **负错误码统一转成 `errno`**：内核失败时返回的是负错误码（例如 `-2` 表示 `ENOENT`），不是 `-1`。桩用 `cmpq $-MAX_ERRNO, %rax` 检查 `rax` 是否落在 `[-4095, -1]`（`MAX_ERRNO` 为 `4095`，见 [bionic_asm.h 第 35 行](/home/liang/Project/AAOS13/bionic/libc/private/bionic_asm.h#L35)）；若失败就取负并调用 [`__set_errno_internal`](/home/liang/Project/AAOS13/bionic/libc/bionic/__set_errno.cpp#L45)，它只做 `errno = n; return -1;` 两件事。
+4. **符号本身没有任何特殊标记**：`ENTRY(__openat)` 展开后只是 `.text`、`.globl`、函数标签 `__openat:` 等汇编伪指令（[bionic_asm.h 第 60 行](/home/liang/Project/AAOS13/bionic/libc/private/bionic_asm.h#L60)）。ELF 里它就是一个普通函数符号，链接器看不出它是“系统调用”。
+
+那编译器什么时候才需要接触 `syscall`？只有当这条指令直接出现在当前编译单元里时——比如手写内联汇编或 `.S` 汇编文件。这时写代码的人必须自己按内核约定摆参数，并告诉编译器 `rcx`、`r11` 等寄存器会被 `syscall` 覆盖。Bionic 把这件事放进独立的汇编桩，就是为了不让每个 `.cpp` 文件都承担这些细节。
+
+**一句话记住：调用 `__openat` 是普通的 `call`，发生在用户态；进入内核是 `__openat` 函数体里的 `syscall`，CPU 执行到这条指令才切态。** 下面 2.2 节回到构建期，看这段汇编函数体怎样生成并链接进 `libc.so`。
+
+### 2.2 构建期：open.cpp 只有声明，__openat 的函数体从哪里来？
+
+本节只解决一件事：链接器最后凭什么能把 `__openat` 的调用地址填出来。按因果顺序分四步：**先弄清生成的 `.S` 文件从哪来、什么时候生成 → 再看脚本怎样把清单变成函数体 → 然后看调用方 `open.cpp` 怎么找它 → 最后看链接器怎样把两边接上**。
+
+先看总图，两条生产线在链接 `libc.so` 时汇合（以 x86_64 为例，左线为调用方，右线为系统调用桩）：
+
+![__openat 构建与链接简图：左列 open.cpp 经 extern "C" 声明编译出含未定义符号 U __openat 的 open.o，右列清单经脚本生成汇编出已定义 __openat 的目标文件，两份目标文件由链接器按 __openat 符号名配对链接进 libc.so 并回填 call 地址](../../../../../knowledge-base/01-android/01-系统架构/04-Native/02-Bionic/assets/系统调用桩构建与链接.png)
+
+
+
+
+#### 第一步：弄清这个 .S 文件从哪来、什么时候生成？
+
+上一版引用了一个路径很深的“汇编文件第 1090 行”，但没交代它的身份。先把这个疑问说清：
+
+**这份 `syscalls-x86_64.S` 不在 AOSP 源码树里，也不是手写的。它是电脑编译 `libc` 时由 Python 脚本自动生成的中间文件。** 源码树里只有它的“原料”和“配方”：
+
+| 文件 | 位置 | 角色 |
+|---|---|---|
+| 描述清单 `SYSCALLS.TXT` | [源码树内 bionic/libc/SYSCALLS.TXT](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L147) | 人手维护的文本表，列出要生成哪些系统调用入口、各有什么参数 |
+| 生成脚本 `gensyscalls.py` | [源码树内 bionic/libc/tools/gensyscalls.py](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L300) | 人手维护的 Python 脚本，按固定模板把清单逐行翻译成汇编文本 |
+| 生成的汇编 `syscalls-x86_64.S` | `out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S` | 编译产物，只在宿主机硬盘上，用来汇编出 `.o`；不会拷进手机或模拟器 |
+
+回答“**什么时候生成**”要分三个要点：
+
+1. **时机在宿主机编译期**：你在电脑上执行 `m`、`m libc` 或整机编译时，Soong/Ninja 执行 `libc` 相关的构建任务，在电脑上运行脚本生成这份文件。**设备开机和运行 `open` 时都不会生成 `.S`**，设备上只有早已编译好的 `libc.so` 机器码。
+2. **不是每次编译都重新生成**：Ninja 按时间戳判断是否需要重跑。只要产物不存在，或者 `srcs`（`SYSCALLS.TXT`）和 `tool_files`（`gensyscalls.py`）比产物更新，才重新生成；否则直接复用上次结果。
+3. **本机文件时间戳就是活例子**：用 `stat` 查看本机这三份文件，能看到真实的先后关系。
 
 ```text
-open.cpp          → C++ 编译 → 目标文件里有一处对 __openat 的调用 ─┐
-                                                                ├→ 链接成 libc.so
-SYSCALLS.TXT → 生成 .S → 汇编 → 目标文件里有 __openat 的实现 ──────┘
+2026-03-19 14:01:57.806   syscalls-x86_64.S   生成完成（Modify 时间）
+2026-03-19 14:01:57.825   syscalls-x86_64.o   紧接着汇编完成（只晚 19 毫秒）
+2026-07-03 14:57:39       libc.so             最近一次重新链接的时间
 ```
 
-第一条路径就是上一节的 `__open_2`。沿第二条路径看，关键是弄清一行文本怎样变成能执行的指令。
+可以看到，`libc.so` 最近一次链接是在 7 月 3 日，但里面 `__openat` 的汇编是在 **3 月 19 日**生成的。因为这两个多月里清单和脚本没变，7 月 3 日构建直接复用了旧的 `.S` 和 `.o`，只重跑了链接。想强制重新生成，删掉 `out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/` 目录或在 `SYSCALLS.TXT` 里加一行注释，再执行 `m libc` 即可。
 
-#### 第一步，读懂描述表里的两个名字
+再看 `out/` 里这串路径为什么长这样（对应 [genrule 模块 `syscalls-x86_64.S`](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1335)）：
 
-[Bionic 的 SYSCALLS.TXT 第 147 行](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L147) 给出了这条记录。
+| 路径段 | 含义 |
+|---|---|
+| `out/` | 构建输出总目录（环境变量 `OUT_DIR` 可改） |
+| `soong/.intermediates/` | Soong 各模块的中间产物目录，区别于最终安装树 `out/target/product/<设备>/` |
+| `bionic/libc/` | 模块所在的源码目录相对路径 |
+| `syscalls-x86_64.S/` | 定义它的 `genrule` 模块的 `name` |
+| `gen/` | Soong 存放 `genrule` 生成源码的固定子目录 |
+| `syscalls-x86_64.S` | `out` 属性指定的输出文件名 |
+
+这个 `genrule` 定义了生成规则（[Android.bp 第 1335 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1335)，省略无关的 bazel 配置）：
+
+```bp
+genrule {
+    name: "syscalls-x86_64.S",
+    out: ["syscalls-x86_64.S"],
+    srcs: ["SYSCALLS.TXT"],
+    tool_files: [":bionic-gensyscalls"],
+    cmd: "$(location :bionic-gensyscalls) x86_64 $(in) > $(out)",
+}
+```
+
+把 `cmd` 里的变量逐个还原成真实含义：
+
+- **`$(location :bionic-gensyscalls)`**：`:bionic-gensyscalls` 引用了一个 `filegroup` 模块（[tools/Android.bp 第 11 行](/home/liang/Project/AAOS13/bionic/libc/tools/Android.bp#L11)），它的 `srcs` 只有 `["gensyscalls.py"]`，所以 `$(location ...)` 展开为脚本 `bionic/libc/tools/gensyscalls.py` 的路径。
+- **`x86_64`**：位置参数，告诉脚本按 x86_64 架构的寄存器和模板生成汇编。
+- **`$(in)`**：替换为 `srcs` 里的 `SYSCALLS.TXT` 路径。
+- **`> $(out)`**：`>` 是 shell 重定向，把脚本打印出来的文本写入 `$(out)` 指向的文件，即上表那个 `gen/syscalls-x86_64.S`。
+- **`tool_files` 的作用**：声明生成要用的工具文件，同时让 Ninja 把它们计入依赖——脚本本身一改，也会触发重新生成。
+
+为什么 `cmd` 没写 `python3` 也能运行？因为 [gensyscalls.py 第 1 行](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L1) 有 `#!/usr/bin/env python3`（shebang），文件本身带可执行权限。Linux 执行它时会自动启动 Python 3，所以上面这条命令等价于：
+
+```bash
+python3 bionic/libc/tools/gensyscalls.py x86_64 bionic/libc/SYSCALLS.TXT \
+  > out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S
+```
+
+#### 第二步：生成过程——清单里一行文本怎样变成 __openat 函数体？
+
+先看输入。[SYSCALLS.TXT 第 5 行](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L5) 的注释写明了一行的格式，其中第 [147 行](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L147) 就是我们这条记录：
 
 ```text
 int __openat:openat(int, const char*, int, mode_t) all
 ```
 
-这是构建工具读取的一条记录。冒号把**给 libc 调用的函数名**和**向 Linux 请求的服务名**分开了。
+一行里冒号分开了“libc 函数名”和“内核服务名”，各部分在生成时的用途如下。
 
-| 描述表中的内容 | 生成时的用途 | 在本例中能看到什么 |
+| 文本片段 | 名称 | 脚本拿它做什么 |
 |---|---|---|
-| `int __openat` | 描述返回类型，指定汇编函数名 | `ENTRY(__openat)`，与 `open.cpp` 中的名字一致 |
-| `:openat` | 根据 Linux 系统调用名拼出调用号宏 | `__NR_openat`，在 x86_64 上展开为 257 |
-| `(int, const char*, int, mode_t)` | 描述四个参数，供脚本判断如何传参 | 第四个参数 `mode` 需要换一个寄存器 |
-| `all` | 这条记录适用于脚本支持的所有架构 | 构建 x86_64 和 ARM64 时都使用这条记录，各自生成对应汇编 |
+| `int` | 返回值类型 | 函数对外返回整数 fd 或 `-1`（C 声明用） |
+| `__openat`（冒号前） | libc 函数名 `func` | 用作汇编函数标签，生成 `ENTRY(__openat)` |
+| `:openat`（冒号后） | 内核调用名 `name` | 拼出调用号宏 `__NR_openat`，展开后为 257 |
+| `(int, const char*, int, mode_t)` | 参数列表 `params` | 脚本数出共 4 个参数，决定第 4 个参数需要换寄存器 |
+| `all` | 适用架构 `arch_list` | 对 `arm`、`arm64`、`x86`、`x86_64` 全生成；若写 `lp32` 则跳过 64 位 |
 
-为什么要生成？许多系统调用都要准备参数、写入调用号、执行进入内核的指令，再检查返回值。同一架构下这些步骤大多相同。Bionic 把共用步骤写成模板，每个系统调用只需在表里列出自己的名字和参数。
+为什么要把两个名字分开写？因为 libc 函数名和内核系统调用名不一定相同。紧挨着上面的 [SYSCALLS.TXT 第 31–32 行](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT#L31) 就有一对例子：`getuid:getuid32() lp32` 和 `getuid:getuid() lp64`——libc 函数都叫 `getuid`，32 位下调内核的 `getuid32`，64 位下调内核的 `getuid`。清单末尾的 `arch_list` 也决定了 [SYSCALLS.TXT](/home/liang/Project/AAOS13/bionic/libc/SYSCALLS.TXT) 的两百多行记录筛到 x86_64 后，会生成 **215 个 `ENTRY` 入口，共 2956 行**。
 
-#### 第二步，Android.bp 让脚本生成汇编文件
+接着看脚本怎么拼汇编。`gensyscalls.py` 把上面四项解析出来，交给 [x86_64_genstub（第 300 行）](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L300) 处理：名字和参数个数决定函数头和换寄存器指令，再套上 [x86_64 共用模板（第 121 行）](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L121)。最后生成的那 2956 行文件里，`__openat` 只是排在第 1090 行的一段——这就是为什么链接指向的是“第 1090 行”，它不是一个单独文件的第 1 行。
 
-[Android.bp 的 genrule](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1334) 定义了生成文件的规则。下面只保留与输入、工具和输出有关的属性。
-
-```bp
-genrule {
-    name: "syscalls-x86_64.S",
-    srcs: ["SYSCALLS.TXT"],
-    tool_files: [":bionic-gensyscalls"],
-    cmd: "$(location :bionic-gensyscalls) x86_64 $(in) > $(out)",
-    out: ["syscalls-x86_64.S"],
-}
-```
-
-读 `cmd` 时，把 `$(location :bionic-gensyscalls)` 换成[脚本路径](/home/liang/Project/AAOS13/bionic/libc/tools/Android.bp#L12)，把 `$(in)` 和 `$(out)` 换成输入、输出文件。省略构建目录后，可以把它读成下面这条命令。
-
-```bash
-python3 tools/gensyscalls.py x86_64 SYSCALLS.TXT > syscalls-x86_64.S
-```
-
-`x86_64` 指定要生成哪种架构的指令，`>` 把脚本打印的内容写入文件。**一个 `.S` 文件包含该架构的许多系统调用入口。** 要找我们的函数，打开本机生成的 [syscalls-x86_64.S](/home/liang/Project/AAOS13/out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S#L1090)，搜索 `ENTRY(__openat)`。
-
-#### 第三步，对照脚本看 __openat 怎样生成
-
-[gensyscalls.py](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L385) 把冒号左边的名字存为 `func`，右边的名字存为 `name`，参数列表存为 `params`。[x86_64 生成函数](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L300) 用这三项拼出函数体。
-
-| 脚本读到的值 | 生成的汇编 | 这一步解决什么问题 |
-|---|---|---|
-| `func = "__openat"` | `ENTRY(__openat)` | 给调用者提供同名函数入口 |
-| `params` 中有四个参数 | `movq %rcx, %r10` | 普通函数用 `rcx` 传第四个参数，内核要求用 `r10` |
-| `name = "openat"` | `movl $__NR_openat, %eax` | 让内核知道请求的是哪项服务 |
-
-随后脚本补上 [x86_64 共用模板](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L121) 中的 `syscall`、错误处理和返回指令。到这里得到的还是汇编源文件。汇编前，预处理器根据 [x86_64 头文件](/home/liang/Project/AAOS13/bionic/libc/kernel/uapi/asm-x86/asm/unistd_64.h#L278) 把 `__NR_openat` 展开为 257，汇编器再将指令转换成机器码。
-
-#### 第四步，链接器把调用和实现接起来
-
-[libc_syscalls](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1346) 是一个静态库模块。它在 x86_64 分支写了 `srcs: [":syscalls-x86_64.S"]`。这里开头的 `:` 表示引用第二步那个生成模块的输出。因此 Soong 会先生成 `.S` 文件，再将它汇编成目标文件，收进静态库。
-
-沿 `whole_static_libs` 可以追踪这份目标代码怎样进入共享库。下面的箭头表示右侧模块纳入左侧的目标代码。
-
-[libc_syscalls](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1363) → [libc_nopthread](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1480) → [libc_common](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1501) → [libc_common_shared](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1572) → [libc.so](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1683)
-
-链接器现在能把 `open.cpp` 对 `__openat` 的引用和汇编提供的同名入口对应起来。查看本机 `generic_car_x86_64` 的 `libc.so`，在 `__open_2` 中能看到下面这条指令。
+打开本机生成的 [syscalls-x86_64.S 第 1090 行](/home/liang/Project/AAOS13/out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S#L1090)，能看到下面这整段汇编：
 
 ```asm
-6aea1: callq 0xb7c00 <__openat>
+ENTRY(__openat)               # 第 1090 行
+    movq    %rcx, %r10        # 第 1091 行：第 4 个参数 mode 从 C 约定的 rcx 换到内核要求的 r10
+    movl    $__NR_openat, %eax # 第 1092 行：写入系统调用号宏 __NR_openat
+    syscall                   # 第 1093 行：进入内核态
+    cmpq    $-MAX_ERRNO, %rax # 第 1094 行：检查内核返回值是否落在负错误码范围 [-4095, -1]
+    jb      1f                # 第 1095 行：不在错误范围就跳过错误处理
+    negl    %eax              # 第 1096 行：错误码取反成正整数 errno（如 -2 变 2）
+    movl    %eax, %edi        # 第 1097 行：把 errno 值作为参数准备给下一个调用
+    call    __set_errno_internal # 第 1098 行：调用普通 C 函数写 errno，它内部返回 -1
+1:
+    ret                       # 第 1100 行：返回给调用者（成功时 rax 里是 fd，失败时返回 -1）
+END(__openat)
+.hidden __openat              # 第 1102 行：标记符号可见性为 hidden
 ```
 
-这就回到了运行时。CPU 从 `__open_2` 直接跳到同一个 `libc.so` 里的 `__openat`。此时仍在用户态。下一节从地址 `0xb7c00` 开始，看哪条指令真正进入内核。
+每一行的来源都能对应回脚本，没有神秘之处：
 
-### 2.2 运行期：执行 __openat，切换到内核态
+| 生成的汇编 | 脚本里的出处 | 这一步解决什么问题 |
+|---|---|---|
+| `ENTRY(__openat)` | 头部模板 [syscall_stub_header](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L20) | 展开后只是 `.text`、`.globl`、`__openat:` 等汇编伪指令与标签（见 2.1 节），给函数提供名为 `__openat` 的符号 |
+| `movq %rcx, %r10` | [x86_64_genstub](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L302) 判断 `num_regs > 3` | C 调用约定第 4 个参数在 `rcx`，内核要求放 `r10` |
+| `movl $__NR_openat, %eax` | 模板填入拼出的宏名 `__NR_` + `name` | 让内核知道要调 `openat` |
+| `syscall` 到 `ret` | 共用模板 [x86_64_call](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L121) | 进内核、把内核负错误码转成“设 `errno` 并返回 `-1`”的 C 约定 |
+| `.hidden __openat` | [add_footer 第 213–215 行](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L213) | 规则是“64 位架构下，函数名以 `__` 开头就加 `.hidden`”。所以同一文件里 `execve` 不带 `.hidden`，`__openat` 带 |
+
+为什么生成时写的是 `__NR_openat`，反汇编出来却是 `$0x101`（257）？因为 `.S` 后缀是大写的，Soong 用 Clang 处理它时先过一遍 C 预处理器：文件第 3 行有 `#include <private/bionic_asm.h>`，由此引入 `MAX_ERRNO = 4095`（[bionic_asm.h 第 35 行](/home/liang/Project/AAOS13/bionic/libc/private/bionic_asm.h#L35)）和系统调用号头文件，把 `__NR_openat` 展开成 [`unistd_64.h` 里定义的 257](/home/liang/Project/AAOS13/bionic/libc/kernel/uapi/asm-x86/asm/unistd_64.h#L278)。预处理器跑完后，汇编器再把文本指令转成机器码，存进 `syscalls-x86_64.o`。
+
+#### 第三步：调用方编译——open.cpp 只有声明，怎么保证找到的是这段函数体？
+
+现在回到调用方。在 [open.cpp 第 37 行](/home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L37) 只有一行声明，在 `__open_2` 里使用它（[open.cpp 第 72 行](/home/liang/Project/AAOS13/bionic/libc/bionic/open.cpp#L72)）：
+
+```cpp
+// 声明：告诉编译器参数与返回值的类型，没有函数体
+extern "C" int __openat(int dirfd, const char* path, int flags, int mode);
+
+// 调用：在 __open_2 里发起调用
+__openat(AT_FDCWD, "/dev/binder", O_RDWR | O_CLOEXEC, 0);
+```
+
+**声明只解决“怎么调用”，不解决“跳到哪个地址”。** Clang 读到声明时做两件事：
+
+1. 在编译期按位置检查四个实参的类型，并按 C 调用约定把参数放进寄存器（如上一节看到的 `rdi`、`rsi`、`edx`、`ecx`）。
+2. 生成 `call` 指令，但此时不知道 `__openat` 在哪里，于是把目标地址先留空（填 0 偏移），并在 `open.o` 的符号表里记一笔：**我需要符号 `__openat`**。
+
+本机 `open.o` 的真实 `nm` 输出正好能证明这一点：
+
+```text
+0000000000000000 T __open_2     # T = 函数体已在本文件的代码段里定义，当前相对地址为 0（链接后再重排）
+                 U __openat     # U = Undefined 未定义，本文件只引用它，函数体在别的文件里
+```
+
+**编译器已经按 `open.cpp` 的要求生成了 `call`，接下来要警惕符号名对不上。** 汇编里的 `ENTRY(__openat)` 标签是裸名，汇编器原封不动地把符号名记为 `__openat`。但如果 `open.cpp` 不写 `extern "C"`，C++ 编译器默认会把函数名和参数类型一起编码，交给链接器找的就不是 `__openat` 了。
+
+用 AAOS 13 的 Clang 编一段最小示例，保持函数名和四个参数不变，只改声明开头，结果如下：
+
+| C++ 里的声明 | 编译后要找的符号名 | 能匹配汇编的 `__openat` 吗？ |
+|---|---|---|
+| `int __openat(int, const char*, int, int);` | `_Z8__openatiPKcii` | 不能，字符串不同，链接报 `undefined reference` |
+| `extern "C" int __openat(int, const char*, int, int);` | `__openat` | 能，字符串完全一致 |
+
+第一行为什么多出一串字符？C++ 允许函数重载，比如 `f(int)` 和 `f(double)` 必须有不同的链接符号，编译器因此把参数类型编码进符号名。`extern "C"` 是 C++ 的语法，**它加在调用方 `open.cpp` 的声明上**，意思是“这个声明按 C 的规则命名符号，直接叫 `__openat`”。汇编那一侧本来就没有 C++ 修饰，不需要也不能写 `extern "C"`。它不改变参数类型检查，也不改变 `open.cpp` 用 C++ 编写的事实。
+
+#### 第四步：链接收拢——两份 .o 怎样汇进同一个 libc.so？
+
+两个 `.o` 分别来自两个 Soong 模块，最终通过静态库包含链汇入同一个 `libc.so`。
+
+- **调用方 `.o` 的来源**：`bionic/open.cpp` 写在 `libc_bionic_ndk` 模块的 `srcs` 里（[Android.bp 第 1127 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1127)），编译出 `open.o`。
+- **被调方 `.o` 的来源**：`libc_syscalls` 是静态库模块（[Android.bp 第 1346 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1346)），它的 `x86_64` 分支写了 `srcs: [":syscalls-x86_64.S"]`（[第 1359–1361 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1359)）。开头的 `:` 表示引用前面那个 `genrule` 的输出文件，因此 Soong 先生成 `.S`，再把它汇编成 `syscalls-x86_64.o`。
+
+两者在 `libc_nopthread` 的 `whole_static_libs` 里首次汇合，再往 `libc.so` 传递。下面的箭头表示右侧模块的目标文件并入左侧模块（行号均已核对）。
+
+- [`libc_nopthread`](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1465) 的 `whole_static_libs` 同时包含 [`"libc_bionic_ndk"`（第 1469 行）](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1469) 和 [`"libc_syscalls"`（第 1480 行）](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1480)。
+- [`libc_common`](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1498) 包含 `"libc_nopthread"`（[第 1501 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1501)）。
+- [`libc_common_shared`](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1569) 包含 `"libc_common"`（[第 1572 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1572)）。
+- [`libc`](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1661) 的 `shared` 分支包含 `"libc_common_shared"`（[第 1683 行](/home/liang/Project/AAOS13/bionic/libc/Android.bp#L1683)），最终链接成共享库 `libc.so`。
+
+链接器干活时只看符号名字符串和重定位记录。`__openat` 在本机三个构建阶段的身份变化如下（每一行都能用 `nm` 或 `readelf` 在本机文件上复现）：
+
+| 阶段与文件 | `__openat` 符号的状态（本机实测） | 说明 |
+|---|---|---|
+| `open.o`（`open.cpp` 编译后） | `U __openat`（`UND`，地址 `0`） | 调用处地址还是占位，`__open_2` 已经生成 `call` 指令 |
+| `syscalls-x86_64.o`（`.S` 汇编后） | 地址偏移 `0xa00`，`FUNC`，大小 `28` 字节，`HIDDEN` | 函数体机器码已生成，准备进链接器 |
+| `libc.so`（链接完成后） | 符号表地址 `0xb7c00`，`LOCAL HIDDEN`，大小仍为 `28` 字节 | 链接器把 `open.o` 里 `call` 的目标填成 `0xb7c00`，于是 `__open_2` 里出现 `6aea1: call b7c00 <__openat>` |
+
+注意最后一步的两个细节，它们正好呼应前面的源码：
+
+1. **大小 28 字节前后一致**：汇编出的 `__openat` 是 28 字节机器码，链接后 `0xb7c00` 到 `ret`（`0xb7c1b`）正好相差 `0x1c`（28）字节，一字未改。链接器只把它整段搬进 `libc.so` 并回填调用地址。
+2. **`.hidden` 让它只在库内部可用**：链接前符号是 `GLOBAL HIDDEN`，链接后变成 `LOCAL HIDDEN`，只出现在普通符号表 `.symtab` 中，而**不出现在动态符号表 `.dynsym`** 里。这意味着 `libbinder.so` 等外部库在链接期查不到 `__openat`，而同一个 `libc.so` 里的 `__open_2` 可以直接 `call` 它——既复用了实现，又不把内部入口暴露给外部。后续面向外部调用的入口仍是公开的 `open`。
+
+下面这组命令可在本机直接运行，亲手核对上面三个阶段的符号（`readelf` 末尾的 `2>/dev/null` 只是屏蔽本机 GNU 工具读新版调试信息的提示）。
+
+```bash
+B=/home/liang/Project/AAOS13/out/soong/.intermediates/bionic
+OPEN_O=$B/libc/libc_bionic_ndk/android_x86_64_static_apex10000/obj/bionic/libc/bionic/open.o
+ST_O=$B/libc/libc_syscalls/android_x86_64_static/obj/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.o
+LIBC=$B/apex/com.android.runtime/android_common_com.android.runtime_image/image.apex/lib64/bionic/libc.so
+
+nm "$OPEN_O" | grep -w __openat                   # 期望：U __openat
+readelf -sW "$ST_O" 2>/dev/null | grep -w __openat # 期望：GLOBAL HIDDEN，地址 0xa00
+readelf -sW "$LIBC" 2>/dev/null | grep -w __openat # 期望：LOCAL HIDDEN，地址 0xb7c00
+readelf --dyn-syms -W "$LIBC" 2>/dev/null | grep -w __openat  # 期望：无输出（未导出到 .dynsym）
+```
+
+到这里，构建期的来龙去脉就完整了：`open.o` 的 `call` 和汇编生成的 `__openat` 函数体已经被链接器装进同一个 `libc.so`，调用目标地址确定为 `0xb7c00`。下一节进入运行期，看 CPU 从 `0xb7c00` 开始执行哪几条指令、执行到哪条才真正进入内核。
+
+### 2.3 运行期：执行 __openat，切换到内核态
 
 当 `__open_2` 调用 `__openat` 时，CPU 直接执行已经编进 libc 的机器指令。对照本机生成的 [syscalls-x86_64.S 第 1090 行](/home/liang/Project/AAOS13/out/soong/.intermediates/bionic/libc/syscalls-x86_64.S/gen/syscalls-x86_64.S#L1090)，进入内核前只有三条指令。
 
@@ -267,114 +422,4 @@ ENTRY(__openat)
 
 前三个参数已经在正确的寄存器里。第四个参数原来在 `rcx`，但 `syscall` 要用它保存返回地址，所以先把参数移到 `r10`。[__NR_openat](/home/liang/Project/AAOS13/bionic/libc/kernel/uapi/asm-x86/asm/unistd_64.h#L278) 的值告诉内核这次要做什么。
 
-### 2.3 内核分发：从调用号 257 找到 openat
-
-**CPU 怎么知道跳到哪里？** Linux 在 [初始化 CPU](/home/liang/Project/AAOS13_kernel/common/arch/x86/kernel/cpu/common.c#L1791) 时，已将统一入口 `entry_SYSCALL_64` 的地址写入专用寄存器 `MSR_LSTAR`。执行 `syscall` 时，CPU 先跳到这个入口。
-
-**统一入口怎么知道要打开文件？** [入口汇编](/home/liang/Project/AAOS13_kernel/common/arch/x86/entry/entry_64.S#L87) 保存用户态寄存器，把调用号交给 [内核分发函数](/home/liang/Project/AAOS13_kernel/common/arch/x86/entry/common.c#L40)。本地 Linux 5.15 的调用顺序如下。
-
-```text
-entry_SYSCALL_64
-  → do_syscall_64 → do_syscall_x64     检查调用号范围
-  → sys_call_table[257]                查出函数地址
-  → __x64_sys_openat                   取出四个参数
-  → do_sys_open → do_sys_openat2       执行通用打开流程
-```
-
-[系统调用表](/home/liang/Project/AAOS13_kernel/common/arch/x86/entry/syscalls/syscall_64.tbl#L268) 把 257 对应到 `sys_openat`，[建表代码](/home/liang/Project/AAOS13_kernel/common/arch/x86/entry/syscall_64.c#L14) 加上 `__x64_` 前缀。在 [fs/open.c](/home/liang/Project/AAOS13_kernel/common/fs/open.c#L1262) 搜索 `SYSCALL_DEFINE4(openat, ...)` 就能看到处理逻辑。这里的 4 表示四个参数。
-
-**两张表通过系统调用号对应起来。** Bionic 的 `SYSCALLS.TXT` 在构建时决定生成什么代码，内核的 `sys_call_table` 在运行时按编号选择处理函数。这里内核收到的是 257 和四个参数，无需读取 `SYSCALLS.TXT`。
-
-到这里，打开普通文件和打开 Binder 设备走的还是同一条路。**接下来才轮到路径 `/dev/binder` 决定调用哪个驱动。**
-
-## 三、文件系统：路径怎样选中 binder_open？
-
-### 3.1 先预留 fd，再查找设备
-
-[do_sys_openat2](/home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L1233) 先做两件事。以下只列成功路径。
-
-```c
-fd = get_unused_fd_flags(how->flags);         // 假设预留到编号 7
-struct file *f = do_filp_open(dfd, tmp, &op); // 打开文件，成功后得到文件对象
-```
-
-`fd` 是当前进程文件描述符表的下标。此时编号 7 已预留，文件还没打开。第二行调用 Linux 的虚拟文件系统（VFS），这里要分清已有的设备节点和本次新建的文件对象。
-
-- **设备节点 `inode`** 代表路径指向的设备，记录这个设备支持哪些操作。
-- **文件对象 `struct file`** 代表本次打开，保存这次打开使用的操作表和驱动状态。
-
-沿 [do_filp_open](/home/liang/Project/MyProject/AAOS13_study/common/fs/namei.c#L3580) 继续追，`path_openat → do_open` 解析路径并检查访问权限，随后 [vfs_open → do_dentry_open](/home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L956) 取出设备节点上的操作表。
-
-### 3.2 沿操作表找到驱动函数
-
-为什么这个节点的打开函数恰好是 `binder_open`？在进程打开设备之前，系统已经建立了以下关系。
-
-```text
-/dev/binder
-  → /dev/binderfs/binder       init 创建的符号链接指向这里
-  → inode->i_fop               节点保存的操作表地址
-  → binder_fops.open           表中负责“打开”的函数
-  → binder_open
-```
-
-[init.rc](/home/liang/Project/AAOS13/system/core/rootdir/init.rc#L268) 挂载 binderfs 并创建符号链接。[binderfs 创建节点时](/home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binderfs.c#L158) 写入 `inode->i_fop = &binder_fops`，而 [binder_fops](/home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binder.c#L6446) 中的 `.open = binder_open` 保存了函数地址。
-
-现在回到 [do_dentry_open](/home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L804)。把这张表代入，下面三行就能解释 VFS 如何调用驱动。
-
-```c
-f->f_op = fops_get(inode->i_fop);  // 取得 binder_fops
-open = f->f_op->open;              // 取出 binder_open 的函数地址
-error = open(inode, f);            // 相当于 binder_open(inode, f)
-```
-
-这里的 `open` 是内核里的局部函数指针。它与文章开头的 libc 函数同名，但这一次调用已经进入 Binder 驱动。
-
-## 四、Binder 驱动：binder_open 为这次打开保存了什么？
-
-[驱动的 binder_open](/home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binder.c#L5558) 收到两个对象。设备节点告诉它打开了哪个 Binder 设备，文件对象让它有地方保存本次打开的状态。
-
-驱动分配一个 `binder_proc`，记录进程信息，关联设备所属的 Binder 通信域，并初始化接收缓冲区分配器。驱动通过[这行赋值](/home/liang/Project/MyProject/AAOS13_study/common/drivers/android/binder.c#L5611)把状态关联到文件对象。
-
-```c
-filp->private_data = proc;
-```
-
-`filp` 就是 VFS 传进来的文件对象 `f`，`proc` 指向新建的 `binder_proc`。从此，只要找到这个文件对象，驱动就能取回本次打开建立的状态。
-
-**驱动完成初始化后返回 0，表示成功。** 它不用分配 fd，内核在调用驱动之前已经预留了编号 7。
-
-## 五、返回进程：驱动返回 0，为什么 open 得到 7？
-
-沿原路返回时，每一层交给上层的结果不同。
-
-| 返回位置 | 返回什么 | 接下来发生什么 |
-|---|---|---|
-| `binder_open → do_dentry_open` | 状态码 `0` | VFS 确认驱动初始化成功 |
-| `do_filp_open → do_sys_openat2` | 文件对象 `f` | [fd_install(fd, f)](/home/liang/Project/MyProject/AAOS13_study/common/fs/open.c#L1241) 把它放进进程文件描述符表的第 7 项 |
-| 内核 → `__openat → __open_2 → open_driver` | 文件描述符 `7` | CPU 返回用户态，最初那行代码得到 `fd = 7` |
-
-如果 `do_filp_open` 失败，内核释放预留的编号。libc 把内核返回的负错误码转换为 `-1`，并设置 `errno`。
-
-成功时，最初的路径已经换成了进程可以反复使用的编号。看 [open_driver 的下一次操作](/home/liang/Project/AAOS13/frameworks/native/libs/binder/ProcessState.cpp#L458) 就能理解这次打开的意义。
-
-```cpp
-ioctl(fd, BINDER_VERSION, &vers);
-```
-
-这里无需再传 `/dev/binder`。内核用 fd 取出文件对象，就能同时找到**处理命令的函数**和**处理命令所需的状态**。
-
-```text
-fd 7 → struct file
-       ├─ f_op → binder_fops.unlocked_ioctl → binder_ioctl
-       └─ private_data → binder_proc
-```
-
-到这里，`open` 已经完成。接下来可以沿 [ioctl](../06-ioctl全链路.md) 看驱动如何返回协议版本，或沿 [mmap](../05-mmap与一次拷贝.md) 看进程如何建立事务接收区。
-
----
-
-## 架构对照：换到 ARM64 车机，哪一段会变？
-
-在同样使用 binderfs 的前提下，主要变化集中在第二节。[Bionic 的 ARM64 模板](/home/liang/Project/AAOS13/bionic/libc/tools/gensyscalls.py#L69) 把四个参数保留在 `x0～x3`，将 [openat 的调用号 56](/home/liang/Project/MyProject/AAOS13_study/common/include/uapi/asm-generic/unistd.h#L183) 放入 `x8`，执行 `svc #0` 进入内核。[异常入口](/home/liang/Project/MyProject/AAOS13_study/common/arch/arm64/kernel/entry-common.c#L615) 识别系统调用后，[do_el0_svc](/home/liang/Project/MyProject/AAOS13_study/common/arch/arm64/kernel/syscall.c#L178) 读取 `x8` 并按号分发。随后同样进入 `do_sys_open`。
-
-> 本文对照 AAOS 13 的 `generic_car_x86_64` 产物。x86_64 入口取自 `AAOS13_kernel/common`，ARM64 入口及 binderfs 流程取自 `AAOS13_study/common` 学习副本，未核对运行中设备的内核版本。
+执行 `syscall` 后，CPU 进入内核。内核怎样根据调用号找到 openat，再根据 `/dev/binder` 找到驱动，并把文件描述符交还给进程，见[下一篇：从系统调用到 binder_open](03-从系统调用到binder_open.md)。

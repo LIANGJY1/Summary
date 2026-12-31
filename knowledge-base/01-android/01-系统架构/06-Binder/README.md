@@ -16,7 +16,7 @@
 6. [ServiceManager Q46](10-ServiceManager.md#第8节　请求接收流程)：管理者登记和请求处理。
 7. [Binder 驱动 Q34–Q36](02-Binder驱动.md#第7节　接入链路验证)：ioctl、映射和接入顺序验证。
 
-构建细节可对照[头文件依赖 Q4–Q7](../../02-构建与启动/07-Android.bp/03-依赖与配置机制.md#第2节-原生头文件与链接)和[产物路径 Q8](../../02-构建与启动/01-系统编译/00-构建体系.md#第2节　第一次构建)。
+构建细节可对照[头文件依赖 Q4–Q7](../../02-构建与启动/07-Android.bp/03-依赖与配置机制.md#第2节-原生头文件与链接)和[产物路径 Q9](../../02-构建与启动/01-系统编译/00-构建体系.md#第2节　第一次构建)。
 
 来源：仓库 `docs/others/framework/AndroidBinder/学习笔记/` 下的《01 从 servicemanager 到 binder_open》和《02 从 open 到 binder_open》。
 

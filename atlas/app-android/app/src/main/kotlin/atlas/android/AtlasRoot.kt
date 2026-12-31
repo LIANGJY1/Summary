@@ -27,6 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +76,19 @@ fun AtlasRoot(configDir: File) {
 
 @Composable
 private fun CompositionLocalProviderSafe(store: AppStore) {
+    val baseClipboard = LocalClipboard.current
+    val notifyingClipboard = remember(baseClipboard, store) {
+        object : Clipboard {
+            override val nativeClipboard: NativeClipboard get() = baseClipboard.nativeClipboard
+            override suspend fun getClipEntry(): ClipEntry? = baseClipboard.getClipEntry()
+            override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+                baseClipboard.setClipEntry(clipEntry)
+                if (clipEntry != null) store.showToast("已复制")
+            }
+        }
+    }
     androidx.compose.runtime.CompositionLocalProvider(
+        LocalClipboard provides notifyingClipboard,
         LocalMarkdownContentStyle provides MarkdownContentStyle(store.settings.contentFontSize, store.settings.contentLineHeight),
     ) {
         AtlasTheme(

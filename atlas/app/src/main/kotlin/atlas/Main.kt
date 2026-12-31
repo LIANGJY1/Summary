@@ -71,6 +71,7 @@ import atlas.ui.DesktopPage
 import atlas.ui.BugView
 import atlas.ui.PlanView
 import atlas.ui.PreviewDialog
+import atlas.ui.ProvideAtlasDesktopChromeProviders
 import atlas.ui.QuestionSection
 import atlas.ui.SettingsView
 import atlas.ui.TypographySettingsPage
@@ -132,9 +133,11 @@ fun main() {
                     fontScale = store.settings.globalFontSize / 14f,
                     spec = resolveTheme(store.settings),
                 ) {
-                    AppRoot(store, windowState, window) {
-                        store.stopAaosCommand()
-                        exitApplication()
+                    ProvideAtlasDesktopChromeProviders(onCopied = { store.showToast(it) }) {
+                        AppRoot(store, windowState, window) {
+                            store.stopAaosCommand()
+                            exitApplication()
+                        }
                     }
                 }
             }

@@ -1177,12 +1177,16 @@ private fun DeviceToolboxCard(store: AppStore) {
 
             // 工具输出尾部
             if (run.lines.isNotEmpty()) {
-                MonoOutputBlock(run.lines.takeLast(8), color = if (run.exitCode == null || run.exitCode == 0) Theme.Muted else Theme.BadRed)
+                MonoOutputBlock(
+                    run.lines.takeLast(8),
+                    color = if (run.exitCode == null || run.exitCode == 0) Theme.Muted else Theme.BadRed,
+                    onCopied = { store.showToast("已复制输出") },
+                )
             }
 
             // logcat 输出尾部（保留最近 12 行，全量在内存缓冲 500 行）
             if (store.logcatLines.isNotEmpty()) {
-                MonoOutputBlock(store.logcatLines.takeLast(12), color = Theme.Muted)
+                MonoOutputBlock(store.logcatLines.takeLast(12), color = Theme.Muted, onCopied = { store.showToast("已复制输出") })
             }
         }
     }
@@ -1501,7 +1505,7 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
 
             if (store.logcatLines.isNotEmpty()) item {
                 PetSectionTitle("实时日志", "保留最近 500 行，界面展示尾部 20 行")
-                MonoOutputBlock(store.logcatLines.takeLast(20), color = Theme.Muted)
+                MonoOutputBlock(store.logcatLines.takeLast(20), color = Theme.Muted, onCopied = { store.showToast("已复制输出") })
             }
         }
     }
@@ -1561,10 +1565,7 @@ private fun PetDebugCard(store: AppStore, modifier: Modifier = Modifier) {
                     variant = AtlasButtonVariant.Primary,
                     enabled = canCopy,
                     onClick = {
-                        java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(
-                            java.awt.datatransfer.StringSelection(commands.joinToString("\n")),
-                            null,
-                        )
+                        atlas.platform.Platform.setClipboardText(commands.joinToString("\n"))
                         store.showToast("命令已复制")
                         commandPreview = null
                     },
@@ -1724,7 +1725,7 @@ private fun PetActionGroups(
 
 /** 等宽输出块（工具输出 / logcat 共用，支持选中与一键复制） */
 @Composable
-private fun MonoOutputBlock(lines: List<String>, color: Color) {
+private fun MonoOutputBlock(lines: List<String>, color: Color, onCopied: () -> Unit = {}) {
     val ui = atlasUiTokens()
     var copied by remember(lines) { mutableStateOf(false) }
     Surface(
@@ -1745,6 +1746,7 @@ private fun MonoOutputBlock(lines: List<String>, color: Color) {
                 QuietTextAction(if (copied) "已复制" else "复制输出", onClick = {
                     atlas.platform.Platform.setClipboardText(lines.joinToString("\n"))
                     copied = true
+                    onCopied()
                 })
             }
             VDivider()

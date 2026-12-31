@@ -1387,4 +1387,4 @@ servicemanager 进程
 
 ---
 
-继续阅读[下篇 · 从 open 到 binder_open](02-从open到binder_open.md)，从两参数 open 一直追到 binder_open 和 fd 返回。
+继续阅读[下篇 · 从 open 到系统调用](02-从open到binder_open.md)，了解 Bionic 如何进入内核；再沿[内核处理](03-从系统调用到binder_open.md)追到 binder_open 和 fd 返回。

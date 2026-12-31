@@ -6,7 +6,7 @@
 
 - **先看一次调用**，读 [01 角色](01-Binder全景架构.md) → [10 查服务](10-AMS注册与获取.md) → [11 发请求与收回复](11-远程调用闭环.md)。后两篇分别用 AMS 和 ATMS 演示，两者都运行在 `system_server`。
 - **跟着启动源码走**，从 [07 的 main](07-ServiceManager启动.md) 进入 `ProcessState`，按运行顺序读 [04 打开设备](04-open全链路.md) → [06 配置驱动](06-ioctl全链路.md) → [05 映射接收区](05-mmap与一次拷贝.md)，再回到 07 看句柄 0 如何生效。
-- **跟着 AAOS 13 构建产物走**，先读 [从 servicemanager 找到 open](学习笔记/01-从servicemanager到binder_open.md)，再读 [从 open 追到 binder_open](学习笔记/02-从open到binder_open.md)。笔记用 x86_64，正文 04 用 ARM64。遇到模块依赖再查 [libbinder 的 Android.bp](学习笔记/androidbp.md)。
+- **跟着 AAOS 13 构建产物走**，先读 [从 servicemanager 找到 open](学习笔记/01-从servicemanager到binder_open.md)，再读 [从 open 到系统调用](学习笔记/02-从open到binder_open.md)，接着读 [从系统调用到 binder_open](学习笔记/03-从系统调用到binder_open.md)。笔记用 x86_64，正文 04 用 ARM64。遇到模块依赖再查 [libbinder 的 Android.bp](学习笔记/androidbp.md)。
 
 ![Binder 系列路线图](images/00-series-roadmap.png)
 
