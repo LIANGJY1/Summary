@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1018" viewBox="0 0 1200 1018" role="img"><title>一次查询如何跨过原生栈回到通话表</title><rect width="1200" height="1018" rx="18" fill="#f6f8fa"/>
+<text x="38" y="48" fill="#122e44" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="700" font-size="28" text-anchor="start">03   /   一次查询如何跨过原生栈回到通话表</text>
+<rect x="19" y="76" width="254" height="52" rx="8" fill="#205680"/><path d="M146 128 V953" stroke="#205680" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="146" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">车机状态机</text>
+<rect x="321" y="76" width="254" height="52" rx="8" fill="#125f61"/><path d="M448 128 V953" stroke="#125f61" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="448" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">JNI 与原生栈</text>
+<rect x="623" y="76" width="254" height="52" rx="8" fill="#654580"/><path d="M750 128 V953" stroke="#654580" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="750" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">手机 A</text>
+<rect x="925" y="76" width="254" height="52" rx="8" fill="#8c4b25"/><path d="M1052 128 V953" stroke="#8c4b25" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="1052" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">通话服务</text>
+<path d="M750 183 H156" stroke="#654580" stroke-width="2.6"/><path d="M146 183 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="183" r="5" fill="#654580"/>
+<text x="448.0" y="170" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">指标变化，提示车机重新查询</text>
+<path d="M146 263 H438" stroke="#205680" stroke-width="2.6"/><path d="M448 263 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="263" r="5" fill="#205680"/>
+<text x="297.0" y="250" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">queryCurrentCalls</text>
+<path d="M448 343 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 343 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="343" r="5" fill="#125f61"/>
+<text x="599.0" y="330" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">AT+CLCC</text>
+<path d="M750 423 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 423 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="423" r="5" fill="#654580"/>
+<text x="599.0" y="410" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">第 1 路，活动</text>
+<path d="M448 503 H156" stroke="#125f61" stroke-width="2.6"/><path d="M146 503 l14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="503" r="5" fill="#125f61"/>
+<text x="297.0" y="490" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">暂存第 1 路</text>
+<path d="M750 583 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 583 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="583" r="5" fill="#654580"/>
+<text x="599.0" y="570" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">第 2 路，等待</text>
+<path d="M448 663 H156" stroke="#125f61" stroke-width="2.6"/><path d="M146 663 l14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="663" r="5" fill="#125f61"/>
+<text x="297.0" y="650" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">暂存第 2 路</text>
+<path d="M750 743 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 743 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="743" r="5" fill="#654580"/>
+<text x="599.0" y="730" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">OK</text>
+<path d="M448 823 H156" stroke="#125f61" stroke-width="2.6"/><path d="M146 823 l14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="823" r="5" fill="#125f61"/>
+<text x="297.0" y="810" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">查询结束</text>
+<path d="M146 903 H1042" stroke="#205680" stroke-width="2.6"/><path d="M1052 903 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="903" r="5" fill="#205680"/>
+<text x="599.0" y="890" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">比较新旧集合，更新第 1 路，加入第 2 路</text>
+<text x="38" y="991" fill="#485f72" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="400" font-size="18" text-anchor="start">图中为正常成功路径。单行结果尚不足以判定其他通话消失。</text>
+</svg>

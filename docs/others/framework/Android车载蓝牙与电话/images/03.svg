@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1178" viewBox="0 0 1200 1178" role="img"><title>开关变亮之前的两次服务交接</title><rect width="1200" height="1178" rx="18" fill="#f6f8fa"/>
+<text x="38" y="48" fill="#122e44" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="700" font-size="28" text-anchor="start">01   /   开关变亮之前的两次服务交接</text>
+<rect x="19" y="76" width="254" height="52" rx="8" fill="#205680"/><path d="M146 128 V1113" stroke="#205680" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="146" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">设置与框架</text>
+<rect x="321" y="76" width="254" height="52" rx="8" fill="#125f61"/><path d="M448 128 V1113" stroke="#125f61" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="448" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">system_server</text>
+<rect x="623" y="76" width="254" height="52" rx="8" fill="#654580"/><path d="M750 128 V1113" stroke="#654580" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="750" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">蓝牙进程</text>
+<rect x="925" y="76" width="254" height="52" rx="8" fill="#8c4b25"/><path d="M1052 128 V1113" stroke="#8c4b25" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="1052" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">控制器</text>
+<rect x="309" y="140" width="278" height="44" rx="8" fill="#e4ecf3"/>
+<text x="448" y="170" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">发布 bluetooth_manager</text>
+<path d="M146 263 H438" stroke="#205680" stroke-width="2.6"/><path d="M448 263 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="263" r="5" fill="#205680"/>
+<text x="297.0" y="250" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">查管理服务并请求开启</text>
+<path d="M448 343 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 343 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="343" r="5" fill="#125f61"/>
+<text x="599.0" y="330" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">按 IBluetooth 绑定服务</text>
+<path d="M750 423 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 423 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="423" r="5" fill="#654580"/>
+<text x="599.0" y="410" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">交回适配器 Binder</text>
+<path d="M448 503 H156" stroke="#125f61" stroke-width="2.6"/><path d="M146 503 l14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="503" r="5" fill="#125f61"/>
+<text x="297.0" y="490" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">通知服务可用</text>
+<path d="M448 583 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 583 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="583" r="5" fill="#125f61"/>
+<text x="599.0" y="570" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">请求 enable</text>
+<rect x="611" y="620" width="278" height="44" rx="8" fill="#e4ecf3"/>
+<text x="750" y="650" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">启动 GattService</text>
+<path d="M750 743 H1042" stroke="#654580" stroke-width="2.6"/><path d="M1052 743 l-14 -7 v14 z" fill="#654580"/><circle cx="750" cy="743" r="5" fill="#654580"/>
+<text x="901.0" y="730" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">初始化硬件</text>
+<path d="M1052 823 H760" stroke="#8c4b25" stroke-width="2.6"/><path d="M750 823 l14 -7 v14 z" fill="#8c4b25"/><circle cx="1052" cy="823" r="5" fill="#8c4b25"/>
+<text x="901.0" y="810" fill="#8c4b25" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">控制器就绪</text>
+<path d="M750 903 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 903 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="903" r="5" fill="#654580"/>
+<text x="599.0" y="890" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">上报低功耗阶段完成</text>
+<path d="M448 983 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 983 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="983" r="5" fill="#125f61"/>
+<text x="599.0" y="970" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">按策略继续开启经典服务</text>
+<path d="M750 1063 H156" stroke="#654580" stroke-width="2.6"/><path d="M146 1063 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="1063" r="5" fill="#654580"/>
+<text x="448.0" y="1050" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">协议服务就绪后，应用观察到 ON</text>
+<text x="38" y="1151" fill="#485f72" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="400" font-size="18" text-anchor="start">Android 13 典型冷启动路径。省略权限检查、回退与只读取设备信息的分支。</text>
+</svg>

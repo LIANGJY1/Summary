@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="858" viewBox="0 0 1200 858" role="img"><title>从普通电话到紧急语音，四个参与者各自负责什么</title><rect width="1200" height="858" rx="18" fill="#f6f8fa"/>
+<text x="38" y="48" fill="#122e44" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="700" font-size="28" text-anchor="start">00   /   从普通电话到紧急语音，四个参与者各自负责什么</text>
+<rect x="19" y="76" width="254" height="52" rx="8" fill="#205680"/><path d="M146 128 V793" stroke="#205680" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="146" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">手机 A / B</text>
+<rect x="321" y="76" width="254" height="52" rx="8" fill="#125f61"/><path d="M448 128 V793" stroke="#125f61" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="448" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">车机蓝牙与 Telecom</text>
+<rect x="623" y="76" width="254" height="52" rx="8" fill="#654580"/><path d="M750 128 V793" stroke="#654580" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="750" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">车载音频系统</text>
+<rect x="925" y="76" width="254" height="52" rx="8" fill="#8c4b25"/><path d="M1052 128 V793" stroke="#8c4b25" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="1052" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">独立通信盒</text>
+<path d="M146 183 H438" stroke="#205680" stroke-width="2.6"/><path d="M448 183 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="183" r="5" fill="#205680"/>
+<text x="297.0" y="170" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">A 上报来电，B 传送音乐</text>
+<path d="M448 263 H156" stroke="#125f61" stroke-width="2.6"/><path d="M146 263 l14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="263" r="5" fill="#125f61"/>
+<text x="297.0" y="250" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">驾驶员通过车机接听 A</text>
+<path d="M448 343 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 343 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="343" r="5" fill="#125f61"/>
+<text x="599.0" y="330" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">电话申请焦点与语音路由</text>
+<path d="M146 423 H740" stroke="#205680" stroke-width="2.6"/><path d="M750 423 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="423" r="5" fill="#205680"/>
+<text x="448.0" y="410" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">手机 A 的下行语音，经蓝牙控制器到扬声器</text>
+<path d="M750 503 H156" stroke="#654580" stroke-width="2.6"/><path d="M146 503 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="503" r="5" fill="#654580"/>
+<text x="448.0" y="490" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">车内麦克风采集，经控制器送回手机 A</text>
+<path d="M1052 583 H760" stroke="#8c4b25" stroke-width="2.6"/><path d="M750 583 l14 -7 v14 z" fill="#8c4b25"/><circle cx="1052" cy="583" r="5" fill="#8c4b25"/>
+<text x="901.0" y="570" fill="#8c4b25" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">紧急会话要求使用语音通路</text>
+<path d="M1052 663 H458" stroke="#8c4b25" stroke-width="2.6"/><path d="M448 663 l14 -7 v14 z" fill="#8c4b25"/><circle cx="1052" cy="663" r="5" fill="#8c4b25"/>
+<text x="750.0" y="650" fill="#8c4b25" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">向车机报告紧急会话状态</text>
+<path d="M750 743 H1042" stroke="#654580" stroke-width="2.6"/><path d="M1052 743 l-14 -7 v14 z" fill="#654580"/><circle cx="750" cy="743" r="5" fill="#654580"/>
+<text x="901.0" y="730" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">按车型设计交接音频资源</text>
+<text x="38" y="831" fill="#485f72" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="400" font-size="18" text-anchor="start">功能关系示意。紧急通信由独立车载系统承担，手机不在它的网络通路上。</text>
+</svg>

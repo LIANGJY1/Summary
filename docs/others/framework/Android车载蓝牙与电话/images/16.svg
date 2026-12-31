@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="858" viewBox="0 0 1200 858" role="img"><title>紧急会话期间，迟到的释放消息如何处理</title><rect width="1200" height="858" rx="18" fill="#f6f8fa"/>
+<text x="38" y="48" fill="#122e44" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="700" font-size="28" text-anchor="start">07   /   紧急会话期间，迟到的释放消息如何处理</text>
+<rect x="19" y="76" width="254" height="52" rx="8" fill="#205680"/><path d="M146 128 V793" stroke="#205680" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="146" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">普通通话 A1</text>
+<rect x="321" y="76" width="254" height="52" rx="8" fill="#125f61"/><path d="M448 128 V793" stroke="#125f61" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="448" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">资源协调者</text>
+<rect x="623" y="76" width="254" height="52" rx="8" fill="#654580"/><path d="M750 128 V793" stroke="#654580" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="750" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">音频硬件</text>
+<rect x="925" y="76" width="254" height="52" rx="8" fill="#8c4b25"/><path d="M1052 128 V793" stroke="#8c4b25" stroke-width="2" stroke-dasharray="5 6" opacity=".4"/>
+<text x="1052" y="110" fill="white" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="22" text-anchor="middle">紧急会话 E7</text>
+<path d="M146 183 H438" stroke="#205680" stroke-width="2.6"/><path d="M448 183 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="183" r="5" fill="#205680"/>
+<text x="297.0" y="170" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">普通通话使用麦克风</text>
+<path d="M1052 263 H458" stroke="#8c4b25" stroke-width="2.6"/><path d="M448 263 l14 -7 v14 z" fill="#8c4b25"/><circle cx="1052" cy="263" r="5" fill="#8c4b25"/>
+<text x="750.0" y="250" fill="#8c4b25" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">请求紧急语音通路</text>
+<path d="M448 343 H740" stroke="#125f61" stroke-width="2.6"/><path d="M750 343 l-14 -7 v14 z" fill="#125f61"/><circle cx="448" cy="343" r="5" fill="#125f61"/>
+<text x="599.0" y="330" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">按设计切换输入与输出</text>
+<path d="M750 423 H458" stroke="#654580" stroke-width="2.6"/><path d="M448 423 l14 -7 v14 z" fill="#654580"/><circle cx="750" cy="423" r="5" fill="#654580"/>
+<text x="599.0" y="410" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">确认当前归属 E7</text>
+<path d="M146 503 H438" stroke="#205680" stroke-width="2.6"/><path d="M448 503 l-14 -7 v14 z" fill="#205680"/><circle cx="146" cy="503" r="5" fill="#205680"/>
+<text x="297.0" y="490" fill="#205680" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">迟到的 A1 释放消息</text>
+<rect x="309" y="540" width="278" height="44" rx="8" fill="#e4ecf3"/>
+<text x="448" y="570" fill="#125f61" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">旧授权已失效，保留 E7</text>
+<path d="M750 663 H1042" stroke="#654580" stroke-width="2.6"/><path d="M1052 663 l-14 -7 v14 z" fill="#654580"/><circle cx="750" cy="663" r="5" fill="#654580"/>
+<text x="901.0" y="650" fill="#654580" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">验证紧急上行</text>
+<path d="M1052 743 H760" stroke="#8c4b25" stroke-width="2.6"/><path d="M750 743 l14 -7 v14 z" fill="#8c4b25"/><circle cx="1052" cy="743" r="5" fill="#8c4b25"/>
+<text x="901.0" y="730" fill="#8c4b25" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="600" font-size="18" text-anchor="middle">验证紧急下行</text>
+<text x="38" y="831" fill="#485f72" font-family="Noto Sans CJK SC,Microsoft YaHei,sans-serif" font-weight="400" font-size="18" text-anchor="start">共享资源的教学模型。实际控制顺序、确认条件和降级路径由整车安全设计确定。</text>
+</svg>
