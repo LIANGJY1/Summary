@@ -8,9 +8,18 @@
 
 ![手机来电如何穿过 Telecom 到达车机界面？](images/08.svg)
 
-Telephony 处理本机移动通信能力，Telecom 协调来自不同提供者的通话，ConnectionService 提供可操作的连接，InCallService 接收面向用户的通话对象。车机显示一通手机来电时，移动网络那端的 Telephony 通常运行在手机上。
+先把两台设备分开。假设手机 A 也运行 Android。手机的 **Telephony** 负责与移动电话网络有关的能力，手机的 **Telecom** 协调本机各通话提供者和通话界面。车机也运行自己的 Telecom。两套 Telecom 各自管理本机对象，中间通过蓝牙免提协议交换呼叫信息。手机无需把自己的 Java 对象传到车里。
 
-从 Android 13 源码区分四类同名对象。蓝牙 HfpClientCall 表示远端状态，HfpClientConnection 继承 android.telecom.Connection，Telecom 内部有 com.android.server.telecom.Call，拨号应用拿到 android.telecom.Call。它们通过标识和跨进程消息保持联系，无法跨进程比较 Java 引用。
+车机把“能通过 A 打电话”和“A 上正在响的这通电话”分开表示。前者用电话账户（`PhoneAccount`）描述，后者在不同进程里有不同的表示。想象小林挂断后马上又打来一次。账户仍然是 A，新来电却应该有自己的对象。
+
+| 在车机上从哪一侧看 | 对象 | 它回答的问题 |
+|---|---|---|
+| 蓝牙免提状态机 | `HfpClientCall` | 手机刚刚报告了哪一路呼叫，状态是什么？ |
+| 通话提供方 | `HfpClientConnection`，继承 `android.telecom.Connection` | 系统请求接听这一路时，谁将操作转交给蓝牙？ |
+| Telecom 内部 | `com.android.server.telecom.Call` | 系统正在协调哪一通电话，该向哪个提供方分派动作？ |
+| 拨号应用 | `android.telecom.Call` | 屏幕应显示什么，用户的操作应指向哪张卡片？ |
+
+[ConnectionService](https://developer.android.com/reference/android/telecom/ConnectionService) 是提供方接入 Telecom 的服务接口，负责创建和管理 `Connection`。拨号应用则通过 [InCallService](https://developer.android.com/reference/android/telecom/InCallService) 接收 `Call` 及其变化。这里的 Connection 指一通电话在提供方的表示。即使蓝牙无线连接从未断开，先后两次来电也可以各自创建和结束一个 Connection。
 
 ```mermaid
 flowchart LR
@@ -29,7 +38,7 @@ flowchart LR
 
 PhoneAccount 把可提供通话的服务与设备身份关联，Telecom 使用 PhoneAccountHandle 将新通话交给相应提供者。两部手机可以共用同一个 ConnectionService 类，但需要区分账户。
 
-跟读 `hfpclient/connserv/HfpClientConnectionService.java` 的 [createAccount](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnectionService.java#357)。这个标签用服务组件和设备地址构造句柄，声明支持 tel，并设置 CALL_PROVIDER。[HfpClientDeviceBlock](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientDeviceBlock.java#60) 构造时注册、启用账户，还会调用 setUserSelectedOutgoingPhoneAccount。第二台手机连上后若外拨设备发生变化，应检查调用顺序及 Telecom 最终选中的账户。
+跟读 `hfpclient/connserv/HfpClientConnectionService.java` 的 [createAccount](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnectionService.java#357)。这个标签用服务组件和设备地址构造句柄，声明支持 tel，并设置 CALL_PROVIDER。[HfpClientDeviceBlock](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientDeviceBlock.java#54) 构造时注册、启用账户，还会调用 setUserSelectedOutgoingPhoneAccount。第二台手机连上后若外拨设备发生变化，应检查调用顺序及 Telecom 最终选中的账户。
 
 HfpClientConnectionService.onCreate 中还会清理本包电话账户。重启时要跟踪账户重新注册和已有通话恢复。调试日志用 A、B 代替地址，生产数据不要原样输出句柄。
 
@@ -91,6 +100,52 @@ HfpClientDeviceBlock 在首次见到 DIALING、ALERTING、ACTIVE 或 HELD 时可
 
 若连接在 DISCONNECTING 后又回到活动等状态，该版本还有关闭旧 Connection 并重建的特殊分支。比较旧对象的移除和新对象的添加，避免把 UI 对象更新误判成网络重复来电。
 
+### 落到本车：三种电话来源，三条互不重叠的入口
+
+把上面基于 AOSP `r1` 的流程放到本项目，首先要认清这台车上同时存在**三条完全不同的电话通道**，它们分别由谁提供 Connection、谁在界面上画出来，差别非常大。
+
+```text
+① 手机蓝牙电话（主蓝牙 HFP）
+   手机 ←HFP/CLCC→ 主栈 HeadsetClientService
+      → HfpClientConnectionService（enabled=true）→ 车机 Telecom
+      → BTPhone 的 InCallServiceImpl（默认拨号器，IN_CALL_SERVICE_UI=true）
+      → TelecomForward / DataExchangeCenter / UiCallManager → CallingActivity 等界面
+
+② CarPlay 电话（不经过 Telecom）
+   CarPlay 平台服务（创达 ts-platform-library ICarPlayAppManager）
+      → BTPhone 的 CarPlayCallManager（App 启动即常驻 init）
+      → 自建悬浮窗 CarPlayCallWindow（CP 投屏在后台时才弹出）
+
+③ 本机 T-Box / eCall 通话
+   T-Box 蜂窝模组 / Native eCall 通道 → Ecall.apk 调度（EcallMonitorService 等）
+      → 拨号辅助 TelephonyDialHelper / NativeEcallDialClient
+      → eCall 自带的 EcallInCallService 与倒计时/通话浮窗
+```
+
+**为什么 CarPlay 和 eCall 的电话卡片不会串进蓝牙电话界面？** 看 `BTPhone` 的第一行过滤代码就有答案。`yadea_master` 的 `application/BTPhone/src/main/java/com/yadea/btphone/telecom/InCallServiceImpl.java` 在 `onCallAdded`（`:1369` 起）里，打完详细日志后的第一件事就是判断 `isHfpCall`（`btphone/telecom/InCallServiceImpl.java:1382` 起）：
+
+```java
+if (!isHfpCall(telecomCall)) {
+    LogUtils.i(TAG, "Ignore non-HFP call: " + ...getAccountHandle());
+    return;
+}
+```
+
+而 `isHfpCall` 本体在 `btphone/telecom/InCallServiceImpl.java:1466`，判断条件是一个字符串精确相等：`accountHandle.getComponentName().getClassName()` 等于 **`"com.android.bluetooth.hfpclient.HfpClientConnectionService"`**。这带来三个直接推论：
+
+- 只要来电的 `PhoneAccount` 提供者类不是 `HfpClientConnectionService`（例如 T-Box 蜂窝账户或本机 SIM 电话账户），`BTPhone` 只打一行 `Ignore non-HFP call` 日志就丢弃，不建卡片、不响铃。现场如果投诉“车上有通话但蓝牙电话没弹窗”，先看 `logcat` 里有没有这行日志以及 `accountHandle` 是什么，再决定是设计如此还是账户配错。
+- 这个类名写死检查也意味着：如果后续版本把 HFP 的 `ConnectionService` 换成自定义类（比如改走 ANW 直连的 Service），只改协议栈而不改这一行，蓝牙电话也会被 `BTPhone` 当成非 HFP 静默忽略。
+- CarPlay 通话根本不产生 Telecom `Call`（`CarPlayCallManager.java:172` 用 `com.ts.car.core.ServiceProvider.get(ICarPlayAppManager.class, ...)` 绑平台 SDK，在 `:356` 起注册 CarPlay 通话监听，用 `:117,133` 的 `CarPlayCallWindow` 画窗，初始化在 `BtPhoneApp.java:105`）。所以排查 CarPlay 通话问题时去 `dumpsys telecom` 里找 CarPlay 的 `Call` 是找不到的，应该查 `CarPlayCallManager` 日志与悬浮窗状态。
+
+**默认拨号器与常驻进程是怎么被抢下来的。** 本车构建裁掉了 AOSP 自带 Dialer（`device/sprd/qogirn6pro/uis7870_3h10_car_bmhv/module/car/md.mk:80-82`：`PRODUCT_PACKAGES_REMOVE += Dialer`，注释明确“拨号 UI 由 NsrBTPhone(com.yadea.btphone) 承担”）。同时 `BTPhone` 在 `application/BTPhone/src/main/AndroidManifest.xml:137-148` 声明 `InCallServiceImpl`（`IN_CALL_SERVICE_UI=true`、`BIND_INCALL_SERVICE`），并在 `application/BTPhone/src/main/AndroidManifest.xml:159-165` 声明 `BootReceiver` 监听 `BOOT_COMPLETED`，注释写明了动机：“启动 InCallServiceImpl 前台服务并设置默认拨号器，保证 CarPlay 通话监听（CarPlayCallManager）随进程常驻生效”。注意一个反直觉的点：**它连默认拨号器都不只是为了蓝牙电话，而是为了保住承载 CarPlay 通话监听的进程**。
+
+`btphone/telecom/telecom/BootReceiver.java:19` 起 的具体动作是：`startForegroundService(new Intent(context, InCallServiceImpl.class))`（`btphone/telecom/telecom/BootReceiver.java:23`），随后调 `DefaultDialerManager.getDefaultDialerApplication(context)`，若为空或不等于本包名就调 `DefaultDialerManager.setDefaultDialerApplication(context, getPackageName())`（`btphone/telecom/telecom/BootReceiver.java:38`）。这里有两个源码层面的工程隐患值得展开：
+
+1. **主线程最长 5 秒同步等待。** 在 `android-13.0.0_r1` 中，`DefaultDialerManager.setDefaultDialerApplication`（`telecomm/java/android/telecom/DefaultDialerManager.java:75-96`）内部是 `RoleManager.addRoleHolderAsUser(RoleManager.ROLE_DIALER, ...)` 加 `future.get(5, TimeUnit.SECONDS)`。它在 `BootReceiver.onReceive` 主线程里同步执行，一旦角色服务响应慢，单这一条就能卡住广播主线程最长 5 秒（前台广播 ANR 预算通常为 10 秒）。更稳妥的写法是用 `goAsync()` 挪到工作线程或只记录任务交给服务线程执行。
+2. **权限与返回值被吞掉。** `setDefaultDialerApplication` 需要 `WRITE_SECURE_SETTINGS` 等系统特权（白名单见 `vendor/yadea/apps/hmi/NsrBTPhone/com.yadea.btphone.xml`），而 `BootReceiver` 只 catch `Throwable` 打日志，既不检查方法返回的 `boolean` 也不重试。若某次用户切换或角色服务繁忙导致设置失败，`BTPhone` 进程虽然靠前台服务活着，但它没被绑成默认拨号器的 `InCallService UI` 时，界面来电可能由其他默认拨号器接住。
+
+此外 `DataExchangeCenter`（`telecom/dataexchange/DataExchangeCenter.java`）里留了一个**休眠状态的 NPE 隐患**：字段 `mCAPPForward` 在 `:37` 声明后从未实例化，构造器只初始化了 `mTeleForward`（`:56-58`）。如果哪天有代码调用 `setPhoneSourceType(DataExchangeCenter.CAPP_PHONE_TYPE)`（`:73-87`），`:79` 会把 `mPhoneForward` 赋成 `null`，随后 `:86` `switchPhoneForward(mPhoneForward)` 及后续所有转发操作都会遇到空对象；`tearDown()` 的 `:294` `mCAPPForward.tearDown()` 也没有空判。当前唯一调用 `setPhoneSourceType` 的代码在 `btphone/telecom/InCallServiceImpl.java:1549`，写死传的是 `TELE_PHONE_TYPE`，所以该分支今天不会跑到——但这是一条复用接口时必须填平的暗坑。
+
 ## 4.2 界面和方向盘怎样选中同一个对象
 
 ### 拨号界面接住第一份状态
@@ -141,6 +196,10 @@ class CarCalls : android.telecom.InCallService() {
 
 ### 只有一路来电时的 ATA
 
+把接听拆成三个观察点。界面调用 `Call.answer`，说明用户对这张卡片发出了请求。车机收到手机对 `ATA` 的 `OK`，说明这条 AT 命令获得成功结果。手机随后报告该路呼叫为活动状态，车机才能据此更新通话状态。三者的记录可能分别来自应用日志、蓝牙抓包和通话列表，不能用一个时间戳代替。
+
+例如按键和手机端接听几乎同时发生，车机发出命令时，手机可能已经没有等待接听的来电。即使这条命令失败，新的通话列表也可能显示活动中。界面应展示当前呼叫状态，诊断记录则保留那次命令失败。
+
 拨号界面对目标 Call 调用 answer，Telecom 路由到相应 Connection，蓝牙服务根据当前通话类型选择命令。只有后续远端状态确认后，才可认为手机已接通。
 
 ```text
@@ -153,7 +212,7 @@ android.telecom.Call.answer
  → BTA 命令处理 → RFCOMM 上的 ATA
 ```
 
-此图省略中间接口封装。[onAnswer](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#253) 使用 [CALL_ACCEPT_NONE](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#542)。普通 INCOMING 接受该标志并选择 CALL_ACTION_ATA。若用户按键到达时目标已消失，状态机可能根本找不到可接听项。抓包没有 ATA 时先确认最后一个被执行的方法。看到 ATA 和 OK 后继续查 call、callsetup、CLCC、Connection.setActive 和应用状态，最后独立确认语音。
+此图省略中间接口封装。[onAnswer](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#253) 使用 [CALL_ACCEPT_NONE](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#561)。普通 INCOMING 接受该标志并选择 CALL_ACTION_ATA。若用户按键到达时目标已消失，状态机可能根本找不到可接听项。抓包没有 ATA 时先确认最后一个被执行的方法。看到 ATA 和 OK 后继续查 call、callsetup、CLCC、Connection.setActive 和应用状态，最后独立确认语音。
 
 ### 接听为何需要两次反向查表
 
@@ -180,7 +239,7 @@ Android 13 该方法在锁内检查修改权限，若找不到目标返回 false
 
 将两次实验只改变按键时刻。第一次在手机仍持续振铃时按车机接听。第二次在模拟网络撤回来电后让延迟命令到达。若两次车机都发出 ATA，第二次手机无可接听对象，就能解释相同发包对应不同结果。无需把问题先归到车机麦克风。
 
-**接通状态通过事件传回。** 命令结果和呼叫状态分开处理。车机根据手机的指标变化查询当前通话，不能把接听函数返回当作通话已经活动。沿用 A 的索引 1，条目从 `1,1,4,0,0` 变为 `1,1,0,0,0`。[状态机保留项更新](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#499) 修改原对象，[sendCallChangedIntent](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#354) 通知蓝牙通话服务。设备块根据原 UUID 找到 Connection，[handleCallChanged](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#129) 对 ACTIVE 调 setActive。车机 Telecom 才有新的连接状态可以分发。
+**接通状态通过事件传回。** 命令结果和呼叫状态分开处理。车机根据手机的指标变化查询当前通话，不能把接听函数返回当作通话已经活动。沿用 A 的索引 1，条目从 `1,1,4,0,0` 变为 `1,1,0,0,0`。[状态机保留项更新](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#499) 修改原对象，[sendCallChangedIntent](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientStateMachine.java#354) 通知蓝牙通话服务。设备块根据原 UUID 找到 Connection，[handleCallChanged](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#128) 对 ACTIVE 调 setActive。车机 Telecom 才有新的连接状态可以分发。
 
 如果在手机屏幕上完成接听，车机这一侧没有 Call.answer，也没有它发出的 ATA，返回路径仍然能完整执行。把这次对照加到测试里，能发现一种常见界面错误，即通话计时只在本地点击回调里启动。
 
@@ -199,6 +258,12 @@ Android 13 该方法在锁内检查修改权限，若找不到目标返回 false
 车机主动外拨通常由 TelecomManager.placeCall 提交号码和账户，经过账户选择、权限及策略处理，走 [onCreateOutgoingConnection](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnectionService.java#264)，设备块创建 HfpClientConnection 并进入拨号逻辑。重新观察到手机已有的外拨走本篇的 Unknown 路径。区分两者可以避免一次网络呼叫生成两张卡片。
 
 判别拒接和挂断要看动作前的状态。相同 CHUP 可能对应来电时拒接，也可能对应活动时挂断。DTMF 的键盘音只证明车机播放了反馈，无法证明语音服务器收到数字。测试数据应使用封闭语音菜单，不记录真实输入。
+
+**本项目在接听调用上还有三个代码细节，直接决定你怎么读日志和复现问题：**
+
+- **`Call.answer(0)` 里的 `0` 不是接听模式标志。** `BTPhone` 的 `TelecomForward.answerCall`（`yadea_master` `application/BTPhone/src/main/java/com/yadea/btphone/telecom/dataexchange/TelecomForward.java:595-603`）先检查 `UiBluetoothMonitor.get().isHfpConnected()`，未连接直接 return 拒绝接听；通过后调用 `callHolder.getCall().answer(0)`。这个 `0` 是 `android.telecom.Call.answer(int videoState)` 的视频状态参数（纯语音），碰巧和 HFP 的 `CALL_ACCEPT_NONE` 数值相同；真正的 `CALL_ACCEPT_NONE` 是在后面 `HfpClientConnection.onAnswer` 里再传给 `HeadsetClientStateMachine.acceptCall` 的（本项目该方法在 `yadi_android` `HeadsetClientStateMachine.java:659`）。所以 `TelecomForward` 这一层并不能指定“保持并接听（HOLD）”还是“挂断再接听（TERMINATE）”——上层想区分 CHLD=1 还是 CHLD=2，必须看三路通话界面走的是不是 `Call.hold()`/`Call.disconnect()` 组合或协议栈特定入口。
+- **新来电多路自动拒接阈值是“已活跃或保持 ≥2 路”。** `InCallServiceImpl.isShouldDisable(int count)`（`btphone/telecom/InCallServiceImpl.java:1321`）统计 `UiCallManager.get().getCalls()` 中状态为 `Call.STATE_ACTIVE` 或 `Call.STATE_HOLDING` 的通话数量（不含 `DIALING`/`RINGING`/`DISCONNECTING`），判断 `activeCallCount >= count`。`onCallAdded` 在 `btphone/telecom/InCallServiceImpl.java:1404` 用硬编码参数 `isShouldDisable(2)` 调用它：也就是当车里已经有两路活动或保持通话、又来一路新的 HFP 来电时，它会通过 `mHandler.postDelayed`（`btphone/telecom/InCallServiceImpl.java:1414`）延迟 **300ms** 自动执行拒接（`setTelecomCall` 在 `btphone/telecom/InCallServiceImpl.java:1500`，先重试拿 `UiCall` 走 `rejectCall`，拿不到再用 `telecomCall.reject(false, null)` 兜底，见 `:1509`）。而“1 路活动 + 1 路新来电”不满足 `>= 2`，不会自动拒接，会正常交给三路通话界面（`.ThreeWayCallingActivity` 声明在 `application/BTPhone/src/main/AndroidManifest.xml:70`）。
+- **拒接动作有 300ms 延迟窗口。** 这 300ms 内用户可能已经在手机上接了电话或对方已取消呼叫，延迟任务触发时若 `UiCall` 已不存在才会走 `setTelecomCall` 的兜底。分析多路并发挂断日志时，要把 `onCallAdded` 时刻和 300ms 后的 `rejectCall` 时刻分开记录。
 
 ### 反向走一遍外拨，为什么通话对象先于无线命令出现
 
@@ -257,6 +322,10 @@ A 与 B 的网关相互独立。B 的 CHLD 无法控制 A。这个 Android 13 �
 
 若产品要求保留 A，必须明确是保留蜂窝会话但声音回手机，还是由 A 自身执行保持，并确认手机能力、隐私提示和失败处理。增加并发连接数本身不能改变这个控制分支。封闭台架应覆盖 B 在按键前断开、按键后断开、两边一起响和 A 已经保持。
 
+**本项目源码核验：“接了 B 挂掉 A”仍然保留，但主蓝牙单机配置决定了它何时出现。** 在 `yadi_android` 中，`HeadsetClientService.acceptCall` 位于 `packages/modules/Bluetooth/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientService.java:1055`，其中跨设备循环（`:1056-1074`）完整保留：只要另一台设备的 HFP Client 连接状态是 `STATE_CONNECTED`，就向其状态机发送 `TERMINATE_CALL`。同样，`stateMachine` 内部 `acceptCall`（`HeadsetClientStateMachine.java:659`）在处理 `CALL_STATE_WAITING` 时默认（`flag == CALL_ACCEPT_NONE` 或 `HOLD`）选择 `CHLD_2`（`HeadsetClientStateMachine.java:695` 起）而非挂断本机活动通话——换句话说，**同手机内的两路默认是保持旧路接新路（CHLD=2），跨手机 B 默认是终止 A 再接 B**。这两者差异在界面上共用一个“接听”按钮，非常容易误导测试和驾驶员。
+
+但别忘了第 02 篇的配置事实：本机主栈 ANW 配置 `btmonitor-config.xml` 里 `maxDeviceConnNum=1`、`maxHFPHFConnNum=1`（最多 1 台 HFP-HF 连接），`UniConnectionPolicy` 在 `mMaxHeadsetConnections` 上限为 1 时还会在新设备连接时直接断开已连接媒体设备。因此跨手机“两台 HFP 同时 `CONNECTED` 再去接听 B”在本车正常策略下已经被前置容量限制拦住了大半；真正更容易触发 `TERMINATE_CALL` 的场景是：旧机 A 尚未完成 HFP 断开，新机 B 已经连上（短暂并存窗口内接听），或绕过入口策略直接对 B 发起 `acceptCall`。回归测试既要测两台同时连接时的接听，也要专门测 A 断开尚未完成的过渡期接听 B。
+
 ## 4.5 声音移走与真正挂断
 
 ### 区分结束通话与迁移声音
@@ -267,11 +336,63 @@ A 与 B 的网关相互独立。B 的 CHLD 无法控制 A。这个 Android 13 �
 
 ### 未接、拒接与断开原因的差异
 
-Android 13 的 [HfpClientConnection.handleCallChanged](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#129) 根据此前本地状态和断开标记推导原因。它能看到的信息可能比网络端少。
+Android 13 的 [HfpClientConnection.handleCallChanged](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/connserv/HfpClientConnection.java#128) 根据此前本地状态和断开标记推导原因。它能看到的信息可能比网络端少。
 
 ACTIVE 映射 setActive，HELD 映射 setOnHold，DIALING 与 ALERTING 都映射 setDialing，INCOMING 与 WAITING 都映射 setRinging。进入 TERMINATED 时若此前为来电或等待，这个分支先选 MISSED。其他情况下再看 mLocalDisconnect 区分 LOCAL 和 REMOTE。整条 HFP 断开还可能通过 onHfpDisconnected 走 ERROR。
 
 因此做拒接统计时应另外记录用户操作是否受理、是否发出对应命令及手机实际结果。若只有本地断开原因，报告中保留它的观察范围，避免据此推定驾驶员行为。
+
+## 4.6 头盔借 Telecom 接挂手机电话的另一条路
+
+上一节默认操作通话的一方是车机屏幕或方向盘。本车还有第二个发起者：**副蓝牙连接的头盔耳机**。理解它时最容易犯的错是以为“头盔通话状态存在 ANW 协议栈里，和 Telecom 各管各的”。实际代码把它设计成了一座双向桥，由 APF Vehicle Service（`NsrVehicleService`）承接。
+
+源码位于 `yadi_android/vendor/yadea/nsr/apfsource/NsrVehicleService/app/src/main/java/com/yadea/apf/vehicleservice/bluetooth/`（下文简写为 `APF` 根目录，即 `vendor/yadea/nsr/apfsource/NsrVehicleService`）。桥由两个文件组成：`AnwBluetoothAdapter.java`（与 ANW 服务通信）和 `AssiBluetoothCommand.java`（向 Android Telecom 发动作）。
+
+### 从车机到头盔，怎样把 Telecom 状态映射成网关通话表
+
+`AssiBluetoothCommand.java:380-515` 定义了一个 `public static class AssiBluetoothTelecomService extends InCallService`。它在 `APF/app/src/main/AndroidManifest.xml` 中的声明有三个关键点：
+
+- `android:permission="android.permission.BIND_INCALL_SERVICE"`，监听 `android.telecom.InCallService` 动作——意味着它由 Telecom 绑定，会收到 Telecom 分发的通话；
+- `<meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="false" />`——它**不是**替代默认拨号器的界面型 InCallService，因此不会抢走 `BTPhone` 的 UI 角色，只是一个后台观察者；
+- `<meta-data android:name="android.telecom.INCLUDE_EXTERNAL_CALLS" android:value="true" />`——**连 external calls（外部应用上报、不由标准 ConnectionService 托管的通话）也会收到**，范围比只看某几个 `ConnectionService` 更宽。
+
+它收到通话后的映射过程完全照前面 4.1 节的“设备块”思想，只是方向反过来：
+
+1. `onCallAdded`（`:405-415`）：用 `IdentityHashMap<Call, Integer>` 给每个 `android.telecom.Call` 分配一个**本进程内自增、不复用的整数索引**（`++mNextCallIndex`，`:409`），注册 `Call.Callback` 并立即用当前状态走一次状态同步。
+2. `toHfpCallState`（`:459-480`）把 Telecom `Call` 状态映射为 ANW 常量 `ANW_BT_HFPAG_CALL_STATUS_VALUE` 的通话状态：
+
+   | Telecom `Call` 状态 | ANW HFP AG 通话状态 |
+   |---|---|
+   | `ACTIVE`、`AUDIO_PROCESSING`、`PULLING_CALL` | `CALL_STATE_ACTIVE` |
+   | `HOLDING` | `CALL_STATE_HELD` |
+   | `NEW`、`DIALING`、`CONNECTING`、`SELECT_PHONE_ACCOUNT` | `CALL_STATE_DIALING` |
+   | `RINGING`、`SIMULATED_RINGING` | `CALL_STATE_INCOMING` |
+   | `DISCONNECTED` | `CALL_STATE_TERMINATED` |
+   | 其他（包括 `DISCONNECTING`！） | `-1`（`INVALID_CALL_STATE`，直接忽略不更新） |
+
+3. `updateCallInfo`（`:497-514`）维护 `List<AnWBT_HFPAG_Call_Info>` 并调用 `mAdapter.updateHfpAgCallInfo(mCallInfoList)`。`onCallRemoved`（`:418-432`）也是把对应 index 标成 `TERMINATED` 再调一次推送，然后把它从列表移除。
+
+**这里有两处必须如实写清的现状与隐患：**
+
+- **最后一公里 RPC 当前被注释掉了。** 打开 `AnwBluetoothAdapter.java:466-478` 的 `updateHfpAgCallInfo`：`try { return mService.AnWBT_HFPAG_UpdateCallInfo(callInfoList); }` 整段被注释掉，方法实际直接 `return 0;`。也就是说，`AssiBluetoothTelecomService` 每次都在认真拼表、打日志 `updateCallInfo: result=0, callInfoList=...`（这个日志很容易让人误以为推送成功），但**根本没有把通话列表发给 ANW 服务**。上层看到 `result=0` 就以为 HFP AG 侧已经更新，是典型的“假成功”哨兵值。
+- **过滤缺失：它不检查 PhoneAccount 来源。** 不像 `BTPhone` 的 `isHfpCall` 只认 `HfpClientConnectionService`，这里的 `onCallAdded` 和 `toHfpCallState` 对任何 Telecom 通话一视同仁——HFP 手机通话、本机 SIM 通话甚至 T-Box/eCall 若进入 Telecom 且被分发到它，都会进入这个列表并写入同一个 `mCallInfoList`。一旦将来恢复 `AnWBT_HFPAG_UpdateCallInfo` 那行 RPC 而不补账户过滤，就可能把 eCall 或本机通话状态错误地注入给头盔 HFP AG。另外 `toHfpCallState` 漏了 `Call.STATE_DISCONNECTING`（返回 `-1` 忽略），加上 `onCallRemoved` 依赖 Telecom 最终回调，列表与头盔侧状态收敛完全押在 `DISCONNECTED`/`onCallRemoved` 一定及时到达上。
+
+### 从头盔到手机，按键怎样触发接听和挂断
+
+反过来，当头盔用户在耳机/头盔上按键时，ANW 协议栈作为 HFP AG 会收到头盔发来的标准 HFP 指令。`AnwBluetoothAdapter.java` 通过广播 `ACTION_ANW_BT_HFP_EVENT_CHANGED` 接收这些事件，映射表在 `handleAnwBroadCastAction`（`:184-218`）里写得清清楚楚：
+
+| ANW 广播事件 ID（`EXTRA_ANW_BT_HFP_EVENT_ID`） | 头盔侧对应动作（HFP AG 收到的 AT） | `AnwBluetoothAdapter` 分发 | `AssiBluetoothCommand` 执行（`AssiBluetoothCommand.java`） |
+|---|---|---|---|
+| `AG_REC_CHUP`（`:204-206`） | 头盔按挂断/拒接（发 `AT+CHUP`） | `dispatchBluetoothHfpCmd(0)` | `onBluetoothHfpCmdChange(0)`（`:84-85`）→ `hangupCall()`（`:207-222`）→ **`TelecomManager.endCall()`** |
+| `AG_REC_REQUEST`（`:207-211`） | 头盔接听请求（发 `ATA`）及携带的 value | `dispatchBluetoothHfpCmd(value)` | `onBluetoothHfpCmdChange(cmd)`（`:82-85`）：`cmd == 1` 走 `answerCall()`；`cmd == 0` 也走 `hangupCall()` |
+| `AG_REC_BVRA`（`:212-216`） | 头盔语音键（发 `AT+BVRA=`） | `dispatchBluetoothVoiceRecognitionCmd(value)` | `cmd == 1` 发广播唤醒车机语音助手（见下段），其余值调空实现 `stopInteraction()` |
+
+对照本章 4.3 节的 `Call.answer` 链，头盔这条接听/挂断链有四点明显不同：
+
+1. **接听用的是 `TelecomManager.acceptRingingCall()`，挂断用的是 `TelecomManager.endCall()`，不针对某个 `Call` 对象。** `answerCall`（`:185-200`）先调 `hasRingingCall()`（`:231-244`，内部是 `mTelecomManager.isRinging()`）确认当前有振铃，再调无参 `acceptRingingCall()`；`hangupCall` 没有对应的目标确认，直接调 `endCall()`（依赖 `MODIFY_PHONE_STATE` 和 `ANSWER_PHONE_CALLS` 权限，`VehicleService` 以 `android.uid.system` 运行并在 privapp 白名单里授予了它们）。`endCall()` 是结束系统当前呼叫的全局语义——如果系统里除了振铃 HFP 外还有别的正在进行的通话，且不严格属于本次头盔上下文，`endCall()` 挂断谁由 Telecom 当前选择决定，不像 `BTPhone` 的 `TelecomForward.disconnectCall(CallHolder)`（`TelecomForward.java:616`）精确对 `callHolder.getCall().disconnect()`。
+2. **权限拒绝与失败路径不同。** `BTPhone` 的接听走 `Call.answer(videoState)`（面向某个 Telecom ID），头盔这条走 `acceptRingingCall()` 和 `endCall()` 的 `@SystemApi` 权限模型（源码注释里把 `answerCall` 需要的权限标为 `MODIFY_PHONE_STATE`，`hangupCall` 标为 `ANSWER_PHONE_CALLS`，都在 Manifest 中声明）。当目标在指令到达前已消失时，`answerCall` 因为预先检查 `isRinging()` 打日志 `"answerCall: no ringing call"` 后直接退出，不会向手机发出多余 ATA——这正好体现了本章 4.2 节“按键抵达时电话可能已经接起”的防护思想。
+3. **语音键只唤醒车机语音，且“结束”分支是空的。** `AG_REC_BVRA` 值为 1 时，`startInteraction()`（`:163-174`）向固定组件 `com.aispeech.lyra.daemon/.receiver.DaemonReceiver` 发送 action 为 `com.aispeech.lyra.action.TOGGLE_SPEECH` 的广播（带 `FLAG_RECEIVER_FOREGROUND | FLAG_RECEIVER_INCLUDE_BACKGROUND`）。它唤醒的是**车机自己的语音助手**，并没有向主蓝牙手机发送 `AT+BVRA`（没有调 `BluetoothHeadsetClient` 的语音识别接口）。而头盔再次按键发来 `BVRA=0` 时，`stopInteraction()`（`:176-178`）只有一行日志 `"stopInteraction: manual wakeup, no impl"`。结果是：头盔能开启车机语音，不能靠它主动结束语音会话。
+4. **这批 ANW 广播普通第三方伪造不了。** 查证 `BluetoothExt.apk` 的 Manifest 可以看到，`ANW_BT_HFP_EVENT_CHANGED`、`ANW_BT_ACL_STATE_CHANGED`、`ANW_BT_PROFILE_CONNECTION_STATE_CHANGED` 等约 60 个 `com.anwsdk.service.action.*` 都被声明成了 `<protected-broadcast>`。这意味着非系统组件尝试发送它们会被 AMS 直接拒绝，不用担心外部应用伪造一个 `AG_REC_CHUP` 去挂断司机的电话。但是，同一个广播接收器 `AnwBluetoothAdapter` 的 filter 里还混进了一个**没有**被列入保护广播的 action，这个安全与启动问题放到第 09 篇结合广播 flags 一起分析。
 
 ---
 

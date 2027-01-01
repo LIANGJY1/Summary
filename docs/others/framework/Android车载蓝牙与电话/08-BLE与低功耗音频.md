@@ -1,6 +1,16 @@
 # 08 从广播中的设备名到 GATT 通知和 LE Audio
 
-模拟设备 CAR1 广播电池服务，车机连接后要看到电量从 75% 降到 74%。这一个字节会经过广播过滤、连接注册、属性发现、订阅和回调。掌握了这些层次，再把应用数据换成低功耗音频的控制信息，观察声音为何还要单独的等时通道。
+车机在扫描列表里看见 CAR1，旁边却没有电量。连接后，界面先显示 75%，过了一会儿自动变成 74%。设备名、第一次读数和后来的变化分别从哪里来？
+
+本例使用低功耗蓝牙（Bluetooth Low Energy，BLE）。CAR1 在广播里列出了电池服务的标识，告诉附近设备“我提供这种服务”。这份广播没有携带当前电量。车机连接后先读一次电量，再订阅变化，CAR1 才主动把新的值发给它。
+
+| 车机观察到的内容 | 本例中的来源 | 数据的实际含义 |
+|---|---|---|
+| `CAR1`、`0x180F` | 广播数据 | 设备名称、电池服务的类型标识 |
+| `0x4B` | 读取电量特征值的响应 | 十六进制 4B 等于十进制 75，按电量特征定义表示 75% |
+| `0x4A` | 服务器主动发来的通知 | 同一项电量变为 74% |
+
+最后一行的数值只占一个字节。为了让车机知道它来自哪台设备、哪一项数据，协议还得提供连接和属性的上下文。这正是下面要还原的过程。
 
 ## 8.1 找到设备并建立可用的连接
 
@@ -68,6 +78,10 @@ autoConnect 为 false 表达直接连接意图，true 用于设备可用时自�
 
 ### 从电池服务找到值句柄
 
+[通用属性规范 GATT（Generic Attribute Profile）](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html) 把相关数据组织成**服务（Service）**。服务中一项可访问的数据及其定义称为**特征（Characteristic）**。特征可以带有**描述符（Descriptor）**，用来补充说明或配置行为。例如电池服务里有电量特征，车机要接收电量变化，还要配置这个特征对应的通知开关。
+
+再往下一层看，**属性（Attribute）**是服务器属性表中的一条记录。一个特征会占多条属性记录，因为特征声明、实际数值和可选描述符各有自己的地址。下面的句柄全部由模拟服务器分配，换一台设备就要重新发现。
+
 属性协议 ATT（Attribute Protocol）按句柄访问服务器的属性表，GATT 规定服务和特征如何组织。UUID 说明类型，句柄定位当前数据库里的具体属性。
 
 | 句柄 | 属性类型 | 教学值 |
@@ -77,7 +91,7 @@ autoConnect 为 false 表达直接连接意图，true 用于设备可用时自�
 | `0x0012` | `0x2A19` 电量值 | `0x4B` 即 75% |
 | `0x0013` | `0x2902` 客户端特征配置 | `00 00` 未订阅 |
 
-读取 0x0011 得到的是声明，真正电量在 0x0012。服务器可以有多个同类型服务实例。仅按 UUID 取第一个特征在多传感器设备上可能连错实例。定位时记录服务实例、特征实例和属性句柄。属性声明可写也仍可能要求加密、鉴权或业务授权。
+读取 0x0011 得到的是声明，真正电量在 0x0012。服务器可以有多个同类型服务实例。仅按 UUID 取第一个特征在多传感器设备上可能连错实例。定位时记录服务实例、特征实例和属性句柄。即使特征声明列出了写入能力，访问特征值仍可能要求加密、鉴权或业务授权。
 
 ### 同时建立本地和远端订阅
 
@@ -121,11 +135,11 @@ fun startBatteryUpdates(g: BluetoothGatt, c: BluetoothGattCharacteristic): Boole
 
 ### 追踪同一个 0x0012，直到应用读到 74
 
-先看发出去的配置。[setCharacteristicNotification](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#1690) 交给系统的是特征实例对应的值句柄 0x0012。[writeDescriptor](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#1539) 传的是描述符实例 0x0013。两个调用参数不同，因为本机要订阅未来从哪一个值句柄到来的数据，远端要知道写入哪一个配置项。把两者写成同一个 handle，抓包仍可能有写操作，却永远等不到目标通知。
+先看发出去的配置。[setCharacteristicNotification](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#1690) 交给系统的是特征实例对应的值句柄 0x0012。[writeDescriptor](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#1511) 传的是描述符实例 0x0013。两个调用参数不同，因为本机要订阅未来从哪一个值句柄到来的数据，远端要知道写入哪一个配置项。把两者写成同一个 handle，抓包仍可能有写操作，却永远等不到目标通知。
 
 [服务端 writeDescriptor](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/gatt/GattService.java#3698) 用 clientIf 和设备地址找到 connId，再检查句柄与权限。找不到连接时可立即返回 ERROR_DEVICE_NOT_CONNECTED。找到以后调用 gattClientWriteDescriptorNative，接下来的 SUCCESS 只确认本次提交。对端的写响应回来，框架还要在 [onDescriptorWrite](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#594) 核对地址、解除忙状态，并根据结果判断是否涉及更高的鉴权要求。只有完成这次配置，模拟电量变化才是一次有效的订阅测试。
 
-现在进入返回方向。[原生通知解析](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/stack/gatt/gatt_cl.cc#628) 先检查长度，再从小端数据中取出两字节属性句柄。[GattService.onNotify](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/gatt/GattService.java#2308) 按连接上下文找到应用回调并检查权限。进入 [应用进程的 onNotify](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#507) 时，框架再次核对设备地址，再用句柄反查本轮发现得到的特征对象。这个对象不存在时会直接返回，应用甚至收不到一次“通知失败”的回调。
+现在进入返回方向。[原生通知解析](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/stack/gatt/gatt_cl.cc#628) 先检查长度，再从小端数据中取出两字节属性句柄。[GattService.onNotify](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/gatt/GattService.java#2308) 按连接上下文找到应用回调并检查权限。进入 [应用进程的 onNotify](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/framework/java/android/bluetooth/BluetoothGatt.java#508) 时，框架再次核对设备地址，再用句柄反查本轮发现得到的特征对象。这个对象不存在时会直接返回，应用甚至收不到一次“通知失败”的回调。
 
 ```text
 1B 12 00 4A → 操作码 1B、值句柄 0012、值数组 [4A]
@@ -179,6 +193,10 @@ write(Z) 立即失败 → 本地处理，不能等待不存在的回调
 
 ### 从能力服务发现音频端点
 
+设想把 CAR1 换成一副低功耗音频耳机。车机能读出耳机支持的编码，还能写入流配置，为什么仍然听不到声音？电量值晚到几十毫秒通常不影响阅读，声音却要按节拍播放。过期的音频帧即使最终送达，也错过了应当播放的时刻。
+
+[基本音频规范 BAP](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/bap_v1-0-3_1782503972/BAP_v1.0.3/out/en/index-en.html) 中的单播流程把控制和音频分开。车机通过 GATT 访问耳机的能力和端点状态，编码后的声音则通过按时间组织的等时流传输。这里的**等时**表示传输按约定时间安排，并有交付期限，仍可能出现迟到或丢失。查无声问题时，先确认配置的是哪个端点，再查与它关联的流有没有按时交付音频。
+
 LE Audio 把能力、流配置、通话控制、音量和等时音频拆到多项规范。经典 HFP 的 AT 与 SCO 诊断路径无法解释所有 LE 音频故障。
 
 从基本音频规范 BAP（Basic Audio Profile）入手。已发布音频能力服务 PACS（Published Audio Capabilities Service）告诉对端有哪些能力和上下文。音频流控制服务 ASCS（Audio Stream Control Service）管理音频流端点 ASE（Audio Stream Endpoint）。音频载荷使用等时通道，常用低复杂度通信编解码器 LC3（Low Complexity Communication Codec）。
@@ -222,6 +240,43 @@ LE Audio 把能力、流配置、通话控制、音量和等时音频拆到多�
 三类业务的目标分别涉及授权与接近性、广播观测和多节点消息转发。电话回连的“已连接”无法作为它们的完成条件。
 
 信标看广播格式、过滤和观测时效。接收信号强度 RSSI（Received Signal Strength Indicator）会受遮挡、多径和天线方向影响，不能单独证明距离或身份。数字钥匙按授权方案分别核对设备注册、凭据有效性、受信测距和车辆决策，离线测试用模拟凭据与车辆状态。蓝牙 Mesh 则按节点入网、元素、模型绑定、发布订阅、转发与消息确认排查。普通 GATT 客户端能连代理节点也不代表目标模型已处理消息。
+
+## 8.6 对照本项目：两套栈的 BLE 入口与 LE Audio 开关边界
+
+前面 8.1–8.3 讲的是主蓝牙（AOSP 框架栈）的 `BluetoothGatt`/`GattService` 体系。在本车双栈架构里，主栈和副栈的 BLE 走的是两套完全不同的接口和回调契约，抓错入口就会出现“系统 `dumpsys` 看不到，但耳机/配件明明收到了数据”的情况。
+
+### 主蓝牙栈：标准 GATT 接口加厂商测试配置项
+
+主蓝牙的 GATT 服务端代码在 `yadi_android/packages/modules/Bluetooth/android/app/src/com/android/bluetooth/gatt/`（`GattService` 等），应用层用标准 `BluetoothGatt`/`BluetoothLeScanner`。主栈 ANW 配置 `packages/modules/Bluetooth/Bluetooth/config/btmonitor-config.xml` 里还有一段厂商 LE Audio 测试参数：
+
+| 配置键（`btmonitor-config.xml`） | 当前配置值 | 含义与边界 |
+|---|---|---|
+| `leaudio_call_test` | `close` | LE Audio 通话测试模式开关，默认关闭 |
+| `leaudio_test_sample_rate` | `16000` | 测试音频采样率 16 kHz |
+| `leaudio_test_call_sample_rate` | `16000` | 测试通话采样率 16 kHz |
+| `leaudio_test_call_bit_rate` | `32000` | 测试通话编码码率 32 kbps |
+| `leaudio_test_call_sample_channel` | `1` | 测试通话声道数 1（单声道） |
+
+另外，`packages/modules/Bluetooth/android/app/src/com/android/bluetooth/` 目录下确实能看到 `le_audio/`、`bass_client/`、`csip/`、`tbs/`、`mcp/`、`vc/`、`hap/` 这些 LE Audio 相关包（对应 8.4 节的 LeAudioService、BASS 广播扫描、CSIS 协调集、TBS 电话承载等）。但**源码包存在不等于车机产品启用了这些角色**：仍需核对 `BluetoothProperties` 中对应 Profile 的启用属性、服务是否运行、控制器是否支持 ISO/CIS、以及音频 HAL 是否声明 LE Audio 通路。本车产品的主力蓝牙音频链路仍是经典 HFP（`btmonitor-config.xml` 中 `hfp_wbs_enable=enable`）与经典 A2DP，而非把 LE Audio 电话当默认通话路径。8.4 节末尾“不宣称 Android 13 车机已启用上述全部角色”的提醒在本项目依然适用。
+
+### 副蓝牙栈（ANW）：AIDL 句柄 + `ANW_BT_BLE_*` 广播 + `OnBle_*` 回调
+
+副栈跑在 `BluetoothExt.apk`（`com.anwsdk.service`）内，BLE 不走 `BluetoothGatt`，而是走我们已核对事务号的 `IAnwPhoneLink` AIDL 接口。它在 `NsrVehicleService` 的 `anwsdkservice` 模块里的方法声明位置如下（路径：`vendor/yadea/nsr/apfsource/NsrVehicleService/anwsdkservice/src/main/aidl/com/anwsdk/service/IAnwPhoneLink.aidl`）：
+
+| 方向 | 接口与 AIDL 行号 | 与 AOSP `BluetoothGatt` 对照时应注意的差异 |
+|---|---|---|
+| 初始化与连接参数 | `AnWBT_BLE_Init(defaultMtu)`（`:176`）、`AnWBT_BLE_SetDefaultConnectionParam(...)`（`:177`）、`AnWBT_BLE_ConnectionParamUpdateRequest(...)`（`:198`） | 连接参数里的 `min_interval`/`max_interval` 在 AIDL 注释层面没有直接写单位，核对传参前务必确认底层是毫秒还是 BLE 1.25ms 单位（AOSP API 直接用 ms 整数，厂商底层常用 1.25ms 单位，差 1.25 倍就会算错监督超时） |
+| 广播与扫描 | `AnWBT_BLE_SetAdvertisingData` / `SetAdvertisingParameters` / `StartAdvertising`（`:189-191`）、`AnWBT_BLE_Discovery` / `StopDiscovery`/`CancelDiscovery`（`:194-195`） | 扫描结果走广播 action `ANW_BT_BLE_SCAN_NEW_DEVICE`，不在 AIDL 同步返回值里 |
+| SMP 安全与配对 | `AnWBT_BLE_SetIOCapability`（`:184`）、`AnWBT_GATT_UserConfirm`（`:221`） | 配对确认请求通过回调 `OnBle_smpUserConfirmRequest` 上报——注意 `AnwBluetoothAdapter.java:110` 里这个回调方法体是空的，若走该适配器，数字比较确认回调会静默丢弃 |
+| 本机做 GATT 服务端（ATT DB） | `AnWBT_ATTDB_CreateService`（`:178`）、`AnWBT_ATTDB_SetValue`/`GetValue`（`:179-180`）、`AnWBT_ATTDB_RemoveService`（`:181`） | 用 `AttDataUnit` 列表描述属性表，按 `gatt` 指针/句柄值（`long`）和属性 `handle` 整数直接读写 |
+| GATT 客户端 | `AnWBT_GATT_Connect`（`:214`，返回 `long` 型 `gatt` 会话句柄）、`AnWBT_GATT_Disconnect`（`:215`）、`AnWBT_GATT_ExchangeMTU`（`:222`）、服务发现（`:223-228`）、读特征（`:229-232`）等 | 没有 `BluetoothGatt` 对象封装，也没有 Java 层 `mDeviceBusyLock`；句柄分两层：连接会话是 `long gatt`（AIDL 连接返回），属性寻址是 `int handle`（ATT 句柄），千万别拿 ATT 的 `0x0012` 属性句柄当 `gatt` 连接会话参数传给 `AnWBT_GATT_Disconnect(long gatt)` |
+
+返回数据走两条异步通道：
+
+1. **广播通道**：`Hardwarelibs` 的 `AnWBluetoothBLE`（`yadea_master` `component/Hardwarelibs/src/main/java/com/anwExt/carui/bt/anwBt/AnWBluetoothBLE.java:23-65`）就是一个典型接收方。它在 `:27-29` 只订阅三个 action：`ANW_BT_BLE_SCAN_NEW_DEVICE`、`ANW_BT_BLE_CONNECTION_STATE_CHANGED`、`ANW_BT_BLE_GATT_CLIENT_DOWNLOAD_SERVICE_STATUS`（发现服务完成状态）；在 `:57-65` 从 extra 取出 `ADDRESS`、`NAME`、`AD_DATA`（原始 `byte[]` 广播数据）、`ADDRTYPE`、`EVENTTYPE`、`RSSI` 等字段。8.1 节的广播长度校验规则在这里同样适用——拿到 `adData` 自己解析 AD Structure 时，先按 `length` 切分再读类型，别把扫描响应或扩展字段错位拼接。
+2. **AIDL 回调通道**：`IAnwPhoneLinkCallback` 里的 `OnBle_*` 系列方法（例如 `OnBle_dataHandler(gattHandle, op, handle, valueLen, value)`、`OnBle_eventHandler`、`OnBle_dbAccessHandler`、`OnBle_smpEventHandler` 等）。注意在 `AnwBluetoothAdapter` 里这组 `OnBle_*` 回调方法体也全是空的（`:79-121`），只覆盖了 `OnAvrcpTgGetOrSetInfoInd` 一个方法做转发——也就是说 **APF `AssiBluetooth` 这条客户端链路目前没有消费 ANW 的 BLE GATT 数据**，它只用副栈的经典 HFP/A2DP/AVRCP 部分。看到空回调不要误判成“ANW 服务没推数据”，要看回调所在进程是不是根本没写业务分发（`Hardwarelibs` 的 `BtAdapter`/`AnWBluetoothBLE` 和 ANW 服务内部业务才是另一批消费者）。
+
+最后一点射频共存常识：副栈的经典 HFP 对讲（SCO）与 BLE GATT 跑在同一颗 RTL8761C 控制器上。当头盔正在对讲或通话（SCO 同步流占用周期时隙）时，BLE 扫描/GATT 读写的时延和丢包表现会与空闲状态不同。现场若“平时 BLE 读数正常，一开对讲 BLE 就读不到”，先按共存调度与连接间隔（1.25ms 单位换算后的实际 interval/latency/timeout）排查，再怀疑应用状态机。
 
 ---
 

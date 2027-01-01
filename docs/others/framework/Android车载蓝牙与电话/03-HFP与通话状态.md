@@ -6,11 +6,20 @@
 
 ### 先选对免提端和网关端
 
-手机连传统免提耳机时通常承担 AG，车机接手机电话时要承担 HF。Android 13 在前一种角色用 HeadsetService，在后一种角色用 [HeadsetClientService](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientService.java#85)，两者在配置和接口上分开。
+先确定谁拥有这通电话。手机 A 连接移动网络，为外部设备提供通话音频和呼叫控制接口，在免提规范 HFP 中承担音频网关（AG）角色。车机提供远端收音、放音和按键，承担免提端（HF）角色。Android 13 中，网关侧的实现入口是 `HeadsetService`，车机在这条连接上要找的是 [HeadsetClientService](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientService.java#85)。类名里的 Client 说明本地正在使用对端的免提网关服务。
 
 从 Config 的 ProfileConfig 查 HeadsetClientService，再进入 isEnabled。该版本读取 BluetoothProperties.isProfileHfpHfEnabled，值缺失时回退 false。核对目标构建的属性定义及实际值，再看服务是否注册运行。服务启动还会启动 HfpClientConnectionService，并创建名为 HeadsetClient.SM 的 HandlerThread，多台设备的状态机共享这个处理线程。若某台设备的回调长期阻塞，另一台也可能排队。
 
-接下来区分设备连接、RFCOMM 建立、服务级连接 SLC（Service Level Connection）与音频连接。前两步让字节可达，第三步建立双方能理解的电话控制语义，第四步才提供同步音频。把 RFCOMM 建立直接当作免提可用，会把能力协商失败误报成接听失败。
+现在沿着一次经典蓝牙免提连接往下走。日志中可能连续出现几次“已连接”，每次主语都不同。
+
+| 主语 | 刚刚具备的能力 | 还缺什么 |
+|---|---|---|
+| 经典蓝牙异步逻辑传输（ACL） | 车机和 A 可以交换底层数据 | 要找到承载免提控制的逻辑通道 |
+| RFCOMM 串口仿真通道 | 双方有了可以传送 AT 命令的有序字节流 | 还要确认支持的功能、状态指标及上报方式 |
+| 服务级连接（Service Level Connection，SLC） | 完成 HFP 规定的初始化，可以交换呼叫控制信令 | 此刻可以没有来电，也可以没有语音 |
+| 音频连接（Audio Connection） | 双方建立 SCO 或 eSCO 同步传输，可以承载通话音频 | 车内麦克风、扬声器和实际音频路由仍要单独验证 |
+
+最后一行按需要建立。挂断后手机可以释放音频而保留 SLC，下一通来电就能沿原来的控制通道送来。
 
 ### 顺着第一轮 AT 对话往下读
 
@@ -47,13 +56,15 @@ current_cmd = NONE      发 BRSF
 收到 CIND 定义          读当前值，再启用变化报告
 ```
 
-把手机 B 换成不支持编码协商的对照设备，少一条 BAC 是正常分支。再让同一台模拟网关在协商阶段对必经命令返回 ERROR。[错误处理入口](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#284) 此时会把错误交给 SLC 序列，后者发出关闭事件。如果错误发生在服务已经建立之后，则进入按当前命令分类的逻辑。把同一个 ERROR 放在时间轴的不同位置，会得到断链和单次操作失败两种完全不同的后果。
+把手机 B 换成不支持编码协商的对照设备，少一条 BAC 是正常分支。再让同一台模拟网关在协商阶段对必经命令返回 ERROR。[错误处理入口](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#280) 此时会把错误交给 SLC 序列，后者发出关闭事件。如果错误发生在服务已经建立之后，则进入按当前命令分类的逻辑。把同一个 ERROR 放在时间轴的不同位置，会得到断链和单次操作失败两种完全不同的后果。
 
 ### 把指标编号还原成手机状态
 
-+CIEV 引用的是本次协商指标表中从 1 开始的位置。必须先恢复这部手机自己的 CIND 表。
+读 `+CIEV: 3,1` 时，先把逗号两边分别念成“第几个指标”和“这个指标的新值”。按上面的 `+CIND` 定义，第 3 项是 `callsetup`，值 1 表示有呼入正在建立。若看到的是 `+CIEV: 2,1`，第 2 项 `call` 的值 1 表示至少有一路活动或保持的电话。两条消息里都没有“第 3 路电话”这个意思。
 
-假设手机 A 的前三项依次为 service、call、callsetup，手机 B 的前三项为 service、callsetup、call。`+CIEV: 3,1` 在 A 表示有呼入建立过程，在 B 表示存在通话。原生解析代码用 [indicator_lookup](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#355) 将位置映射到已知指标，再检查取值范围。抓包从半途开始且没有初始表时，应补采建链过程。
+再看 `+CLCC: 1,1,4,0,0`。这里第一个 1 才是手机为一路电话分配的索引，第二个 1 表示呼入，4 表示来电。`+CIEV` 是汇总指标的变化通知，`+CLCC` 是一次列表查询中的一行。想知道刚才哪一路电话变了，必须把查询结果和旧表对照。
+
+假设手机 A 的前三项依次为 service、call、callsetup，手机 B 的前三项为 service、callsetup、call。`+CIEV: 3,1` 在 A 表示有呼入建立过程，在 B 表示存在通话。原生解析代码用 [indicator_lookup](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#357) 将位置映射到已知指标，再检查取值范围。抓包从半途开始且没有初始表时，应补采建链过程。
 
 | 指标 | 关键取值 | 无法单独推出 |
 |---|---|---|
@@ -134,13 +145,13 @@ addQueuedAction(QUERY_CURRENT_CALLS, 0);
  A  T  +  C  L  C  C CR
 ```
 
-对端回答时，[端口事件注册](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_rfc.cc#163) 指定了收到字节时的入口，[读取循环](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_act.cc#404) 使用 conn_handle 反复取数据，把缓冲和实际长度交给解析器。一次 read 可能停在号码中间，也可能同时读到第二条记录和最终 OK。[条目回调](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#716) 重新附上设备地址，上层于是可以回到 A 的状态机。去程用内部句柄找连接，回程用远端身份做分发，这就是同一笔查询在两层日志里长得不同的原因。
+对端回答时，[端口事件注册](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_rfc.cc#163) 指定了收到字节时的入口，[读取循环](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_act.cc#405) 使用 conn_handle 反复取数据，把缓冲和实际长度交给解析器。一次 read 可能停在号码中间，也可能同时读到第二条记录和最终 OK。[条目回调](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/system/bta/hf_client/bta_hf_client_at.cc#716) 重新附上设备地址，上层于是可以回到 A 的状态机。去程用内部句柄找连接，回程用远端身份做分发，这就是同一笔查询在两层日志里长得不同的原因。
 
 ### 列表末尾消失的索引 0
 
 把调试器换到手机端，最后一次 clccResponse 的索引竟然是 0。这个 0 是 Android 实现内部的列表结束标记。它告诉下层已经枚举完通话，不能当成新的电话条目。
 
-HeadsetSystemInterface.listCurrentCalls 调用 [BluetoothInCallService.listCurrentCalls](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/telephony/BluetoothInCallService.java#442)。服务若还未完成 onCreate，可以返回 false。正常分支调用 sendListOfCalls，按条件对各路执行 sendClccForCall，然后 [sendClccEndMarker](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/telephony/BluetoothInCallService.java#639) 使用索引 0 调用 clccResponse。线上应核对实际条目和最终结果，车机再以查询轮次提交。
+HeadsetSystemInterface.listCurrentCalls 调用 [BluetoothInCallService.listCurrentCalls](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/telephony/BluetoothInCallService.java#442)。服务若还未完成 onCreate，可以返回 false。正常分支调用 sendListOfCalls，按条件对各路执行 sendClccForCall，然后 [sendClccEndMarker](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/tags/android-13.0.0_r1/android/app/src/com/android/bluetooth/telephony/BluetoothInCallService.java#638) 使用索引 0 调用 clccResponse。线上应核对实际条目和最终结果，车机再以查询轮次提交。
 
 手机端查询日志还可能根据 mHeadsetUpdatedRecently 抑制重复输出。日志里缺少一行 listcurrentCalls 不能直接证明没有查询。用手机 HCI 收到的命令、响应和车机接收记录对齐。
 
@@ -238,6 +249,10 @@ O ∩ N = {2}    比较属性，必要时通知
 除指标触发外，实现还可能在通话期间轮询。先核对资源配置与当前通话状态，再把每次查询归到触发原因。
 
 查看 `hfp_clcc_poll_during_call` 和 `hfp_clcc_poll_interval_during_call`。前者启用时，有通话可按后者安排下一次查询。未启用时，该分支对持续的 INCOMING 仍可安排延时查询。将触发、入队、实际发送、最终响应分别计数。若触发很多但发送不多，重点看消息合并或原生排队。若连续发送而响应越来越慢，检查重复调度、设备响应时间及串行命令阻塞。不要仅为减少日志删掉维持状态一致性的轮询。
+
+**本项目把通话期间的 CLCC 轮询默认打开了，周期是 2 秒。** 在 `yadi_android` 的资源默认值里可以直接查到：`packages/modules/Bluetooth/android/app/res/values/config.xml:106` 写 `<bool name="hfp_clcc_poll_during_call">true</bool>`，`:109` 写 `<integer name="hfp_clcc_poll_interval_during_call">2000</integer>`（对应 `HeadsetClientStateMachine` 里读取资源并安排下一次查询的分支，如 `yadi_android` 中 `HeadsetClientStateMachine.java:634-637` 和 `:1581-1584`；若目标车型另有 RRO 资源覆盖，以覆盖值为准）。这一点在抓包里极其重要：**一通正常通话期间，即使没有发生通话状态变化，`btsnoop` 里也会稳定出现约每 2 秒一次 `AT+CLCC`。** 新手很容易把这段周期性轮询误判成“来电/挂断指令异常重试”或“状态机死循环重查”。区分正常轮询与异常重查看两条特征：正常轮询每次都能等到 `OK` 结束、请求与 `OK` 严格交替；异常重查则常伴随大量连续 `OK`/ERROR 不匹配、队首动作错乱或 CLCC 间隔忽短忽长。
+
+顺带提醒本地调试行号与 `r1` 的差异。在 `yadi_android` 本地源码下断点时，`HeadsetClientStateMachine.queryCallsStart` 位于 `:397`（调用 `mNativeInterface.queryCurrentCalls(mCurrentDevice)` 在 `:400`），`queryCallsDone` 位于 `:405`，`queryCallsUpdate` 位于 `:651`，`OUTGOING_TIMEOUT_MILLI`（10 秒）定义在 `:141`、判断在 `:571`。原生侧 `bta_hf_client_slc_seq` 位于 `system/bta/hf_client/bta_hf_client_main.cc:804`（`r1` 标签内函数头在 793 行）。但也要记得第 01 篇讲的构建事实：最终跑在车上的 native 栈来自预置 `Bluetooth/libs/libbluetooth.so`，用本地 `.cc` 行号去对线上 so 反汇编行表前，先确认两者同源。
 
 ---
 
